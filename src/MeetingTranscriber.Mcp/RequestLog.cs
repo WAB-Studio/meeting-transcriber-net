@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
@@ -6,7 +8,7 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Mcp;
 
-internal sealed record RecordedRequest(
+internal sealed record LoggedRequest(
     UtcTimestamp At,
     string? Corpus,
     string Tool,
@@ -17,32 +19,31 @@ internal sealed record RecordedRequest(
     bool More,
     string? Refusal);
 
-internal static class RequestRecord
+// One JSON line per tool call, kept under local app data and never inside the corpus: it is the
+// only file this server writes.
+internal static class RequestLog
 {
     internal const string FileName = "agent-requests.jsonl";
 
-    private static readonly TimeSpan LongestToWaitForTheFile = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(1);
 
-    private static readonly JsonSerializerOptions Line = new()
+    private static readonly JsonSerializerOptions Json = new()
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         DictionaryKeyPolicy = JsonNamingPolicy.SnakeCaseLower,
     };
 
-    internal static FileInfo OfThisUser() => new(Path.Combine(
+    internal static FileInfo DefaultFile() => new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         CorpusLocation.ApplicationFolderName,
         FileName));
 
-    internal static void Append(FileInfo record, RecordedRequest request)
+    internal static void Append(FileInfo log, LoggedRequest request)
     {
-        ArgumentNullException.ThrowIfNull(record);
-        ArgumentNullException.ThrowIfNull(request);
+        log.Directory?.Create();
 
-        record.Directory?.Create();
-
-        var bytes = new System.Text.UTF8Encoding(false).GetBytes(
+        var bytes = new UTF8Encoding(false).GetBytes(
             JsonSerializer.Serialize(
                 new
                 {
@@ -56,21 +57,19 @@ internal static class RequestRecord
                     more = request.More,
                     refusal = request.Refusal,
                 },
-                Line) + "\n");
+                Json) + "\n");
 
-        var waited = System.Diagnostics.Stopwatch.StartNew();
+        // Another server appending at the same moment holds the file briefly.
+        var waited = Stopwatch.StartNew();
         while (true)
         {
             try
             {
-                using var stream = new FileStream(
-                    record.FullName, FileMode.Append, FileAccess.Write, FileShare.Read);
-
+                using var stream = new FileStream(log.FullName, FileMode.Append, FileAccess.Write, FileShare.Read);
                 stream.Write(bytes);
                 return;
             }
-            catch (IOException) when (
-                waited.Elapsed < LongestToWaitForTheFile && !Directory.Exists(record.FullName))
+            catch (IOException) when (waited.Elapsed < Patience && !Directory.Exists(log.FullName))
             {
                 Thread.Sleep(20);
             }

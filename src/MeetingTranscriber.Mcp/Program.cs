@@ -1,24 +1,41 @@
-namespace MeetingTranscriber.Mcp;
+using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Mcp;
 
-/// <summary>
-/// The corpus's other read-only face: an MCP server an agent asks about meetings somebody
-/// recorded, over the Windows user's own permissions and nothing else.
-/// </summary>
-/// <remarks>
-/// <para>
-/// No port, no database on the network, no backend. An MCP client starts this executable and talks
-/// to it over its own standard input and output, so what reaches the corpus is a child process of
-/// whatever the person running it already trusted, reading the files that person can already read.
-/// </para>
-/// <para>
-/// It takes two optional pairs, in either order, which an MCP client config passes through its own
-/// <c>args</c>. <c>--corpus &lt;folder&gt;</c> is the way a second process, or a test, points this
-/// server at a corpus that is not this user's; without it <see cref="TheCorpusHere"/> asks what
-/// the window asks. <c>--record &lt;file&gt;</c> is where each request is written down, for the same
-/// reason: without it the record is this user's own, and a suite must never write into that.
-/// </para>
-/// </remarks>
-internal static class Program
+using ModelContextProtocol.Server;
+
+// An MCP server over stdio for this user's corpus, or the one --corpus names; --record says where
+// requests are logged. Nothing opens the corpus at start-up: clients start this in every session,
+// and most never call a tool.
+string? corpus = null;
+string? log = null;
+
+for (var at = 0; at < args.Length; at += 2)
 {
-    private static Task<int> Main(string[] args) => CorpusServer.RunAsync(args);
+    var hasValue = at + 1 < args.Length && !string.IsNullOrWhiteSpace(args[at + 1]);
+
+    if (hasValue && corpus is null && args[at] == "--corpus")
+    {
+        corpus = args[at + 1];
+    }
+    else if (hasValue && log is null && args[at] == "--record")
+    {
+        log = args[at + 1];
+    }
+    else
+    {
+        Console.Error.WriteLine("Usage: meeting-transcriber-mcp [--corpus <folder>] [--record <file>]");
+        return 2;
+    }
 }
+
+var where = corpus is null ? CorpusLocation.OfThisUser() : CorpusLocation.At(new DirectoryInfo(corpus));
+
+// Stdout is the protocol: anything else printed to it breaks the client's parse.
+Console.SetOut(Console.Error);
+
+var options = new CorpusServer(where, log is null ? RequestLog.DefaultFile() : new FileInfo(log)).Options();
+
+await using var server = McpServer.Create(new StdioServerTransport(options), options);
+await server.RunAsync();
+
+return 0;

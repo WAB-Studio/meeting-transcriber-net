@@ -36,7 +36,7 @@ public class ReadOnlyTests
     public void Nothing_in_the_server_opens_a_corpus_that_can_be_written()
     {
         Naming(@"CorpusDatabase\.OpenReadOnly").ShouldBe(
-            ["TheCorpusHere.cs"],
+            ["ReadOnlyCorpus.cs"],
             "the corpus is opened in one place, so that one file is the whole of what has to be "
             + "read to know this server cannot write. A second opener is a second decision about "
             + "the mode, and nothing above it could tell the two apart.");
@@ -63,7 +63,7 @@ public class ReadOnlyTests
     /// outside ISC-98's promise while every sweep above stayed green. <c>CorpusFiles</c> is on the
     /// list because it is how a path inside a corpus is built, and nothing here has a reason to
     /// build one. What ISC-100 asks for is a record of every request, so one file is written:
-    /// <c>RequestRecord.cs</c>, under the user's local application data, and the second assertion
+    /// <c>RequestLog.cs</c>, under the user's local application data, and the second assertion
     /// is what keeps it from ever being pointed at the corpus. ISC-98's "never writes" therefore
     /// reads as "never writes the corpus", which is the only reading it can have beside ISC-100.
     /// </remarks>
@@ -74,13 +74,13 @@ public class ReadOnlyTests
                 @"File\.(Write|Create|Delete|Move|Copy|Append)|Directory\.(Create|Delete|Move)"
                 + @"|CorpusFiles|FileStream|FileMode\.")
             .ShouldBe(
-                ["RequestRecord.cs"],
+                ["RequestLog.cs"],
                 "the corpus is its rows and the artifacts beside them, and a connection opened "
                 + "read-only refuses the first and says nothing about the second. This server "
                 + "answers questions and writes exactly one file, the record of what it was asked, "
                 + "outside the corpus. A second file that writes is a second place to decide where.");
 
-        Naming(@"CorpusFiles|CorpusDatabase|\.Root\b", only: "RequestRecord.cs").ShouldBeEmpty(
+        Naming(@"CorpusFiles|CorpusDatabase|\.Root\b", only: "RequestLog.cs").ShouldBeEmpty(
             "the record is kept beside the user's own settings and never in a corpus, so the file "
             + "that writes it has no business naming how a corpus path is built or where a corpus "
             + "root is.");
@@ -116,7 +116,7 @@ public class ReadOnlyTests
     public void Standard_output_is_the_protocol_and_nothing_else()
     {
         Naming(@"Console\.SetOut\(Console\.Error\)").ShouldBe(
-            ["CorpusServer.cs"],
+            ["Program.cs"],
             "stdout is redirected once, before anything that could print. Redirected and not merely "
             + "avoided: the core prints and the runtime prints, and neither reads a rule.");
 
