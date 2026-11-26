@@ -571,7 +571,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
             writer.Write(new CapturePacket(
                 channel,
                 block * 480L,
-                MonotonicInstant.FromMilliseconds(block * 10d),
+                MonotonicInstant.FromTicks((long)Math.Round(10_000d * (block * 10d))),
                 new byte[480 * Spools.Format.BytesPerSample]));
         }
     }

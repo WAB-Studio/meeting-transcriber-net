@@ -606,7 +606,7 @@ public sealed class RecoveryCommandTests : IDisposable
             writer.Write(new CapturePacket(
                 channel,
                 block * (long)countsBy,
-                MonotonicInstant.FromMilliseconds(block * 10d),
+                MonotonicInstant.FromTicks((long)Math.Round(10_000d * (block * 10d))),
                 new byte[480 * Spools.Format.BytesPerSample]));
         }
     }

@@ -80,41 +80,6 @@ public sealed class ReadingMarkTests : IDisposable
     }
 
     [Fact]
-    public void A_read_a_save_and_a_capture_are_three_marks_and_none_answers_for_another()
-    {
-        var folder = root.CreateSubdirectory("daily");
-
-        using (ReadingMark.Take(folder))
-        {
-            ReadingMark.IsHeldIn(folder).ShouldBeTrue();
-            SavingMark.IsHeldIn(folder).ShouldBeFalse();
-            CaptureMark.IsHeldIn(folder).ShouldBeFalse();
-
-            using (SavingMark.Take(folder))
-            {
-                using (CaptureMark.Take(folder))
-                {
-                    ReadingMark.IsHeldIn(folder).ShouldBeTrue();
-                    SavingMark.IsHeldIn(folder).ShouldBeTrue();
-                    CaptureMark.IsHeldIn(folder).ShouldBeTrue();
-                }
-
-                CaptureMark.IsHeldIn(folder).ShouldBeFalse();
-                SavingMark.IsHeldIn(folder).ShouldBeTrue();
-                ReadingMark.IsHeldIn(folder).ShouldBeTrue();
-            }
-
-            SavingMark.IsHeldIn(folder).ShouldBeFalse();
-            ReadingMark.IsHeldIn(folder).ShouldBeTrue();
-        }
-
-        ReadingMark.IsHeldIn(folder).ShouldBeFalse();
-
-        folder.GetFiles().Select(file => file.Name).ShouldBe(
-            [CaptureMark.FileName, ReadingMark.FileName, SavingMark.FileName], ignoreOrder: true);
-    }
-
-    [Fact]
     public void A_folder_that_will_not_take_the_mark_is_read_all_the_same()
     {
         var folder = root.CreateSubdirectory("daily");

@@ -151,7 +151,7 @@ internal static class Fabricated
             yield return new CapturePacket(
                 channel,
                 produced,
-                MonotonicInstant.FromMilliseconds(((from + (produced / realRate)) * 1_000) + 3_600_000),
+                MonotonicInstant.FromTicks((long)Math.Round(10_000d * (((from + (produced / realRate)) * 1_000) + 3_600_000))),
                 Encode(mono, format));
         }
     }

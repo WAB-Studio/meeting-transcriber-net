@@ -40,9 +40,9 @@ internal static class Fabricated
             yield return new CapturePacket(
                 channel,
                 (long)(produced * counts),
-                MonotonicInstant.FromMilliseconds(
+                MonotonicInstant.FromTicks((long)Math.Round(10_000d * (
                     ((CounterStartSeconds + fromSeconds + (produced / realRate)) * 1000)
-                    + Jitter(channel, produced, jitterMs)),
+                    + Jitter(channel, produced, jitterMs)))),
                 Encode(mono, format));
         }
     }
@@ -108,7 +108,7 @@ internal static class Fabricated
                 ? packet with
                 {
                     TimingIsSound = false,
-                    CapturedAt = MonotonicInstant.FromMilliseconds(instead),
+                    CapturedAt = MonotonicInstant.FromTicks((long)Math.Round(10_000d * (instead))),
                 }
                 : packet;
         }

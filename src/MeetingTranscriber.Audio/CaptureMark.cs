@@ -1,4 +1,4 @@
-using MeetingTranscriber.Domain.Artifacts;
+﻿using MeetingTranscriber.Domain.Artifacts;
 
 namespace MeetingTranscriber.Audio;
 
@@ -15,8 +15,6 @@ public sealed class CaptureMark : IDisposable
     }
 
     public DirectoryInfo Folder { get; }
-
-    public static bool IsHeldIn(DirectoryInfo folder) => HeldMark.IsHeldIn(MarkIn(folder));
 
     public static CaptureMark Take(DirectoryInfo folder)
     {

@@ -1,4 +1,4 @@
-using System.Runtime.ExceptionServices;
+﻿using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
 using MeetingTranscriber.Domain.Audio;
@@ -53,32 +53,19 @@ internal sealed class WasapiStream : IDisposable
 
     internal FramePositions? Positions => positions;
 
-    internal CapturePacket Place(CapturePacket packet)
-    {
-        ArgumentNullException.ThrowIfNull(packet);
-
-        return positions is null
+    internal CapturePacket Place(CapturePacket packet) =>
+        positions is null
             ? packet
             : packet with
             {
                 DevicePosition = positions.For(
                     packet.CapturedAt, packet.TimingIsSound, packet.Samples.Length / bytesPerFrame),
             };
-    }
 
     internal bool Abandoned => loop is { Abandoned: true };
 
-    internal static WasapiStream On(AudioDevice device, AudioChannel channel)
-    {
-        ArgumentNullException.ThrowIfNull(device);
-
-        if (channel is not AudioChannel.Microphone)
-        {
-            throw new AudioContractException(
-                $"An endpoint is a microphone, so there is no capturing one onto '{channel}'.");
-        }
-
-        return DeviceOpen.Answering($"{channel} device", () =>
+    internal static WasapiStream OpenMicrophone(AudioDevice device) =>
+        DeviceOpen.Answering($"{AudioChannel.Microphone} device", () =>
         {
             var endpoint = AudioDevices.Open(device);
             AudioClient? client = null;
@@ -91,28 +78,22 @@ internal sealed class WasapiStream : IDisposable
             }
             catch
             {
-                DeviceRelease.LetGoOf(client);
-                DeviceRelease.LetGoOf(endpoint);
+                DeviceRelease.DisposeQuietly(client);
+                DeviceRelease.DisposeQuietly(endpoint);
                 throw;
             }
 
-            return Ready(
-                channel, client!, mixing, AudioClientStreamFlags.None, endpoint, positions: null);
+            return Initialize(AudioChannel.Microphone, client, mixing, AudioClientStreamFlags.None, endpoint, positions: null);
         });
-    }
 
-    internal static WasapiStream Following(AudioProcess process, FramePositions? placedBy = null)
-    {
-        ArgumentNullException.ThrowIfNull(process);
+    internal static WasapiStream OpenProcessLoopback(AudioProcess process, FramePositions? positions) =>
+        OpenLoopback("program", () => ProcessLoopback.Activate(process), positions);
 
-        return Loopback("program", () => ProcessLoopback.Following(process), placedBy);
-    }
+    internal static WasapiStream OpenSystemLoopback(FramePositions? positions) =>
+        OpenLoopback("machine", ProcessLoopback.ActivateExcludingSelf, positions);
 
-    internal static WasapiStream TheWholeMachine(FramePositions? placedBy = null) =>
-        Loopback("machine", ProcessLoopback.EverythingThisMachinePlays, placedBy);
-
-    private static WasapiStream Loopback(
-        string named, Func<AudioClient> activate, FramePositions? placedBy)
+    private static WasapiStream OpenLoopback(
+        string named, Func<AudioClient> activate, FramePositions? positions)
     {
         const AudioClientStreamFlags converting =
             AudioClientStreamFlags.Loopback
@@ -123,17 +104,17 @@ internal sealed class WasapiStream : IDisposable
         {
             var format = AudioDevices.EngineFormat();
 
-            return Ready(
+            return Initialize(
                 AudioChannel.Loopback,
                 activate(),
                 format,
                 converting,
                 endpoint: null,
-                placedBy ?? new FramePositions(format.SampleRate));
+                positions ?? new FramePositions(format.SampleRate));
         });
     }
 
-    private static WasapiStream Ready(
+    private static WasapiStream Initialize(
         AudioChannel channel,
         AudioClient client,
         WaveFormat format,
@@ -155,8 +136,8 @@ internal sealed class WasapiStream : IDisposable
         }
         catch
         {
-            DeviceRelease.LetGoOf(client);
-            DeviceRelease.LetGoOf(endpoint);
+            DeviceRelease.DisposeQuietly(client);
+            DeviceRelease.DisposeQuietly(endpoint);
 
             throw;
         }
@@ -164,13 +145,10 @@ internal sealed class WasapiStream : IDisposable
 
     internal void Start(Action<CapturePacket> onPacket, Action<Exception?> onEnd)
     {
-        ArgumentNullException.ThrowIfNull(onPacket);
-        ArgumentNullException.ThrowIfNull(onEnd);
-
         captured = onPacket;
         finished = onEnd;
 
-        loop = CaptureLoop.Draining($"{channel} capture", Run);
+        loop = CaptureLoop.Start($"{channel} capture", Run);
 
         if (refused is not null)
         {
@@ -207,10 +185,10 @@ internal sealed class WasapiStream : IDisposable
             return;
         }
 
-        release ??= DeviceRelease.Of($"{channel} release", () =>
+        release ??= DeviceRelease.Start($"{channel} release", () =>
         {
-            DeviceRelease.LetGoOf(client);
-            DeviceRelease.LetGoOf(endpoint);
+            DeviceRelease.DisposeQuietly(client);
+            DeviceRelease.DisposeQuietly(endpoint);
         });
 
         release.Dispose();

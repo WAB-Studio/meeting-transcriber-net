@@ -86,7 +86,7 @@ public sealed class SpoolStretchTests : IDisposable
             [new CapturePacket(
                 AudioChannel.Microphone,
                 0,
-                MonotonicInstant.FromMilliseconds(2_000),
+                MonotonicInstant.FromTicks((long)Math.Round(10_000d * (2_000))),
                 new byte[unreadable.BytesPerSample * 480])])));
 
         using var reader = SpoolReader.Open(File);

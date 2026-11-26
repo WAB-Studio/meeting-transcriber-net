@@ -81,7 +81,7 @@ public sealed class PausedRecordingTests : IDisposable
         pause.Pause(Noon);
 
         var paused = pause.Reaching(
-            new CapturePacket(AudioChannel.Loopback, 0, MonotonicInstant.FromMilliseconds(0), big));
+            new CapturePacket(AudioChannel.Loopback, 0, MonotonicInstant.FromTicks((long)Math.Round(10_000d * (0))), big));
 
         paused.Samples.Length.ShouldBe(big.Length);
         paused.Samples.ToArray().ShouldAllBe(sample => sample == 0);
@@ -203,7 +203,7 @@ public sealed class PausedRecordingTests : IDisposable
         return new CapturePacket(
             channel,
             DevicePosition: 96_000,
-            MonotonicInstant.FromMilliseconds(1_234_567),
+            MonotonicInstant.FromTicks((long)Math.Round(10_000d * (1_234_567))),
             heard,
             TimingIsSound: false);
     }

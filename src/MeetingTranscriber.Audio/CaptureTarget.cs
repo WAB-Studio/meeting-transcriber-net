@@ -8,8 +8,8 @@ public abstract record CaptureTarget
     {
     }
 
-    public static CaptureTarget ForChannelZero(AudioProcess? follow) =>
-        follow is null ? new TheWholeMachine() : new Program(follow);
+    public static CaptureTarget Loopback(AudioProcess? process) =>
+        process is null ? new WholeMachine() : new Program(process);
 
     public abstract string Name { get; }
 
@@ -17,16 +17,9 @@ public abstract record CaptureTarget
 
     public abstract CaptureMode? Mode { get; }
 
-    internal WasapiStream Open(FramePositions? carryingOn)
-    {
-        ReopenedSource.EnsureMayCarryOn(this, carryingOn);
+    internal abstract WasapiStream Open(FramePositions? positions);
 
-        return Opening(carryingOn);
-    }
-
-    private protected abstract WasapiStream Opening(FramePositions? carryingOn);
-
-    public sealed record Endpoint(AudioDevice Device) : CaptureTarget
+    public sealed record Microphone(AudioDevice Device) : CaptureTarget
     {
         public override string Name => Device.Name;
 
@@ -34,8 +27,7 @@ public abstract record CaptureTarget
 
         public override AudioChannel Channel => AudioChannel.Microphone;
 
-        private protected override WasapiStream Opening(FramePositions? carryingOn) =>
-            WasapiStream.On(Device, Channel);
+        internal override WasapiStream Open(FramePositions? positions) => WasapiStream.OpenMicrophone(Device);
     }
 
     public sealed record Program(AudioProcess Process) : CaptureTarget
@@ -46,11 +38,11 @@ public abstract record CaptureTarget
 
         public override AudioChannel Channel => AudioChannel.Loopback;
 
-        private protected override WasapiStream Opening(FramePositions? carryingOn) =>
-            WasapiStream.Following(Process, carryingOn);
+        internal override WasapiStream Open(FramePositions? positions) =>
+            WasapiStream.OpenProcessLoopback(Process, positions);
     }
 
-    public sealed record TheWholeMachine : CaptureTarget
+    public sealed record WholeMachine : CaptureTarget
     {
         public override string Name => "everything this machine plays";
 
@@ -58,7 +50,7 @@ public abstract record CaptureTarget
 
         public override AudioChannel Channel => AudioChannel.Loopback;
 
-        private protected override WasapiStream Opening(FramePositions? carryingOn) =>
-            WasapiStream.TheWholeMachine(carryingOn);
+        internal override WasapiStream Open(FramePositions? positions) =>
+            WasapiStream.OpenSystemLoopback(positions);
     }
 }

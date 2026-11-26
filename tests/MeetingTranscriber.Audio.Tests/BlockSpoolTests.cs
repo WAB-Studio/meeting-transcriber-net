@@ -198,7 +198,7 @@ public sealed class BlockSpoolTests : IDisposable
     {
         using var writer = SpoolWriter.Create(File(AudioChannel.Loopback), AudioChannel.Loopback, StereoFloat);
         var half = new CapturePacket(
-            AudioChannel.Loopback, 0, MonotonicInstant.FromMilliseconds(0), new byte[30]);
+            AudioChannel.Loopback, 0, MonotonicInstant.FromTicks(0), new byte[30]);
 
         Should.Throw<AudioContractException>(() => writer.Write(half));
     }

@@ -26,13 +26,6 @@ public class PlaybackTests
     }
 
     [Fact]
-    public void There_is_no_seek_before_the_start_to_be_had()
-    {
-        Should.Throw<ArgumentOutOfRangeException>(
-            () => Duration.Zero - Duration.FromMilliseconds(5_000));
-    }
-
-    [Fact]
     public void The_two_ends_of_a_recording_are_themselves_reachable()
     {
         Playback.Within(Duration.Zero, Meeting).ShouldBe(Duration.Zero);

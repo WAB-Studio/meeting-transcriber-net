@@ -37,7 +37,7 @@ internal static class Spools
             writer.Write(new CapturePacket(
                 channel,
                 block * 480L,
-                MonotonicInstant.FromMilliseconds(block * 10d),
+                MonotonicInstant.FromTicks((long)Math.Round(10_000d * (block * 10d))),
                 new byte[480 * Format.BytesPerSample]));
         }
 
@@ -48,7 +48,7 @@ internal static class Spools
             writer.Write(new CapturePacket(
                 channel,
                 block * 480L,
-                MonotonicInstant.FromMilliseconds(100 + (block * 10d)),
+                MonotonicInstant.FromTicks((long)Math.Round(10_000d * (100 + (block * 10d)))),
                 new byte[480 * tookOver.BytesPerSample],
                 Opening: block == 0 ? tookOver : null));
         }
