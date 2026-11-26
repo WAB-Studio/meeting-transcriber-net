@@ -18,8 +18,6 @@ public static class Terminology
         IEnumerable<TerminologyCorrection> corrections,
         IReadOnlyDictionary<Guid, int>? nodeDepths = null)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        ArgumentNullException.ThrowIfNull(corrections);
 
         int Place(TerminologyCorrection correction) => PlaceOf(correction, nodeDepths);
 
@@ -57,8 +55,6 @@ public static class Terminology
 
     public static bool Reaches(string text, TerminologyCorrection correction)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        ArgumentNullException.ThrowIfNull(correction);
 
         if (string.IsNullOrEmpty(correction.WrongText))
         {

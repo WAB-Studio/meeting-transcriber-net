@@ -31,7 +31,7 @@ public sealed class SpeakerNamingService(TimeProvider clock)
 
         if (changed > 0)
         {
-            Rerenderer.OneMeeting(context, meetingId, UtcTimestamp.From(clock.GetUtcNow()));
+            Rerenderer.RenderMeeting(context, meetingId, UtcTimestamp.From(clock.GetUtcNow()));
         }
 
         saving.Commit();

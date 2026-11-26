@@ -22,7 +22,6 @@ public static class MeetingRenderer
 {
     public static RenderedMeeting Render(CorpusDbContext context, Guid meetingId, UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(context);
 
         var meeting = context.Meetings.FirstOrDefault(row => row.Id == meetingId)
             ?? throw new RenderException($"There is no meeting {meetingId} to render.");
@@ -46,7 +45,6 @@ public static class MeetingRenderer
 
     public static IReadOnlyList<MarkedTurn> AsReadMarked(CorpusDbContext context, Guid meetingId)
     {
-        ArgumentNullException.ThrowIfNull(context);
 
         var meeting = context.Meetings.AsNoTracking().FirstOrDefault(row => row.Id == meetingId)
             ?? throw new MeetingStageException($"This corpus holds no meeting {meetingId}.");
@@ -264,7 +262,7 @@ public static class MeetingRenderer
                 (assignment, person) => new { assignment.SpeakerLabel, person.DisplayName })
             .ToDictionary(pair => pair.SpeakerLabel, pair => pair.DisplayName, StringComparer.Ordinal);
 
-        var corrections = CorrectionsReaching(context, meeting.Id);
+        var corrections = CorrectionsFor(context, meeting.Id);
         var named = corrections.Where(correction => correction.NodeId is not null)
             .Select(correction => correction.NodeId!.Value)
             .Distinct()
@@ -286,7 +284,7 @@ public static class MeetingRenderer
         };
     }
 
-    public static IReadOnlyList<TerminologyCorrection> CorrectionsReaching(CorpusDbContext context, Guid meetingId)
+    public static IReadOnlyList<TerminologyCorrection> CorrectionsFor(CorpusDbContext context, Guid meetingId)
     {
         var frontier = context.MeetingNodes
             .Where(link => link.MeetingId == meetingId)

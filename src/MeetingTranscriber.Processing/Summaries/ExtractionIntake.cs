@@ -28,8 +28,6 @@ public static class ExtractionIntake
     public static ExtractionReceived Receive(
         CorpusDbContext context, ExtractionAttempt attempt, UtcTimestamp now, bool mayBeHandedBack = false)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(attempt);
 
         if (context.Database.CurrentTransaction is not null)
         {
@@ -137,7 +135,7 @@ public static class ExtractionIntake
                 .Any(row => row.JobId == job.Id && row.CorrectsRunId != null);
 
             if (mayBeHandedBack && attempt.Corrects is null && !alreadyCorrectedOnce
-                && ExtractionCorrection.MayBeHandedBack(refusals))
+                && ExtractionCorrection.CanRetry(refusals))
             {
                 handedBack = true;
             }

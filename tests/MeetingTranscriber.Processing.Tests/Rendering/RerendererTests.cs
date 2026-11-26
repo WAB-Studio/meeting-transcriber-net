@@ -27,7 +27,7 @@ public class RerendererTests
         var somebody = human.Add("Renata");
         human.Assign(meeting, spoken.SpeakerLabel, somebody);
 
-        var rendered = Rerenderer.OneMeeting(context, meeting, When);
+        var rendered = Rerenderer.RenderMeeting(context, meeting, When);
 
         File.ReadAllText(CorpusFiles.Locate(corpus.Root, rendered.Transcript.RelativePath).FullName)
             .ShouldContain("## Renata");
@@ -53,7 +53,7 @@ public class RerendererTests
         using (var context = corpus.OpenMigrated())
         {
             context.Database.CurrentTransaction.ShouldBeNull();
-            Rerenderer.OneMeeting(context, meeting, When + Duration.FromMilliseconds(60_000));
+            Rerenderer.RenderMeeting(context, meeting, When + Duration.FromMilliseconds(60_000));
         }
 
         using var reading = corpus.OpenMigrated();

@@ -193,7 +193,7 @@ public class SummaryServiceTests
             correction.Instructions.ShouldBe(ExtractionInstructions.ToCorrect);
             correction.Correction.ShouldNotBeNull();
             correction.Correction!.PreviousOutput.ShouldBe(Utf8(broken));
-            correction.Correction.WhatWasWrong.ShouldBe("- At abstract: this is not in the shape schema.md describes. Fix it.");
+            correction.Correction.Feedback.ShouldBe("- At abstract: this is not in the shape schema.md describes. Fix it.");
         }
         else
         {

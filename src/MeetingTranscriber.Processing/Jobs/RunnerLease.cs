@@ -18,7 +18,6 @@ public sealed class RunnerLease : IDisposable
 
     public static RunnerLease? TryTake(DirectoryInfo root)
     {
-        ArgumentNullException.ThrowIfNull(root);
 
         var mark = new FileInfo(Path.Combine(root.FullName, FileName));
         var waitingSince = Environment.TickCount64;

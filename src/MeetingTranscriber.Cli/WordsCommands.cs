@@ -52,7 +52,7 @@ public static class WordsCommands
         }
 
         var found = meetingId is { } id
-            ? CorrectionFinder.UnpromptedIn(context, id)
+            ? CorrectionFinder.FindSuspects(context, id)
             : CorrectionFinder.Unprompted(context);
 
         foreach (var suspect in found.Suspects)

@@ -179,7 +179,7 @@ public static class StartupMaintenance
             root => MeetingsNobodyRecorded.SweepIn(root).Left),
         new MaintenanceTask(
             "the renders nobody asked for",
-            root => PendingRenders.CatchUpOn(root, TimeProvider.System).CouldNotRender),
+            root => PendingRenders.RenderAll(root, TimeProvider.System).CouldNotRender),
     ];
 
     /// <summary>

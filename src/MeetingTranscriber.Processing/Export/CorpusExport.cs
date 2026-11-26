@@ -45,10 +45,7 @@ public static class CorpusExport
         TimeZoneInfo zone,
         UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(context);
         ArgumentException.ThrowIfNullOrWhiteSpace(chosen);
-        ArgumentNullException.ThrowIfNull(kinds);
-        ArgumentNullException.ThrowIfNull(zone);
 
         if (kinds.Count == 0)
         {

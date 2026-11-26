@@ -27,7 +27,6 @@ public static class CorpusRebuild
 {
     public static RebuildReport Run(CorpusDbContext context, UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(context);
 
         var clock = Stopwatch.StartNew();
         var meetings = context.Meetings

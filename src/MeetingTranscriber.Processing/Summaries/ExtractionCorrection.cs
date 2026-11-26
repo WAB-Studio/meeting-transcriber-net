@@ -23,16 +23,14 @@ public static class ExtractionCorrection
     private static readonly Regex SectionAndIndex =
         new(@"^(decisions|actions|open_questions)\[(\d+)\]", RegexOptions.Compiled);
 
-    public static bool MayBeHandedBack(IReadOnlyList<ExtractionRefusal> refusals)
+    public static bool CanRetry(IReadOnlyList<ExtractionRefusal> refusals)
     {
-        ArgumentNullException.ThrowIfNull(refusals);
 
         return refusals.Count > 0 && refusals.All(refusal => Correctable.Contains(refusal.Condition));
     }
 
-    public static string WhatWasWrong(IReadOnlyList<ExtractionRefusal> refusals)
+    public static string Feedback(IReadOnlyList<ExtractionRefusal> refusals)
     {
-        ArgumentNullException.ThrowIfNull(refusals);
 
         return string.Join('\n', refusals.Select(Line));
     }
@@ -40,8 +38,6 @@ public static class ExtractionCorrection
     public static IReadOnlyList<ExtractionRefusal> Judge(
         IReadOnlyList<ExtractionRefusal> handedBack, ExtractionDocument? corrected, IReadOnlyList<ExtractionRefusal> found)
     {
-        ArgumentNullException.ThrowIfNull(handedBack);
-        ArgumentNullException.ThrowIfNull(found);
 
         if (corrected is null)
         {

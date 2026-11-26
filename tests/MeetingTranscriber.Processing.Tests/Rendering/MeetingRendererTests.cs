@@ -173,7 +173,7 @@ public class MeetingRendererTests
         human.Correct(word, "CORREGIDO");
         human.Correct("palabraqueningunodijo", "OTRA");
 
-        MeetingRenderer.CorrectionsReaching(context, meeting).Count.ShouldBe(2);
+        MeetingRenderer.CorrectionsFor(context, meeting).Count.ShouldBe(2);
         var seen = CorrectionMarks.Seen(MeetingRenderer.AsReadMarked(context, meeting));
 
         seen.ShouldNotBeEmpty();

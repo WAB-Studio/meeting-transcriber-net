@@ -10,8 +10,6 @@ internal static class ClaudeCodeWorkspace
 
     public static Written Build(DirectoryInfo workspaces, ExtractionRequest request)
     {
-        ArgumentNullException.ThrowIfNull(workspaces);
-        ArgumentNullException.ThrowIfNull(request);
 
         var folder = new DirectoryInfo(Path.Combine(workspaces.FullName, Guid.NewGuid().ToString()));
         try
@@ -26,7 +24,7 @@ internal static class ClaudeCodeWorkspace
             if (request.Correction is { } correction)
             {
                 WriteBytes(folder, prompt, "previous-output.json", correction.PreviousOutput);
-                WriteText(folder, prompt, "what-was-wrong.md", correction.WhatWasWrong);
+                WriteText(folder, prompt, "what-was-wrong.md", correction.Feedback);
             }
 
             return new Written(folder, prompt.ToString());

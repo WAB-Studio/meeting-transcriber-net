@@ -5,7 +5,11 @@ using System.Text;
 
 namespace MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
-public sealed class ClaudeCodeSummaryProvider : ISummaryProvider
+public sealed class ClaudeCodeSummaryProvider(
+    Func<FileInfo?> whereItIs,
+    IReadOnlyDictionary<string, string> environment,
+    DirectoryInfo workspaces,
+    TimeSpan longestRun) : ISummaryProvider
 {
     private const string ProviderName = "claude-code";
 
@@ -38,23 +42,6 @@ public sealed class ClaudeCodeSummaryProvider : ISummaryProvider
 
     private static readonly UTF8Encoding NoBom = new(false);
 
-    private readonly Func<FileInfo?> _whereItIs;
-    private readonly IReadOnlyDictionary<string, string> _environment;
-    private readonly DirectoryInfo _workspaces;
-    private readonly TimeSpan _longestRun;
-
-    public ClaudeCodeSummaryProvider(
-        Func<FileInfo?> whereItIs,
-        IReadOnlyDictionary<string, string> environment,
-        DirectoryInfo workspaces,
-        TimeSpan longestRun)
-    {
-        _whereItIs = whereItIs ?? throw new ArgumentNullException(nameof(whereItIs));
-        _environment = environment ?? throw new ArgumentNullException(nameof(environment));
-        _workspaces = workspaces ?? throw new ArgumentNullException(nameof(workspaces));
-        _longestRun = longestRun;
-    }
-
     public static ClaudeCodeSummaryProvider OnThisMachine(Func<FileInfo?> whereItIs, DirectoryInfo? workspaces = null) => new(
         whereItIs,
         OnlyAllowed(Environment.GetEnvironmentVariables()),
@@ -68,7 +55,6 @@ public sealed class ClaudeCodeSummaryProvider : ISummaryProvider
 
     public async Task<SummaryProviderAnswer> ExtractAsync(ExtractionRequest request, CancellationToken stopping)
     {
-        ArgumentNullException.ThrowIfNull(request);
 
         var checkedOnce = await CheckAsync(stopping).ConfigureAwait(false);
         if (checkedOnce.Availability.Is != Availability.Answers)
@@ -79,7 +65,7 @@ public sealed class ClaudeCodeSummaryProvider : ISummaryProvider
 
         var executable = checkedOnce.Executable!;
 
-        if (MemoryAbove(_workspaces, _environment) is { } memory)
+        if (MemoryAbove(workspaces, environment) is { } memory)
         {
             return new SummaryProviderAnswer.MemoryInTheWay(
                 $"A Claude Code memory file sits above where this run would work, at '{memory.FullName}', "
@@ -89,11 +75,11 @@ public sealed class ClaudeCodeSummaryProvider : ISummaryProvider
         }
 
         var model = request.Model ?? Model;
-        var workspace = ClaudeCodeWorkspace.Build(_workspaces, request);
+        var workspace = ClaudeCodeWorkspace.Build(workspaces, request);
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stopping);
-            timeout.CancelAfter(_longestRun);
+            timeout.CancelAfter(longestRun);
 
             ProcessResult result;
             try
@@ -105,7 +91,7 @@ public sealed class ClaudeCodeSummaryProvider : ISummaryProvider
             catch (OperationCanceledException) when (!stopping.IsCancellationRequested)
             {
                 return new SummaryProviderAnswer.DidNotAnswer(
-                    $"Claude Code did not answer within {_longestRun}.");
+                    $"Claude Code did not answer within {longestRun}.");
             }
             catch (Win32Exception exception)
             {
@@ -126,7 +112,7 @@ public sealed class ClaudeCodeSummaryProvider : ISummaryProvider
         }
     }
 
-    public FileInfo? MemoryFileInTheWay() => MemoryAbove(_workspaces, _environment);
+    public FileInfo? MemoryFileInTheWay() => MemoryAbove(workspaces, environment);
 
     private static FileInfo? MemoryAbove(
         DirectoryInfo workspaces, IReadOnlyDictionary<string, string> environment)
@@ -167,7 +153,7 @@ public sealed class ClaudeCodeSummaryProvider : ISummaryProvider
 
     private async Task<Checked> CheckAsync(CancellationToken stopping)
     {
-        var executable = _whereItIs();
+        var executable = whereItIs();
         if (executable is null || !executable.Exists)
         {
             return new Checked(
@@ -215,7 +201,6 @@ public sealed class ClaudeCodeSummaryProvider : ISummaryProvider
 
     internal static IReadOnlyDictionary<string, string> OnlyAllowed(IDictionary parentEnvironment)
     {
-        ArgumentNullException.ThrowIfNull(parentEnvironment);
 
         var kept = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (DictionaryEntry entry in parentEnvironment)
@@ -254,7 +239,7 @@ public sealed class ClaudeCodeSummaryProvider : ISummaryProvider
         }
 
         startInfo.EnvironmentVariables.Clear();
-        foreach (var (name, value) in _environment)
+        foreach (var (name, value) in environment)
         {
             startInfo.EnvironmentVariables[name] = value;
         }

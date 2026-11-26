@@ -45,11 +45,11 @@ public sealed class CorrectionService(TimeProvider clock)
             }
         }
 
-        var written = MeetingRenderer.CorrectionsReaching(context, meetingId)
+        var written = MeetingRenderer.CorrectionsFor(context, meetingId)
             .Select(correction => correction.CorrectText)
             .ToHashSet(StringComparer.Ordinal);
 
-        return new MeetingWords(meeting, places, paths, CorrectionFinder.UnpromptedIn(context, meetingId), made, written);
+        return new MeetingWords(meeting, places, paths, CorrectionFinder.FindSuspects(context, meetingId), made, written);
     }
 
     public IReadOnlyList<WrittenForm> LikeTyped(DirectoryInfo root, string typed)
@@ -58,10 +58,10 @@ public sealed class CorrectionService(TimeProvider clock)
         return CorrectionFinder.LikeTyped(context, typed);
     }
 
-    public string AsMostOftenWritten(DirectoryInfo root, string word)
+    public string MostCommonSpelling(DirectoryInfo root, string word)
     {
         using var context = CorpusDatabase.Open(root);
-        return CorrectionFinder.AsMostOftenWritten(context, word);
+        return CorrectionFinder.MostCommonSpelling(context, word);
     }
 
     public void AddCorrectSpelling(DirectoryInfo root, string word)
@@ -117,7 +117,7 @@ public sealed class CorrectionService(TimeProvider clock)
             }
 
             writing.Commit();
-            touched = PendingRenders.TouchedBy(context, saved);
+            touched = PendingRenders.AffectedBy(context, saved);
         }
 
         var again = Rerenderer.Each(root, touched, UtcTimestamp.From(clock.GetUtcNow()));

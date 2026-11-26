@@ -10,8 +10,6 @@ public static class ClaudeCodeEnvelope
     public static SummaryProviderAnswer Read(
         byte[] standardOutput, string providerVersion, string? modelAsked = null)
     {
-        ArgumentNullException.ThrowIfNull(standardOutput);
-        ArgumentNullException.ThrowIfNull(providerVersion);
 
         JsonDocument document;
         try

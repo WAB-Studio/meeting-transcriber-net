@@ -489,7 +489,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectionS
 
         try
         {
-            written = await Task.Run(() => words.AsMostOftenWritten(folder, suspect.LooksLike));
+            written = await Task.Run(() => words.MostCommonSpelling(folder, suspect.LooksLike));
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {

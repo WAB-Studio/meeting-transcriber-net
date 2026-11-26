@@ -42,7 +42,7 @@ public static class MeetingCommands
     /// <para>
     /// <b><c>--as-next-version</c> is a flag on the first half, not a third half.</b> It is for a
     /// re-transcription whose filing the corpus refused: the paid response is kept beside the
-    /// meeting rather than lost, and this is the door back in — <see cref="MeetingIntake.ReceiveWhatWasRefused"/>,
+    /// meeting rather than lost, and this is the door back in — <see cref="MeetingIntake.ReceiveRefused"/>,
     /// with no charge and no call to the provider. It is refused without <c>--meeting</c>, by
     /// <see cref="Told"/>'s own <c>EnsureNothingLeftOver</c>, as a line typed wrong: a response
     /// nothing in the corpus knows about cannot be the one a run already paid for.
@@ -111,7 +111,7 @@ public static class MeetingCommands
     private static int ImportedAsNextVersion(
         CorpusDbContext context, Guid meeting, FileInfo response, TextWriter output)
     {
-        var filed = MeetingIntake.ReceiveWhatWasRefused(context, meeting, response, Clock.Now());
+        var filed = MeetingIntake.ReceiveRefused(context, meeting, response, Clock.Now());
         Imported(output, filed.Received);
 
         Report.Line(output, "run", $"{filed.RunId} (finished)");

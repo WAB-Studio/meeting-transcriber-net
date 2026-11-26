@@ -18,8 +18,6 @@ public static class CorrectionFinder
 {
     public static IReadOnlyList<WrittenForm> LikeTyped(CorpusDbContext context, string typed)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(typed);
 
         var turns = context.Utterances
             .AsNoTracking()
@@ -34,7 +32,6 @@ public static class CorrectionFinder
 
     public static CorpusWords Heard(CorpusDbContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
 
         var heard = new List<WordAsHeard>();
         var unread = new List<Guid>();
@@ -70,7 +67,6 @@ public static class CorrectionFinder
 
     public static SuspectWords Unprompted(CorpusDbContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
 
         var heard = Heard(context);
         var answered = context.TerminologyCorrections
@@ -84,7 +80,6 @@ public static class CorrectionFinder
 
     public static IReadOnlyList<HeardWord> HeardIn(CorpusDbContext context, Guid meetingId)
     {
-        ArgumentNullException.ThrowIfNull(context);
 
         var path = context.TurnSources
             .AsNoTracking()
@@ -101,9 +96,8 @@ public static class CorrectionFinder
             : [];
     }
 
-    public static SuspectWords UnpromptedIn(CorpusDbContext context, Guid meetingId)
+    public static SuspectWords FindSuspects(CorpusDbContext context, Guid meetingId)
     {
-        ArgumentNullException.ThrowIfNull(context);
 
         _ = new MeetingRepository(context, TimeProvider.System).Row(meetingId);
 
@@ -114,10 +108,8 @@ public static class CorrectionFinder
             : corpus with { Suspects = MisspelledWords.HeardIn(corpus.Suspects, HeardIn(context, meetingId)) };
     }
 
-    public static string AsMostOftenWritten(CorpusDbContext context, string word)
+    public static string MostCommonSpelling(CorpusDbContext context, string word)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(word);
 
         var wanted = word.ToLowerInvariant();
         var texts = context.Utterances
@@ -147,7 +139,7 @@ public static class CorrectionFinder
 
         try
         {
-            return DeepgramTranscriptParser.WordsAsHeardInFile(file.FullName);
+            return DeepgramTranscriptParser.ParseWordsFile(file.FullName);
         }
         catch (Exception unreadable) when (unreadable is DeepgramResponseException
             or IOException

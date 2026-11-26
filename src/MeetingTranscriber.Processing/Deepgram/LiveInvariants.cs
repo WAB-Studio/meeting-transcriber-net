@@ -18,8 +18,6 @@ public static class LiveInvariants
 
     public static LiveVerdict Of(DeepgramTranscript answered, LiveAudio sent)
     {
-        ArgumentNullException.ThrowIfNull(answered);
-        ArgumentNullException.ThrowIfNull(sent);
 
         var broken = new List<string>();
         var turns = Turns.Group(answered.Segments);

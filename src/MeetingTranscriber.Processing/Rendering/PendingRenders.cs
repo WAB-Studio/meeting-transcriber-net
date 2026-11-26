@@ -14,10 +14,8 @@ public sealed record PendingRendersResult(
 
 public static class PendingRenders
 {
-    public static PendingRendersResult CatchUpOn(DirectoryInfo root, TimeProvider clock)
+    public static PendingRendersResult RenderAll(DirectoryInfo root, TimeProvider clock)
     {
-        ArgumentNullException.ThrowIfNull(root);
-        ArgumentNullException.ThrowIfNull(clock);
 
         IReadOnlyList<Guid> owed;
         UtcTimestamp now;
@@ -91,11 +89,9 @@ public static class PendingRenders
             .ToArray();
     }
 
-    public static IReadOnlyList<Guid> TouchedBy(
+    public static IReadOnlyList<Guid> AffectedBy(
         CorpusDbContext context, IReadOnlyCollection<TerminologyCorrection> corrections)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(corrections);
 
         if (corrections.Count is 0)
         {
@@ -128,7 +124,7 @@ public static class PendingRenders
         IReadOnlyCollection<TerminologyCorrection> corrections)
     {
         var ids = corrections.Select(correction => correction.Id).ToHashSet();
-        var reaching = MeetingRenderer.CorrectionsReaching(context, meetingId)
+        var reaching = MeetingRenderer.CorrectionsFor(context, meetingId)
             .Where(correction => ids.Contains(correction.Id))
             .ToArray();
 

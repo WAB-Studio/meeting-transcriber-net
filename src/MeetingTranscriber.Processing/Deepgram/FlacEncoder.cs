@@ -23,8 +23,6 @@ public static class FlacEncoder
 
     public static bool TryEncode(Stream wav, Stream into, CancellationToken stopping = default)
     {
-        ArgumentNullException.ThrowIfNull(wav);
-        ArgumentNullException.ThrowIfNull(into);
 
         if (Pcm16(wav) is not { } format)
         {

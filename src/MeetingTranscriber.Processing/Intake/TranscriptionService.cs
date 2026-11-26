@@ -56,9 +56,6 @@ public static class TranscriptionService
         TimeProvider clock,
         CancellationToken stopping)
     {
-        ArgumentNullException.ThrowIfNull(root);
-        ArgumentNullException.ThrowIfNull(send);
-        ArgumentNullException.ThrowIfNull(clock);
 
         Guid meetingId;
         DeepgramRequest asked;

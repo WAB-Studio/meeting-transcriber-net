@@ -22,7 +22,7 @@ public sealed record SummaryAvailability(Availability Is, string? Version, strin
 
 public sealed record ExtractionSchema(string Version, string Document);
 
-public sealed record SummaryCorrection(byte[] PreviousOutput, string WhatWasWrong);
+public sealed record SummaryCorrection(byte[] PreviousOutput, string Feedback);
 
 public sealed record ExtractionRequest(
     MeetingInput Input, string Instructions, ExtractionSchema Schema, SummaryCorrection? Correction)

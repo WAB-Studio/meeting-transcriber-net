@@ -15,7 +15,7 @@ public class DeepgramTranscriptParserTests
     {
         var path = DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelShort);
 
-        var heard = DeepgramTranscriptParser.WordsAsHeardInFile(path);
+        var heard = DeepgramTranscriptParser.ParseWordsFile(path);
 
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         var counted = document.RootElement.GetProperty("results").GetProperty("utterances")
@@ -30,7 +30,7 @@ public class DeepgramTranscriptParserTests
     public void Words_are_not_read_from_something_that_is_not_a_response()
     {
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.WordsAsHeard(new MemoryStream("{\"results\":{}}"u8.ToArray())));
+            () => DeepgramTranscriptParser.ParseWords(new MemoryStream("{\"results\":{}}"u8.ToArray())));
     }
 
     [Fact]

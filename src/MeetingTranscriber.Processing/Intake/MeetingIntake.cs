@@ -43,9 +43,6 @@ public static class MeetingIntake
         MeetingDetails details,
         UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(response);
-        ArgumentNullException.ThrowIfNull(details);
 
         using var bytes = Opened(response);
 
@@ -156,14 +153,12 @@ public static class MeetingIntake
             return Derived(context, meetingId, new Filed(stored, manifest, [], WasAlreadyThere: false), now);
         });
 
-    public static RefusedResponseFiled ReceiveWhatWasRefused(
+    public static RefusedResponseFiled ReceiveRefused(
         CorpusDbContext context,
         Guid meetingId,
         FileInfo response,
         UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(response);
 
         _ = context.Meetings.FirstOrDefault(row => row.Id == meetingId)
             ?? throw new IntakeException(
@@ -240,8 +235,6 @@ public static class MeetingIntake
         UtcTimestamp now,
         Func<Meeting, Stream, ReceivedMeeting> whenNoRowMatches)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(response);
 
         using var bytes = Opened(response);
 

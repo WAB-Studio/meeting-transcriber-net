@@ -114,7 +114,7 @@ public class CorrectionFinderTests
 
         heard.Unread.ShouldBe([lost.MeetingId]);
         heard.Words.Sum(word => word.Times).ShouldBe(PiecesIn(DeepgramFixtures.TwoChannelLong));
-        CorrectionFinder.UnpromptedIn(context, lost.MeetingId).Unread.ShouldBe([lost.MeetingId]);
+        CorrectionFinder.FindSuspects(context, lost.MeetingId).Unread.ShouldBe([lost.MeetingId]);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public class CorrectionFinderTests
         using var context = corpus.OpenMigrated();
         var missing = Guid.NewGuid();
 
-        Should.Throw<MeetingStageException>(() => CorrectionFinder.UnpromptedIn(context, missing))
+        Should.Throw<MeetingStageException>(() => CorrectionFinder.FindSuspects(context, missing))
             .Message.ShouldContain(missing.ToString());
     }
 
@@ -150,8 +150,8 @@ public class CorrectionFinderTests
         using var context = corpus.OpenMigrated();
         MeetingRows.Recorded(context, When, ["Nubeko y Nubeko", "dijo nubeko"]);
 
-        CorrectionFinder.AsMostOftenWritten(context, "nubeko").ShouldBe("Nubeko");
-        CorrectionFinder.AsMostOftenWritten(context, "nadie").ShouldBe("nadie");
+        CorrectionFinder.MostCommonSpelling(context, "nubeko").ShouldBe("Nubeko");
+        CorrectionFinder.MostCommonSpelling(context, "nadie").ShouldBe("nadie");
     }
 
     private static void HeardDoubtfully(

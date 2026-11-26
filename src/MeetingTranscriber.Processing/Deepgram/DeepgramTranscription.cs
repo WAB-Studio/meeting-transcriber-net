@@ -18,7 +18,6 @@ public sealed class DeepgramTranscription
 
     public DeepgramTranscription(HttpClient http)
     {
-        ArgumentNullException.ThrowIfNull(http);
 
         this.http = http;
     }
@@ -30,10 +29,7 @@ public sealed class DeepgramTranscription
         Stream response,
         CancellationToken cancellation = default)
     {
-        ArgumentNullException.ThrowIfNull(audio);
-        ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
-        ArgumentNullException.ThrowIfNull(response);
 
         await using var wav = audio.OpenRead();
         var (content, mediaType) = Encoded(wav, cancellation);

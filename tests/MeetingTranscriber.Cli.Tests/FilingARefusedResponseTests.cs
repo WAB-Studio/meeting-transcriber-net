@@ -125,7 +125,7 @@ public sealed class FilingARefusedResponseTests
     }
 
     /// <summary>
-    /// The second "Trap" on <see cref="MeetingIntake.ReceiveWhatWasRefused"/>: an earlier attempt
+    /// The second "Trap" on <see cref="MeetingIntake.ReceiveRefused"/>: an earlier attempt
     /// already filed the response as an artifact but never got to finish its own run or settle its
     /// job — reached here directly, by writing the artifact by hand, rather than by forcing a save
     /// to fail mid-way. <c>ReceiveAgainInto</c> is expected to take its <c>AlreadyHere</c> branch

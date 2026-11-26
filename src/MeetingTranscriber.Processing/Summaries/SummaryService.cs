@@ -25,9 +25,6 @@ public static class SummaryService
         TimeProvider clock,
         CancellationToken stopping = default)
     {
-        ArgumentNullException.ThrowIfNull(root);
-        ArgumentNullException.ThrowIfNull(provider);
-        ArgumentNullException.ThrowIfNull(clock);
 
         MeetingInput prepared;
         string model;
@@ -99,7 +96,7 @@ public static class SummaryService
             prepared,
             ExtractionInstructions.ToCorrect,
             ExtractionInstructions.Schema,
-            new SummaryCorrection(extracted.Output, ExtractionCorrection.WhatWasWrong(received.Refusals)))
+            new SummaryCorrection(extracted.Output, ExtractionCorrection.Feedback(received.Refusals)))
         {
             Model = model,
             Effort = effort,

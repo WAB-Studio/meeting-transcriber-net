@@ -16,17 +16,16 @@ public static class DeepgramTranscriptParser
         return Parse(response, profile);
     }
 
-    public static IReadOnlyList<WordAsHeard> WordsAsHeardInFile(string path)
+    public static IReadOnlyList<WordAsHeard> ParseWordsFile(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
         using var response = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return WordsAsHeard(response);
+        return ParseWords(response);
     }
 
-    public static IReadOnlyList<WordAsHeard> WordsAsHeard(Stream response)
+    public static IReadOnlyList<WordAsHeard> ParseWords(Stream response)
     {
-        ArgumentNullException.ThrowIfNull(response);
 
         using var document = Read(() => JsonDocument.Parse(response));
         var root = document.RootElement;
@@ -81,7 +80,6 @@ public static class DeepgramTranscriptParser
 
     public static DeepgramTranscript Parse(Stream response, SourceProfile profile)
     {
-        ArgumentNullException.ThrowIfNull(response);
 
         using var document = Read(() => JsonDocument.Parse(response));
         return Parse(document.RootElement, profile);
@@ -89,7 +87,6 @@ public static class DeepgramTranscriptParser
 
     public static DeepgramTranscript Parse(string response, SourceProfile profile)
     {
-        ArgumentNullException.ThrowIfNull(response);
 
         using var document = Read(() => JsonDocument.Parse(response));
         return Parse(document.RootElement, profile);

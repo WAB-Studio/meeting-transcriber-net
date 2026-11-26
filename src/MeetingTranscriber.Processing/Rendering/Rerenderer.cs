@@ -11,9 +11,8 @@ public sealed record RerenderResult(IReadOnlyList<Guid> Rendered, IReadOnlyList<
 
 public static class Rerenderer
 {
-    public static RenderedMeeting OneMeeting(CorpusDbContext context, Guid meetingId, UtcTimestamp now)
+    public static RenderedMeeting RenderMeeting(CorpusDbContext context, Guid meetingId, UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(context);
 
         using var own = context.Database.CurrentTransaction is null
             ? context.Database.BeginTransaction()
@@ -29,8 +28,6 @@ public static class Rerenderer
 
     public static RerenderResult Each(DirectoryInfo root, IEnumerable<Guid> meetings, UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(root);
-        ArgumentNullException.ThrowIfNull(meetings);
 
         var rendered = new List<Guid>();
         var refused = new List<RerenderFailure>();
@@ -40,7 +37,7 @@ public static class Rerenderer
             try
             {
                 using var context = CorpusDatabase.Open(root);
-                OneMeeting(context, meeting, now);
+                RenderMeeting(context, meeting, now);
                 rendered.Add(meeting);
             }
             catch (Exception unrendered) when (Absorbable(unrendered))

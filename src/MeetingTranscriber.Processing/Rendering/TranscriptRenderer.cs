@@ -33,8 +33,6 @@ public static class TranscriptRenderer
 
     public static RenderedTranscript Render(TranscriptHeader header, IReadOnlyList<Turn> turns)
     {
-        ArgumentNullException.ThrowIfNull(header);
-        ArgumentNullException.ThrowIfNull(turns);
 
         return new RenderedTranscript(Markdown(header, turns), Jsonl(header, turns));
     }

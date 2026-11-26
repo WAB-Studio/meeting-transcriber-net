@@ -9,7 +9,6 @@ public static class ExtractionCheck
     public static ExtractionVerdict Of(ReadOnlySpan<byte> output, string inputHashSent, MeetingInput prepared)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(inputHashSent);
-        ArgumentNullException.ThrowIfNull(prepared);
 
         var read = ExtractionReader.Read(output);
         if (read.Refusals.Count > 0)
