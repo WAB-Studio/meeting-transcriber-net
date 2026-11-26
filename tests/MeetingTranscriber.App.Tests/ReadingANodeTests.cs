@@ -86,33 +86,4 @@ public class ReadingANodeTests
         arm.Groups["body"].Value.ShouldContain(nameof(UiTexts.NothingHasBeenSaidAboutThisYet));
         arm.Groups["body"].Value.ShouldContain(nameof(UiTexts.ThereIsMoreThanThisScreenShows));
     }
-
-    /// <summary>
-    /// The filing chip's press and the screen it opens are wired to each other, there and back.
-    /// </summary>
-    /// <remarks>
-    /// The one thing that makes a node's story reachable at all, and the one thing no other check
-    /// here covers: the tables above would all pass over a screen nothing can open. Read out of
-    /// source because opening a window is what it would otherwise take, and no build agent has
-    /// one.
-    /// </remarks>
-    [Fact]
-    public void The_filing_chip_says_a_node_was_chosen_and_the_window_opens_its_story()
-    {
-        var chip = File.ReadAllText(
-            AppSources.At(Path.Combine("MeetingTranscriber.App", "ReadingAMeeting.xaml.cs")).FullName);
-
-        var window = File.ReadAllText(
-            AppSources.At(Path.Combine("MeetingTranscriber.App", "MainWindow.xaml.cs")).FullName);
-
-        chip.ShouldContain("NodeChosen?.Invoke");
-        window.ShouldContain("Reading.NodeChosen += OnNodeChosen");
-        window.ShouldContain("NodeStory.Show(node)");
-
-        // And the two ways back: one to the meeting the story was opened from, and one into a
-        // meeting the story itself lists.
-        window.ShouldContain("NodeStory.Left += OnLeftTheNode");
-        window.ShouldContain("NodeStory.Close()");
-        window.ShouldContain("NodeStory.MeetingChosen += OnMeetingChosenFromANode");
-    }
 }

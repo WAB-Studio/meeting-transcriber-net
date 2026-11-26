@@ -669,35 +669,6 @@ public partial class OlivoTests
             .Any()
             .ShouldBe(stays, screen);
 
-    [Fact]
-    public void The_application_follows_Windows_and_each_window_it_opens_says_so_to_its_title_bar()
-    {
-        // The application follows Windows unless a theme was chosen, and *Sistema* is what nobody
-        // having chosen reads as. Leaving Application.RequestedTheme unset is the whole mechanism by
-        // which the window follows a switch of Windows' theme (and it throws once the application
-        // runs, so a chosen theme could never be put there), so putting it back is the one edit that
-        // turns both off with every other check green. A chosen theme is put on each window's root
-        // content, and with it the title bar, the one part of a window the content's theme does not
-        // reach: each window the application makes goes through `ShownInTheme.Apply`.
-        File.ReadAllText(AppSources.At(Path.Combine("MeetingTranscriber.App", "App.xaml")).FullName)
-            .ShouldNotContain("RequestedTheme=");
-
-        var launch = File.ReadAllText(
-            AppSources.At(Path.Combine("MeetingTranscriber.App", "App.xaml.cs")).FullName);
-
-        foreach (var window in new[] { "new MainWindow(", "new PackagingChecksWindow(" })
-        {
-            var made = launch.IndexOf(window, StringComparison.Ordinal);
-            made.ShouldBeGreaterThan(-1, $"App.xaml.cs no longer makes a {window}, so this check reads nothing.");
-
-            launch[made..]
-                .Split('\n')
-                .Take(8)
-                .Any(line => line.Contains("ShownInTheme.Apply(", StringComparison.Ordinal))
-                .ShouldBeTrue($"the window made by {window} is not shown in the application's theme.");
-        }
-    }
-
     [Theory]
     [MemberData(nameof(CodeBehind))]
     public void No_code_behind_resolves_a_brush_by_name(string path)

@@ -86,7 +86,11 @@ public sealed partial class NodeDetailViewModel(AppSession session, NodeReading 
             for (var index = 0; index < path.Count; index++)
             {
                 var step = path[index].Id;
-                Path.Add(new NodeStep(path[index].Name, index == path.Count - 1, new RelayCommand(() => Show(step))));
+                Path.Add(new NodeStep(path[index].Name, index == path.Count - 1, new RelayCommand(() =>
+                {
+                    _node = step;
+                    Refresh();
+                })));
             }
 
             foreach (var meeting in meetings)

@@ -148,44 +148,6 @@ internal static class AnimationHelper
         Begin(element, heading, arriving, new Storyboard { Children = { travel, fade } });
     }
 
-    public static void Fade(FrameworkElement element, bool arriving)
-    {
-        ArgumentNullException.ThrowIfNull(element);
-
-        var heading = Headings.GetOrCreateValue(element);
-
-        heading.Moving?.Stop();
-        heading.Moving = null;
-        heading.Arriving = arriving;
-
-        var milliseconds = Now.Milliseconds(Move.EnteringOrLeaving);
-
-        if (milliseconds == 0)
-        {
-            Settle(element, arriving);
-            return;
-        }
-
-        element.Opacity = arriving ? 0 : 1;
-        element.Visibility = Visibility.Visible;
-
-        var fade = new DoubleAnimation
-        {
-            From = arriving ? 0 : 1,
-            To = arriving ? 1 : 0,
-            Duration = new Duration(TimeSpan.FromMilliseconds(milliseconds)),
-            EasingFunction = new CubicEase
-            {
-                EasingMode = arriving ? EasingMode.EaseOut : EasingMode.EaseIn,
-            },
-        };
-
-        Storyboard.SetTarget(fade, element);
-        Storyboard.SetTargetProperty(fade, nameof(UIElement.Opacity));
-
-        Begin(element, heading, arriving, new Storyboard { Children = { fade } });
-    }
-
     public static void Put(FrameworkElement element, bool showing)
     {
         ArgumentNullException.ThrowIfNull(element);

@@ -9,15 +9,7 @@ internal static class ThemeHelper
 {
     internal static void Apply(Window window, AppTheme theme)
     {
-        ArgumentNullException.ThrowIfNull(window);
-        Apply(window.Content, window.AppWindow, theme);
-    }
-
-    internal static void Apply(UIElement? root, AppWindow appWindow, AppTheme theme)
-    {
-        ArgumentNullException.ThrowIfNull(appWindow);
-
-        if (root is FrameworkElement content)
+        if (window.Content is FrameworkElement content)
         {
             content.RequestedTheme = theme switch
             {
@@ -28,7 +20,7 @@ internal static class ThemeHelper
             };
         }
 
-        appWindow.TitleBar.PreferredTheme = theme switch
+        window.AppWindow.TitleBar.PreferredTheme = theme switch
         {
             AppTheme.Light => TitleBarTheme.Light,
             AppTheme.Dark => TitleBarTheme.Dark,

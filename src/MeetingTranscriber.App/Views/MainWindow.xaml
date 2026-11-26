@@ -81,8 +81,8 @@
 
         <Frame
             x:Name="ContentFrame"
-            Grid.Row="{x:Bind FrameRow(ViewModel.IsOnTheList, Recorder.ViewModel.IsStripShown, ViewModel.HasReport), Mode=OneWay}"
-            Grid.RowSpan="{x:Bind FrameRowSpan(ViewModel.IsOnTheList, Recorder.ViewModel.IsStripShown, ViewModel.HasReport), Mode=OneWay}"
+            Grid.Row="{x:Bind views:MainWindow.FrameRow(ViewModel.IsOnTheList, Recorder.ViewModel.IsStripShown, ViewModel.HasReport), Mode=OneWay}"
+            Grid.RowSpan="{x:Bind views:MainWindow.FrameRowSpan(ViewModel.IsOnTheList, Recorder.ViewModel.IsStripShown, ViewModel.HasReport), Mode=OneWay}"
             Margin="6,0,6,0" />
 
         <Grid Grid.Row="4" ColumnSpacing="8" Margin="6,0,6,0">
