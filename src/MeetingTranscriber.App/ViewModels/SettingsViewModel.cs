@@ -482,7 +482,7 @@ public sealed partial class SettingsViewModel(
         try
         {
             await jobRunner.StopAsync();
-            await Task.Run(() => CorpusMove.Copy(from, to, CancellationToken.None, whenWhole: () => home.Corpus.Choose(to)));
+            await Task.Run(() => CorpusMove.Copy(from, to, () => home.Corpus.Choose(to)));
         }
         catch (Exception failed) when (failed is CorpusMoveException || ScreenFailures.Reportable(failed))
         {

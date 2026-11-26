@@ -11,10 +11,8 @@ public static class CorpusDatabase
 
     public const string MigrationsHistoryTable = "schema_migrations";
 
-    public static string PathIn(DirectoryInfo root)
-    {
-        return Path.Combine(root.FullName, DatabaseName);
-    }
+    // Absolute on purpose: the context reads the corpus root back off the data source.
+    public static string PathIn(DirectoryInfo root) => Path.Combine(root.FullName, DatabaseName);
 
     public static bool HoldsACorpus(DirectoryInfo root)
     {
@@ -28,12 +26,6 @@ public static class CorpusDatabase
         {
             return false;
         }
-    }
-
-    private static IEnumerable<string> ConnectionStringsFor(DirectoryInfo root)
-    {
-        yield return ConnectionStringFor(root, readOnly: false);
-        yield return ConnectionStringFor(root, readOnly: true);
     }
 
     private static string ConnectionStringFor(DirectoryInfo root, bool readOnly) =>
@@ -73,6 +65,7 @@ public static class CorpusDatabase
         }
         catch
         {
+            // Otherwise a failed migration leaves the file held open by a pooled connection.
             context.Dispose();
             ClearPoolsFor(root);
             throw;
@@ -94,7 +87,7 @@ public static class CorpusDatabase
 
     public static void ClearPoolsFor(DirectoryInfo root)
     {
-        foreach (var connectionString in ConnectionStringsFor(root))
+        foreach (var connectionString in new[] { ConnectionStringFor(root, false), ConnectionStringFor(root, true) })
         {
             using var connection = new SqliteConnection(connectionString);
             SqliteConnection.ClearPool(connection);

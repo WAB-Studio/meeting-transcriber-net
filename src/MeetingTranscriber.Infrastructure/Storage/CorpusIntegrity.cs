@@ -38,6 +38,7 @@ public static class CorpusIntegrity
         RebuildSearchIndexes(context);
     }
 
+    // FTS5's own 'rebuild' command, which re-reads each index from the table it mirrors.
     public static void RebuildSearchIndexes(CorpusDbContext context)
     {
         foreach (var index in SearchIndexes)
@@ -63,29 +64,28 @@ public static class CorpusIntegrity
                 ? $"a row points at nothing in '{reader.GetString(2)}'"
                 : $"row {reader.GetInt64(1)} points at nothing in '{reader.GetString(2)}'"));
 
-    private static IEnumerable<CorpusProblem> SearchMatchesWhatItIndexes(CorpusDbContext context)
+    // FTS5's 'integrity-check' command throws when an index disagrees with its table; it is written
+    // as an INSERT, so it needs a writable connection.
+    private static List<CorpusProblem> SearchMatchesWhatItIndexes(CorpusDbContext context)
     {
+        var problems = new List<CorpusProblem>();
         foreach (var index in SearchIndexes)
         {
-            SqliteException? failure = null;
             try
             {
                 Execute(context, $"INSERT INTO {index} ({index}, rank) VALUES ('integrity-check', 1);");
             }
             catch (SqliteException corrupt)
             {
-                failure = corrupt;
-            }
-
-            if (failure is not null)
-            {
-                yield return new CorpusProblem(
+                problems.Add(new CorpusProblem(
                     "fts_integrity_check",
                     index,
-                    $"the index does not match the table it indexes ({failure.Message.TrimEnd('.')}); "
-                    + "rebuilding it is safe and is what fixes this");
+                    $"the index does not match the table it indexes ({corrupt.Message.TrimEnd('.')}); "
+                    + "rebuilding it is safe and is what fixes this"));
             }
         }
+
+        return problems;
     }
 
     private static void Execute(CorpusDbContext context, string sql) =>

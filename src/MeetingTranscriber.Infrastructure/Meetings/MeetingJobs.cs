@@ -16,7 +16,7 @@ public sealed record MeetingWithProgress(Meeting Meeting, MeetingProgress Owed)
 public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
 {
     public MeetingJobs(CorpusDbContext context, UtcTimestamp at)
-        : this(context, new Frozen(at))
+        : this(context, new FrozenClock(at))
     {
     }
 
@@ -321,9 +321,4 @@ public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
         .Where(job => meetings.Contains(job.MeetingId))
         .ToList()
         .ToLookup(job => job.MeetingId);
-
-    private sealed class Frozen(UtcTimestamp at) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => at.Value;
-    }
 }

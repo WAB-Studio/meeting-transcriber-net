@@ -15,6 +15,7 @@ public sealed class CorpusDbContext(DbContextOptions<CorpusDbContext> options) :
 {
     private const string CreatedAtColumn = "created_at";
 
+    // The corpus folder is wherever corpus.db is; the data source is always absolute.
     public DirectoryInfo Root =>
         new(Path.GetDirectoryName(Path.GetFullPath(Database.GetDbConnection().DataSource))!);
 
@@ -95,6 +96,8 @@ public sealed class CorpusDbContext(DbContextOptions<CorpusDbContext> options) :
             foreach (var property in entity.GetProperties())
             {
                 var type = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+                // Enums are stored by snake_case name so CHECKs can list them; a channel is the
+                // number Deepgram reports, so it stays an integer.
                 if (!type.IsEnum || type == typeof(AudioChannel))
                 {
                     continue;
@@ -113,6 +116,7 @@ public sealed class CorpusDbContext(DbContextOptions<CorpusDbContext> options) :
         {
             foreach (var property in entity.GetProperties())
             {
+                // A row's creation time is written once; EF throws rather than update it.
                 if (property.GetColumnName() == CreatedAtColumn)
                 {
                     property.SetAfterSaveBehavior(PropertySaveBehavior.Throw);

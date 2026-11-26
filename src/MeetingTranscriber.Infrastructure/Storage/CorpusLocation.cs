@@ -73,27 +73,17 @@ public sealed class CorpusLocation
             applicationFolder);
     }
 
-    public static IReadOnlyList<string> ApplicationDataFolders() =>
-    [
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData"),
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-    ];
-
+    // An MSIX virtualises AppData into its package data folder, which an uninstall deletes.
     public static bool GoesWhenThePackageDoes(string path) =>
-        GoesWhenThePackageDoes(path, ApplicationDataFolders());
-
-    public static bool GoesWhenThePackageDoes(string path, IReadOnlyList<string> applicationData)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-        return LeadsIntoApplicationData(
+        LeadsIntoApplicationData(
             Path.GetFullPath(path),
-            applicationData,
+            [
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData"),
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            ],
             new HashSet<string>(StringComparer.OrdinalIgnoreCase),
             LinksFollowed);
-    }
 
     public static CorpusLocation At(DirectoryInfo folder) => new(folder);
 
@@ -125,30 +115,18 @@ public sealed class CorpusLocation
     public CorpusFolder Resolve() =>
         _named is { } named ? Inspect(named) : WhatTheSettingSays() ?? WhereTheFirstCorpusGoes();
 
+    // Written beside and renamed over, so a crash never leaves a half-written setting.
     public void Choose(DirectoryInfo folder)
     {
-        if (_named is not null)
-        {
-            throw new InvalidOperationException(
-                "This location was built by At(folder) for one named folder and never reads or "
-                + "writes a setting file, so there is nothing here for a choice to be recorded in.");
-        }
+        Setting.Directory!.Create();
 
-        var inspected = Inspect(folder);
-        if (inspected.Refusal is { } refusal)
-        {
-            throw new ArgumentException(
-                $"'{inspected.Path}' cannot be recorded as where the corpus is: {refusal}.",
-                nameof(folder));
-        }
-
-        Setting.Directory?.Create();
-
-        var staging = Path.Combine(Setting.Directory?.FullName ?? ".", SettingBeingWritten);
+        var staging = Path.Combine(Setting.Directory.FullName, SettingBeingWritten);
         File.WriteAllText(staging, folder.FullName);
         File.Move(staging, Setting.FullName, overwrite: true);
     }
 
+    // A junction or symlink anywhere up the path can lead into AppData, so links are followed,
+    // a bounded number of times and never twice to the same target.
     private static bool LeadsIntoApplicationData(
         string full, IReadOnlyList<string> applicationData, HashSet<string> asked, int links)
     {

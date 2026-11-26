@@ -69,11 +69,6 @@ public static class MeetingSearch
             best.TryAdd(meeting, SearchBand.Similar);
         }
 
-        if (best.Count == 0)
-        {
-            return [];
-        }
-
         var ids = best.Keys.ToList();
         var meetings = context.Meetings.AsNoTracking().Where(meeting => ids.Contains(meeting.Id)).ToList();
 

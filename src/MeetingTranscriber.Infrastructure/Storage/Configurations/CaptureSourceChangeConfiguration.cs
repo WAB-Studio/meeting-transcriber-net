@@ -15,6 +15,7 @@ internal sealed class CaptureSourceChangeConfiguration : IEntityTypeConfiguratio
         {
             table.HasCheckConstraint("ck_capture_source_changes_channel", "channel IN (0, 1)");
 
+            // Channel 0 is the loopback: no device ever feeds it, and only it has a capture mode.
             table.HasCheckConstraint(
                 "ck_capture_source_changes_device",
                 "channel <> 0 OR device_id IS NULL");

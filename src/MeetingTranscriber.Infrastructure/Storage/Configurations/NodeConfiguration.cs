@@ -27,6 +27,7 @@ internal sealed class NodeConfiguration : IEntityTypeConfiguration<Node>
         builder.HasAlternateKey(entity => new { entity.Id, entity.Kind });
         builder.HasAlternateKey(entity => new { entity.Id, entity.Kind, entity.Depth });
         builder.HasIndex(entity => new { entity.ParentId, entity.Name }).IsUnique();
+        // SQLite counts NULLs as distinct, so the index above would let two roots share a name.
         builder.HasIndex(entity => entity.Name).IsUnique().HasFilter("parent_id IS NULL");
         builder.HasOne<Node>().WithMany()
             .HasForeignKey(entity => new { entity.ParentId, entity.ParentKind, entity.ParentDepth })

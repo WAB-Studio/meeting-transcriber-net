@@ -5,21 +5,10 @@ using Meziantou.Framework.Win32;
 
 namespace MeetingTranscriber.Infrastructure.Storage;
 
-public sealed class DeepgramKeyException : Exception
+public sealed class DeepgramKeyException(DeepgramKeyRefusal refusal, string message, Exception? cause = null)
+    : Exception(message, cause)
 {
-    public DeepgramKeyException(DeepgramKeyRefusal refusal, string message)
-        : base(message)
-    {
-        Refusal = refusal;
-    }
-
-    public DeepgramKeyException(DeepgramKeyRefusal refusal, string message, Exception cause)
-        : base(message, cause)
-    {
-        Refusal = refusal;
-    }
-
-    public DeepgramKeyRefusal Refusal { get; }
+    public DeepgramKeyRefusal Refusal { get; } = refusal;
 }
 
 public enum DeepgramKeyRefusal
@@ -40,11 +29,7 @@ public sealed class DeepgramKey
 
     private const string ItsUserName = "api-key";
 
-    public DeepgramKey(string target)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(target);
-        Target = target;
-    }
+    public DeepgramKey(string target) => Target = target;
 
     public string Target { get; }
 
@@ -78,6 +63,8 @@ public sealed class DeepgramKey
                 refused);
         }
 
+        // Read back before saying it is kept: a vault that silently drops or truncates the key would
+        // otherwise surface only as a failed paid transcription later.
         string? cameBack;
         try
         {

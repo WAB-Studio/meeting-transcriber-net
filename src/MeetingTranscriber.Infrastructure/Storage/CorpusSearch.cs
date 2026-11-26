@@ -40,10 +40,7 @@ public sealed record SearchHit(
     Duration? End);
 
 public sealed class CorpusSearchException(string query, Exception cause)
-    : Exception($"'{query}' is not a search this corpus can run: {cause.Message}", cause)
-{
-    public string Query { get; } = query;
-}
+    : Exception($"'{query}' is not a search this corpus can run: {cause.Message}", cause);
 
 public static class CorpusSearch
 {
@@ -53,29 +50,8 @@ public static class CorpusSearch
 
     private static readonly string Active = WireNames<LifecycleState>.Of(LifecycleState.Active);
 
-    private static readonly string TurnSource = WireNames<SearchSource>.Of(SearchSource.Turn);
-
-    private static readonly string SummarySource = WireNames<SearchSource>.Of(SearchSource.Summary);
-
-    private static readonly string MeetingSource = WireNames<SearchSource>.Of(SearchSource.Meeting);
-
-    private static readonly string NodeSource = WireNames<SearchSource>.Of(SearchSource.Node);
-
-    private static readonly string PersonSource = WireNames<SearchSource>.Of(SearchSource.Person);
-
-    private static readonly string DecisionSource = WireNames<SearchSource>.Of(SearchSource.Decision);
-
-    private static readonly string ActionSource = WireNames<SearchSource>.Of(SearchSource.Action);
-
-    private static readonly string QuestionSource = WireNames<SearchSource>.Of(SearchSource.Question);
-
-    private static readonly string VoiceSource = WireNames<SearchSource>.Of(SearchSource.Voice);
-
-    public static IReadOnlyList<SearchHit> Find(CorpusDbContext context, string query, int limit = DefaultLimit)
+    public static IReadOnlyList<SearchHit> Find(CorpusDbContext context, string query, int limit)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(query);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
-
         try
         {
             var running = Widened(context, query);
@@ -87,7 +63,10 @@ public static class CorpusSearch
                 RawSql.Bind(command, "@active", Active);
             });
         }
-        catch (SqliteException refused) when (IsAParseRefusal(refused))
+        // A query is FTS5 syntax typed by a person or an agent; SQLite rejects a malformed one as
+        // SQLITE_ERROR with "fts5" in the message, which is a refusal to say rather than a defect.
+        catch (SqliteException refused)
+            when (refused.SqliteErrorCode == 1 && refused.Message.Contains("fts5", StringComparison.OrdinalIgnoreCase))
         {
             throw new CorpusSearchException(query, refused);
         }
@@ -129,10 +108,6 @@ public static class CorpusSearch
     internal static string AsAPhrase(string text) =>
         $"\"{text.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
 
-    private static bool IsAParseRefusal(SqliteException refused) =>
-        refused.SqliteErrorCode == 1
-        && refused.Message.Contains("fts5", StringComparison.OrdinalIgnoreCase);
-
     private static SearchHit ReadHit(DbDataReader reader) => new(
         Guid.Parse(reader.GetString(0)),
         UtcTimestamp.Parse(reader.GetString(1)),
@@ -151,6 +126,7 @@ public static class CorpusSearch
           LIMIT 1)
         """;
 
+    // The tree is at most three deep, so a node, its children and its grandchildren are everything under it.
     internal static string Underneath(string node) => $"""
         under.id = {node}
            OR under.parent_id = {node}
@@ -161,7 +137,7 @@ public static class CorpusSearch
             SELECT meeting.id AS meeting_id,
                    meeting.started_at AS started_at,
                    meeting.title AS title,
-                   '{TurnSource}' AS source,
+                   '{Wire(SearchSource.Turn)}' AS source,
                    {Snippet(snippets, "utterances_fts", 0)} AS snippet,
                    turn.ordinal AS ordinal,
                    turn.start_ms AS start_ms,
@@ -177,7 +153,7 @@ public static class CorpusSearch
             SELECT meeting.id,
                    meeting.started_at,
                    meeting.title,
-                   '{SummarySource}',
+                   '{Wire(SearchSource.Summary)}',
                    {Snippet(snippets, "summaries_fts", -1)},
                    NULL,
                    NULL,
@@ -195,7 +171,7 @@ public static class CorpusSearch
             SELECT meeting.id,
                    meeting.started_at,
                    meeting.title,
-                   '{MeetingSource}',
+                   '{Wire(SearchSource.Meeting)}',
                    {Snippet(snippets, "meetings_fts", -1)},
                    NULL,
                    NULL,
@@ -211,7 +187,7 @@ public static class CorpusSearch
                    meeting.id,
                    meeting.started_at,
                    meeting.title,
-                   '{NodeSource}',
+                   '{Wire(SearchSource.Node)}',
                    {Snippet(snippets, "nodes_fts", 0)},
                    NULL,
                    NULL,
@@ -230,7 +206,7 @@ public static class CorpusSearch
                    meeting.id,
                    meeting.started_at,
                    meeting.title,
-                   '{PersonSource}',
+                   '{Wire(SearchSource.Person)}',
                    {Snippet(snippets, "people_fts", 0)},
                    NULL,
                    NULL,
@@ -248,7 +224,7 @@ public static class CorpusSearch
                    meeting.id,
                    meeting.started_at,
                    meeting.title,
-                   '{VoiceSource}',
+                   '{Wire(SearchSource.Voice)}',
                    {Snippet(snippets, "people_fts", 0)},
                    NULL,
                    NULL,
@@ -269,7 +245,7 @@ public static class CorpusSearch
             SELECT meeting.id,
                    meeting.started_at,
                    meeting.title,
-                   '{DecisionSource}',
+                   '{Wire(SearchSource.Decision)}',
                    {Snippet(snippets, "decisions_fts", 0)},
                    settled.utterance_ordinal,
                    settled.start_ms,
@@ -287,7 +263,7 @@ public static class CorpusSearch
             SELECT meeting.id,
                    meeting.started_at,
                    meeting.title,
-                   '{ActionSource}',
+                   '{Wire(SearchSource.Action)}',
                    {Snippet(snippets, "action_items_fts", 0)},
                    todo.utterance_ordinal,
                    todo.start_ms,
@@ -305,7 +281,7 @@ public static class CorpusSearch
             SELECT meeting.id,
                    meeting.started_at,
                    meeting.title,
-                   '{QuestionSource}',
+                   '{Wire(SearchSource.Question)}',
                    {Snippet(snippets, "open_questions_fts", 0)},
                    asked.utterance_ordinal,
                    asked.start_ms,
@@ -318,6 +294,8 @@ public static class CorpusSearch
               AND meeting.lifecycle_state = @active
               AND asked.extraction_run_id = {TheRunThatCounts("meeting.id")}
         """;
+
+    private static string Wire(SearchSource source) => WireNames<SearchSource>.Of(source);
 
     private static string Snippet(bool wanted, string index, int column) =>
         wanted ? $"snippet({index}, {column}, '', '', '…', {SnippetTokens})" : "''";

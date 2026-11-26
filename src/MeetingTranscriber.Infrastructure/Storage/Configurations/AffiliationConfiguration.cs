@@ -18,6 +18,7 @@ internal sealed class AffiliationConfiguration : IEntityTypeConfiguration<Affili
         });
 
         builder.HasKey(entity => entity.Id);
+        // Somebody can leave an organization and come back, but never be at it twice at once.
         builder.HasIndex(entity => new { entity.PersonId, entity.OrganizationId })
             .IsUnique()
             .HasFilter("ended_at IS NULL");

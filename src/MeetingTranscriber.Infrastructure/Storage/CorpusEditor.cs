@@ -11,7 +11,7 @@ namespace MeetingTranscriber.Infrastructure.Storage;
 public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
 {
     public CorpusEditor(CorpusDbContext context, UtcTimestamp at)
-        : this(context, new Frozen(at))
+        : this(context, new FrozenClock(at))
     {
     }
 
@@ -39,8 +39,6 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
 
     public Node? Rename(Node node, string name)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
         if (context.Nodes.Find(node.Id) is not { } stored)
         {
             return null;
@@ -69,39 +67,6 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
                     ? $"There is already something called '{name}' at the top of the tree."
                     : $"There is already something called '{name}' in the same place.");
         }
-    }
-
-    public void Remove(Node node)
-    {
-        using var removing = context.Database.CurrentTransaction is null
-            ? context.Database.BeginTransaction()
-            : null;
-
-        if (context.Nodes.Find(node.Id) is not { } stored)
-        {
-            return;
-        }
-
-        var what = Pointing(
-            (context.Nodes.Count(child => child.ParentId == stored.Id), "thing under it", "things under it"),
-            (context.MeetingNodes.Count(link => link.NodeId == stored.Id),
-                "meeting filed under it", "meetings filed under it"),
-            (context.Affiliations.Count(spell => spell.OrganizationId == stored.Id),
-                "person at it", "people at it"),
-            (context.TerminologyCorrections.Count(fix => fix.NodeId == stored.Id),
-                "correction scoped to it", "corrections scoped to it"),
-            (context.TemplateNodes.Count(row => row.NodeId == stored.Id),
-                "classification put by that files under it", "classifications put by that file under it"));
-
-        if (what.Length > 0)
-        {
-            throw new ClassificationException(
-                $"'{stored.Name}' is still in use and nothing was removed: {what}. Take those off it first.");
-        }
-
-        context.Nodes.Remove(stored);
-        context.SaveChanges();
-        removing?.Commit();
     }
 
     public MeetingNode Link(Guid meetingId, Node node, MeetingNodeRole role)
@@ -134,38 +99,10 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
         }
     }
 
+    // One SaveChanges, so replacing what a template keeps is atomic without a transaction of its own.
     public MeetingTemplate Keep(string name, MeetingFiling filing)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
         name = name.Trim();
-        var links = filing.Links;
-        var named = filing.Named;
-        if (links.Count == 0 && named.Count == 0)
-        {
-            throw new ClassificationException(
-                $"'{name}' would keep nothing: what was handed over links nothing and names nobody.");
-        }
-
-        using var keeping = context.Database.CurrentTransaction is null
-            ? context.Database.BeginTransaction()
-            : null;
-
-        foreach (var node in links.Select(link => link.Node).Distinct())
-        {
-            if (!context.Nodes.Any(stored => stored.Id == node))
-            {
-                throw new ArgumentException($"This corpus holds no node {node}.");
-            }
-        }
-
-        foreach (var person in named.Select(naming => naming.Person).Distinct())
-        {
-            if (!context.People.Any(stored => stored.Id == person))
-            {
-                throw new ArgumentException($"This corpus holds no person {person}.");
-            }
-        }
 
         var template = context.Templates.FirstOrDefault(row => row.Name == name);
         if (template is null)
@@ -179,13 +116,13 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
             context.TemplatePeople.RemoveRange(context.TemplatePeople.Where(row => row.TemplateId == template.Id));
         }
 
-        context.TemplateNodes.AddRange(links.Select(link => new TemplateNode
+        context.TemplateNodes.AddRange(filing.Links.Select(link => new TemplateNode
         {
             TemplateId = template.Id,
             NodeId = link.Node,
             Role = link.Role,
         }));
-        context.TemplatePeople.AddRange(named.Select(naming => new TemplatePerson
+        context.TemplatePeople.AddRange(filing.Named.Select(naming => new TemplatePerson
         {
             TemplateId = template.Id,
             PersonId = naming.Person,
@@ -193,14 +130,11 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
         }));
 
         context.SaveChanges();
-        keeping?.Commit();
         return template;
     }
 
     public MeetingTemplate? Rename(MeetingTemplate kept, string name)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
         name = name.Trim();
 
         if (context.Templates.Find(kept.Id) is not { } stored)
@@ -227,31 +161,14 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
         }
     }
 
-    public Person? Me()
-    {
-        var flagged = context.People.Where(person => person.IsMe).Take(2).ToArray();
-        return flagged.Length == 1 ? flagged[0] : null;
-    }
+    public Person? Me() => context.People.FirstOrDefault(person => person.IsMe);
 
     public Person SetMe(string displayName)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
-
         var name = displayName.Trim();
         var now = Now;
-        var flagged = context.People
-            .Where(person => person.IsMe)
-            .OrderBy(person => person.CreatedAt)
-            .ThenBy(person => person.Id)
-            .ToArray();
 
-        foreach (var other in flagged.Skip(1))
-        {
-            other.IsMe = false;
-            other.UpdatedAt = now;
-        }
-
-        if (flagged.FirstOrDefault() is { } me)
+        if (Me() is { } me)
         {
             me.DisplayName = name;
             me.UpdatedAt = now;
@@ -288,8 +205,6 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
 
     public Person Add(string displayName)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
-
         var now = Now;
         var person = new Person
         {
@@ -306,8 +221,6 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
 
     public Person? Rename(Person person, string displayName)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
-
         if (context.People.Find(person.Id) is not { } stored)
         {
             return null;
@@ -319,79 +232,12 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
         return stored;
     }
 
-    public void SetMe(Person person)
-    {
-        var now = Now;
-        foreach (var other in context.People.Where(candidate => candidate.IsMe).ToArray())
-        {
-            if (other.Id == person.Id)
-            {
-                continue;
-            }
-
-            other.IsMe = false;
-            other.UpdatedAt = now;
-        }
-
-        person.IsMe = true;
-        person.UpdatedAt = now;
-        context.SaveChanges();
-    }
-
-    public void Remove(Person person)
-    {
-        using var removing = context.Database.CurrentTransaction is null
-            ? context.Database.BeginTransaction()
-            : null;
-
-        if (context.People.Find(person.Id) is not { } stored)
-        {
-            return;
-        }
-
-        var what = Pointing(
-            (context.MeetingPeople.Count(row => row.PersonId == stored.Id),
-                "meeting that names them", "meetings that name them"),
-            (context.SpeakerAssignments.Count(row => row.PersonId == stored.Id),
-                "voice resolved onto them", "voices resolved onto them"),
-            (context.Affiliations.Count(spell => spell.PersonId == stored.Id),
-                "organization they are at", "organizations they are at"),
-            (context.Decisions.Count(settled => settled.DecidedByPersonId == stored.Id),
-                "decision they made", "decisions they made"),
-            (context.ActionItemProgress.Count(owned => owned.OwnerPersonId == stored.Id),
-                "action they own", "actions they own"),
-            (context.TemplatePeople.Count(row => row.PersonId == stored.Id),
-                "classification put by that names them", "classifications put by that name them"));
-
-        if (what.Length > 0)
-        {
-            throw new ClassificationException(
-                $"'{stored.DisplayName}' is still named in this corpus and nothing was removed: {what}. "
-                + "Take those off them first.");
-        }
-
-        context.People.Remove(stored);
-        context.SaveChanges();
-        removing?.Commit();
-    }
-
-    private static string Pointing(params (int Count, string One, string Many)[] counted) =>
-        string.Join(", ", counted
-            .Where(kind => kind.Count > 0)
-            .Select(kind => $"{kind.Count} {(kind.Count == 1 ? kind.One : kind.Many)}"));
-
     public Affiliation Join(Person person, Node organization, UtcTimestamp? from = null)
     {
         var affiliation = Affiliation.At(Guid.NewGuid(), person, organization, Now, from);
         context.Affiliations.Add(affiliation);
         context.SaveChanges();
         return affiliation;
-    }
-
-    public void Leave(Affiliation affiliation, UtcTimestamp at)
-    {
-        affiliation.Ended(at);
-        context.SaveChanges();
     }
 
     public MeetingPerson Name(Guid meetingId, Person person, MeetingPersonRole role)
@@ -430,11 +276,10 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
         Person person,
         SpeakerAssignmentSource assignedBy = SpeakerAssignmentSource.Person)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(speakerLabel);
-
         var existing = context.SpeakerAssignments.Find(meetingId, speakerLabel);
         if (existing is not null)
         {
+            // The microphone's own answer never overrides a name a person gave.
             if (assignedBy is SpeakerAssignmentSource.Channel
                 && existing.AssignedBy is SpeakerAssignmentSource.Person)
             {
@@ -464,8 +309,6 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
 
     public void Unassign(Guid meetingId, string speakerLabel)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(speakerLabel);
-
         if (context.SpeakerAssignments.Find(meetingId, speakerLabel) is { } assignment)
         {
             context.SpeakerAssignments.Remove(assignment);
@@ -481,6 +324,7 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
                     turn.MeetingId == meetingId && turn.SpeakerLabel == row.SpeakerLabel))
             .ExecuteDelete();
 
+        // ExecuteDelete bypasses the change tracker; rows it already holds would be saved back.
         foreach (var read in context.ChangeTracker.Entries<SpeakerAssignment>()
             .Where(entry => entry.State is EntityState.Unchanged
                 && entry.Entity.MeetingId == meetingId)
@@ -499,16 +343,6 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
         Node? under = null,
         Guid? meetingId = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(wrongText);
-        ArgumentException.ThrowIfNullOrWhiteSpace(correctText);
-
-        if (under is not null && meetingId is not null)
-        {
-            throw new ArgumentException(
-                $"'{wrongText}' cannot be scoped to both '{under.Name}' and one meeting; a correction has one scope or none.",
-                nameof(meetingId));
-        }
-
         var correction = new TerminologyCorrection
         {
             Id = Guid.NewGuid(),
@@ -531,60 +365,29 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
         context.SaveChanges();
     }
 
-    public ActionItemProgress Mark(
-        Guid extractionRunId,
-        int ordinal,
-        ActionItemState state,
-        Person? owner = null)
-    {
-        var progress = context.ActionItemProgress.Find(extractionRunId, ordinal);
-        if (progress is null)
-        {
-            progress = new ActionItemProgress { ExtractionRunId = extractionRunId, Ordinal = ordinal };
-            context.ActionItemProgress.Add(progress);
-        }
-
-        progress.State = state;
-        progress.OwnerPersonId = owner?.Id;
-        progress.UpdatedAt = Now;
-        context.SaveChanges();
-        return progress;
-    }
-
     public void ShowSummary(Guid meetingId, Guid extractionRunId)
     {
-        var run = context.ExtractionRuns.SingleOrDefault(candidate =>
-            candidate.Id == extractionRunId && candidate.MeetingId == meetingId);
-
-        if (run is not { AcceptedAt: not null })
-        {
-            throw new MeetingStageException(
-                $"Meeting {meetingId} was never given a summary {extractionRunId}, so there is none to put back.");
-        }
-
-        run.ChosenAt = Now;
+        context.ExtractionRuns.Single(run => run.Id == extractionRunId && run.MeetingId == meetingId).ChosenAt = Now;
         context.SaveChanges();
     }
 
-    public void Describe(Meeting meeting, string? title, string? notes)
+    // The manifest carries the title, so the row and the card change together or not at all.
+    public void Rename(Meeting meeting, string? title)
     {
-        using var edit = context.Database.CurrentTransaction is null
-            ? context.Database.BeginTransaction()
-            : null;
+        using var edit = context.Database.BeginTransaction();
 
         var now = Now;
         meeting.Title = title;
-        meeting.Context = notes;
         meeting.UpdatedAt = now;
         context.SaveChanges();
 
         MeetingManifest.Write(context, meeting.Id, now);
 
-        edit?.Commit();
+        edit.Commit();
     }
+}
 
-    private sealed class Frozen(UtcTimestamp at) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => at.Value;
-    }
+internal sealed class FrozenClock(UtcTimestamp at) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => at.Value;
 }

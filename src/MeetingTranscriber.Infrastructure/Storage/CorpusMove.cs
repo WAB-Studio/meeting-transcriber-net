@@ -30,22 +30,18 @@ public sealed record CorpusMoveResult(int Files, long Bytes);
 
 public static class CorpusMove
 {
-    public static CorpusMoveResult Copy(
-        DirectoryInfo from,
-        DirectoryInfo to,
-        CancellationToken stopping,
-        Action? whenWhole = null,
-        IReadOnlyList<string>? applicationData = null)
+    // The new copy is proven whole before `whenWhole` points the app at it; any failure on the way
+    // empties the destination again and leaves the old corpus as the one in use.
+    public static CorpusMoveResult Copy(DirectoryInfo from, DirectoryInfo to, Action whenWhole)
     {
-        EnsureItMayBeCopied(from, to, applicationData ?? CorpusLocation.ApplicationDataFolders());
+        EnsureItMayBeCopied(from, to);
 
         try
         {
-            var moved = Write(from, to, stopping);
+            var moved = Write(from, to);
 
-            stopping.ThrowIfCancellationRequested();
             FindEveryFileWhole(to);
-            whenWhole?.Invoke();
+            whenWhole();
 
             return moved;
         }
@@ -60,6 +56,7 @@ public static class CorpusMove
     {
         return Task.Run(() =>
         {
+            // Asked again: the removal rests on the copy in use now being whole, not on it having been.
             FindEveryFileWhole(to);
 
             CorpusDatabase.ClearPoolsFor(from);
@@ -81,10 +78,9 @@ public static class CorpusMove
         });
     }
 
-    private static void EnsureItMayBeCopied(
-        DirectoryInfo from, DirectoryInfo to, IReadOnlyList<string> applicationData)
+    private static void EnsureItMayBeCopied(DirectoryInfo from, DirectoryInfo to)
     {
-        if (CorpusLocation.GoesWhenThePackageDoes(to.FullName, applicationData))
+        if (CorpusLocation.GoesWhenThePackageDoes(to.FullName))
         {
             throw new CorpusMoveException(CorpusMoveRefusal.GoesWhenThePackageDoes);
         }
@@ -94,6 +90,7 @@ public static class CorpusMove
             throw new CorpusMoveException(CorpusMoveRefusal.NotEmpty);
         }
 
+        // The old folder inside the new is already refused as not empty; only the reverse is left.
         if (CorpusLocation.IsAtOrUnder(to.FullName, from.FullName))
         {
             throw new CorpusMoveException(CorpusMoveRefusal.InsideTheOther);
@@ -135,8 +132,10 @@ public static class CorpusMove
                     RecordingFiles.BeingRemovedPrefix, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static CorpusMoveResult Write(DirectoryInfo from, DirectoryInfo to, CancellationToken stopping)
+    private static CorpusMoveResult Write(DirectoryInfo from, DirectoryInfo to)
     {
+        // The database goes through SQLite's backup API rather than a file copy, which could catch
+        // it mid-write and miss whatever is still in the -wal file.
         var database = CorpusDatabase.PathIn(to);
         BackUpTheDatabase(from, database);
 
@@ -145,8 +144,6 @@ public static class CorpusMove
 
         foreach (var path in Directory.EnumerateFiles(from.FullName, "*", SearchOption.AllDirectories))
         {
-            stopping.ThrowIfCancellationRequested();
-
             var relative = CorpusFiles.RelativePathOf(from, new FileInfo(path));
 
             if (LeftBehind(relative))
@@ -221,6 +218,8 @@ public static class CorpusMove
         }
         finally
         {
+            // A pooled connection keeps the database open, and Windows will not move or delete a
+            // folder holding an open file.
             CorpusDatabase.ClearPoolsFor(corpus);
         }
     }
@@ -244,6 +243,7 @@ public static class CorpusMove
             }
             catch (Exception stuck) when (stuck is IOException or UnauthorizedAccessException)
             {
+                // The move's own failure is the one to report.
             }
         }
     }

@@ -23,11 +23,13 @@ internal sealed class CorpusPragmaInterceptor(bool readOnly) : DbConnectionInter
 
     private void Apply(DbConnection connection)
     {
+        // SQLite leaves foreign keys off per connection; without this no FK in the schema holds.
         Execute(connection, "PRAGMA foreign_keys = ON;");
         Execute(connection, $"PRAGMA busy_timeout = {CorpusDatabase.BusyTimeoutMilliseconds};");
 
         if (!readOnly)
         {
+            // WAL lets the UI and the MCP server read while a job writes.
             Execute(connection, "PRAGMA journal_mode = WAL;");
         }
     }

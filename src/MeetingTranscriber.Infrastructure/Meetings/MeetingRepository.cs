@@ -106,7 +106,7 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
             return;
         }
 
-        new CorpusEditor(context, clock).Describe(meeting, named, meeting.Context);
+        new CorpusEditor(context, clock).Rename(meeting, named);
     }
 
     public bool NameIfUntitled(Guid meetingId, string title)
@@ -119,7 +119,7 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
             return false;
         }
 
-        new CorpusEditor(context, clock).Describe(meeting, named, meeting.Context);
+        new CorpusEditor(context, clock).Rename(meeting, named);
         return true;
     }
 

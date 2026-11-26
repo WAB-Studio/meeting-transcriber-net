@@ -6,19 +6,14 @@ public sealed class ClaudeCodeLocation
 
     private const string SettingBeingWritten = SettingName + ".new";
 
-    public ClaudeCodeLocation(FileInfo setting)
-    {
-        Setting = setting;
-    }
+    public ClaudeCodeLocation(FileInfo setting) => Setting = setting;
 
     public FileInfo Setting { get; }
 
     public static ClaudeCodeLocation OfThisUser() => Under(ApplicationHome.ProfileFolder());
 
-    public static ClaudeCodeLocation Under(DirectoryInfo applicationFolder)
-    {
-        return new(new FileInfo(Path.Combine(applicationFolder.FullName, SettingName)));
-    }
+    public static ClaudeCodeLocation Under(DirectoryInfo applicationFolder) =>
+        new(new FileInfo(Path.Combine(applicationFolder.FullName, SettingName)));
 
     public FileInfo? Chosen()
     {
@@ -26,11 +21,6 @@ public sealed class ClaudeCodeLocation
         try
         {
             written = File.ReadAllText(Setting.FullName).Trim();
-        }
-        catch (Exception missing) when (
-            missing is FileNotFoundException or DirectoryNotFoundException)
-        {
-            return null;
         }
         catch (Exception unreadable) when (
             unreadable is IOException or UnauthorizedAccessException)
@@ -43,9 +33,9 @@ public sealed class ClaudeCodeLocation
 
     public void Choose(FileInfo executable)
     {
-        Setting.Directory?.Create();
+        Setting.Directory!.Create();
 
-        var staging = Path.Combine(Setting.Directory?.FullName ?? ".", SettingBeingWritten);
+        var staging = Path.Combine(Setting.Directory.FullName, SettingBeingWritten);
         File.WriteAllText(staging, executable.FullName);
         File.Move(staging, Setting.FullName, overwrite: true);
     }

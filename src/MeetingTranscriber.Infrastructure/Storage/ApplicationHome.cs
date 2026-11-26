@@ -28,10 +28,7 @@ public sealed class ApplicationHome
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         CorpusLocation.ApplicationFolderName));
 
-    public static ApplicationHome Under(DirectoryInfo folder)
-    {
-        return new ApplicationHome(folder, asked: false);
-    }
+    public static ApplicationHome Under(DirectoryInfo folder) => new(folder, asked: false);
 
     public static ApplicationHome FromLaunch(string? arguments)
     {

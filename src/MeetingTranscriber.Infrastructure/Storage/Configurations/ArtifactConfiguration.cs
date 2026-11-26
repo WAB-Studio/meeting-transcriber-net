@@ -14,6 +14,8 @@ internal sealed class ArtifactConfiguration : IEntityTypeConfiguration<Artifact>
         {
             table.HasCheckConstraint("ck_artifacts_sha256", "length(sha256) = 64");
             table.HasCheckConstraint("ck_artifacts_byte_size", "byte_size >= 0");
+            // The source/derived line the backup and deletion policy hangs off; moving a kind across
+            // it has to be a migration.
             table.HasCheckConstraint("ck_artifacts_origin", SourceLine());
         });
 
