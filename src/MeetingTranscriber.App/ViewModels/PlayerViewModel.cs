@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.Input;
 
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Recording;
 
 using Microsoft.UI.Dispatching;
@@ -57,11 +56,11 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial IReadOnlyList<double> Marks { get; private set; } = [];
 
-    public string PlayLabel => _session.Text(IsPlaying ? UiTexts.Pause : UiTexts.Play);
+    public string PlayLabel => (IsPlaying ? "Common_Pause".GetLocalized() : "Common_Play".GetLocalized());
 
     public string PlayGlyph => IsPlaying ? "" : "";
 
-    public string MuteLabel => _session.Text(Volume > 0 ? UiTexts.Mute : UiTexts.Unmute);
+    public string MuteLabel => (Volume > 0 ? "Meeting_Mute".GetLocalized() : "Meeting_Unmute".GetLocalized());
 
     public string VolumeGlyph => Volume switch
     {
@@ -77,11 +76,11 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
         if (recorded is not RecordedAudio.Playable || file is null)
         {
-            WillNotPlay(_session.Text(recorded switch
+            WillNotPlay((recorded switch
             {
-                RecordedAudio.NoneYet => UiTexts.ThereIsNoRecordingUnderThisMeetingYet,
-                RecordedAudio.Removed => UiTexts.TheAudioWasDeleted,
-                _ => UiTexts.TheRecordingFileIsMissing,
+                RecordedAudio.NoneYet => "Meeting_ThereIsNoRecordingUnderThisMeetingYet".GetLocalized(),
+                RecordedAudio.Removed => "Meeting_TheAudioWasDeleted".GetLocalized(),
+                _ => "Meeting_TheRecordingFileIsMissing".GetLocalized(),
             }));
             return;
         }
@@ -215,7 +214,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private void WillNotPlay(string why)
     {
         IsShown = false;
-        WhyNot = _session.Text(UiTexts.ThisMeetingWillNotPlay, why);
+        WhyNot = "Meeting_ThisMeetingWillNotPlay".GetLocalized(why);
     }
 
     private void ShowWhereItIs()

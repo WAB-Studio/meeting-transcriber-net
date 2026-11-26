@@ -9,7 +9,6 @@ using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Recording;
 
 using Microsoft.UI.Dispatching;
@@ -167,7 +166,7 @@ public sealed partial class MeetingListViewModel(
 
         if (session.Corpus?.Folder is not { } folder)
         {
-            Status = session.Text(UiTexts.TheCorpusCouldNotBeOpened, session.Corpus?.Path);
+            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
         }
         else
         {
@@ -180,12 +179,12 @@ public sealed partial class MeetingListViewModel(
                 }
                 else if (_hadCorpus)
                 {
-                    Status = session.Text(UiTexts.TheCorpusCouldNotBeOpened, folder.FullName);
+                    Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(folder.FullName);
                 }
             }
             catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
             {
-                Status = session.Text(UiTexts.ThatDidNotGoThrough, unreadable.Message);
+                Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
                 _read = false;
             }
         }
@@ -285,7 +284,7 @@ public sealed partial class MeetingListViewModel(
         {
             if (asked == _search)
             {
-                Status = session.Text(UiTexts.ThatDidNotGoThrough, unreadable.Message);
+                Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
             }
         }
     }
@@ -300,11 +299,11 @@ public sealed partial class MeetingListViewModel(
                 TitleOf(one.Meeting.Title),
                 IsNamed(one.Meeting.Title),
                 DisplayFormatter.When(one.Meeting),
-                session.Text(BandText(one.Band)),
+                (BandText(one.Band)),
                 OpenCommand(one.Meeting.Id),
                 one.Meeting.Id))], row => row.Id);
 
-            Empty = found.Count == 0 ? session.Text(UiTexts.NothingFound) : null;
+            Empty = found.Count == 0 ? "Meetings_NothingFound".GetLocalized() : null;
             return;
         }
 
@@ -321,7 +320,7 @@ public sealed partial class MeetingListViewModel(
         Meetings.Sync([.. _list.Meetings.Where(entry => !drawn.Contains(entry.Meeting.Id)).Select(MeetingRowFor)], row => row.Id);
 
         Empty = _list.Meetings.Count == 0 && _list.Waiting.Count == 0 && Status is null
-            ? session.Text(UiTexts.NoMeetingsHereYet)
+            ? "Meetings_NoMeetingsHereYet".GetLocalized()
             : null;
     }
 
@@ -337,25 +336,25 @@ public sealed partial class MeetingListViewModel(
 
         if (acts && entry.MayBeTriedAgain)
         {
-            label = session.Text(UiTexts.TryAgain);
-            advance = Act(root => meetings.TryAgain(root, meeting), UiTexts.ItIsInTheQueueNow);
+            label = "Common_TryAgain".GetLocalized();
+            advance = Act(root => meetings.TryAgain(root, meeting), "Meetings_ItIsInTheQueueNow".GetLocalized());
         }
         else if (acts && owed.MayBeTaken && owed.Next is { } next)
         {
-            label = session.Text(MeetingStatusFormatter.Action(next));
-            advance = Act(root => meetings.Take(root, meeting), UiTexts.ItIsInTheQueueNow);
+            label = (MeetingStatusFormatter.Action(next));
+            advance = Act(root => meetings.Take(root, meeting), "Meetings_ItIsInTheQueueNow".GetLocalized());
         }
 
         return new MeetingRow(
             TitleOf(entry.Meeting.Title),
             IsNamed(entry.Meeting.Title),
             DisplayFormatter.When(entry.Meeting),
-            session.Text(saving ? UiTexts.SavingTheMeeting : MeetingStatusFormatter.Status(owed.Status)),
+            (saving ? "Recorder_SavingTheMeeting".GetLocalized() : MeetingStatusFormatter.Status(owed.Status)),
             !saving && owed.Status is MeetingStatus.Transcribing or MeetingStatus.Summarising,
             !saving && owed.Status is MeetingStatus.Stopped,
             owed.Failed is { } failed ? FailureText(failed) : null,
             OpenCommand(meeting),
-            acts && owed.MayBeLeft ? Act(root => meetings.Decline(root, meeting), UiTexts.ItIsIgnoredForNow) : null,
+            acts && owed.MayBeLeft ? Act(root => meetings.Decline(root, meeting), "Meetings_ItIsIgnoredForNow".GetLocalized()) : null,
             label,
             advance,
             meeting);
@@ -369,18 +368,18 @@ public sealed partial class MeetingListViewModel(
 
         var (says, surface) = standing switch
         {
-            Standing.Recording => (UiTexts.ItIsBeingRecordedRightNow, CardSurface.Plain),
-            Standing.Saving => (UiTexts.SavingTheMeeting, CardSurface.Plain),
-            Standing.Waiting => (UiTexts.TheApplicationClosedInTheMiddleOfThisOne, CardSurface.Decision),
-            Standing.Unrecoverable => (UiTexts.ThisCannotBecomeAMeeting, CardSurface.Lost),
-            _ => (UiTexts.TheBlocksOfThisOneWouldNotRead, CardSurface.Lost),
+            Standing.Recording => ("Meetings_ItIsBeingRecordedRightNow".GetLocalized(), CardSurface.Plain),
+            Standing.Saving => ("Recorder_SavingTheMeeting".GetLocalized(), CardSurface.Plain),
+            Standing.Waiting => ("Meetings_TheApplicationClosedInTheMiddleOfThisOne".GetLocalized(), CardSurface.Decision),
+            Standing.Unrecoverable => ("Meetings_ThisCannotBecomeAMeeting".GetLocalized(), CardSurface.Lost),
+            _ => ("Meetings_TheBlocksOfThisOneWouldNotRead".GetLocalized(), CardSurface.Lost),
         };
 
         return new WaitingRow(
             TitleOf(title),
             IsNamed(title),
             Facts(recording),
-            session.Text(says, Because(recording)),
+            string.Format(CultureInfo.CurrentCulture, says, Because(recording)),
             surface,
             offered && WaitsOnSomebody(standing) ? new RelayCommand(() => Discard(folder)) : null,
             offered && _keeping is null && standing is Standing.Waiting ? new AsyncRelayCommand(() => KeepAsync(folder)) : null,
@@ -459,46 +458,46 @@ public sealed partial class MeetingListViewModel(
     }
 
     private string? Because(WaitingRecording recording) =>
-        recording.Unrecoverable is { } reason ? session.Text(ReasonText(reason.Why), [.. reason.Says]) : null;
+        recording.Unrecoverable is { } reason ? string.Format(CultureInfo.CurrentCulture, ReasonText(reason.Why), [.. reason.Says]) : null;
 
-    private static UiText ReasonText(WhyNotAMeeting why) => why switch
+    private static string ReasonText(WhyNotAMeeting why) => why switch
     {
-        WhyNotAMeeting.NothingSaysWhichMeetingItIs => UiTexts.NothingHereSaysWhichMeetingItIs,
-        WhyNotAMeeting.WhatItSaysAboutItselfCannotBeRead => UiTexts.WhatItSaysAboutItselfCannotBeRead,
-        WhyNotAMeeting.ItIsInAnotherMeetingsFolder => UiTexts.ItIsInAnotherMeetingsFolder,
-        WhyNotAMeeting.ThisCorpusHasNoSuchMeeting => UiTexts.ThisCorpusHasNoSuchMeeting,
-        _ => UiTexts.NotAllOfItsSourcesAreHere,
+        WhyNotAMeeting.NothingSaysWhichMeetingItIs => "Meetings_NothingHereSaysWhichMeetingItIs".GetLocalized(),
+        WhyNotAMeeting.WhatItSaysAboutItselfCannotBeRead => "Meetings_WhatItSaysAboutItselfCannotBeRead".GetLocalized(),
+        WhyNotAMeeting.ItIsInAnotherMeetingsFolder => "Meetings_ItIsInAnotherMeetingsFolder".GetLocalized(),
+        WhyNotAMeeting.ThisCorpusHasNoSuchMeeting => "Meetings_ThisCorpusHasNoSuchMeeting".GetLocalized(),
+        _ => "Meetings_NotAllOfItsSourcesAreHere".GetLocalized(),
     };
 
-    private static UiText BandText(SearchBand band) => band switch
+    private static string BandText(SearchBand band) => band switch
     {
-        SearchBand.Filing => UiTexts.FoundInTheFiling,
-        SearchBand.Summary => UiTexts.FoundInTheSummary,
-        SearchBand.Transcript => UiTexts.TheTranscript,
-        _ => UiTexts.FoundAlike,
+        SearchBand.Filing => "Meetings_FoundInTheFiling".GetLocalized(),
+        SearchBand.Summary => "Meetings_FoundInTheSummary".GetLocalized(),
+        SearchBand.Transcript => "Meeting_TheTranscript".GetLocalized(),
+        _ => "Meetings_FoundAlike".GetLocalized(),
     };
 
     private string FailureText(JobFailure failed) =>
         failed is JobFailure.MemoryFileInTheWay && claude.MemoryFileInTheWay() is { } inTheWay
-            ? session.Text(UiTexts.NotSentMoveThisMemoryFile, inTheWay.FullName)
-            : session.Text(MeetingStatusFormatter.Failed(failed));
+            ? "Meetings_NotSentMoveThisMemoryFile".GetLocalized(inTheWay.FullName)
+            : (MeetingStatusFormatter.Failed(failed));
 
-    private string TitleOf(string? title) => IsNamed(title) ? title! : session.Text(UiTexts.AMeetingNobodyHasNamed);
+    private string TitleOf(string? title) => IsNamed(title) ? title! : "Common_AMeetingNobodyHasNamed".GetLocalized();
 
     private static bool IsNamed(string? title) => !string.IsNullOrWhiteSpace(title);
 
     private RelayCommand OpenCommand(Guid meeting) => new(() => navigation.NavigateTo<MeetingDetailViewModel>(meeting));
 
-    private RelayCommand Act(Action<DirectoryInfo> act, UiText done) => new(() => Answer(root =>
+    private RelayCommand Act(Action<DirectoryInfo> act, string done) => new(() => Answer(root =>
     {
         act(root);
         return done;
     }));
 
     private void Discard(string folder) => Answer(root =>
-        meetings.Discard(root, folder) ? UiTexts.TheRecordingIsGone : UiTexts.ThatIsNoLongerHowItWas);
+        meetings.Discard(root, folder) ? "Meetings_TheRecordingIsGone".GetLocalized() : "Common_ThatIsNoLongerHowItWas".GetLocalized());
 
-    private void Answer(Func<DirectoryInfo, UiText> act)
+    private void Answer(Func<DirectoryInfo, string> act)
     {
         if (Root() is not { } root)
         {
@@ -509,19 +508,19 @@ public sealed partial class MeetingListViewModel(
 
         try
         {
-            said = session.Text(act(root));
+            said = (act(root));
         }
         catch (MeetingStageException)
         {
-            said = session.Text(UiTexts.ThatIsNoLongerHowItWas);
+            said = "Common_ThatIsNoLongerHowItWas".GetLocalized();
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            said = session.Text(UiTexts.ThatDidNotGoThrough, refused.Message);
+            said = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
         }
 
         Reload();
-        Status ??= _keeping is null ? said : session.Text(UiTexts.TheRecordingIsBeingKept);
+        Status ??= _keeping is null ? said : "Meetings_TheRecordingIsBeingKept".GetLocalized();
     }
 
     private async Task KeepAsync(string folder)
@@ -532,18 +531,18 @@ public sealed partial class MeetingListViewModel(
         }
 
         _keeping = folder;
-        Status = session.Text(UiTexts.TheRecordingIsBeingKept);
+        Status = "Meetings_TheRecordingIsBeingKept".GetLocalized();
         Render();
 
         string said;
 
         try
         {
-            said = session.Text(await Task.Run(() => meetings.Keep(root, folder)) ? UiTexts.ItIsAMeetingNow : UiTexts.ThatIsNoLongerHowItWas);
+            said = (await Task.Run(() => meetings.Keep(root, folder)) ? "Meetings_ItIsAMeetingNow".GetLocalized() : "Common_ThatIsNoLongerHowItWas".GetLocalized());
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            said = session.Text(UiTexts.ThatDidNotGoThrough, refused.Message);
+            said = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
         }
         finally
         {
@@ -561,7 +560,7 @@ public sealed partial class MeetingListViewModel(
             return folder;
         }
 
-        Status = session.Text(UiTexts.TheCorpusCouldNotBeOpened, session.Corpus?.Path);
+        Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
         return null;
     }
 }

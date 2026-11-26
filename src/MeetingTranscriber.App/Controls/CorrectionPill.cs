@@ -1,7 +1,6 @@
 using System.Windows.Input;
 
 using MeetingTranscriber.Domain.Knowledge;
-using MeetingTranscriber.Presentation;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -30,7 +29,7 @@ public static class CorrectionPill
             OfferOver(
                 words,
                 (Style)Application.Current.Resources["PillButton"],
-                App.GetService<AppSession>().Text(UiTexts.CorrectThisWord),
+                App.GetService<AppSession>().Text("Meeting_CorrectThisWord".GetLocalized()),
                 chosen => GetCommand(words)?.Execute(chosen));
         }
     }

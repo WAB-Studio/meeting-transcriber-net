@@ -6,7 +6,6 @@ using CommunityToolkit.Mvvm.Input;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Infrastructure.Meetings;
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.ViewModels;
@@ -199,7 +198,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
 
         if (session.Corpus?.Folder is not { } folder)
         {
-            Status = session.Text(UiTexts.TheCorpusCouldNotBeOpened, session.Corpus?.Path);
+            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
             return;
         }
 
@@ -211,8 +210,8 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
         catch (Exception unreadable) when (unreadable is MeetingStageException || ScreenFailures.Reportable(unreadable))
         {
             Status = unreadable is MeetingStageException
-                ? session.Text(UiTexts.ThatIsNoLongerHowItWas, unreadable.Message)
-                : session.Text(UiTexts.ThatDidNotGoThrough, unreadable.Message);
+                ? "Common_ThatIsNoLongerHowItWas".GetLocalized(unreadable.Message)
+                : "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
             return;
         }
 
@@ -222,9 +221,9 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
 
         string[] choices =
         [
-            session.Text(UiTexts.NoneOfThese),
+            "Common_NoneOfThese".GetLocalized(),
             .. heard.Everybody.Select(person => person.DisplayName),
-            session.Text(UiTexts.NameANewOne),
+            "Common_NameANewOne".GetLocalized(),
         ];
 
         foreach (var voice in heard.Voices.Voices)
@@ -239,8 +238,8 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
 
             Voices.Add(new VoiceCard(
                 voice,
-                VoiceFormatter.Handle(voice, session.Language),
-                VoiceFormatter.TurnsSaid(voice.TurnsSaid, session.Language),
+                VoiceFormatter.Handle(voice),
+                VoiceFormatter.TurnsSaid(voice.TurnsSaid),
                 read.Quoted[voice.Label],
                 choices,
                 heard.Everybody,
@@ -257,13 +256,13 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
     }
 
     private VoiceClip Clip(HeardAlone stretch) =>
-        new(stretch, session.Text(UiTexts.Play), session.Text(UiTexts.Pause), Toggle);
+        new(stretch, "Common_Play".GetLocalized(), "Common_Pause".GetLocalized(), Toggle);
 
     private void OpenTheClips(VoicesAsHeard heard)
     {
         if (heard.TheRecording is not RecordedAudio.Playable || heard.Audio is not { } file)
         {
-            NoAudio = session.Text(UiTexts.ThisMeetingHasNoAudioToListenTo);
+            NoAudio = "SpeakerNames_ThisMeetingHasNoAudioToListenTo".GetLocalized();
             return;
         }
 
@@ -273,7 +272,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
         }
         catch (Exception wont) when (ScreenFailures.Reportable(wont))
         {
-            NoAudio = session.Text(UiTexts.ThisMeetingWillNotPlay, wont.Message);
+            NoAudio = "Meeting_ThisMeetingWillNotPlay".GetLocalized(wont.Message);
         }
     }
 
@@ -340,7 +339,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
             if (playing.WhatStoppedIt is { } broke)
             {
                 StopClip();
-                NoAudio = session.Text(UiTexts.ThisMeetingWillNotPlay, broke.Message);
+                NoAudio = "Meeting_ThisMeetingWillNotPlay".GetLocalized(broke.Message);
                 return;
             }
 
@@ -378,12 +377,12 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
         }
         catch (Exception refused) when (refused is MeetingStageException or ArgumentException)
         {
-            Status = session.Text(UiTexts.ThatIsNoLongerHowItWas, refused.Message);
+            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(refused.Message);
             return;
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = session.Text(UiTexts.ThatDidNotGoThrough, refused.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
             return;
         }
 

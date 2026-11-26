@@ -1,7 +1,3 @@
-using CommunityToolkit.Mvvm.Messaging;
-
-using MeetingTranscriber.Presentation;
-
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
@@ -20,8 +16,6 @@ public sealed partial class RecorderView : UserControl
             notice.RegisterPropertyChangedCallback(TextBlock.TextProperty, (line, _) =>
                 FrameworkElementAutomationPeer.FromElement((UIElement)line)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged));
         }
-
-        App.GetService<IMessenger>().Register<RecorderView, LanguageChosen>(this, (view, _) => view.ReadIn());
         ViewModel.PropertyChanged += (_, _) =>
         {
             Place(Card, ViewModel.IsCardShown);
@@ -30,12 +24,6 @@ public sealed partial class RecorderView : UserControl
     }
 
     public RecorderViewModel ViewModel { get; }
-
-    private void ReadIn()
-    {
-        Bindings.Update();
-        ViewModel.ReadIn();
-    }
 
     private void Place(FrameworkElement element, bool showing)
     {

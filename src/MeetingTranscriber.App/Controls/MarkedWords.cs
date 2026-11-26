@@ -1,4 +1,3 @@
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Processing.Rendering;
 
 using Microsoft.UI.Xaml;
@@ -68,10 +67,10 @@ public static class MarkedWords
     {
         var inside = new StackPanel { Spacing = 8, RequestedTheme = said.ActualTheme };
 
-        foreach (var (label, words) in new[] { (UiTexts.TheWordBefore, mark.Before), (UiTexts.TheWordAfter, mark.After) })
+        foreach (var (label, words) in new[] { ("Meeting_TheWordBefore".GetLocalized(), mark.Before), ("Meeting_TheWordAfter".GetLocalized(), mark.After) })
         {
             var part = new StackPanel { Spacing = 2 };
-            part.Children.Add(new TextBlock { Text = Ui.Say(label), Style = Find<Style>(said, "TheCorrectionLabel") });
+            part.Children.Add(new TextBlock { Text = label, Style = Find<Style>(said, "TheCorrectionLabel") });
             part.Children.Add(new TextBlock { Text = words, Style = Find<Style>(said, "TheCorrectionWords") });
             inside.Children.Add(part);
         }

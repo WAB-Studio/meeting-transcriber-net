@@ -3,7 +3,6 @@
     x:Class="MeetingTranscriber.App.Views.PackagingChecksWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:loc="using:MeetingTranscriber.Presentation"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
@@ -20,25 +19,22 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Text="{x:Bind In(loc:UiTexts.PackagingChecks)}" Style="{StaticResource ScreenTitleText}" />
-            <TextBlock
-                Text="{x:Bind In(loc:UiTexts.PackagingChecksAreScaffolding)}"
+            <TextBlock x:Uid="PackagingChecks_PackagingChecks" Style="{StaticResource ScreenTitleText}" />
+            <TextBlock x:Uid="PackagingChecks_PackagingChecksAreScaffolding"
                 Style="{StaticResource BodyText}"
                 Foreground="{ThemeResource SecondaryTextBrush}" />
         </StackPanel>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
-            <Button x:Name="EnvironmentButton" Style="{StaticResource NormalButtonOnPaper}" Click="OnRunEnvironmentProbe" Content="{x:Bind In(loc:UiTexts.ChildEnvironmentCheck)}" />
-            <Button x:Name="FileSystemButton" Style="{StaticResource NormalButtonOnPaper}" Click="OnRunFileSystemProbe" Content="{x:Bind In(loc:UiTexts.WritePathCheck)}" />
-            <Button x:Name="SaveButton" Style="{StaticResource NormalButtonOnPaper}" Click="OnSaveReport" Content="{x:Bind In(loc:UiTexts.SaveReport)}" />
-            <TextBlock
+            <Button x:Uid="PackagingChecks_ChildEnvironmentCheck" x:Name="EnvironmentButton" Style="{StaticResource NormalButtonOnPaper}" Click="OnRunEnvironmentProbe" />
+            <Button x:Uid="PackagingChecks_WritePathCheck" x:Name="FileSystemButton" Style="{StaticResource NormalButtonOnPaper}" Click="OnRunFileSystemProbe" />
+            <Button x:Uid="PackagingChecks_SaveReport" x:Name="SaveButton" Style="{StaticResource NormalButtonOnPaper}" Click="OnSaveReport" />
+            <TextBlock x:Uid="PackagingChecks_Language"
                 VerticalAlignment="Center"
-                Text="{x:Bind In(loc:UiTexts.Language)}"
                 Style="{StaticResource BodyText}"
                 Foreground="{ThemeResource SecondaryTextBrush}" />
-            <ComboBox
+            <ComboBox x:Uid="PackagingChecks_LanguageComboBox"
                 x:Name="LanguagePicker"
-                AutomationProperties.Name="{x:Bind In(loc:UiTexts.Language)}"
                 SelectionChanged="OnLanguageChosen" />
         </StackPanel>
 

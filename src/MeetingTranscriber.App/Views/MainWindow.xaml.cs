@@ -1,7 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
 
-using MeetingTranscriber.Presentation;
-
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -20,18 +18,12 @@ public sealed partial class MainWindow : Window
         ViewModel = App.GetService<ShellViewModel>();
         InitializeComponent();
 
-        Title = Ui.Say(UiTexts.TheApplicationsName);
+        Title = "Common_TheApplicationsName".GetLocalized();
         AppWindow.SetIcon(App.IconPath);
         ThemeHelper.Apply(this, App.GetService<ThemeChoice>().Read());
         ExtendTheBarIntoTheTitleBar();
 
-        var messenger = App.GetService<IMessenger>();
-        messenger.Register<MainWindow, ThemeChosen>(this, (window, chosen) => ThemeHelper.Apply(window, chosen.Theme));
-        messenger.Register<MainWindow, LanguageChosen>(this, (window, _) =>
-        {
-            window.Title = Ui.Say(UiTexts.TheApplicationsName);
-            window.Bindings.Update();
-        });
+        App.GetService<IMessenger>().Register<MainWindow, ThemeChosen>(this, (window, chosen) => ThemeHelper.Apply(window, chosen.Theme));
 
         _navigation.Frame = ContentFrame;
         ViewModel.Start();

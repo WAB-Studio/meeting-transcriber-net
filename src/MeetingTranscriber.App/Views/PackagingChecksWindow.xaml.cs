@@ -1,9 +1,6 @@
 using System.Collections;
 using System.Diagnostics;
-
-using CommunityToolkit.Mvvm.Messaging;
-
-using MeetingTranscriber.Presentation;
+using System.Globalization;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -15,40 +12,26 @@ namespace MeetingTranscriber.App.Views;
 
 public sealed partial class PackagingChecksWindow : Window
 {
-    private static readonly UiLanguage[] Languages = Enum.GetValues<UiLanguage>();
-
     private const string ProbeFileName = "meeting-transcriber-probe.txt";
     private const string ReportFileName = "packaging-checks.txt";
 
-    private readonly AppSession _session = App.GetService<AppSession>();
-    private readonly List<TextLine> _report = [];
-    private TextLine? _status;
+    private readonly LanguageService _languages = App.GetService<LanguageService>();
+    private readonly List<string> _report = [];
+    private string? _status;
 
     public PackagingChecksWindow()
     {
         InitializeComponent();
         AppWindow.SetIcon(App.IconPath);
         ThemeHelper.Apply(this, App.GetService<ThemeChoice>().Read());
-        App.GetService<IMessenger>().Register<PackagingChecksWindow, LanguageChosen>(this, (window, _) => window.ReadIn());
-        Closed += (_, _) => App.GetService<IMessenger>().UnregisterAll(this);
 
-        Say(UiTexts.Package, Package.Current.Id.FamilyName);
-        Say(UiTexts.InstalledAt, Package.Current.InstalledLocation.Path);
-        Say(UiTexts.Process, Environment.ProcessPath ?? string.Empty);
+        Say("PackagingChecks_Package".GetLocalized(), Package.Current.Id.FamilyName);
+        Say("PackagingChecks_InstalledAt".GetLocalized(), Package.Current.InstalledLocation.Path);
+        Say("PackagingChecks_Process".GetLocalized(), Environment.ProcessPath ?? string.Empty);
 
-        ReadIn();
-    }
-
-    public string In(UiText text) => _session.Text(text);
-
-    private void ReadIn()
-    {
-        Bindings.Update();
-        Title = In(UiTexts.PackagingChecks);
-        Render();
-
-        LanguagePicker.ItemsSource = Languages.Select(offered => In(UiLanguages.Endonym(offered))).ToArray();
-        LanguagePicker.SelectedIndex = Array.IndexOf(Languages, _session.Language);
+        Title = "Recorder_PackagingChecks".GetLocalized();
+        LanguagePicker.ItemsSource = _languages.Options;
+        LanguagePicker.SelectedIndex = _languages.CurrentIndex;
     }
 
     private async void OnRunEnvironmentProbe(object sender, RoutedEventArgs e)
@@ -57,7 +40,7 @@ public sealed partial class PackagingChecksWindow : Window
         try
         {
             Blank();
-            Say(UiTexts.ChildEnvironmentHeading);
+            Say("PackagingChecks_ChildEnvironmentHeading".GetLocalized());
 
             var child = await CaptureChildEnvironmentAsync();
             var parent = Environment.GetEnvironmentVariables()
@@ -65,28 +48,28 @@ public sealed partial class PackagingChecksWindow : Window
                 .ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value ?? string.Empty,
                               StringComparer.OrdinalIgnoreCase);
 
-            Say(UiTexts.VariablesInTheApp, parent.Count);
-            Say(UiTexts.VariablesInTheChild, child.Count);
+            Say("PackagingChecks_VariablesInTheApp".GetLocalized(), parent.Count);
+            Say("PackagingChecks_VariablesInTheChild".GetLocalized(), child.Count);
 
             var onlyInChild = child.Keys.Except(parent.Keys, StringComparer.OrdinalIgnoreCase).Order().ToArray();
             var onlyInParent = parent.Keys.Except(child.Keys, StringComparer.OrdinalIgnoreCase).Order().ToArray();
 
             Blank();
-            Say(UiTexts.OnlyInTheChild, onlyInChild.Length);
+            Say("PackagingChecks_OnlyInTheChild".GetLocalized(), onlyInChild.Length);
             foreach (var key in onlyInChild)
             {
                 Dump($"  {key}={child[key]}");
             }
 
             Blank();
-            Say(UiTexts.OnlyInTheApp, onlyInParent.Length);
+            Say("PackagingChecks_OnlyInTheApp".GetLocalized(), onlyInParent.Length);
             foreach (var key in onlyInParent)
             {
                 Dump($"  {key}={parent[key]}");
             }
 
             Blank();
-            Say(UiTexts.TheChildEnvironmentInFull);
+            Say("PackagingChecks_TheChildEnvironmentInFull".GetLocalized());
             foreach (var (key, value) in child.OrderBy(pair => pair.Key))
             {
                 Dump($"  {key}={value}");
@@ -95,15 +78,15 @@ public sealed partial class PackagingChecksWindow : Window
             await ReportChildRedirectionAsync();
 
             Blank();
-            Say(UiTexts.CompareTheEnvironmentByHand);
+            Say("PackagingChecks_CompareTheEnvironmentByHand".GetLocalized());
 
-            Status(UiTexts.ChildEnvironmentCheckDone);
+            Status("PackagingChecks_ChildEnvironmentCheckDone".GetLocalized());
         }
         catch (Exception ex)
         {
-            Say(UiTexts.Failed);
+            Say("Common_Failed".GetLocalized());
             Dump(ex.ToString());
-            Status(UiTexts.ChildEnvironmentCheckFailed);
+            Status("PackagingChecks_ChildEnvironmentCheckFailed".GetLocalized());
         }
         finally
         {
@@ -117,7 +100,7 @@ public sealed partial class PackagingChecksWindow : Window
         try
         {
             Blank();
-            Say(UiTexts.WritePathHeading);
+            Say("PackagingChecks_WritePathHeading".GetLocalized());
 
             var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
             picker.FileTypeFilter.Add("*");
@@ -127,8 +110,8 @@ public sealed partial class PackagingChecksWindow : Window
             var folder = await picker.PickSingleFolderAsync();
             if (folder is null)
             {
-                Say(UiTexts.NoFolderWasChosen);
-                Status(UiTexts.WritePathCheckCancelled);
+                Say("PackagingChecks_NoFolderWasChosen".GetLocalized());
+                Status("PackagingChecks_WritePathCheckCancelled".GetLocalized());
                 return;
             }
 
@@ -138,40 +121,40 @@ public sealed partial class PackagingChecksWindow : Window
 
             var readBack = File.Exists(chosen) ? await File.ReadAllTextAsync(chosen) : null;
 
-            Say(UiTexts.ChosenPath, chosen);
-            Say(UiTexts.ExistsThere, Word(File.Exists(chosen)));
-            Say(UiTexts.ContentsReadBack, readBack ?? "-");
-            Say(UiTexts.ContentsMatch, Word(readBack == stamp));
+            Say("PackagingChecks_ChosenPath".GetLocalized(), chosen);
+            Say("PackagingChecks_ExistsThere".GetLocalized(), Word(File.Exists(chosen)));
+            Say("PackagingChecks_ContentsReadBack".GetLocalized(), readBack ?? "-");
+            Say("PackagingChecks_ContentsMatch".GetLocalized(), Word(readBack == stamp));
 
             var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             var appDataProbe = Path.Combine(localAppData, ProbeFileName);
             await File.WriteAllTextAsync(appDataProbe, stamp);
 
             Blank();
-            Say(UiTexts.LocalAppDataResolvedTo, localAppData);
-            Say(UiTexts.WrittenAt, appDataProbe);
+            Say("PackagingChecks_LocalAppDataResolvedTo".GetLocalized(), localAppData);
+            Say("PackagingChecks_WrittenAt".GetLocalized(), appDataProbe);
 
             var packageRoot = Path.Combine(
                 Path.GetDirectoryName(localAppData.TrimEnd(Path.DirectorySeparatorChar))!,
                 "Local", "Packages", Package.Current.Id.FamilyName);
-            Say(UiTexts.PackageRoot, packageRoot);
-            Say(UiTexts.PackageRootExists, Word(Directory.Exists(packageRoot)));
+            Say("PackagingChecks_PackageRoot".GetLocalized(), packageRoot);
+            Say("PackagingChecks_PackageRootExists".GetLocalized(), Word(Directory.Exists(packageRoot)));
 
             foreach (var shadow in FindShadows(packageRoot))
             {
-                Say(UiTexts.RedirectedCopy, shadow);
+                Say("PackagingChecks_RedirectedCopy".GetLocalized(), shadow);
             }
 
             Blank();
-            Say(UiTexts.CheckTheWritePathByHand, folder.Path, ProbeFileName);
+            Say("PackagingChecks_CheckTheWritePathByHand".GetLocalized(), folder.Path, ProbeFileName);
 
-            Status(UiTexts.WritePathCheckDone);
+            Status("PackagingChecks_WritePathCheckDone".GetLocalized());
         }
         catch (Exception ex)
         {
-            Say(UiTexts.Failed);
+            Say("Common_Failed".GetLocalized());
             Dump(ex.ToString());
-            Status(UiTexts.WritePathCheckFailed);
+            Status("PackagingChecks_WritePathCheckFailed".GetLocalized());
         }
         finally
         {
@@ -187,22 +170,15 @@ public sealed partial class PackagingChecksWindow : Window
                 Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
                 ReportFileName);
             await File.WriteAllTextAsync(target, ReportText());
-            Status(UiTexts.ReportSavedAt, target);
+            Status("PackagingChecks_ReportSavedAt".GetLocalized(), target);
         }
         catch (Exception ex)
         {
-            Status(UiTexts.ReportNotSaved, ex.Message);
+            Status("PackagingChecks_ReportNotSaved".GetLocalized(), ex.Message);
         }
     }
 
-    private void OnLanguageChosen(object sender, SelectionChangedEventArgs e)
-    {
-        if (LanguagePicker.SelectedIndex >= 0 && Languages[LanguagePicker.SelectedIndex] != _session.Language)
-        {
-            _session.Language = Languages[LanguagePicker.SelectedIndex];
-            App.GetService<IMessenger>().Send(new LanguageChosen(_session.Language));
-        }
-    }
+    private void OnLanguageChosen(object sender, SelectionChangedEventArgs e) => _languages.Choose(LanguagePicker.SelectedIndex);
 
     private async Task ReportChildRedirectionAsync()
     {
@@ -227,17 +203,17 @@ public sealed partial class PackagingChecksWindow : Window
             "Local", "Packages", Package.Current.Id.FamilyName, "LocalCache", "Local", ChildProbeFileName);
 
         Blank();
-        Say(UiTexts.ChildWriteToLocalAppData);
-        Say(UiTexts.StampWritten, stamp);
-        Say(UiTexts.InTheContainer, Word(File.Exists(containerPath)), containerPath);
+        Say("PackagingChecks_ChildWriteToLocalAppData".GetLocalized());
+        Say("PackagingChecks_StampWritten".GetLocalized(), stamp);
+        Say("PackagingChecks_InTheContainer".GetLocalized(), Word(File.Exists(containerPath)), containerPath);
 
         if (File.Exists(containerPath))
         {
-            Say(UiTexts.ChildInheritsTheRedirection);
+            Say("PackagingChecks_ChildInheritsTheRedirection".GetLocalized());
         }
         else
         {
-            Say(UiTexts.ChildWritesOutsideTheContainer, Path.Combine(localAppData, ChildProbeFileName));
+            Say("PackagingChecks_ChildWritesOutsideTheContainer".GetLocalized(), Path.Combine(localAppData, ChildProbeFileName));
         }
     }
 
@@ -267,34 +243,34 @@ public sealed partial class PackagingChecksWindow : Window
     private static IEnumerable<string> FindShadows(string packageRoot) =>
         Directory.Exists(packageRoot) ? Directory.EnumerateFiles(packageRoot, ProbeFileName, SearchOption.AllDirectories) : [];
 
-    private static UiText Word(bool value) => value ? UiTexts.Yes : UiTexts.No;
+    private static string Word(bool value) => value ? "Common_Yes".GetLocalized() : "Common_No".GetLocalized();
 
-    private void Say(UiText text, params object?[] values)
+    private void Say(string text, params object?[] values)
     {
-        _report.Add(TextLine.Says(text, values));
+        _report.Add(string.Format(CultureInfo.CurrentCulture, text, values));
         Render();
     }
 
     private void Dump(string line)
     {
-        _report.Add(TextLine.Data(line));
+        _report.Add(line);
         Render();
     }
 
     private void Blank() => Dump(string.Empty);
 
-    private void Status(UiText text, params object?[] values)
+    private void Status(string text, params object?[] values)
     {
-        _status = TextLine.Says(text, values);
+        _status = string.Format(CultureInfo.CurrentCulture, text, values);
         Render();
     }
 
     private string ReportText() =>
-        string.Join(Environment.NewLine, _report.Select(line => line.In(_session.Language)));
+        string.Join(Environment.NewLine, _report);
 
     private void Render()
     {
         OutputText.Text = ReportText();
-        StatusText.Text = _status?.In(_session.Language) ?? string.Empty;
+        StatusText.Text = _status ?? string.Empty;
     }
 }

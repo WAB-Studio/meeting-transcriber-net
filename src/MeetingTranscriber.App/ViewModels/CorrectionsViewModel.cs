@@ -6,7 +6,6 @@ using CommunityToolkit.Mvvm.Input;
 
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Processing.Rendering;
 using MeetingTranscriber.Recording;
 
@@ -182,7 +181,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
     {
         if (_meeting is not { } meeting || session.Corpus?.Folder is not { } folder)
         {
-            Status = session.Text(UiTexts.TheCorpusCouldNotBeOpened, session.Corpus?.Path);
+            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
             return;
         }
 
@@ -203,7 +202,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
             {
                 if (held.AlreadyWrittenByACorrection.Contains(asked))
                 {
-                    Status = session.Text(UiTexts.AlreadyCorrected);
+                    Status = "Corrections_AlreadyCorrected".GetLocalized();
                 }
                 else
                 {
@@ -219,8 +218,8 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
             && (unreadable is MeetingStageException || ScreenFailures.Reportable(unreadable)))
         {
             Status = unreadable is MeetingStageException
-                ? session.Text(UiTexts.ThatIsNoLongerHowItWas, unreadable.Message)
-                : session.Text(UiTexts.ThatDidNotGoThrough, unreadable.Message);
+                ? "Common_ThatIsNoLongerHowItWas".GetLocalized(unreadable.Message)
+                : "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
         }
 
         if (generation == _generation)
@@ -273,7 +272,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
         {
             if (mine == _search && generation == _generation)
             {
-                Status = session.Text(UiTexts.ThatDidNotGoThrough, unreadable.Message);
+                Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
             }
 
             return;
@@ -310,7 +309,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
     {
         var places = _held?.Places ?? [];
         var chosen = ScopeIndex;
-        Scopes = [session.Text(UiTexts.InEveryMeeting), .. places.Select(place => session.Text(UiTexts.OnlyIn, DisplayFormatter.Inside([.. place.Path])))];
+        Scopes = ["Corrections_InEveryMeeting".GetLocalized(), .. places.Select(place => "Corrections_OnlyIn".GetLocalized(DisplayFormatter.Inside([.. place.Path])))];
         ScopeIndex = chosen > 0 && chosen < Scopes.Count ? chosen : 0;
 
         Forms.Clear();
@@ -319,7 +318,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
             Forms.Add(new WrittenFormItem(form.Text, Counted(form), _ticked.Contains(form.Text), OnTicked));
         }
 
-        NothingLikeIt = _searched.Length > 0 && _forms.Count == 0 ? session.Text(UiTexts.NothingWrittenLikeIt) : null;
+        NothingLikeIt = _searched.Length > 0 && _forms.Count == 0 ? "Corrections_NothingWrittenLikeIt".GetLocalized() : null;
 
         Suspects.Clear();
         foreach (var suspect in _suspects.Take(SuspectsShown))
@@ -334,9 +333,9 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
         }
 
         HasSuspects = Suspects.Count > 0;
-        MoreSuspects = _suspects.Count > SuspectsShown ? session.Text(UiTexts.MoreLeft, _suspects.Count - SuspectsShown) : null;
-        NothingSeemsWrong = _held is not null && _suspects.Count == 0 ? session.Text(UiTexts.NothingHereSeemsWrong) : null;
-        SomeUnread = _held?.Unprompted.Unread.Count > 0 ? session.Text(UiTexts.SomeMeetingsCouldNotBeRead) : null;
+        MoreSuspects = _suspects.Count > SuspectsShown ? "Corrections_MoreLeft".GetLocalized(_suspects.Count - SuspectsShown) : null;
+        NothingSeemsWrong = _held is not null && _suspects.Count == 0 ? "Corrections_NothingHereSeemsWrong".GetLocalized() : null;
+        SomeUnread = _held?.Unprompted.Unread.Count > 0 ? "Corrections_SomeMeetingsCouldNotBeRead".GetLocalized() : null;
 
         var made = (_held?.Made ?? [])
             .GroupBy(correction => (correction.CorrectText, correction.NodeId))
@@ -350,19 +349,19 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
             Fixed.Add(new FixedItem(
                 fix.Key.CorrectText,
                 fix.Key.NodeId is { } node && _held!.Paths.TryGetValue(node, out var path)
-                    ? session.Text(UiTexts.OnlyIn, DisplayFormatter.Inside(path))
-                    : session.Text(UiTexts.InEveryMeeting),
+                    ? "Corrections_OnlyIn".GetLocalized(DisplayFormatter.Inside(path))
+                    : "Corrections_InEveryMeeting".GetLocalized(),
                 string.Join(", ", fix.Select(correction => correction.WrongText).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))));
         }
 
-        MoreFixed = made.Count > CorrectedShown ? session.Text(UiTexts.AndMore, made.Count - CorrectedShown) : null;
+        MoreFixed = made.Count > CorrectedShown ? "Corrections_AndMore".GetLocalized(made.Count - CorrectedShown) : null;
         UpdateSave();
     }
 
     private string Counted(WrittenForm form)
     {
-        var meetings = form.Meetings == 1 ? session.Text(UiTexts.OneMeeting) : session.Text(UiTexts.MeetingsCounted, form.Meetings);
-        return form.Times == 1 ? session.Text(UiTexts.OnceIn, meetings) : session.Text(UiTexts.TimesIn, form.Times, meetings);
+        var meetings = form.Meetings == 1 ? "Common_OneMeeting".GetLocalized() : "Common_MeetingsCounted".GetLocalized(form.Meetings);
+        return form.Times == 1 ? "Corrections_OnceIn".GetLocalized(meetings) : "Corrections_TimesIn".GetLocalized(form.Times, meetings);
     }
 
     private void OnTicked(WrittenFormItem form)
@@ -373,7 +372,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
 
     private void UpdateSave()
     {
-        SaveLabel = session.Text(UiTexts.SaveTheTicked, FormsToSave(Typed.Trim()).Length);
+        SaveLabel = "Corrections_SaveTheTicked".GetLocalized(FormsToSave(Typed.Trim()).Length);
         SaveCommand.NotifyCanExecuteChanged();
     }
 
@@ -409,19 +408,17 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
         catch (RenderException late)
         {
             var unshown = late.Meetings.Count;
-            Status = session.Text(
-                UiTexts.SavedButNotYetShownIn,
-                unshown == 1 ? session.Text(UiTexts.OneMeeting) : session.Text(UiTexts.MeetingsCounted, unshown));
+            Status = "Corrections_SavedButNotYetShownIn".GetLocalized(unshown == 1 ? "Common_OneMeeting".GetLocalized() : "Common_MeetingsCounted".GetLocalized(unshown));
         }
         catch (ArgumentException stale)
         {
             saved = false;
-            Status = session.Text(UiTexts.ThatIsNoLongerHowItWas, stale.Message);
+            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(stale.Message);
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
             saved = false;
-            Status = session.Text(UiTexts.ThatDidNotGoThrough, refused.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
         }
 
         if (generation != _generation)
@@ -467,7 +464,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
         {
             if (generation == _generation)
             {
-                Status = session.Text(UiTexts.ThatDidNotGoThrough, refused.Message);
+                Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
             }
 
             return;
@@ -498,7 +495,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
         {
             if (generation == _generation)
             {
-                Status = session.Text(UiTexts.ThatDidNotGoThrough, refused.Message);
+                Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
             }
 
             return;

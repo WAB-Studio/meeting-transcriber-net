@@ -1,27 +1,26 @@
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Presentation;
 
 namespace MeetingTranscriber.App.Helpers;
 
 internal static class VoiceFormatter
 {
-    public static string Handle(Voice voice, UiLanguage language)
+    public static string Handle(Voice voice)
     {
         ArgumentNullException.ThrowIfNull(voice);
 
         return voice.IsTheMicrophonesOwn
-            ? UiTexts.YourMicrophone.In(language)
-            : UiTexts.VoiceNumbered.In(language, voice.Number);
+            ? "SpeakerNames_YourMicrophone".GetLocalized()
+            : "SpeakerNames_VoiceNumbered".GetLocalized(voice.Number);
     }
 
-    public static string ReadsAs(Voice voice, UiLanguage language)
+    public static string ReadsAs(Voice voice)
     {
         ArgumentNullException.ThrowIfNull(voice);
 
-        return voice.PersonName ?? Handle(voice, language);
+        return voice.PersonName ?? Handle(voice);
     }
 
-    public static string TurnsSaid(int turns, UiLanguage language) => turns == 1
-        ? UiTexts.OneTurn.In(language)
-        : UiTexts.TurnsSaid.In(language, turns);
+    public static string TurnsSaid(int turns) => turns == 1
+        ? "SpeakerNames_OneTurn".GetLocalized()
+        : "SpeakerNames_TurnsSaid".GetLocalized(turns);
 }

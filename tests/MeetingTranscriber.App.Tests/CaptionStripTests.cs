@@ -1,9 +1,7 @@
-namespace MeetingTranscriber.Presentation.Tests;
+using MeetingTranscriber.App.Helpers;
 
-/// <summary>
-/// ISC-225: dragging the bar at the top of the window moves it, anywhere on the bar except its
-/// buttons. The arithmetic only; where the bar and the back button stand come from a screen.
-/// </summary>
+namespace MeetingTranscriber.App.Tests;
+
 public class CaptionStripTests
 {
     [Fact]
@@ -73,8 +71,6 @@ public class CaptionStripTests
     [InlineData(-4, 1)]
     public void A_window_with_no_scale_has_no_width_to_give_and_is_left_alone(double inset, double scale)
     {
-        // A minimised window reads a scale of zero, and a width over zero is infinity: the layout
-        // refuses it with E_INVALIDARG from a callback nothing of ours catches (O-20261006-09).
         CaptionStrip.ReservedWidth(inset, scale).ShouldBeNull();
     }
 }

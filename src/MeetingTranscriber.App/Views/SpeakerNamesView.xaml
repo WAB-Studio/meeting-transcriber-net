@@ -7,8 +7,7 @@
     xmlns:controls="using:MeetingTranscriber.App.Controls"
     xmlns:views="using:MeetingTranscriber.App.Views"
     xmlns:helpers="using:MeetingTranscriber.App.Helpers"
-    xmlns:vm="using:MeetingTranscriber.App.ViewModels"
-    xmlns:loc="using:MeetingTranscriber.Presentation">
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels">
 
     <Page.Resources>
         <Style x:Key="VoiceQuoted" TargetType="TextBlock" BasedOn="{StaticResource TranscriptText}">
@@ -56,7 +55,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Spacing="1">
-            <TextBlock Style="{StaticResource SubScreenTitleText}" Text="{x:Bind In(loc:UiTexts.WhoIsWho)}" />
+            <TextBlock x:Uid="SpeakerNames_WhoIsWho" Style="{StaticResource SubScreenTitleText}" />
             <TextBlock Style="{StaticResource DataText}" Text="{x:Bind ViewModel.WhichMeeting, Mode=OneWay}" />
         </StackPanel>
 
@@ -102,10 +101,9 @@
                                                     Style="{StaticResource OnlyOneVoiceTag}"
                                                     VerticalAlignment="Center"
                                                     Visibility="{x:Bind IsTheMicrophonesOwn}">
-                                                    <TextBlock
+                                                    <TextBlock x:Uid="SpeakerNames_OnlyOneVoice"
                                                         Style="{StaticResource BodyText}"
-                                                        Foreground="{ThemeResource PaperBrush}"
-                                                        Text="{x:Bind helpers:Ui.Say(loc:UiTexts.OnlyOneVoice)}" />
+                                                        Foreground="{ThemeResource PaperBrush}" />
                                                 </Border>
                                             </StackPanel>
                                             <TextBlock Style="{StaticResource DataText}" Text="{x:Bind TurnsSaid}" />
@@ -113,13 +111,12 @@
                                                 Style="{StaticResource VoiceQuoted}"
                                                 Text="{x:Bind Quoted}"
                                                 controls:CorrectionPill.Command="{x:Bind CorrectWordsCommand}" />
-                                            <TextBlock
+                                            <TextBlock x:Uid="SpeakerNames_NeverHeardAlone"
                                                 Style="{StaticResource DataText}"
-                                                Visibility="{x:Bind NeverHeardAlone}"
-                                                Text="{x:Bind helpers:Ui.Say(loc:UiTexts.NeverHeardAlone)}" />
+                                                Visibility="{x:Bind NeverHeardAlone}" />
                                             <ItemsControl ItemsSource="{x:Bind Clips}" ItemTemplate="{StaticResource ClipLine}" />
                                             <StackPanel Spacing="4" Visibility="{x:Bind HasOtherClips}">
-                                                <TextBlock Style="{StaticResource DataText}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.OtherStretches)}" />
+                                                <TextBlock x:Uid="SpeakerNames_OtherStretches" Style="{StaticResource DataText}" />
                                                 <ItemsControl ItemsSource="{x:Bind OtherClips}" ItemTemplate="{StaticResource ClipLine}">
                                                     <ItemsControl.ItemsPanel>
                                                         <ItemsPanelTemplate>
@@ -143,19 +140,17 @@
                                             Orientation="Horizontal"
                                             Spacing="7"
                                             Visibility="{x:Bind IsOpen}">
-                                            <ComboBox
+                                            <ComboBox x:Uid="SpeakerNames_ChooseSomebody"
                                                 Style="{StaticResource Picker}"
                                                 VerticalAlignment="Top"
-                                                PlaceholderText="{x:Bind helpers:Ui.Say(loc:UiTexts.ChooseSomebody)}"
                                                 AutomationProperties.Name="{x:Bind Handle}"
                                                 ItemsSource="{x:Bind Choices}"
                                                 SelectedIndex="{x:Bind Chosen, Mode=TwoWay}" />
-                                            <Button
+                                            <Button x:Uid="SpeakerNames_CorrectThisName"
                                                 Style="{StaticResource CorrectTheirName}"
                                                 VerticalAlignment="Top"
                                                 Visibility="{x:Bind CanCorrectName, Mode=OneWay}"
-                                                Command="{x:Bind CorrectNameCommand}"
-                                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.CorrectThisName)}" />
+                                                Command="{x:Bind CorrectNameCommand}" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -173,14 +168,12 @@
                     Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Status), Mode=OneWay}" />
 
                 <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-                    <Button
+                    <Button x:Uid="SpeakerNames_Cancel"
                         Style="{StaticResource ButtonAtTheMargin}"
-                        Command="{x:Bind ViewModel.LeaveCommand}"
-                        Content="{x:Bind In(loc:UiTexts.Cancel)}" />
-                    <Button
+                        Command="{x:Bind ViewModel.LeaveCommand}" />
+                    <Button x:Uid="SpeakerNames_Save"
                         Style="{StaticResource PrincipalActButton}"
-                        Command="{x:Bind ViewModel.SaveCommand}"
-                        Content="{x:Bind In(loc:UiTexts.Save)}" />
+                        Command="{x:Bind ViewModel.SaveCommand}" />
                 </StackPanel>
             </Grid>
         </Border>

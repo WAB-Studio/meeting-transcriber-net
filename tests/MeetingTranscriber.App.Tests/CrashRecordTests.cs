@@ -1,9 +1,7 @@
-namespace MeetingTranscriber.Presentation.Tests;
+using MeetingTranscriber.App.Services;
 
-/// <summary>
-/// O-20261006-09: the application writes down what it was told before it goes, so the next crash
-/// names itself instead of being a fault in a native module.
-/// </summary>
+namespace MeetingTranscriber.App.Tests;
+
 public class CrashRecordTests : IDisposable
 {
     private static readonly DateTimeOffset At = new(2026, 10, 6, 8, 56, 47, 123, TimeSpan.Zero);
@@ -37,7 +35,7 @@ public class CrashRecordTests : IDisposable
         var written = File.ReadAllText(record.Location.FullName);
         written.ShouldContain("2026-10-06T08:56:47.123Z  MainWindow.OnActivated");
         written.ShouldContain("System.ArgumentException: bad width");
-        written.ShouldContain("   at MeetingTranscriber.Presentation.Tests.CrashRecordTests.Thrown");
+        written.ShouldContain("   at MeetingTranscriber.App.Tests.CrashRecordTests.Thrown");
     }
 
     [Fact]
@@ -112,7 +110,6 @@ public class CrashRecordTests : IDisposable
     [Fact]
     public void A_record_that_cannot_be_written_does_not_throw()
     {
-        // A directory where the file should be.
         var record = Record();
         Directory.CreateDirectory(record.Location.FullName);
 

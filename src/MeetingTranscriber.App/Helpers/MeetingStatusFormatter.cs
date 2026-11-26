@@ -1,46 +1,45 @@
 using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Presentation;
 
 namespace MeetingTranscriber.App.Helpers;
 
 internal static class MeetingStatusFormatter
 {
-    public static UiText Status(MeetingStatus status) => status switch
+    public static string Status(MeetingStatus status) => status switch
     {
-        MeetingStatus.NoAudio => UiTexts.NoAudio,
-        MeetingStatus.Recorded => UiTexts.Recorded,
-        MeetingStatus.Queued => UiTexts.Queued,
-        MeetingStatus.Transcribing => UiTexts.Transcribing,
-        MeetingStatus.Transcribed => UiTexts.Transcribed,
-        MeetingStatus.Summarising => UiTexts.Summarising,
-        MeetingStatus.Summarised => UiTexts.Summarised,
-        MeetingStatus.Ignored => UiTexts.Ignored,
-        MeetingStatus.Stopped => UiTexts.StoppedForAPerson,
+        MeetingStatus.NoAudio => "Meetings_NoAudio".GetLocalized(),
+        MeetingStatus.Recorded => "Meetings_Recorded".GetLocalized(),
+        MeetingStatus.Queued => "Meetings_Queued".GetLocalized(),
+        MeetingStatus.Transcribing => "Meetings_Transcribing".GetLocalized(),
+        MeetingStatus.Transcribed => "Meetings_Transcribed".GetLocalized(),
+        MeetingStatus.Summarising => "Meetings_Summarising".GetLocalized(),
+        MeetingStatus.Summarised => "Meetings_Summarised".GetLocalized(),
+        MeetingStatus.Ignored => "Meetings_Ignored".GetLocalized(),
+        MeetingStatus.Stopped => "Meetings_StoppedForAPerson".GetLocalized(),
         _ => throw new InvalidOperationException($"No screen has text for meeting status '{status}'."),
     };
 
-    public static UiText Action(JobKind kind) => kind switch
+    public static string Action(JobKind kind) => kind switch
     {
-        JobKind.Transcribe => UiTexts.Transcribe,
-        JobKind.Extract => UiTexts.Summarise,
+        JobKind.Transcribe => "Meetings_Transcribe".GetLocalized(),
+        JobKind.Extract => "Meetings_Summarise".GetLocalized(),
         _ => throw new InvalidOperationException($"No screen offers anything for job kind '{kind}'."),
     };
 
-    public static UiText Failed(JobFailure failure) => failure switch
+    public static string Failed(JobFailure failure) => failure switch
     {
-        JobFailure.NoKeyOnThisMachine => UiTexts.NotSentNoKeyOnThisMachine,
-        JobFailure.KeyRefused => UiTexts.DeepgramRefusedTheKey,
-        JobFailure.OutOfCredit => UiTexts.DeepgramAccountOutOfCredit,
-        JobFailure.OverItsRate => UiTexts.DeepgramAccountOverItsRate,
-        JobFailure.RequestRefused => UiTexts.DeepgramRefusedTheRequest,
-        JobFailure.ProviderNotReached => UiTexts.DeepgramWasNotReached,
-        JobFailure.AudioMissing => UiTexts.NotSentTheAudioIsMissing,
-        JobFailure.CorpusRefused => UiTexts.NotSentTheCorpusRefused,
-        JobFailure.ExtractionRefused => UiTexts.TheSummaryWasNotAccepted,
-        JobFailure.NoSummariserOnThisMachine => UiTexts.NotSentNoSummariserOnThisMachine,
-        JobFailure.SummariserFailed => UiTexts.TheSummariserDidNotAnswer,
-        JobFailure.MemoryFileInTheWay => UiTexts.NotSentAMemoryFileWasInTheWay,
+        JobFailure.NoKeyOnThisMachine => "Meetings_NotSentNoKeyOnThisMachine".GetLocalized(),
+        JobFailure.KeyRefused => "Meetings_DeepgramRefusedTheKey".GetLocalized(),
+        JobFailure.OutOfCredit => "Meetings_DeepgramAccountOutOfCredit".GetLocalized(),
+        JobFailure.OverItsRate => "Meetings_DeepgramAccountOverItsRate".GetLocalized(),
+        JobFailure.RequestRefused => "Meetings_DeepgramRefusedTheRequest".GetLocalized(),
+        JobFailure.ProviderNotReached => "Meetings_DeepgramWasNotReached".GetLocalized(),
+        JobFailure.AudioMissing => "Meetings_NotSentTheAudioIsMissing".GetLocalized(),
+        JobFailure.CorpusRefused => "Meetings_NotSentTheCorpusRefused".GetLocalized(),
+        JobFailure.ExtractionRefused => "Meetings_TheSummaryWasNotAccepted".GetLocalized(),
+        JobFailure.NoSummariserOnThisMachine => "Meetings_NotSentNoSummariserOnThisMachine".GetLocalized(),
+        JobFailure.SummariserFailed => "Meetings_TheSummariserDidNotAnswer".GetLocalized(),
+        JobFailure.MemoryFileInTheWay => "Meetings_NotSentAMemoryFileWasInTheWay".GetLocalized(),
         _ => throw new InvalidOperationException($"No screen has text for job failure '{failure}'."),
     };
 }

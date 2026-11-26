@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -5,12 +7,10 @@ using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Infrastructure.Meetings;
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Processing.Rendering;
 using MeetingTranscriber.Recording;
 
 using Microsoft.UI.Dispatching;
-
 
 namespace MeetingTranscriber.App.ViewModels;
 
@@ -114,7 +114,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         get
         {
             var when = _detail is { } detail ? DisplayFormatter.When(detail.Read.Meeting) : string.Empty;
-            var status = Status ?? (_detail is { } read ? _session.Text(MeetingStatusFormatter.Status(read.Read.Owed.Status)) : string.Empty);
+            var status = Status ?? (_detail is { } read ? (MeetingStatusFormatter.Status(read.Read.Owed.Status)) : string.Empty);
             return when.Length == 0 ? status : status.Length == 0 ? when : DisplayFormatter.Beside(when, status);
         }
     }
@@ -323,15 +323,15 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     }
 
     [RelayCommand]
-    private Task DeleteAudio() => DeleteAsync(MeetingPart.Audio, UiTexts.DeleteTheAudio, UiTexts.DeletingTheAudioLoses);
+    private Task DeleteAudio() => DeleteAsync(MeetingPart.Audio, "Meeting_DeleteTheAudio".GetLocalized(), "Meeting_DeletingTheAudioLoses".GetLocalized());
 
     [RelayCommand]
-    private Task DeleteTranscript() => DeleteAsync(MeetingPart.Transcript, UiTexts.DeleteTheTranscript, UiTexts.DeletingTheTranscriptLoses);
+    private Task DeleteTranscript() => DeleteAsync(MeetingPart.Transcript, "Meeting_DeleteTheTranscript".GetLocalized(), "Meeting_DeletingTheTranscriptLoses".GetLocalized());
 
     [RelayCommand]
-    private Task DeleteMeeting() => DeleteAsync(MeetingPart.Whole, UiTexts.DeleteTheMeeting, UiTexts.DeletingTheMeetingLoses);
+    private Task DeleteMeeting() => DeleteAsync(MeetingPart.Whole, "Meeting_DeleteTheMeeting".GetLocalized(), "Meeting_DeletingTheMeetingLoses".GetLocalized());
 
-    private async Task DeleteAsync(MeetingPart part, UiText title, UiText loses)
+    private async Task DeleteAsync(MeetingPart part, string title, string loses)
     {
         if (_meeting is not { } meeting || _session.Corpus?.Folder is not { } folder)
         {
@@ -350,7 +350,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         try
         {
             if (!await _dialogs.ConfirmAsync(
-                _session.Text(title), _session.Text(loses), _session.Text(UiTexts.Delete), _session.Text(UiTexts.Cancel)))
+                title, loses, "Meeting_Delete".GetLocalized(), "Common_Cancel".GetLocalized()))
             {
                 Draw(theRecordingToo: !keepsTheAudio);
                 return;
@@ -361,21 +361,21 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
 
             if (refused is { } because)
             {
-                Status = _session.Text(because switch
+                Status = (because switch
                 {
-                    RemovalRefusal.WorkIsUnderWay => UiTexts.NotWhileWorkIsUnderWay,
-                    RemovalRefusal.ARecordingOfItIsWaiting => UiTexts.NotWhileItsRecordingWaits,
-                    _ => UiTexts.ThatIsNoLongerHowItWas,
+                    RemovalRefusal.WorkIsUnderWay => "Meeting_NotWhileWorkIsUnderWay".GetLocalized(),
+                    RemovalRefusal.ARecordingOfItIsWaiting => "Meeting_NotWhileItsRecordingWaits".GetLocalized(),
+                    _ => "Common_ThatIsNoLongerHowItWas".GetLocalized(),
                 });
             }
         }
         catch (MeetingStageException stale)
         {
-            Status = _session.Text(UiTexts.ThatIsNoLongerHowItWas, stale.Message);
+            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(stale.Message);
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException || ScreenFailures.Reportable(failed))
         {
-            Status = _session.Text(UiTexts.ItCouldNotBeDeleted);
+            Status = "Meeting_ItCouldNotBeDeleted".GetLocalized();
         }
 
         if (_meeting != meeting)
@@ -422,11 +422,11 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         }
         catch (MeetingStageException stale)
         {
-            Status = _session.Text(UiTexts.ThatIsNoLongerHowItWas, stale.Message);
+            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(stale.Message);
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = _session.Text(UiTexts.ThatDidNotGoThrough, refused.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
         }
 
         if (redraw || !done)
@@ -458,11 +458,11 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         }
         catch (MeetingStageException gone)
         {
-            Status = _session.Text(UiTexts.ThatIsNoLongerHowItWas, gone.Message);
+            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(gone.Message);
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = _session.Text(UiTexts.ThatDidNotGoThrough, refused.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
         }
 
         return false;
@@ -490,12 +490,12 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         catch (MeetingStageException gone)
         {
             _workWatch.Stop();
-            Status = _session.Text(UiTexts.ThatIsNoLongerHowItWas, gone.Message);
+            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(gone.Message);
         }
         catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
         {
             _workWatch.Stop();
-            Status = _session.Text(UiTexts.ThatDidNotGoThrough, unreadable.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
         }
         finally
         {
@@ -513,7 +513,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         {
             if (_session.Corpus?.Folder is not { } folder)
             {
-                Status = _session.Text(UiTexts.TheCorpusCouldNotBeOpened, _session.Corpus?.Path);
+                Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(_session.Corpus?.Path);
             }
             else
             {
@@ -523,11 +523,11 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
                 }
                 catch (MeetingStageException gone)
                 {
-                    Status = _session.Text(UiTexts.ThatIsNoLongerHowItWas, gone.Message);
+                    Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(gone.Message);
                 }
                 catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
                 {
-                    Status = _session.Text(UiTexts.ThatDidNotGoThrough, unreadable.Message);
+                    Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
                 }
             }
         }
@@ -602,17 +602,17 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         IsSummarised = owed.Stage is MeetingStage.Summarised;
         TranscribedBy = left.Wrote is { Transcriber: { } who, TranscribedAt: { } when }
             ? DisplayFormatter.Beside(who, DisplayFormatter.At(when))
-            : _session.Text(UiTexts.NotRecorded);
+            : "Meeting_NotRecorded".GetLocalized();
         SummarisedBy = left.Wrote is { Summariser: { } model, SummarisedAt: { } then }
             ? DisplayFormatter.Beside(model, DisplayFormatter.At(then))
-            : _session.Text(UiTexts.NotRecorded);
+            : "Meeting_NotRecorded".GetLocalized();
 
         var lastFailed = IsSummarised ? owed.Failed : null;
         SummaryFailed = (IsSummarised, read.WhyTheSummaryWasRefused, lastFailed) switch
         {
-            (false, { } refusal, _) => Refused(refusal, UiTexts.SummaryNotAcceptedOn, UiTexts.SummaryNotAccepted),
-            (_, { } refusal, JobFailure.ExtractionRefused) => Refused(refusal, UiTexts.TheLastSummaryWasNotAcceptedOn, UiTexts.TheLastSummaryWasNotAccepted),
-            (_, _, { } failure) => _session.Text(MeetingStatusFormatter.Failed(failure)),
+            (false, { } refusal, _) => Refused(refusal, "Meeting_SummaryNotAcceptedOn".GetLocalized(), "Meeting_SummaryNotAccepted".GetLocalized()),
+            (_, { } refusal, JobFailure.ExtractionRefused) => Refused(refusal, "Meeting_TheLastSummaryWasNotAcceptedOn".GetLocalized(), "Meeting_TheLastSummaryWasNotAccepted".GetLocalized()),
+            (_, _, { } failure) => (MeetingStatusFormatter.Failed(failure)),
             _ => null,
         };
 
@@ -630,8 +630,8 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             .Select(kind => (Kind: kind, Things: left.Of(kind)))
             .Where(section => section.Things.Count > 0)
             .Select(section => new LeftSection(
-                _session.Text(SectionTitle(section.Kind)),
-                section.Things.Count.ToString(UiLanguages.Culture(_session.Language)),
+                (SectionTitle(section.Kind)),
+                section.Things.Count.ToString(CultureInfo.CurrentCulture),
                 [.. section.Things.Select(thing => new LeftItem(
                     thing.Says, DisplayFormatter.Long(thing.At), Around(detail, thing.TurnOrdinal), () => Player.GoTo(thing.At)))]))];
 
@@ -646,9 +646,9 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         IsWorkUnderWay = underWay;
         IsWorkRunning = owed.Standing is StageStanding.Running;
         IsWorkWaiting = underWay && !IsWorkRunning;
-        WorkStatus = _session.Text(MeetingStatusFormatter.Status(owed.Status));
+        WorkStatus = (MeetingStatusFormatter.Status(owed.Status));
         MayBeIgnored = !underWay && owed.MayBeLeft && owed.Next is not null;
-        ActLabel = !underWay && owed.MayBeTaken && owed.Next is { } next ? _session.Text(MeetingStatusFormatter.Action(next)) : null;
+        ActLabel = !underWay && owed.MayBeTaken && owed.Next is { } next ? (MeetingStatusFormatter.Action(next)) : null;
         MayBeStopped = owed.MayBeStopped;
         MayBeSummarisedAgain = owed.MayBeAskedAgain;
 
@@ -662,13 +662,13 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         IsFiledUnderNothing = Filed.Count == 0;
 
         Voices = [.. detail.Voices.Voices.Select(voice => DisplayFormatter.Beside(
-            VoiceFormatter.ReadsAs(voice, _session.Language), VoiceFormatter.TurnsSaid(voice.TurnsSaid, _session.Language)))];
+            VoiceFormatter.ReadsAs(voice), VoiceFormatter.TurnsSaid(voice.TurnsSaid)))];
 
         Corrections = [.. CorrectionMarks.Seen(detail.Turns)
             .Select(seen => new CorrectionRow(seen.Before, seen.After, seen.Times > 1 ? "×" + seen.Times : null))];
 
         IsLoaded = true;
-        ArchiveLabel = _session.Text(read.Meeting.ArchivedAt is null ? UiTexts.Archive : UiTexts.Unarchive);
+        ArchiveLabel = (read.Meeting.ArchivedAt is null ? "Meeting_Archive".GetLocalized() : "Meeting_Unarchive".GetLocalized());
         MayDeleteAudio = detail.Removable.Contains(MeetingPart.Audio);
         MayDeleteTranscript = detail.Removable.Contains(MeetingPart.Transcript);
         MayDeleteMeeting = detail.Removable.Contains(MeetingPart.Whole);
@@ -686,7 +686,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     private void ShowTheName()
     {
         IsNamed = _name.Length > 0;
-        Title = IsNamed ? _name : _session.Text(UiTexts.AMeetingNobodyHasNamed);
+        Title = IsNamed ? _name : "Common_AMeetingNobodyHasNamed".GetLocalized();
     }
 
     private void ShowSummary(GivenSummary given)
@@ -707,30 +707,30 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     ];
 
     private string VoiceOf(MeetingDetail detail, string label) =>
-        VoiceFormatter.ReadsAs(detail.Voices.ForLabel(label)!, _session.Language);
+        VoiceFormatter.ReadsAs(detail.Voices.ForLabel(label)!);
 
-    private string Refused(ExtractionRefusal refusal, UiText on, UiText plain)
+    private string Refused(ExtractionRefusal refusal, string on, string plain)
     {
-        var condition = _session.Text(refusal.Condition switch
+        var condition = (refusal.Condition switch
         {
-            ExtractionCondition.NotTheSchema => UiTexts.RefusedNotTheSchema,
-            ExtractionCondition.InputNotAsPrepared => UiTexts.RefusedInputNotAsPrepared,
-            ExtractionCondition.AnotherMeeting => UiTexts.RefusedAnotherMeeting,
-            ExtractionCondition.SpeakerNotInTheMeeting => UiTexts.RefusedSpeakerNotInTheMeeting,
-            ExtractionCondition.NoEvidence => UiTexts.RefusedNoEvidence,
-            ExtractionCondition.NoSuchTurn => UiTexts.RefusedNoSuchTurn,
-            ExtractionCondition.NotTheTurnCited => UiTexts.RefusedNotTheTurnCited,
-            ExtractionCondition.QuoteNotInTheTurn => UiTexts.RefusedQuoteNotInTheTurn,
-            _ => UiTexts.RefusedCitedAgainElsewhere,
+            ExtractionCondition.NotTheSchema => "Meeting_RefusedNotTheSchema".GetLocalized(),
+            ExtractionCondition.InputNotAsPrepared => "Meeting_RefusedInputNotAsPrepared".GetLocalized(),
+            ExtractionCondition.AnotherMeeting => "Meeting_RefusedAnotherMeeting".GetLocalized(),
+            ExtractionCondition.SpeakerNotInTheMeeting => "Meeting_RefusedSpeakerNotInTheMeeting".GetLocalized(),
+            ExtractionCondition.NoEvidence => "Meeting_RefusedNoEvidence".GetLocalized(),
+            ExtractionCondition.NoSuchTurn => "Meeting_RefusedNoSuchTurn".GetLocalized(),
+            ExtractionCondition.NotTheTurnCited => "Meeting_RefusedNotTheTurnCited".GetLocalized(),
+            ExtractionCondition.QuoteNotInTheTurn => "Meeting_RefusedQuoteNotInTheTurn".GetLocalized(),
+            _ => "Meeting_RefusedCitedAgainElsewhere".GetLocalized(),
         });
 
-        return refusal.Statement is { } statement ? _session.Text(on, condition, statement) : _session.Text(plain, condition);
+        return refusal.Statement is { } statement ? string.Format(CultureInfo.CurrentCulture, on, condition, statement) : string.Format(CultureInfo.CurrentCulture, plain, condition);
     }
 
-    private static UiText SectionTitle(LeftKind kind) => kind switch
+    private static string SectionTitle(LeftKind kind) => kind switch
     {
-        LeftKind.Decision => UiTexts.WhatWasDecided,
-        LeftKind.Action => UiTexts.WhatIsLeftToDo,
-        _ => UiTexts.WhatWasLeftUnresolved,
+        LeftKind.Decision => "Meeting_WhatWasDecided".GetLocalized(),
+        LeftKind.Action => "Meeting_WhatIsLeftToDo".GetLocalized(),
+        _ => "Meeting_WhatWasLeftUnresolved".GetLocalized(),
     };
 }

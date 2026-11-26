@@ -1,8 +1,4 @@
-using CommunityToolkit.Mvvm.Messaging;
-
 using System.ComponentModel;
-
-using MeetingTranscriber.Presentation;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -17,7 +13,6 @@ public sealed partial class MeetingListView : Page
         ViewModel = App.GetService<MeetingListViewModel>();
         DataContext = ViewModel;
         InitializeComponent();
-        App.GetService<IMessenger>().Register<MeetingListView, LanguageChosen>(this, (view, _) => view.ReadIn());
         ViewModel.PropertyChanged += OnViewModelChanged;
     }
 
@@ -30,19 +25,13 @@ public sealed partial class MeetingListView : Page
         _ => "Card",
     }];
 
-    public string SearchLabel(bool searching) => Ui.Say(searching ? UiTexts.CloseTheSearch : UiTexts.SearchTheMeetings);
+    public string SearchLabel(bool searching) => (searching ? "Meetings_CloseTheSearch".GetLocalized() : "Meetings_SearchTheMeetings".GetLocalized());
 
     public string SearchGlyph(bool searching) => searching ? "" : "";
 
-    public string ExpandLabel(bool expanded) => Ui.Say(expanded ? UiTexts.BringTheMeetingsBackDown : UiTexts.OpenTheMeetingsWhole);
+    public string ExpandLabel(bool expanded) => (expanded ? "Meetings_BringTheMeetingsBackDown".GetLocalized() : "Meetings_OpenTheMeetingsWhole".GetLocalized());
 
     public string ExpandGlyph(bool expanded) => expanded ? "" : "";
-
-    private void ReadIn()
-    {
-        Bindings.Update();
-        ViewModel.Reload();
-    }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {

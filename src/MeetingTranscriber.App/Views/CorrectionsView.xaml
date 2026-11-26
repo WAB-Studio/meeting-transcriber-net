@@ -4,7 +4,6 @@
     x:Class="MeetingTranscriber.App.Views.CorrectionsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:loc="using:MeetingTranscriber.Presentation"
     xmlns:views="using:MeetingTranscriber.App.Views"
     xmlns:helpers="using:MeetingTranscriber.App.Helpers"
     xmlns:vm="using:MeetingTranscriber.App.ViewModels">
@@ -33,7 +32,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Spacing="1">
-            <TextBlock Style="{StaticResource SubScreenTitleText}" Text="{x:Bind In(loc:UiTexts.WordsThatComeOutWrong)}" />
+            <TextBlock x:Uid="Corrections_WordsThatComeOutWrong" Style="{StaticResource SubScreenTitleText}" />
             <TextBlock Style="{StaticResource DataText}" Text="{x:Bind ViewModel.WhichMeeting, Mode=OneWay}" />
         </StackPanel>
 
@@ -52,23 +51,21 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <TextBox
+                            <TextBox x:Uid="Corrections_TheWordAsItShouldBe"
                                 Style="{StaticResource TypedField}"
-                                Header="{x:Bind In(loc:UiTexts.TheWordAsItShouldBe)}"
                                 IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
                                 Text="{x:Bind ViewModel.Typed, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-                            <ComboBox
+                            <ComboBox x:Uid="Corrections_InEveryMeeting"
                                 Grid.Column="1"
                                 VerticalAlignment="Bottom"
                                 MinWidth="180"
-                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.InEveryMeeting)}"
                                 IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
                                 ItemsSource="{x:Bind ViewModel.Scopes, Mode=OneWay}"
                                 SelectedIndex="{x:Bind ViewModel.ScopeIndex, Mode=TwoWay}" />
                         </Grid>
 
-                        <TextBlock Style="{StaticResource DataText}" Text="{x:Bind In(loc:UiTexts.HowItCameOutWritten)}" />
+                        <TextBlock x:Uid="Corrections_HowItCameOutWritten" Style="{StaticResource DataText}" />
 
                         <ItemsControl ItemsSource="{x:Bind ViewModel.Forms}">
                             <ItemsControl.ItemsPanel>
@@ -111,7 +108,7 @@
                             Padding="{StaticResource SmallCardPadding}"
                             Visibility="{x:Bind ViewModel.HasSuspects, Mode=OneWay}">
                             <StackPanel Spacing="10">
-                                <TextBlock Style="{StaticResource DataText}" Text="{x:Bind In(loc:UiTexts.MaybeTheseCameOutWrong)}" />
+                                <TextBlock x:Uid="Corrections_MaybeTheseCameOutWrong" Style="{StaticResource DataText}" />
 
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.Suspects}">
                                     <ItemsControl.ItemsPanel>
@@ -131,16 +128,14 @@
                                                     <TextBlock Style="{StaticResource TranscriptText}" Text="{x:Bind Word}" />
                                                     <TextBlock Style="{StaticResource DataText}" Text="{x:Bind Data}" />
                                                 </StackPanel>
-                                                <Button
+                                                <Button x:Uid="Corrections_ItIsNot"
                                                     Grid.Column="1"
                                                     Style="{StaticResource SuspectAnswer}"
-                                                    Command="{x:Bind ItIsRight}"
-                                                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.ItIsNot)}" />
-                                                <Button
+                                                    Command="{x:Bind ItIsRight}" />
+                                                <Button x:Uid="Corrections_ItIsThatOne"
                                                     Grid.Column="2"
                                                     Style="{StaticResource SuspectAnswer}"
-                                                    Command="{x:Bind ItIsThatOne}"
-                                                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.ItIsThatOne)}" />
+                                                    Command="{x:Bind ItIsThatOne}" />
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -169,7 +164,7 @@
             <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource LargeCardPadding}">
                 <ScrollViewer>
                     <StackPanel Spacing="10">
-                        <TextBlock Style="{StaticResource DataText}" Text="{x:Bind In(loc:UiTexts.AlreadyFixed)}" />
+                        <TextBlock x:Uid="Corrections_AlreadyFixed" Style="{StaticResource DataText}" />
 
                         <ItemsControl ItemsSource="{x:Bind ViewModel.Fixed}">
                             <ItemsControl.ItemsPanel>

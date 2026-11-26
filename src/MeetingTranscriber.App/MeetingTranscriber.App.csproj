@@ -37,7 +37,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MeetingTranscriber.Presentation\MeetingTranscriber.Presentation.csproj" />
     <ProjectReference Include="..\MeetingTranscriber.Recording\MeetingTranscriber.Recording.csproj" />
   </ItemGroup>
 

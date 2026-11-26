@@ -1,14 +1,13 @@
+using System.Globalization;
+
 using CommunityToolkit.Mvvm.Messaging;
 
 using MeetingTranscriber.Infrastructure.Storage;
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Recording;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.UI.Xaml;
-
-using Windows.System.UserProfile;
 
 namespace MeetingTranscriber.App;
 
@@ -26,7 +25,7 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, thrown) => Crashes.Write("TaskScheduler.UnobservedTaskException", thrown.Exception, TimeProvider.System.GetUtcNow());
 
         var messenger = GetService<IMessenger>();
-        messenger.Register<App, LanguageChosen>(this, (_, chosen) => RememberTheLanguage(chosen.Language));
+        messenger.Register<App, LanguageChosen>(this, (app, _) => app.OnLanguageChosen());
         messenger.Register<App, CorpusChosen>(this, (app, _) => app.OpenTheCorpus());
         messenger.Register<App, MeetingsMoved>(this, (app, moved) => app.OnMeetingsMoved(moved));
     }
@@ -49,6 +48,7 @@ public partial class App : Application
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<AppSession>();
+        services.AddSingleton<LanguageService>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<JobRunnerService>();
@@ -77,7 +77,6 @@ public partial class App : Application
         services.AddTransient<RecorderViewModel>();
         services.AddSingleton(_ => ApplicationHome.FromLaunch(LaunchLine()));
         services.AddSingleton(_ => CrashRecord.OfThisUser());
-        services.AddSingleton(_ => LanguageChoice.OfThisUser());
         services.AddSingleton(_ => ThemeChoice.OfThisUser());
         services.AddSingleton(_ => SourcesChosenLastTime.OfThisUser());
         services.AddSingleton(_ => DeepgramKey.OfThisInstall());
@@ -94,7 +93,7 @@ public partial class App : Application
     protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
         GetService<ApplicationHome>().ReportIfAsked();
-        Session.Language = UiLanguages.Resolve(GetService<LanguageChoice>().Read(), GlobalizationPreferences.Languages);
+        LanguageService.Apply();
         OpenTheCorpus();
     }
 
@@ -115,14 +114,11 @@ public partial class App : Application
             }
         }
 
-        var closing = MainWindow;
-        MainWindow = new MainWindow();
-        MainWindow.Activate();
-        closing?.Close();
+        OpenTheWindow();
 
         if (refused is not null)
         {
-            Report(UiTexts.ThatDidNotGoThrough, refused);
+            Report("Common_ThatDidNotGoThrough".GetLocalized(), refused);
         }
 
         GetService<JobRunnerService>().Start();
@@ -143,22 +139,28 @@ public partial class App : Application
         }
         catch (Exception stuck) when (ScreenFailures.Reportable(stuck))
         {
-            Report(UiTexts.TheOldCopyWasNotRemoved);
+            Report("Settings_TheOldCopyWasNotRemoved".GetLocalized());
         }
     }
 
-    private static void RememberTheLanguage(UiLanguage language)
+    private static void OpenTheWindow()
     {
-        try
-        {
-            GetService<LanguageChoice>().Write(language);
-        }
-        catch (Exception unwritable) when (unwritable is IOException or UnauthorizedAccessException)
-        {
-            Report(UiTexts.LanguageNotRemembered);
-        }
+        var closing = MainWindow;
+        MainWindow = new MainWindow();
+        MainWindow.Activate();
+        closing?.Close();
     }
 
-    private static void Report(UiText text, params object?[] values) =>
-        GetService<IMessenger>().Send(new ReportRequest(TextLine.Says(text, values)));
+    private void OnLanguageChosen()
+    {
+        if (!Session.IsRecording)
+        {
+            OpenTheWindow();
+        }
+
+        GetService<INavigationService>().NavigateTo<SettingsViewModel>();
+    }
+
+    private static void Report(string text, params object?[] values) =>
+        GetService<IMessenger>().Send(new ReportRequest(string.Format(CultureInfo.CurrentCulture, text, values)));
 }

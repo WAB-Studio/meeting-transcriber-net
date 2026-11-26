@@ -9,7 +9,6 @@
     <Project Path="src/MeetingTranscriber.Domain/MeetingTranscriber.Domain.csproj" />
     <Project Path="src/MeetingTranscriber.Infrastructure/MeetingTranscriber.Infrastructure.csproj" />
     <Project Path="src/MeetingTranscriber.Mcp/MeetingTranscriber.Mcp.csproj" />
-    <Project Path="src/MeetingTranscriber.Presentation/MeetingTranscriber.Presentation.csproj" />
     <Project Path="src/MeetingTranscriber.Processing/MeetingTranscriber.Processing.csproj" />
     <Project Path="src/MeetingTranscriber.Recording/MeetingTranscriber.Recording.csproj" />
   </Folder>
@@ -22,7 +21,6 @@
     <Project Path="tests/MeetingTranscriber.Domain.Tests/MeetingTranscriber.Domain.Tests.csproj" />
     <Project Path="tests/MeetingTranscriber.Infrastructure.Tests/MeetingTranscriber.Infrastructure.Tests.csproj" />
     <Project Path="tests/MeetingTranscriber.Mcp.Tests/MeetingTranscriber.Mcp.Tests.csproj" />
-    <Project Path="tests/MeetingTranscriber.Presentation.Tests/MeetingTranscriber.Presentation.Tests.csproj" />
     <Project Path="tests/MeetingTranscriber.Processing.Tests/MeetingTranscriber.Processing.Tests.csproj" />
     <Project Path="tests/MeetingTranscriber.Recording.Tests/MeetingTranscriber.Recording.Tests.csproj" />
     <Project Path="tests/MeetingTranscriber.UiProbe.Tests/MeetingTranscriber.UiProbe.Tests.csproj" />

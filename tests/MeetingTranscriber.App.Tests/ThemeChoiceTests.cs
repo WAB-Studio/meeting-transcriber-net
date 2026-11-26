@@ -1,9 +1,7 @@
-namespace MeetingTranscriber.Presentation.Tests;
+using MeetingTranscriber.App.Services;
 
-/// <summary>
-/// ISC-203.4: a theme somebody chose is kept, so choosing it once is enough, and nobody having
-/// chosen follows Windows.
-/// </summary>
+namespace MeetingTranscriber.App.Tests;
+
 public class ThemeChoiceTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("ui-theme-");
@@ -21,7 +19,6 @@ public class ThemeChoiceTests : IDisposable
         {
             Choice().Write(theme);
 
-            // A second reader, because the point is what is on disk and not what is in memory.
             Choice().Read().ShouldBe(theme);
         }
     }

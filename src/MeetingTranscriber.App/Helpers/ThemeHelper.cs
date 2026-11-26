@@ -1,5 +1,3 @@
-using MeetingTranscriber.Presentation;
-
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 

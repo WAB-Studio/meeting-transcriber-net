@@ -1,7 +1,5 @@
 using System.Runtime.CompilerServices;
 
-using MeetingTranscriber.Presentation;
-
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media.Animation;
 

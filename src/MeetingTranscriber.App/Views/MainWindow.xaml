@@ -5,7 +5,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:helpers="using:MeetingTranscriber.App.Helpers"
     xmlns:views="using:MeetingTranscriber.App.Views"
-    xmlns:loc="using:MeetingTranscriber.Presentation"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
@@ -31,12 +30,11 @@
                 <ColumnDefinition x:Name="CaptionSpace" Width="0" />
             </Grid.ColumnDefinitions>
 
-            <Button
+            <Button x:Uid="Shell_Back"
                 x:Name="BackButton"
                 Grid.Column="0"
                 Style="{StaticResource BackButtonStyle}"
                 Visibility="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
-                AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.Back)}"
                 Command="{x:Bind ViewModel.GoBackCommand}"
                 KeyboardAcceleratorPlacementMode="Hidden">
                 <Button.KeyboardAccelerators>
@@ -62,10 +60,9 @@
                 </Canvas>
             </Viewbox>
 
-            <TextBlock
+            <TextBlock x:Uid="Shell_TheApplicationsName"
                 Grid.Column="2"
                 VerticalAlignment="Center"
-                Text="{x:Bind helpers:Ui.Say(loc:UiTexts.TheApplicationsName)}"
                 Style="{StaticResource SectionText}" />
         </Grid>
 
@@ -92,12 +89,11 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Button
+            <Button x:Uid="Shell_Settings"
                 Grid.Column="0"
                 Style="{StaticResource ButtonAtTheMargin}"
                 Visibility="{x:Bind ViewModel.IsOnTheList, Mode=OneWay}"
-                Command="{x:Bind ViewModel.OpenSettingsCommand}"
-                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Settings)}" />
+                Command="{x:Bind ViewModel.OpenSettingsCommand}" />
             <TextBlock
                 Grid.Column="1"
                 Text="{x:Bind ViewModel.Status, Mode=OneWay}"
@@ -105,11 +101,10 @@
                 Style="{StaticResource BodyText}"
                 Foreground="{ThemeResource SecondaryTextBrush}"
                 TextWrapping="Wrap" />
-            <Button
+            <Button x:Uid="Shell_PackagingChecks"
                 Grid.Column="2"
                 Style="{StaticResource ButtonAtTheMargin}"
-                Click="OnOpenPackagingChecks"
-                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.PackagingChecks)}" />
+                Click="OnOpenPackagingChecks" />
         </Grid>
     </Grid>
 </Window>

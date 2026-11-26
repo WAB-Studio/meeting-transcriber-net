@@ -1,5 +1,3 @@
-using CommunityToolkit.Mvvm.Messaging;
-
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -22,7 +20,6 @@ public sealed partial class MeetingDetailView : Page
         ViewModel = App.GetService<MeetingDetailViewModel>();
         DataContext = ViewModel;
         InitializeComponent();
-        App.GetService<IMessenger>().Register<MeetingDetailView, LanguageChosen>(this, (view, _) => view.ReadIn());
 
         ViewModel.Player.PropertyChanged += (_, changed) =>
         {
@@ -40,12 +37,6 @@ public sealed partial class MeetingDetailView : Page
     public MeetingDetailViewModel ViewModel { get; }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e) => CorrectionPill.Dismiss();
-
-    private void ReadIn()
-    {
-        Bindings.Update();
-        ViewModel.Refresh();
-    }
 
     private void OnRename(object sender, RoutedEventArgs e)
     {

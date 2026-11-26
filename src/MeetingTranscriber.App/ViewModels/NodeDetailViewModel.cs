@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -6,7 +7,6 @@ using CommunityToolkit.Mvvm.Input;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Infrastructure.Meetings;
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.ViewModels;
@@ -65,7 +65,7 @@ public sealed partial class NodeDetailViewModel(AppSession session, NodeReading 
 
         if (session.Corpus?.Folder is not { } folder)
         {
-            Status = session.Text(UiTexts.TheCorpusCouldNotBeOpened, session.Corpus?.Path);
+            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
             return;
         }
 
@@ -98,16 +98,16 @@ public sealed partial class NodeDetailViewModel(AppSession session, NodeReading 
                 Meetings.Add(Card([.. meeting]));
             }
 
-            Count = meetings.Count.ToString(UiLanguages.Culture(session.Language));
+            Count = meetings.Count.ToString(CultureInfo.CurrentCulture);
             IsEmpty = meetings.Count == 0 && !HasMore;
         }
         catch (ClassificationException gone)
         {
-            Status = session.Text(UiTexts.ThatIsNoLongerHowItWas, gone.Message);
+            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(gone.Message);
         }
         catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
         {
-            Status = session.Text(UiTexts.ThatDidNotGoThrough, unreadable.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
         }
     }
 
@@ -116,7 +116,7 @@ public sealed partial class NodeDetailViewModel(AppSession session, NodeReading 
         var first = meeting[0];
 
         return new NodeMeeting(
-            string.IsNullOrWhiteSpace(first.Title) ? session.Text(UiTexts.AMeetingNobodyHasNamed) : first.Title,
+            string.IsNullOrWhiteSpace(first.Title) ? "Common_AMeetingNobodyHasNamed".GetLocalized() : first.Title,
             DisplayFormatter.At(first.StartedAt),
             [.. meeting.Select(statement => new NodeStatement(statement.Kind, statement.Says, DisplayFormatter.Long(statement.At)))],
             new RelayCommand(() => navigation.NavigateTo<MeetingDetailViewModel>(first.MeetingId)));

@@ -4,7 +4,6 @@
     x:Class="MeetingTranscriber.App.Views.MeetingListView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:loc="using:MeetingTranscriber.Presentation"
     xmlns:helpers="using:MeetingTranscriber.App.Helpers"
     xmlns:views="using:MeetingTranscriber.App.Views"
     xmlns:vm="using:MeetingTranscriber.App.ViewModels">
@@ -61,7 +60,7 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Grid.RowSpan="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button Style="{StaticResource RowButtonAtTheMargin}" Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Ignore)}" Command="{x:Bind Leave}" Visibility="{x:Bind CanLeave}" />
+                        <Button x:Uid="Meetings_Ignore" Style="{StaticResource RowButtonAtTheMargin}" Command="{x:Bind Leave}" Visibility="{x:Bind CanLeave}" />
                         <Button Style="{StaticResource RowButtonOnCard}" Content="{x:Bind AdvanceLabel}" Command="{x:Bind Advance}" Visibility="{x:Bind helpers:Ui.Shown(AdvanceLabel)}" />
                     </StackPanel>
 
@@ -98,8 +97,8 @@
                         <TextBlock Text="{x:Bind Facts}" Style="{StaticResource DataText}" />
                         <TextBlock Text="{x:Bind Says}" Style="{StaticResource MeetingLine}" />
                         <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" Visibility="{x:Bind HasAnswers}">
-                            <Button Style="{StaticResource RowButtonThatLosesSomething}" Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Discard)}" Command="{x:Bind Discard}" Visibility="{x:Bind CanDiscard}" />
-                            <Button Style="{StaticResource RowButtonOnCard}" Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Keep)}" Command="{x:Bind Keep}" Visibility="{x:Bind CanKeep}" />
+                            <Button x:Uid="Meetings_Discard" Style="{StaticResource RowButtonThatLosesSomething}" Command="{x:Bind Discard}" Visibility="{x:Bind CanDiscard}" />
+                            <Button x:Uid="Meetings_Keep" Style="{StaticResource RowButtonOnCard}" Command="{x:Bind Keep}" Visibility="{x:Bind CanKeep}" />
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -142,17 +141,14 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <TextBlock
+            <TextBlock x:Uid="Meetings_Meetings"
                 VerticalAlignment="Center"
-                Text="{x:Bind helpers:Ui.Say(loc:UiTexts.Meetings)}"
                 Style="{StaticResource SectionText}"
                 Visibility="{x:Bind ViewModel.IsNotSearching, Mode=OneWay}" />
 
-            <TextBox
+            <TextBox x:Uid="Meetings_SearchTheMeetings"
                 x:Name="SearchBox"
                 Style="{StaticResource TypedField}"
-                PlaceholderText="{x:Bind helpers:Ui.Say(loc:UiTexts.SearchTheMeetings)}"
-                AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.SearchTheMeetings)}"
                 Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                 Visibility="{x:Bind ViewModel.IsSearching, Mode=OneWay}"
                 KeyDown="OnSearchKeyDown" />

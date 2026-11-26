@@ -1,10 +1,11 @@
+using System.Globalization;
+
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.ViewModels;
@@ -457,7 +458,7 @@ public sealed partial class MeetingClassificationViewModel(
     {
         if (session.Corpus?.Folder is not { } root)
         {
-            Status = Say(UiTexts.TheCorpusCouldNotBeOpened, session.Corpus?.Path);
+            Status = Say("Common_TheCorpusCouldNotBeOpened".GetLocalized(), session.Corpus?.Path);
             return false;
         }
 
@@ -468,21 +469,21 @@ public sealed partial class MeetingClassificationViewModel(
                 return true;
             }
 
-            Status = Say(UiTexts.ThatIsNoLongerHowItWas, gone);
+            Status = Say("Common_ThatIsNoLongerHowItWas".GetLocalized(), gone);
         }
         catch (MeetingStageException stale)
         {
-            Status = Say(UiTexts.ThatIsNoLongerHowItWas, stale.Message);
+            Status = Say("Common_ThatIsNoLongerHowItWas".GetLocalized(), stale.Message);
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = Say(UiTexts.ThatDidNotGoThrough, refused.Message);
+            Status = Say("Common_ThatDidNotGoThrough".GetLocalized(), refused.Message);
         }
 
         return false;
     }
 
-    private string Say(UiText text, params object?[] values) => session.Text(text, values);
+    private string Say(string text, params object?[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
 
     private IReadOnlyList<ClassificationColumn> TheColumns(MeetingAsClassified read)
     {
@@ -543,20 +544,20 @@ public sealed partial class MeetingClassificationViewModel(
             ? read.Tree.FirstOrDefault(node => node.Id == path.Nodes[level - 1])
             : null;
         var name = NameAt(role, level);
-        var extras = new List<(UiText Words, Action Chose)>();
+        var extras = new List<(string Words, Action Chose)>();
 
         if (level == 0)
         {
-            extras.Add((UiTexts.ANewOrganization, () => StartNaming(role, row, level, NodeKind.Organization, null)));
+            extras.Add(("Classify_ANewOrganization".GetLocalized(), () => StartNaming(role, row, level, NodeKind.Organization, null)));
 
             if (BelongsToNobody(name))
             {
-                extras.Add((UiTexts.WorkThatIsNobodysInParticular, () => StartNaming(role, row, level, NodeKind.Initiative, null)));
+                extras.Add(("Classify_WorkThatIsNobodysInParticular".GetLocalized(), () => StartNaming(role, row, level, NodeKind.Initiative, null)));
             }
         }
         else
         {
-            extras.Add((UiTexts.NameANewOne, () => StartNaming(role, row, level, parent is { } above ? Node.Holds(above.Kind) : null, null)));
+            extras.Add(("Common_NameANewOne".GetLocalized(), () => StartNaming(role, row, level, parent is { } above ? Node.Holds(above.Kind) : null, null)));
         }
 
         var here = standing is { } id ? read.Tree.FirstOrDefault(node => node.Id == id) : null;
@@ -578,8 +579,8 @@ public sealed partial class MeetingClassificationViewModel(
     private Picker APicker(
         IReadOnlyList<(Guid Id, string Name)> offered,
         Guid? standing,
-        IReadOnlyList<(UiText Words, Action Chose)> extras,
-        UiText placeholder,
+        IReadOnlyList<(string Words, Action Chose)> extras,
+        string placeholder,
         string nameWhenEmpty,
         string id,
         Action<Guid?> chose,
@@ -588,7 +589,7 @@ public sealed partial class MeetingClassificationViewModel(
         var at = offered.ToList().FindIndex(one => one.Id == standing);
 
         return new Picker(
-            [Say(UiTexts.NoneOfThese), .. offered.Select(one => one.Name), .. extras.Select(one => Say(one.Words))],
+            [Say("Common_NoneOfThese".GetLocalized()), .. offered.Select(one => one.Name), .. extras.Select(one => Say(one.Words))],
             at < 0 ? -1 : at + 1,
             Say(placeholder),
             at < 0 ? nameWhenEmpty : offered[at].Name,
@@ -629,7 +630,7 @@ public sealed partial class MeetingClassificationViewModel(
     private void StartNaming(MeetingNodeRole role, int row, int level, NodeKind? placed, Node? correcting)
     {
         _naming = new NameField(
-            role, row, level, placed, correcting, Say(correcting is null ? UiTexts.NameANewOne : UiTexts.CorrectThisName), SaveTheName, NeverMind);
+            role, row, level, placed, correcting, Say(correcting is null ? "Common_NameANewOne".GetLocalized() : "Common_CorrectThisName".GetLocalized()), SaveTheName, NeverMind);
         Changed();
     }
 
@@ -728,9 +729,9 @@ public sealed partial class MeetingClassificationViewModel(
             APicker(
                 [.. offered.Select(found => (found.Id, found.DisplayName))],
                 person.PersonId,
-                [(UiTexts.NameANewOne, () => _ = AskWhoTheyAre(read, slot, null))],
-                UiTexts.ChooseSomebody,
-                Say(UiTexts.Who),
+                [("Common_NameANewOne".GetLocalized(), () => _ = AskWhoTheyAre(read, slot, null))],
+                "Common_ChooseSomebody".GetLocalized(),
+                Say("Classify_Who".GetLocalized()),
                 $"who-{slot}",
                 chosen => PutSomebodyIn(slot, chosen),
                 correctable is null ? null : () => _ = AskWhoTheyAre(read, slot, correctable)),
@@ -748,7 +749,7 @@ public sealed partial class MeetingClassificationViewModel(
     ]);
 
     private string Spelt((Node Organization, UtcTimestamp? Since) spell) => spell.Since is { } since
-        ? DisplayFormatter.Beside(spell.Organization.Name, Say(UiTexts.SinceTheYear, DisplayFormatter.Year(since)))
+        ? DisplayFormatter.Beside(spell.Organization.Name, Say("Classify_SinceTheYear".GetLocalized(), DisplayFormatter.Year(since)))
         : spell.Organization.Name;
 
     private void PutSomebodyIn(int slot, Guid? person)
@@ -823,68 +824,68 @@ public sealed partial class MeetingClassificationViewModel(
         return generic[Math.Min(level, generic.Count - 1)];
     }
 
-    private UiText Heading(MeetingNodeRole role) => role is MeetingNodeRole.About ? UiTexts.ItIsAbout : Named(NameAt(role, 0));
+    private string Heading(MeetingNodeRole role) => role is MeetingNodeRole.About ? "Classify_ItIsAbout".GetLocalized() : Named(NameAt(role, 0));
 
-    private static UiText OpenColumn(MeetingNodeRole role) =>
-        role is MeetingNodeRole.Counterpart ? UiTexts.OpenOtherOrganization : UiTexts.OpenItIsAbout;
+    private static string OpenColumn(MeetingNodeRole role) =>
+        role is MeetingNodeRole.Counterpart ? "Classify_OpenOtherOrganization".GetLocalized() : "Classify_OpenItIsAbout".GetLocalized();
 
-    private static UiText Badge(MeetingPersonRole role) =>
-        role is MeetingPersonRole.Attended ? UiTexts.TheyWereThere : UiTexts.TheMeetingIsAboutThisPerson;
+    private static string Badge(MeetingPersonRole role) =>
+        role is MeetingPersonRole.Attended ? "Classify_TheyWereThere".GetLocalized() : "Classify_TheMeetingIsAboutThisPerson".GetLocalized();
 
-    private static UiText Named(MeetingShape shape) => shape switch
+    private static string Named(MeetingShape shape) => shape switch
     {
-        MeetingShape.Class => UiTexts.TheShapeClass,
-        MeetingShape.CasualCatchUp => UiTexts.TheShapeCasualCatchUp,
-        MeetingShape.InterviewAsCandidate => UiTexts.TheShapeInterviewAsCandidate,
-        MeetingShape.InterviewAsInterviewer => UiTexts.TheShapeInterviewAsInterviewer,
-        MeetingShape.TwoProjects => UiTexts.TheShapeTwoProjects,
-        MeetingShape.SellingToAClient => UiTexts.TheShapeSellingToAClient,
-        MeetingShape.TeamMeeting => UiTexts.TheShapeTeamMeeting,
-        MeetingShape.Conference => UiTexts.TheShapeConference,
-        MeetingShape.BetweenTwoCompanies => UiTexts.TheShapeBetweenTwoCompanies,
-        MeetingShape.HumanResources => UiTexts.TheShapeHumanResources,
-        MeetingShape.RecurringOneToOne => UiTexts.TheShapeRecurringOneToOne,
-        MeetingShape.Daily => UiTexts.TheShapeDaily,
-        MeetingShape.AfterSalesSupport => UiTexts.TheShapeAfterSalesSupport,
-        _ => UiTexts.TheShapeFilledByHand,
+        MeetingShape.Class => "Classify_TheShapeClass".GetLocalized(),
+        MeetingShape.CasualCatchUp => "Classify_TheShapeCasualCatchUp".GetLocalized(),
+        MeetingShape.InterviewAsCandidate => "Classify_TheShapeInterviewAsCandidate".GetLocalized(),
+        MeetingShape.InterviewAsInterviewer => "Classify_TheShapeInterviewAsInterviewer".GetLocalized(),
+        MeetingShape.TwoProjects => "Classify_TheShapeTwoProjects".GetLocalized(),
+        MeetingShape.SellingToAClient => "Classify_TheShapeSellingToAClient".GetLocalized(),
+        MeetingShape.TeamMeeting => "Classify_TheShapeTeamMeeting".GetLocalized(),
+        MeetingShape.Conference => "Classify_TheShapeConference".GetLocalized(),
+        MeetingShape.BetweenTwoCompanies => "Classify_TheShapeBetweenTwoCompanies".GetLocalized(),
+        MeetingShape.HumanResources => "Classify_TheShapeHumanResources".GetLocalized(),
+        MeetingShape.RecurringOneToOne => "Classify_TheShapeRecurringOneToOne".GetLocalized(),
+        MeetingShape.Daily => "Classify_TheShapeDaily".GetLocalized(),
+        MeetingShape.AfterSalesSupport => "Classify_TheShapeAfterSalesSupport".GetLocalized(),
+        _ => "Classify_TheShapeFilledByHand".GetLocalized(),
     };
 
-    private static UiText Described(MeetingShape shape) => shape switch
+    private static string Described(MeetingShape shape) => shape switch
     {
-        MeetingShape.Class => UiTexts.DescribesClass,
-        MeetingShape.CasualCatchUp => UiTexts.DescribesCasualCatchUp,
-        MeetingShape.InterviewAsCandidate => UiTexts.DescribesInterviewAsCandidate,
-        MeetingShape.InterviewAsInterviewer => UiTexts.DescribesInterviewAsInterviewer,
-        MeetingShape.TwoProjects => UiTexts.DescribesTwoProjects,
-        MeetingShape.SellingToAClient => UiTexts.DescribesSellingToAClient,
-        MeetingShape.TeamMeeting => UiTexts.DescribesTeamMeeting,
-        MeetingShape.Conference => UiTexts.DescribesConference,
-        MeetingShape.BetweenTwoCompanies => UiTexts.DescribesBetweenTwoCompanies,
-        MeetingShape.HumanResources => UiTexts.DescribesHumanResources,
-        MeetingShape.RecurringOneToOne => UiTexts.DescribesRecurringOneToOne,
-        MeetingShape.Daily => UiTexts.DescribesDaily,
-        MeetingShape.AfterSalesSupport => UiTexts.DescribesAfterSalesSupport,
-        _ => UiTexts.DescribesFilledByHand,
+        MeetingShape.Class => "Classify_DescribesClass".GetLocalized(),
+        MeetingShape.CasualCatchUp => "Classify_DescribesCasualCatchUp".GetLocalized(),
+        MeetingShape.InterviewAsCandidate => "Classify_DescribesInterviewAsCandidate".GetLocalized(),
+        MeetingShape.InterviewAsInterviewer => "Classify_DescribesInterviewAsInterviewer".GetLocalized(),
+        MeetingShape.TwoProjects => "Classify_DescribesTwoProjects".GetLocalized(),
+        MeetingShape.SellingToAClient => "Classify_DescribesSellingToAClient".GetLocalized(),
+        MeetingShape.TeamMeeting => "Classify_DescribesTeamMeeting".GetLocalized(),
+        MeetingShape.Conference => "Classify_DescribesConference".GetLocalized(),
+        MeetingShape.BetweenTwoCompanies => "Classify_DescribesBetweenTwoCompanies".GetLocalized(),
+        MeetingShape.HumanResources => "Classify_DescribesHumanResources".GetLocalized(),
+        MeetingShape.RecurringOneToOne => "Classify_DescribesRecurringOneToOne".GetLocalized(),
+        MeetingShape.Daily => "Classify_DescribesDaily".GetLocalized(),
+        MeetingShape.AfterSalesSupport => "Classify_DescribesAfterSalesSupport".GetLocalized(),
+        _ => "Classify_DescribesFilledByHand".GetLocalized(),
     };
 
-    private static UiText Named(PlaceName place) => place switch
+    private static string Named(PlaceName place) => place switch
     {
-        PlaceName.Organization => UiTexts.Organization,
-        PlaceName.Project => UiTexts.PlaceProject,
-        PlaceName.Topic => UiTexts.PlaceTopic,
-        PlaceName.Person => UiTexts.AboutThisPerson,
-        PlaceName.University => UiTexts.PlaceUniversity,
-        PlaceName.Course => UiTexts.PlaceCourse,
-        PlaceName.Teacher => UiTexts.PlaceTeacher,
-        PlaceName.Company => UiTexts.PlaceCompany,
-        PlaceName.Interviewer => UiTexts.PlaceInterviewer,
-        PlaceName.Candidate => UiTexts.PlaceCandidate,
-        PlaceName.Client => UiTexts.PlaceClient,
-        PlaceName.Contact => UiTexts.PlaceContact,
-        PlaceName.Organizer => UiTexts.PlaceOrganizer,
-        PlaceName.Conference => UiTexts.TheShapeConference,
-        PlaceName.Team => UiTexts.PlaceTeam,
-        PlaceName.Case => UiTexts.PlaceCase,
-        _ => UiTexts.PlaceOtherOrganization,
+        PlaceName.Organization => "Classify_Organization".GetLocalized(),
+        PlaceName.Project => "Classify_PlaceProject".GetLocalized(),
+        PlaceName.Topic => "Classify_PlaceTopic".GetLocalized(),
+        PlaceName.Person => "Classify_AboutThisPerson".GetLocalized(),
+        PlaceName.University => "Classify_PlaceUniversity".GetLocalized(),
+        PlaceName.Course => "Classify_PlaceCourse".GetLocalized(),
+        PlaceName.Teacher => "Classify_PlaceTeacher".GetLocalized(),
+        PlaceName.Company => "Classify_PlaceCompany".GetLocalized(),
+        PlaceName.Interviewer => "Classify_PlaceInterviewer".GetLocalized(),
+        PlaceName.Candidate => "Classify_PlaceCandidate".GetLocalized(),
+        PlaceName.Client => "Classify_PlaceClient".GetLocalized(),
+        PlaceName.Contact => "Classify_PlaceContact".GetLocalized(),
+        PlaceName.Organizer => "Classify_PlaceOrganizer".GetLocalized(),
+        PlaceName.Conference => "Classify_TheShapeConference".GetLocalized(),
+        PlaceName.Team => "Classify_PlaceTeam".GetLocalized(),
+        PlaceName.Case => "Classify_PlaceCase".GetLocalized(),
+        _ => "Classify_PlaceOtherOrganization".GetLocalized(),
     };
 }

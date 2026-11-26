@@ -83,7 +83,7 @@ public class ReadingANodeTests
 
         arm.Success.ShouldBeTrue("The empty arm of Render moved or was renamed.");
 
-        arm.Groups["body"].Value.ShouldContain(nameof(UiTexts.NothingHasBeenSaidAboutThisYet));
-        arm.Groups["body"].Value.ShouldContain(nameof(UiTexts.ThereIsMoreThanThisScreenShows));
+        arm.Groups["body"].Value.ShouldContain("Node_NothingHasBeenSaidAboutThisYet");
+        arm.Groups["body"].Value.ShouldContain("Node_ThereIsMoreThanThisScreenShows");
     }
 }

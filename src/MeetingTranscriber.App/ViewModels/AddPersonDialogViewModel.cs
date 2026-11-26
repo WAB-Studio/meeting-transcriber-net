@@ -6,7 +6,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Processing.Rendering;
 using MeetingTranscriber.Recording;
 
@@ -64,10 +63,10 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonD
         _notOffered = openedOver.NotOffered;
         _around = correcting is null ? ReadWhoIsAround(openedOver) : new([], []);
 
-        Title = session.Text(correcting is null ? UiTexts.AddSomebody : UiTexts.AboutThisPerson);
+        Title = (correcting is null ? "Classify_AddSomebody".GetLocalized() : "Classify_AboutThisPerson".GetLocalized());
         IsNewPerson = correcting is null;
         Year = null;
-        OrganizationNames = [session.Text(UiTexts.NoOrganization), .. organizations.Select(node => node.Name)];
+        OrganizationNames = ["Classify_NoOrganization".GetLocalized(), .. organizations.Select(node => node.Name)];
         OrganizationIndex = 0;
         Name = correcting?.DisplayName;
         Offer();
@@ -91,7 +90,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonD
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = session.Text(UiTexts.ThatDidNotGoThrough, refused.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
             return false;
         }
     }
@@ -113,7 +112,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonD
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = session.Text(UiTexts.ThatDidNotGoThrough, refused.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
             return new([], []);
         }
     }
@@ -139,7 +138,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonD
                     possible.Person.Id,
                     organization is null
                         ? possible.Person.DisplayName
-                        : session.Text(UiTexts.SomebodyAndWhereTheyBelong, possible.Person.DisplayName, organization.Name)));
+                        : "Classify_SomebodyAndWhereTheyBelong".GetLocalized(possible.Person.DisplayName, organization.Name)));
             }
         }
 
@@ -163,7 +162,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonD
             return correcting.Id;
         }
 
-        Status = session.Text(UiTexts.ThatIsNoLongerHowItWas, correcting.DisplayName);
+        Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(correcting.DisplayName);
         return null;
     }
 

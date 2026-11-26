@@ -1,5 +1,3 @@
-using MeetingTranscriber.Presentation;
-
 namespace MeetingTranscriber.App.Messages;
 
-public sealed record ReportRequest(TextLine Line);
+public sealed record ReportRequest(string Line);

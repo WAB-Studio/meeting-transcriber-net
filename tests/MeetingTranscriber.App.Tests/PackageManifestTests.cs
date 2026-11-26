@@ -67,7 +67,8 @@ public class PackageManifestTests
     public void The_application_is_called_what_its_window_calls_it()
     {
         var manifest = PackageManifest.Source();
-        var named = UiTexts.TheApplicationsName.English;
+        var named = XDocument.Load(AppSources.At(Path.Combine("MeetingTranscriber.App", "Strings", "en-US", "Resources.resw")).FullName).Descendants("data")
+            .Single(data => data.Attribute("name")?.Value == "Common_TheApplicationsName").Element("value")!.Value;
 
         manifest.Descendants().Single(element => element.Name.LocalName == "DisplayName")
             .Value.ShouldBe(named);

@@ -17,7 +17,6 @@ with Deepgram and keeps them as a local SQLite + files corpus.
 | `Processing` | Deepgram, transcript rendering, summaries, job runner |
 | `Audio` | WASAPI capture and playback |
 | `Recording` | Recording a meeting into the corpus; orchestration across Audio/Infrastructure/Processing |
-| `Presentation` | Localized UI strings |
 | `Cli`, `Mcp` | Command-line and MCP front ends over the same services |
 
 ## App structure (MVVM, CommunityToolkit.Mvvm)
@@ -31,6 +30,7 @@ App/
   Services/            UI services behind interfaces (navigation, dialogs, dispatcher…)
   Converters/          XAML value converters
   Styles/              Resource dictionaries
+  Strings/<lang>/      Resources.resw: x:Uid in XAML, "Screen_Key".GetLocalized() in code
 ```
 
 - Views bind with `x:Bind ViewModel.X, Mode=OneWay`. Code-behind only does what cannot be bound

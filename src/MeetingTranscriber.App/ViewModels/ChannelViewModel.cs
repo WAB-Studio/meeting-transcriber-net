@@ -2,7 +2,6 @@ using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.ViewModels;
@@ -59,10 +58,10 @@ public sealed partial class ChannelViewModel(AppSession session, string id, Acti
 
     public void Opened() => opened();
 
-    public void Describe(UiText role, UiText picker)
+    public void Describe(string role, string picker)
     {
-        Role = session.Text(role);
-        PickerName = session.Text(picker);
+        Role = role;
+        PickerName = picker;
     }
 
     public void Offer(IReadOnlyList<string> options, int selected)
@@ -117,13 +116,13 @@ public sealed partial class ChannelViewModel(AppSession session, string id, Acti
         Loudness = reading switch
         {
             null => string.Empty,
-            { StoppedAt: { } cut } => session.Text(UiTexts.ItWasCutOffAt, DisplayFormatter.TimeOfDay(cut)),
-            _ when noSignal => session.Text(UiTexts.NoSignal),
-            _ => (_said ?? reading).Loudness ?? session.Text(UiTexts.NothingIsArriving),
+            { StoppedAt: { } cut } => "Recorder_ItWasCutOffAt".GetLocalized(DisplayFormatter.TimeOfDay(cut)),
+            _ when noSignal => "Recorder_NoSignal".GetLocalized(),
+            _ => (_said ?? reading).Loudness ?? "Recorder_NothingIsArriving".GetLocalized(),
         };
         LoudestText = reading is null || loudest is null
             ? string.Empty
-            : session.Text(UiTexts.TheLoudestSoFar, loudest.Value.ToString("0.0", CultureInfo.InvariantCulture));
+            : "Recorder_TheLoudestSoFar".GetLocalized(loudest.Value.ToString("0.0", CultureInfo.InvariantCulture));
     }
 
     private void Hear(ChannelReading reading)

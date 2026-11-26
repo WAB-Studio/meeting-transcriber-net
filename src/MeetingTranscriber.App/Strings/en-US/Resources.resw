@@ -1,0 +1,1338 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AddPerson_IsItSomebodyAlreadyHere.Text" xml:space="preserve">
+    <value>Already exists?</value>
+  </data>
+  <data name="AddPerson_NameOfAPerson.Header" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="AddPerson_Organization.Text" xml:space="preserve">
+    <value>Organization</value>
+  </data>
+  <data name="AddPerson_Save.CloseButtonText" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="AddPerson_Save.PrimaryButtonText" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="AddPerson_SinceYear.Header" xml:space="preserve">
+    <value>Since year</value>
+  </data>
+  <data name="AddPerson_SinceYear.PlaceholderText" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="Classify_ANameToUseItAgainBy.PlaceholderText" xml:space="preserve">
+    <value>Remember as…</value>
+  </data>
+  <data name="Classify_ANewOrganization" xml:space="preserve">
+    <value>New organization…</value>
+  </data>
+  <data name="Classify_AboutThisPerson" xml:space="preserve">
+    <value>Person</value>
+  </data>
+  <data name="Classify_Add.Content" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Classify_AddSomebody" xml:space="preserve">
+    <value>Add somebody</value>
+  </data>
+  <data name="Classify_AddSomebody.Content" xml:space="preserve">
+    <value>Add somebody</value>
+  </data>
+  <data name="Classify_Cancel.Content" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Classify_Classify.Text" xml:space="preserve">
+    <value>Classify</value>
+  </data>
+  <data name="Classify_CorrectThisName.Content" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Classify_DescribesAfterSalesSupport" xml:space="preserve">
+    <value>A client's case</value>
+  </data>
+  <data name="Classify_DescribesBetweenTwoCompanies" xml:space="preserve">
+    <value>Two companies, neither yours</value>
+  </data>
+  <data name="Classify_DescribesCasualCatchUp" xml:space="preserve">
+    <value>A chat with no set topic</value>
+  </data>
+  <data name="Classify_DescribesClass" xml:space="preserve">
+    <value>A class or course</value>
+  </data>
+  <data name="Classify_DescribesConference" xml:space="preserve">
+    <value>A talk or outside event</value>
+  </data>
+  <data name="Classify_DescribesDaily" xml:space="preserve">
+    <value>The team's daily meeting</value>
+  </data>
+  <data name="Classify_DescribesFilledByHand" xml:space="preserve">
+    <value>You fill it in</value>
+  </data>
+  <data name="Classify_DescribesHumanResources" xml:space="preserve">
+    <value>About somebody who is not there</value>
+  </data>
+  <data name="Classify_DescribesInterviewAsCandidate" xml:space="preserve">
+    <value>A company interviews you</value>
+  </data>
+  <data name="Classify_DescribesInterviewAsInterviewer" xml:space="preserve">
+    <value>You interview somebody</value>
+  </data>
+  <data name="Classify_DescribesRecurringOneToOne" xml:space="preserve">
+    <value>One to one with the same person</value>
+  </data>
+  <data name="Classify_DescribesSellingToAClient" xml:space="preserve">
+    <value>You sell to a client</value>
+  </data>
+  <data name="Classify_DescribesTeamMeeting" xml:space="preserve">
+    <value>Your own team</value>
+  </data>
+  <data name="Classify_DescribesTwoProjects" xml:space="preserve">
+    <value>Covers two projects at once</value>
+  </data>
+  <data name="Classify_Discard.Content" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="Classify_ItIsAbout" xml:space="preserve">
+    <value>It is about</value>
+  </data>
+  <data name="Classify_LeaveItUnclassified.Content" xml:space="preserve">
+    <value>Do not classify</value>
+  </data>
+  <data name="Classify_NoOrganization" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Classify_NothingElse.Text" xml:space="preserve">
+    <value>Nothing else</value>
+  </data>
+  <data name="Classify_OpenItIsAbout" xml:space="preserve">
+    <value>It is about…</value>
+  </data>
+  <data name="Classify_OpenOtherOrganization" xml:space="preserve">
+    <value>Other organization…</value>
+  </data>
+  <data name="Classify_Organization" xml:space="preserve">
+    <value>Organization</value>
+  </data>
+  <data name="Classify_PlaceCandidate" xml:space="preserve">
+    <value>Candidate</value>
+  </data>
+  <data name="Classify_PlaceCase" xml:space="preserve">
+    <value>Case</value>
+  </data>
+  <data name="Classify_PlaceClient" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="Classify_PlaceCompany" xml:space="preserve">
+    <value>Company</value>
+  </data>
+  <data name="Classify_PlaceContact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="Classify_PlaceCourse" xml:space="preserve">
+    <value>Course</value>
+  </data>
+  <data name="Classify_PlaceInterviewer" xml:space="preserve">
+    <value>Interviewer</value>
+  </data>
+  <data name="Classify_PlaceOrganizer" xml:space="preserve">
+    <value>Organizer</value>
+  </data>
+  <data name="Classify_PlaceOtherOrganization" xml:space="preserve">
+    <value>Other organization</value>
+  </data>
+  <data name="Classify_PlaceProject" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="Classify_PlaceTeacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Classify_PlaceTeam" xml:space="preserve">
+    <value>Team</value>
+  </data>
+  <data name="Classify_PlaceTopic" xml:space="preserve">
+    <value>Topic</value>
+  </data>
+  <data name="Classify_PlaceUniversity" xml:space="preserve">
+    <value>University</value>
+  </data>
+  <data name="Classify_Remember.Content" xml:space="preserve">
+    <value>Remember</value>
+  </data>
+  <data name="Classify_Save.Content" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Classify_SinceTheYear" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="Classify_SomebodyAndWhereTheyBelong" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Classify_TheMeetingIsAboutThisPerson" xml:space="preserve">
+    <value>topic</value>
+  </data>
+  <data name="Classify_TheShapeAfterSalesSupport" xml:space="preserve">
+    <value>After-sales support</value>
+  </data>
+  <data name="Classify_TheShapeBetweenTwoCompanies" xml:space="preserve">
+    <value>Between two companies</value>
+  </data>
+  <data name="Classify_TheShapeCasualCatchUp" xml:space="preserve">
+    <value>A casual catch-up</value>
+  </data>
+  <data name="Classify_TheShapeClass" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="Classify_TheShapeConference" xml:space="preserve">
+    <value>Conference</value>
+  </data>
+  <data name="Classify_TheShapeDaily" xml:space="preserve">
+    <value>Daily</value>
+  </data>
+  <data name="Classify_TheShapeFilledByHand" xml:space="preserve">
+    <value>None — I will fill it in</value>
+  </data>
+  <data name="Classify_TheShapeHumanResources" xml:space="preserve">
+    <value>Human resources</value>
+  </data>
+  <data name="Classify_TheShapeInterviewAsCandidate" xml:space="preserve">
+    <value>Interview — I am the candidate</value>
+  </data>
+  <data name="Classify_TheShapeInterviewAsInterviewer" xml:space="preserve">
+    <value>Interview — I am interviewing</value>
+  </data>
+  <data name="Classify_TheShapeRecurringOneToOne" xml:space="preserve">
+    <value>Recurring 1:1</value>
+  </data>
+  <data name="Classify_TheShapeSellingToAClient" xml:space="preserve">
+    <value>Salesperson with a client</value>
+  </data>
+  <data name="Classify_TheShapeTeamMeeting" xml:space="preserve">
+    <value>Team meeting</value>
+  </data>
+  <data name="Classify_TheShapeTwoProjects" xml:space="preserve">
+    <value>Two projects</value>
+  </data>
+  <data name="Classify_TheyWereThere" xml:space="preserve">
+    <value>was there</value>
+  </data>
+  <data name="Classify_WhichOneWasItLike.Text" xml:space="preserve">
+    <value>Which one was it like?</value>
+  </data>
+  <data name="Classify_Who" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="Classify_Who.Text" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="Classify_WorkThatIsNobodysInParticular" xml:space="preserve">
+    <value>New project…</value>
+  </data>
+  <data name="Common_AMeetingNobodyHasNamed" xml:space="preserve">
+    <value>Unnamed</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common_ChooseSomebody" xml:space="preserve">
+    <value>Choose somebody</value>
+  </data>
+  <data name="Common_CorrectThisName" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Common_EnglishName" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Common_Failed" xml:space="preserve">
+    <value>FAILED:</value>
+  </data>
+  <data name="Common_MeetingsCounted" xml:space="preserve">
+    <value>{0} meetings</value>
+  </data>
+  <data name="Common_NameANewOne" xml:space="preserve">
+    <value>New…</value>
+  </data>
+  <data name="Common_No" xml:space="preserve">
+    <value>no</value>
+  </data>
+  <data name="Common_NoneOfThese" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Common_OneMeeting" xml:space="preserve">
+    <value>1 meeting</value>
+  </data>
+  <data name="Common_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Common_Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="Common_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Common_SpanishName" xml:space="preserve">
+    <value>Español</value>
+  </data>
+  <data name="Common_ThatDidNotGoThrough" xml:space="preserve">
+    <value>That did not go through: {0}</value>
+  </data>
+  <data name="Common_ThatIsNoLongerHowItWas" xml:space="preserve">
+    <value>That changed; the list was refreshed.</value>
+  </data>
+  <data name="Common_TheApplicationsName" xml:space="preserve">
+    <value>Meeting Transcriber</value>
+  </data>
+  <data name="Common_TheCorpusCouldNotBeOpened" xml:space="preserve">
+    <value>The meetings folder could not be opened: {0}</value>
+  </data>
+  <data name="Common_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Common_Yes" xml:space="preserve">
+    <value>yes</value>
+  </data>
+  <data name="Corrections_AlreadyCorrected" xml:space="preserve">
+    <value>Already corrected</value>
+  </data>
+  <data name="Corrections_AlreadyFixed.Text" xml:space="preserve">
+    <value>already fixed</value>
+  </data>
+  <data name="Corrections_AndMore" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="Corrections_HowItCameOutWritten.Text" xml:space="preserve">
+    <value>how it came out written</value>
+  </data>
+  <data name="Corrections_InEveryMeeting" xml:space="preserve">
+    <value>everywhere</value>
+  </data>
+  <data name="Corrections_InEveryMeeting.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>everywhere</value>
+  </data>
+  <data name="Corrections_ItIsNot.Content" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Corrections_ItIsThatOne.Content" xml:space="preserve">
+    <value>Yes, that one</value>
+  </data>
+  <data name="Corrections_MaybeTheseCameOutWrong.Text" xml:space="preserve">
+    <value>Possible mistakes</value>
+  </data>
+  <data name="Corrections_MoreLeft" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="Corrections_NothingHereSeemsWrong" xml:space="preserve">
+    <value>Nothing to review</value>
+  </data>
+  <data name="Corrections_NothingWrittenLikeIt" xml:space="preserve">
+    <value>No matches</value>
+  </data>
+  <data name="Corrections_OnceIn" xml:space="preserve">
+    <value>once · {0}</value>
+  </data>
+  <data name="Corrections_OnlyIn" xml:space="preserve">
+    <value>only in {0}</value>
+  </data>
+  <data name="Corrections_SaveTheTicked" xml:space="preserve">
+    <value>Save {0}</value>
+  </data>
+  <data name="Corrections_SavedButNotYetShownIn" xml:space="preserve">
+    <value>Saved; {0} do not show it yet.</value>
+  </data>
+  <data name="Corrections_SomeMeetingsCouldNotBeRead" xml:space="preserve">
+    <value>Some meetings were not read.</value>
+  </data>
+  <data name="Corrections_TheWordAsItShouldBe.Header" xml:space="preserve">
+    <value>The word as it should be</value>
+  </data>
+  <data name="Corrections_TimesIn" xml:space="preserve">
+    <value>{0} times · {1}</value>
+  </data>
+  <data name="Corrections_WordsThatComeOutWrong.Text" xml:space="preserve">
+    <value>Words that come out wrong</value>
+  </data>
+  <data name="Meeting_Archive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="Meeting_Classify.Content" xml:space="preserve">
+    <value>Classify</value>
+  </data>
+  <data name="Meeting_CorrectThisName.Content" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Meeting_CorrectThisWord" xml:space="preserve">
+    <value>Correct</value>
+  </data>
+  <data name="Meeting_CorrectWords.Content" xml:space="preserve">
+    <value>Correct words</value>
+  </data>
+  <data name="Meeting_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Meeting_DeleteTheAudio" xml:space="preserve">
+    <value>Delete audio</value>
+  </data>
+  <data name="Meeting_DeleteTheAudio.Content" xml:space="preserve">
+    <value>Delete audio</value>
+  </data>
+  <data name="Meeting_DeleteTheMeeting" xml:space="preserve">
+    <value>Delete meeting</value>
+  </data>
+  <data name="Meeting_DeleteTheMeeting.Content" xml:space="preserve">
+    <value>Delete meeting</value>
+  </data>
+  <data name="Meeting_DeleteTheTranscript" xml:space="preserve">
+    <value>Delete transcript</value>
+  </data>
+  <data name="Meeting_DeleteTheTranscript.Content" xml:space="preserve">
+    <value>Delete transcript</value>
+  </data>
+  <data name="Meeting_DeletingTheAudioLoses" xml:space="preserve">
+    <value>The audio goes. The transcript and the summary stay.</value>
+  </data>
+  <data name="Meeting_DeletingTheMeetingLoses" xml:space="preserve">
+    <value>Everything goes: audio, transcript and summary.</value>
+  </data>
+  <data name="Meeting_DeletingTheTranscriptLoses" xml:space="preserve">
+    <value>The transcript and the summary go. Transcribing again is paid again.</value>
+  </data>
+  <data name="Meeting_HowFarIntoTheMeeting.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>How far into the meeting</value>
+  </data>
+  <data name="Meeting_Ignore.Content" xml:space="preserve">
+    <value>Ignore</value>
+  </data>
+  <data name="Meeting_ItCouldNotBeDeleted" xml:space="preserve">
+    <value>It could not be deleted.</value>
+  </data>
+  <data name="Meeting_ItIsFiledUnderNothing.Text" xml:space="preserve">
+    <value>Unclassified</value>
+  </data>
+  <data name="Meeting_Mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="Meeting_NotRecorded" xml:space="preserve">
+    <value>Not recorded</value>
+  </data>
+  <data name="Meeting_NotWhileItsRecordingWaits" xml:space="preserve">
+    <value>Not while its recording waits.</value>
+  </data>
+  <data name="Meeting_NotWhileWorkIsUnderWay" xml:space="preserve">
+    <value>Not while work is under way.</value>
+  </data>
+  <data name="Meeting_RefusedAnotherMeeting" xml:space="preserve">
+    <value>It says it is about another meeting.</value>
+  </data>
+  <data name="Meeting_RefusedCitedAgainElsewhere" xml:space="preserve">
+    <value>It brought back a statement it was asked to remove, citing something else.</value>
+  </data>
+  <data name="Meeting_RefusedInputNotAsPrepared" xml:space="preserve">
+    <value>It was not made from this meeting's transcript as it stands now.</value>
+  </data>
+  <data name="Meeting_RefusedNoEvidence" xml:space="preserve">
+    <value>It states something without citing where it was said.</value>
+  </data>
+  <data name="Meeting_RefusedNoSuchTurn" xml:space="preserve">
+    <value>It cites a turn this meeting does not have.</value>
+  </data>
+  <data name="Meeting_RefusedNotTheSchema" xml:space="preserve">
+    <value>What came back is not in the shape of a summary.</value>
+  </data>
+  <data name="Meeting_RefusedNotTheTurnCited" xml:space="preserve">
+    <value>It cites a turn at a moment or in a voice that is not that turn's.</value>
+  </data>
+  <data name="Meeting_RefusedQuoteNotInTheTurn" xml:space="preserve">
+    <value>It quotes words that turn does not say.</value>
+  </data>
+  <data name="Meeting_RefusedSpeakerNotInTheMeeting" xml:space="preserve">
+    <value>It names a voice this meeting does not have.</value>
+  </data>
+  <data name="Meeting_SayWhoIsWho.Content" xml:space="preserve">
+    <value>Name voices</value>
+  </data>
+  <data name="Meeting_Stop.Content" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Meeting_SummariseAgain.Content" xml:space="preserve">
+    <value>Summarise again</value>
+  </data>
+  <data name="Meeting_Summarised.Text" xml:space="preserve">
+    <value>Summarised</value>
+  </data>
+  <data name="Meeting_SummaryNotAccepted" xml:space="preserve">
+    <value>Summary refused. {0}</value>
+  </data>
+  <data name="Meeting_SummaryNotAcceptedOn" xml:space="preserve">
+    <value>Summary refused. {0} On “{1}”.</value>
+  </data>
+  <data name="Meeting_TheAudioWasDeleted" xml:space="preserve">
+    <value>Audio deleted.</value>
+  </data>
+  <data name="Meeting_TheLastSummaryWasNotAccepted" xml:space="preserve">
+    <value>The last one was refused. {0}</value>
+  </data>
+  <data name="Meeting_TheLastSummaryWasNotAcceptedOn" xml:space="preserve">
+    <value>The last one was refused. {0} On “{1}”.</value>
+  </data>
+  <data name="Meeting_TheMeetingsName.PlaceholderText" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Meeting_TheMeetingsName.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Meeting_TheRecordingFileIsMissing" xml:space="preserve">
+    <value>The audio file is missing.</value>
+  </data>
+  <data name="Meeting_TheTranscript" xml:space="preserve">
+    <value>Transcript</value>
+  </data>
+  <data name="Meeting_TheTranscript.Text" xml:space="preserve">
+    <value>Transcript</value>
+  </data>
+  <data name="Meeting_TheWordAfter" xml:space="preserve">
+    <value>After</value>
+  </data>
+  <data name="Meeting_TheWordBefore" xml:space="preserve">
+    <value>Before</value>
+  </data>
+  <data name="Meeting_ThereIsNoRecordingUnderThisMeetingYet" xml:space="preserve">
+    <value>There is no recording yet.</value>
+  </data>
+  <data name="Meeting_ThisMeetingWillNotPlay" xml:space="preserve">
+    <value>Would not play: {0}</value>
+  </data>
+  <data name="Meeting_ThisMeetingsSummaries.Text" xml:space="preserve">
+    <value>this meeting's summaries</value>
+  </data>
+  <data name="Meeting_ThisMeetingsSummariesItemsControl.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>this meeting's summaries</value>
+  </data>
+  <data name="Meeting_Transcribed.Text" xml:space="preserve">
+    <value>Transcribed</value>
+  </data>
+  <data name="Meeting_Unarchive" xml:space="preserve">
+    <value>Unarchive</value>
+  </data>
+  <data name="Meeting_Unmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="Meeting_Volume.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Meeting_WhatIsLeftToDo" xml:space="preserve">
+    <value>What is left to do</value>
+  </data>
+  <data name="Meeting_WhatItWasFiledUnder.Text" xml:space="preserve">
+    <value>what it was about</value>
+  </data>
+  <data name="Meeting_WhatWasDecided" xml:space="preserve">
+    <value>What was decided</value>
+  </data>
+  <data name="Meeting_WhatWasLeftUnresolved" xml:space="preserve">
+    <value>What was left unresolved</value>
+  </data>
+  <data name="Meeting_WhereThisWasSaid.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
+    <value>Where this was said</value>
+  </data>
+  <data name="Meeting_WhoSpoke.Text" xml:space="preserve">
+    <value>who spoke</value>
+  </data>
+  <data name="Meeting_WordsThatComeOutWrongHere.Text" xml:space="preserve">
+    <value>words that come out wrong</value>
+  </data>
+  <data name="Meetings_BringTheMeetingsBackDown" xml:space="preserve">
+    <value>Show less</value>
+  </data>
+  <data name="Meetings_CloseTheSearch" xml:space="preserve">
+    <value>Close search</value>
+  </data>
+  <data name="Meetings_DeepgramAccountOutOfCredit" xml:space="preserve">
+    <value>Deepgram refused the account: out of credit. Nothing was transcribed.</value>
+  </data>
+  <data name="Meetings_DeepgramAccountOverItsRate" xml:space="preserve">
+    <value>Deepgram asked to wait: too many requests. Nothing was transcribed.</value>
+  </data>
+  <data name="Meetings_DeepgramRefusedTheKey" xml:space="preserve">
+    <value>Deepgram refused the key. Nothing was charged.</value>
+  </data>
+  <data name="Meetings_DeepgramRefusedTheRequest" xml:space="preserve">
+    <value>Deepgram refused the request. Nothing was transcribed.</value>
+  </data>
+  <data name="Meetings_DeepgramWasNotReached" xml:space="preserve">
+    <value>Deepgram could not be reached. Nothing was sent or charged.</value>
+  </data>
+  <data name="Meetings_Discard.Content" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="Meetings_FoundAlike" xml:space="preserve">
+    <value>Similar</value>
+  </data>
+  <data name="Meetings_FoundInTheFiling" xml:space="preserve">
+    <value>Filing</value>
+  </data>
+  <data name="Meetings_FoundInTheSummary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="Meetings_Ignore.Content" xml:space="preserve">
+    <value>Ignore</value>
+  </data>
+  <data name="Meetings_Ignored" xml:space="preserve">
+    <value>Ignored</value>
+  </data>
+  <data name="Meetings_ItIsAMeetingNow" xml:space="preserve">
+    <value>Done: it is a meeting now.</value>
+  </data>
+  <data name="Meetings_ItIsBeingRecordedRightNow" xml:space="preserve">
+    <value>Recording…</value>
+  </data>
+  <data name="Meetings_ItIsIgnoredForNow" xml:space="preserve">
+    <value>Done: ignored for now.</value>
+  </data>
+  <data name="Meetings_ItIsInAnotherMeetingsFolder" xml:space="preserve">
+    <value>it is in another meeting's folder</value>
+  </data>
+  <data name="Meetings_ItIsInTheQueueNow" xml:space="preserve">
+    <value>Done: it is in the queue.</value>
+  </data>
+  <data name="Meetings_Keep.Content" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="Meetings_Meetings.Text" xml:space="preserve">
+    <value>Meetings</value>
+  </data>
+  <data name="Meetings_NoAudio" xml:space="preserve">
+    <value>No audio</value>
+  </data>
+  <data name="Meetings_NoMeetingsHereYet" xml:space="preserve">
+    <value>No meetings</value>
+  </data>
+  <data name="Meetings_NotAllOfItsSourcesAreHere" xml:space="preserve">
+    <value>only {0} of its {1} sources is here, and a meeting is both</value>
+  </data>
+  <data name="Meetings_NotSentAMemoryFileWasInTheWay" xml:space="preserve">
+    <value>Not sent: Claude Code would have read into the summary a CLAUDE.md from a folder above where summaries are prepared. Nothing was spent. Move or delete it and ask for another.</value>
+  </data>
+  <data name="Meetings_NotSentMoveThisMemoryFile" xml:space="preserve">
+    <value>Not sent: Claude Code would have read {0} into the summary. Nothing was spent. Move or delete it and ask for another.</value>
+  </data>
+  <data name="Meetings_NotSentNoKeyOnThisMachine" xml:space="preserve">
+    <value>Not sent: the Deepgram key is missing. Nothing was charged.</value>
+  </data>
+  <data name="Meetings_NotSentNoSummariserOnThisMachine" xml:space="preserve">
+    <value>Not sent: Claude Code is missing or did not answer. Nothing was spent.</value>
+  </data>
+  <data name="Meetings_NotSentTheAudioIsMissing" xml:space="preserve">
+    <value>Not sent: the audio is missing. Nothing was charged.</value>
+  </data>
+  <data name="Meetings_NotSentTheCorpusRefused" xml:space="preserve">
+    <value>Not sent: the attempt could not be saved. Nothing was charged.</value>
+  </data>
+  <data name="Meetings_NothingFound" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
+  <data name="Meetings_NothingHereSaysWhichMeetingItIs" xml:space="preserve">
+    <value>it does not say which meeting it is</value>
+  </data>
+  <data name="Meetings_OpenTheMeetingsWhole" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="Meetings_Queued" xml:space="preserve">
+    <value>Queued…</value>
+  </data>
+  <data name="Meetings_Recorded" xml:space="preserve">
+    <value>Recorded</value>
+  </data>
+  <data name="Meetings_SearchTheMeetings" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Meetings_SearchTheMeetings.PlaceholderText" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Meetings_SearchTheMeetings.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Meetings_StoppedForAPerson" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="Meetings_Summarise" xml:space="preserve">
+    <value>Summarise</value>
+  </data>
+  <data name="Meetings_Summarised" xml:space="preserve">
+    <value>Summarised</value>
+  </data>
+  <data name="Meetings_Summarising" xml:space="preserve">
+    <value>Summarising…</value>
+  </data>
+  <data name="Meetings_TheApplicationClosedInTheMiddleOfThisOne" xml:space="preserve">
+    <value>The application closed in the middle of this recording; the audio is whole up to there.</value>
+  </data>
+  <data name="Meetings_TheBlocksOfThisOneWouldNotRead" xml:space="preserve">
+    <value>This recording would not read, so how long it is cannot be said.</value>
+  </data>
+  <data name="Meetings_TheRecordingIsBeingKept" xml:space="preserve">
+    <value>Keeping… it can take a few minutes.</value>
+  </data>
+  <data name="Meetings_TheRecordingIsGone" xml:space="preserve">
+    <value>Done: the recording is gone.</value>
+  </data>
+  <data name="Meetings_TheSummariserDidNotAnswer" xml:space="preserve">
+    <value>Claude Code returned no summary. Another can be asked for.</value>
+  </data>
+  <data name="Meetings_TheSummaryWasNotAccepted" xml:space="preserve">
+    <value>The summary was not accepted. Another can be asked for.</value>
+  </data>
+  <data name="Meetings_ThisCannotBecomeAMeeting" xml:space="preserve">
+    <value>This cannot become a meeting: {0}</value>
+  </data>
+  <data name="Meetings_ThisCorpusHasNoSuchMeeting" xml:space="preserve">
+    <value>the meetings folder has no meeting {0}</value>
+  </data>
+  <data name="Meetings_Transcribe" xml:space="preserve">
+    <value>Transcribe</value>
+  </data>
+  <data name="Meetings_Transcribed" xml:space="preserve">
+    <value>Transcribed</value>
+  </data>
+  <data name="Meetings_Transcribing" xml:space="preserve">
+    <value>Transcribing…</value>
+  </data>
+  <data name="Meetings_WhatItSaysAboutItselfCannotBeRead" xml:space="preserve">
+    <value>its description cannot be read</value>
+  </data>
+  <data name="Node_NothingHasBeenSaidAboutThisYet.Text" xml:space="preserve">
+    <value>Nothing yet</value>
+  </data>
+  <data name="Node_ThereIsMoreThanThisScreenShows.Text" xml:space="preserve">
+    <value>There is more</value>
+  </data>
+  <data name="Node_WhatWasSaidAboutThis.Text" xml:space="preserve">
+    <value>what was said about this</value>
+  </data>
+  <data name="PackagingChecks_CheckTheWritePathByHand" xml:space="preserve">
+    <value>BY HAND: open {0} in Explorer and confirm {1} is really there and not only from inside the app.</value>
+  </data>
+  <data name="PackagingChecks_ChildEnvironmentCheck.Content" xml:space="preserve">
+    <value>1 · Child process environment</value>
+  </data>
+  <data name="PackagingChecks_ChildEnvironmentCheckDone" xml:space="preserve">
+    <value>Check 1 done.</value>
+  </data>
+  <data name="PackagingChecks_ChildEnvironmentCheckFailed" xml:space="preserve">
+    <value>Check 1 failed.</value>
+  </data>
+  <data name="PackagingChecks_ChildEnvironmentHeading" xml:space="preserve">
+    <value>1 · CHILD PROCESS ENVIRONMENT</value>
+  </data>
+  <data name="PackagingChecks_ChildInheritsTheRedirection" xml:space="preserve">
+    <value>  =&gt; the child INHERITS the redirection: its %LOCALAPPDATA% is not the user's.</value>
+  </data>
+  <data name="PackagingChecks_ChildWriteToLocalAppData" xml:space="preserve">
+    <value>The child's write to %LOCALAPPDATA%:</value>
+  </data>
+  <data name="PackagingChecks_ChildWritesOutsideTheContainer" xml:space="preserve">
+    <value>  =&gt; the child writes OUTSIDE the container. Confirm by hand at {0}</value>
+  </data>
+  <data name="PackagingChecks_ChosenPath" xml:space="preserve">
+    <value>Chosen path: {0}</value>
+  </data>
+  <data name="PackagingChecks_CompareTheEnvironmentByHand" xml:space="preserve">
+    <value>BY HAND: run `cmd /c set` from Explorer and compare it against the block above. The difference is what the container injects or hides.</value>
+  </data>
+  <data name="PackagingChecks_ContentsMatch" xml:space="preserve">
+    <value>Matches: {0}</value>
+  </data>
+  <data name="PackagingChecks_ContentsReadBack" xml:space="preserve">
+    <value>Contents read back: {0}</value>
+  </data>
+  <data name="PackagingChecks_ExistsThere" xml:space="preserve">
+    <value>Exists there: {0}</value>
+  </data>
+  <data name="PackagingChecks_InTheContainer" xml:space="preserve">
+    <value>  in the container: {0}  {1}</value>
+  </data>
+  <data name="PackagingChecks_InstalledAt" xml:space="preserve">
+    <value>Installed at: {0}</value>
+  </data>
+  <data name="PackagingChecks_Language.Text" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="PackagingChecks_LanguageComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="PackagingChecks_LocalAppDataResolvedTo" xml:space="preserve">
+    <value>LOCALAPPDATA resolved to: {0}</value>
+  </data>
+  <data name="PackagingChecks_NoFolderWasChosen" xml:space="preserve">
+    <value>Cancelled: no folder was chosen.</value>
+  </data>
+  <data name="PackagingChecks_OnlyInTheApp" xml:space="preserve">
+    <value>Only in the app ({0}):</value>
+  </data>
+  <data name="PackagingChecks_OnlyInTheChild" xml:space="preserve">
+    <value>Only in the child ({0}):</value>
+  </data>
+  <data name="PackagingChecks_Package" xml:space="preserve">
+    <value>Package: {0}</value>
+  </data>
+  <data name="PackagingChecks_PackageRoot" xml:space="preserve">
+    <value>Package root: {0}</value>
+  </data>
+  <data name="PackagingChecks_PackageRootExists" xml:space="preserve">
+    <value>The root exists: {0}</value>
+  </data>
+  <data name="PackagingChecks_PackagingChecks.Text" xml:space="preserve">
+    <value>Packaging checks</value>
+  </data>
+  <data name="PackagingChecks_PackagingChecksAreScaffolding.Text" xml:space="preserve">
+    <value>Temporary scaffold: it goes when these two checks stop being needed.</value>
+  </data>
+  <data name="PackagingChecks_Process" xml:space="preserve">
+    <value>Process: {0}</value>
+  </data>
+  <data name="PackagingChecks_RedirectedCopy" xml:space="preserve">
+    <value>  redirected copy: {0}</value>
+  </data>
+  <data name="PackagingChecks_ReportNotSaved" xml:space="preserve">
+    <value>Could not save: {0}</value>
+  </data>
+  <data name="PackagingChecks_ReportSavedAt" xml:space="preserve">
+    <value>Report at {0}</value>
+  </data>
+  <data name="PackagingChecks_SaveReport.Content" xml:space="preserve">
+    <value>Save report</value>
+  </data>
+  <data name="PackagingChecks_StampWritten" xml:space="preserve">
+    <value>  stamp written: {0}</value>
+  </data>
+  <data name="PackagingChecks_TheChildEnvironmentInFull" xml:space="preserve">
+    <value>The child's environment in full:</value>
+  </data>
+  <data name="PackagingChecks_VariablesInTheApp" xml:space="preserve">
+    <value>Variables in the app: {0}</value>
+  </data>
+  <data name="PackagingChecks_VariablesInTheChild" xml:space="preserve">
+    <value>Variables in the child: {0}</value>
+  </data>
+  <data name="PackagingChecks_WritePathCheck.Content" xml:space="preserve">
+    <value>2 · Write path</value>
+  </data>
+  <data name="PackagingChecks_WritePathCheckCancelled" xml:space="preserve">
+    <value>Check 2 cancelled.</value>
+  </data>
+  <data name="PackagingChecks_WritePathCheckDone" xml:space="preserve">
+    <value>Check 2 done.</value>
+  </data>
+  <data name="PackagingChecks_WritePathCheckFailed" xml:space="preserve">
+    <value>Check 2 failed.</value>
+  </data>
+  <data name="PackagingChecks_WritePathHeading" xml:space="preserve">
+    <value>2 · WRITE PATH</value>
+  </data>
+  <data name="PackagingChecks_WrittenAt" xml:space="preserve">
+    <value>Written at: {0}</value>
+  </data>
+  <data name="Recorder_AnotherProgramCouldNotBeFollowed" xml:space="preserve">
+    <value>{0} could not be followed; nothing changed.</value>
+  </data>
+  <data name="Recorder_ChangeWhatTheOthersFollow.Content" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Recorder_ChangeWhatTheOthersFollow.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Change the others' program</value>
+  </data>
+  <data name="Recorder_ChangeWhereTheCorpusIsFromSettings" xml:space="preserve">
+    <value>The meetings folder could not be opened. Change it in Settings.</value>
+  </data>
+  <data name="Recorder_EverythingThisMachinePlays" xml:space="preserve">
+    <value>All audio</value>
+  </data>
+  <data name="Recorder_HowLongTheMeetingHasBeenRunning.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
+    <value>How long the meeting has been running</value>
+  </data>
+  <data name="Recorder_ItWasCutOffAt" xml:space="preserve">
+    <value>cut off at {0}</value>
+  </data>
+  <data name="Recorder_Language.PlaceholderText" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Recorder_Language.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Recorder_LanguageNotRemembered" xml:space="preserve">
+    <value>The language could not be remembered; next time it opens in Windows' language.</value>
+  </data>
+  <data name="Recorder_LettingBothSourcesGo" xml:space="preserve">
+    <value>Closing the recording…</value>
+  </data>
+  <data name="Recorder_Microphone" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="Recorder_MyRole" xml:space="preserve">
+    <value>Me</value>
+  </data>
+  <data name="Recorder_NoMicrophoneOnThisMachine" xml:space="preserve">
+    <value>This machine has no microphone.</value>
+  </data>
+  <data name="Recorder_NoSignal" xml:space="preserve">
+    <value>no signal</value>
+  </data>
+  <data name="Recorder_NothingCameFromThatProgram" xml:space="preserve">
+    <value>Nothing has come from {0}.</value>
+  </data>
+  <data name="Recorder_NothingIsArriving" xml:space="preserve">
+    <value>nothing</value>
+  </data>
+  <data name="Recorder_PackagingChecks" xml:space="preserve">
+    <value>Packaging checks</value>
+  </data>
+  <data name="Recorder_Record.Content" xml:space="preserve">
+    <value>Start recording</value>
+  </data>
+  <data name="Recorder_RecordAMeeting.Text" xml:space="preserve">
+    <value>Record a meeting</value>
+  </data>
+  <data name="Recorder_RecordTheWholeMachine.Content" xml:space="preserve">
+    <value>Record all audio</value>
+  </data>
+  <data name="Recorder_Resume" xml:space="preserve">
+    <value>Carry on</value>
+  </data>
+  <data name="Recorder_SavingTheAudioOfBothChannels" xml:space="preserve">
+    <value>Saving the audio…</value>
+  </data>
+  <data name="Recorder_SavingTheMeeting" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Recorder_SavingTheMeeting.Text" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Recorder_Stop.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Recorder_Stop.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Recorder_ThatProgramIsNoLongerRunning" xml:space="preserve">
+    <value>That program is no longer running, so nothing was started. Choose another.</value>
+  </data>
+  <data name="Recorder_ThatProgramStoppedBeforeTheOthersMoved" xml:space="preserve">
+    <value>{0} is no longer running; nothing changed.</value>
+  </data>
+  <data name="Recorder_ThatProgramWentAway" xml:space="preserve">
+    <value>{0} closed, and nothing from the other side has arrived since.</value>
+  </data>
+  <data name="Recorder_TheChannelMovedToAnotherDevice" xml:space="preserve">
+    <value>Now recording ‘{1}’ instead of ‘{0}’; what happened between is a gap.</value>
+  </data>
+  <data name="Recorder_TheDevicesAreOpening" xml:space="preserve">
+    <value>Opening</value>
+  </data>
+  <data name="Recorder_TheEngineThatTranscribes.Text" xml:space="preserve">
+    <value>Deepgram nova-3</value>
+  </data>
+  <data name="Recorder_TheLoudestSoFar" xml:space="preserve">
+    <value>peak {0}</value>
+  </data>
+  <data name="Recorder_TheMeetingCouldNotBeMade" xml:space="preserve">
+    <value>The meeting could not be saved. What was recorded is still in its folder.</value>
+  </data>
+  <data name="Recorder_TheMeetingIsBeingRecorded" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="Recorder_TheMeetingIsBeingSaved" xml:space="preserve">
+    <value>Saving</value>
+  </data>
+  <data name="Recorder_TheMeetingIsPaused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="Recorder_TheMicrophoneChannelStoppedOnItsOwn" xml:space="preserve">
+    <value>‘{0}’ stopped responding at {1}. What it heard from then on is lost; the others are still recording.</value>
+  </data>
+  <data name="Recorder_TheMicrophoneChosenIsNoLongerThere" xml:space="preserve">
+    <value>The microphone you chose is gone.</value>
+  </data>
+  <data name="Recorder_TheMicrophoneCouldNotBeChanged" xml:space="preserve">
+    <value>The microphone could not be changed.</value>
+  </data>
+  <data name="Recorder_TheMicrophoneCouldNotBeOpenedAgain" xml:space="preserve">
+    <value>The microphone could not be opened again; the rest is still recording.</value>
+  </data>
+  <data name="Recorder_TheMicrophoneIsRecordingAgain" xml:space="preserve">
+    <value>Microphone back</value>
+  </data>
+  <data name="Recorder_TheOthersChannelStoppedOnItsOwn" xml:space="preserve">
+    <value>‘{0}’ stopped responding at {1}. What the others said from then on is lost; the microphone is still recording.</value>
+  </data>
+  <data name="Recorder_TheOthersRole" xml:space="preserve">
+    <value>The others</value>
+  </data>
+  <data name="Recorder_ThePauseCouldNotBeChanged" xml:space="preserve">
+    <value>The pause could not be changed; nothing changed.</value>
+  </data>
+  <data name="Recorder_TheRecordingCouldNotStart" xml:space="preserve">
+    <value>The recording could not be started.</value>
+  </data>
+  <data name="Recorder_TheSourcesCouldNotBeListenedTo" xml:space="preserve">
+    <value>Could not listen before recording.</value>
+  </data>
+  <data name="Recorder_TheSourcesWereNotKept" xml:space="preserve">
+    <value>Not kept for next time.</value>
+  </data>
+  <data name="Recorder_TheWholeMachineCouldNotBeRecorded" xml:space="preserve">
+    <value>Recording all audio could not start.</value>
+  </data>
+  <data name="Recorder_ThisStepIsDone.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>done</value>
+  </data>
+  <data name="Recorder_ThisStepIsUnderWay.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>under way</value>
+  </data>
+  <data name="Recorder_TryAgain.Content" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Recorder_WhatToRecordFromThisMachine" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="Recorder_WindowsDidNotSayWhatIsPlaying" xml:space="preserve">
+    <value>Windows did not say which programs are playing.</value>
+  </data>
+  <data name="Recorder_WindowsDidNotSayWhatMicrophonesThereAre" xml:space="preserve">
+    <value>Windows did not say what microphones this machine has.</value>
+  </data>
+  <data name="Recorder_WindowsWillNotSayWhenTheDevicesChange" xml:space="preserve">
+    <value>Windows will not say when devices change; the microphone list updates when it is opened.</value>
+  </data>
+  <data name="Settings_ADeepgramKeyIsKept" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="Settings_AMeetingIsBeingRecorded" xml:space="preserve">
+    <value>A meeting is being recorded; finish it before moving the meetings.</value>
+  </data>
+  <data name="Settings_ARecordingIsWaitingToBeDecided" xml:space="preserve">
+    <value>A recording is waiting to be decided.</value>
+  </data>
+  <data name="Settings_App.Text" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="Settings_Cancel.Content" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Settings_ChangeWhereClaudeCodeIs.Content" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Settings_ChangeWhereClaudeCodeIs.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Change where Claude Code is</value>
+  </data>
+  <data name="Settings_ChangeWhereTheCorpusIsKept.Content" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Settings_ChangeWhereTheCorpusIsKept.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Change the meetings folder</value>
+  </data>
+  <data name="Settings_ClaudeCodeAnswers" xml:space="preserve">
+    <value>Works</value>
+  </data>
+  <data name="Settings_ClaudeCodeDidNotAnswer" xml:space="preserve">
+    <value>Claude Code did not answer: {0}</value>
+  </data>
+  <data name="Settings_ClaudeCodeIsNotOnThisMachine" xml:space="preserve">
+    <value>Claude Code is not on this machine.</value>
+  </data>
+  <data name="Settings_DeepgramKeyHeader.Text" xml:space="preserve">
+    <value>Deepgram key</value>
+  </data>
+  <data name="Settings_DeepgramKeyHeaderPasswordBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Deepgram key</value>
+  </data>
+  <data name="Settings_DoNothingWhenItEnds.Content" xml:space="preserve">
+    <value>Do nothing</value>
+  </data>
+  <data name="Settings_Effort.Text" xml:space="preserve">
+    <value>Effort</value>
+  </data>
+  <data name="Settings_EffortComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Effort</value>
+  </data>
+  <data name="Settings_EffortHigh" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="Settings_EffortLow" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="Settings_EffortMedium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="Settings_Export.Text" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="Settings_ExportTheCorpusToAFolder.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Export the meetings to a folder</value>
+  </data>
+  <data name="Settings_ExportTheCorpusToAFolder.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Saves the audio as WAV and the transcripts to a folder, for instance to move them to another PC.</value>
+  </data>
+  <data name="Settings_ExportsAudio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="Settings_ExportsAudio.Content" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="Settings_ExportsHandCorrections" xml:space="preserve">
+    <value>Corrections by hand</value>
+  </data>
+  <data name="Settings_ExportsHandCorrections.Content" xml:space="preserve">
+    <value>Corrections by hand</value>
+  </data>
+  <data name="Settings_ExportsSummaries" xml:space="preserve">
+    <value>Summaries</value>
+  </data>
+  <data name="Settings_ExportsSummaries.Content" xml:space="preserve">
+    <value>Summaries</value>
+  </data>
+  <data name="Settings_ExportsTranscripts" xml:space="preserve">
+    <value>Transcripts</value>
+  </data>
+  <data name="Settings_ExportsTranscripts.Content" xml:space="preserve">
+    <value>Transcripts</value>
+  </data>
+  <data name="Settings_Folder.Text" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="Settings_GetStarted" xml:space="preserve">
+    <value>Get started</value>
+  </data>
+  <data name="Settings_Language.Text" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_LanguageComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_LastExport" xml:space="preserve">
+    <value>Last export: {0}, into {1}</value>
+  </data>
+  <data name="Settings_Move.Content" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Settings_Moving" xml:space="preserve">
+    <value>Moving…</value>
+  </data>
+  <data name="Settings_NoDeepgramKeyIsKept" xml:space="preserve">
+    <value>No key</value>
+  </data>
+  <data name="Settings_OnYourClaudePlan.Text" xml:space="preserve">
+    <value>On your Claude plan</value>
+  </data>
+  <data name="Settings_OneFileWasNotThere" xml:space="preserve">
+    <value>1 file was not on the disk and was left out; it is named in {0}.</value>
+  </data>
+  <data name="Settings_OneFolderIsInsideTheOther" xml:space="preserve">
+    <value>One folder is inside the other.</value>
+  </data>
+  <data name="Settings_OnlyTranscribeIt.Content" xml:space="preserve">
+    <value>Transcribe only</value>
+  </data>
+  <data name="Settings_RemoveTheDeepgramKey.Content" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Settings_RemoveTheDeepgramKey.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Remove the Deepgram key from this machine</value>
+  </data>
+  <data name="Settings_RemoveTheOldCopy.Content" xml:space="preserve">
+    <value>Delete the old copy</value>
+  </data>
+  <data name="Settings_Save.Content" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Settings_SaveTheDeepgramKey.Content" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Settings_SaveTheDeepgramKey.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Save the Deepgram key</value>
+  </data>
+  <data name="Settings_SomeFilesWereNotThere" xml:space="preserve">
+    <value>{0} files were not on the disk and were left out; they are named in {1}.</value>
+  </data>
+  <data name="Settings_Start.Content" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Settings_SummariseWith.Text" xml:space="preserve">
+    <value>Summarise with</value>
+  </data>
+  <data name="Settings_SummariseWithComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Summarise with</value>
+  </data>
+  <data name="Settings_SummaryModelFable" xml:space="preserve">
+    <value>Fable</value>
+  </data>
+  <data name="Settings_SummaryModelHaiku" xml:space="preserve">
+    <value>Haiku</value>
+  </data>
+  <data name="Settings_SummaryModelOpus" xml:space="preserve">
+    <value>Opus</value>
+  </data>
+  <data name="Settings_SummaryModelSonnet" xml:space="preserve">
+    <value>Sonnet</value>
+  </data>
+  <data name="Settings_Test.Content" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="Settings_ThatFolderGoesOnUninstall" xml:space="preserve">
+    <value>That folder is deleted on uninstall.</value>
+  </data>
+  <data name="Settings_ThatIsNotADeepgramKey" xml:space="preserve">
+    <value>Not saved: the key is empty.</value>
+  </data>
+  <data name="Settings_TheCorpusFolderDidNotAnswer" xml:space="preserve">
+    <value>The folder {0} does not answer: it is not there, or this user may not read it.</value>
+  </data>
+  <data name="Settings_TheCorpusFolderGoesWhenThePackageDoes" xml:space="preserve">
+    <value>{0} goes when the application is uninstalled, with the responses already paid for.</value>
+  </data>
+  <data name="Settings_TheDeepgramKeyWasNotRemoved" xml:space="preserve">
+    <value>Not removed: Windows would not take the key off.</value>
+  </data>
+  <data name="Settings_TheEngineThatSummarises.Text" xml:space="preserve">
+    <value>Claude</value>
+  </data>
+  <data name="Settings_TheEngineThatTranscribes.Text" xml:space="preserve">
+    <value>Deepgram nova-3</value>
+  </data>
+  <data name="Settings_TheFilePickerDidNotOpen" xml:space="preserve">
+    <value>Windows did not open the file picker.</value>
+  </data>
+  <data name="Settings_TheFolderIsNotEmpty" xml:space="preserve">
+    <value>The folder is not empty.</value>
+  </data>
+  <data name="Settings_TheFolderPickerDidNotOpen" xml:space="preserve">
+    <value>Windows did not open the folder picker.</value>
+  </data>
+  <data name="Settings_TheMeetingsCouldNotBeMoved" xml:space="preserve">
+    <value>The meetings could not be moved: {0}</value>
+  </data>
+  <data name="Settings_TheMeetingsMoveTo" xml:space="preserve">
+    <value>Move the meetings to {0}</value>
+  </data>
+  <data name="Settings_TheOldCopyWasNotRemoved" xml:space="preserve">
+    <value>The old copy was not deleted.</value>
+  </data>
+  <data name="Settings_TheSettingSaysNothingUsable" xml:space="preserve">
+    <value>The file that says where the meetings are kept says nothing usable: {0}. Nothing is recorded until that is settled.</value>
+  </data>
+  <data name="Settings_TheThemeWasNotRemembered" xml:space="preserve">
+    <value>The theme could not be remembered; next time it opens in Windows' theme.</value>
+  </data>
+  <data name="Settings_Theme.Text" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Settings_ThemeComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Settings_ThemeSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Settings_ThereIsNoCorpusInThatFolder" xml:space="preserve">
+    <value>There are no meetings in {0}. That path may no longer reach where they were.</value>
+  </data>
+  <data name="Settings_ThisMachineWouldNotKeepTheKey" xml:space="preserve">
+    <value>Not saved: this machine would not take the key.</value>
+  </data>
+  <data name="Settings_TranscribeItAndSummariseIt.Content" xml:space="preserve">
+    <value>Transcribe and summarise</value>
+  </data>
+  <data name="Settings_TranscribeWith.Text" xml:space="preserve">
+    <value>Transcribe with</value>
+  </data>
+  <data name="Settings_WhatTheFolderKeeps.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Your meetings are kept here: audio, transcripts and summaries.</value>
+  </data>
+  <data name="Settings_WhenARecordingEnds.Header" xml:space="preserve">
+    <value>After recording</value>
+  </data>
+  <data name="Settings_WhetherADeepgramKeyIsKeptIsUnknown" xml:space="preserve">
+    <value>Windows would not say if there is a key</value>
+  </data>
+  <data name="Settings_WhoIsUsingTheApplication.Header" xml:space="preserve">
+    <value>Your name</value>
+  </data>
+  <data name="Settings_WhoIsUsingThisIsKept" xml:space="preserve">
+    <value>Done: your voice on the microphone reads ‘{0}’.</value>
+  </data>
+  <data name="Settings_WhoIsUsingThisWasNotKept" xml:space="preserve">
+    <value>Your name could not be saved.</value>
+  </data>
+  <data name="Settings_WorkMustFinishFirst" xml:space="preserve">
+    <value>Work is under way; wait for it to finish.</value>
+  </data>
+  <data name="Settings_You.Text" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Shell_Back.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Shell_PackagingChecks.Content" xml:space="preserve">
+    <value>Packaging checks</value>
+  </data>
+  <data name="Shell_Settings.Content" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Shell_TheApplicationsName.Text" xml:space="preserve">
+    <value>Meeting Transcriber</value>
+  </data>
+  <data name="SpeakerNames_Cancel.Content" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SpeakerNames_ChooseSomebody.PlaceholderText" xml:space="preserve">
+    <value>Choose somebody</value>
+  </data>
+  <data name="SpeakerNames_CorrectThisName.Content" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="SpeakerNames_NeverHeardAlone.Text" xml:space="preserve">
+    <value>somebody always spoke over this voice</value>
+  </data>
+  <data name="SpeakerNames_OneTurn" xml:space="preserve">
+    <value>1 turn</value>
+  </data>
+  <data name="SpeakerNames_OnlyOneVoice.Text" xml:space="preserve">
+    <value>only one voice</value>
+  </data>
+  <data name="SpeakerNames_OtherStretches.Text" xml:space="preserve">
+    <value>other stretches</value>
+  </data>
+  <data name="SpeakerNames_Save.Content" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SpeakerNames_ThisMeetingHasNoAudioToListenTo" xml:space="preserve">
+    <value>There is no audio to listen to.</value>
+  </data>
+  <data name="SpeakerNames_TurnsSaid" xml:space="preserve">
+    <value>{0} turns</value>
+  </data>
+  <data name="SpeakerNames_VoiceNumbered" xml:space="preserve">
+    <value>Voice {0}</value>
+  </data>
+  <data name="SpeakerNames_WhoIsWho.Text" xml:space="preserve">
+    <value>Who is who</value>
+  </data>
+  <data name="SpeakerNames_YourMicrophone" xml:space="preserve">
+    <value>Your microphone</value>
+  </data>
+</root>

@@ -5,7 +5,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:MeetingTranscriber.App.Controls"
-    xmlns:loc="using:MeetingTranscriber.Presentation"
     xmlns:views="using:MeetingTranscriber.App.Views"
     xmlns:vm="using:MeetingTranscriber.App.ViewModels">
 
@@ -40,7 +39,7 @@
             </ItemsControl>
 
             <StackPanel Orientation="Horizontal" Spacing="10">
-                <TextBlock Style="{StaticResource DataText}" Text="{x:Bind In(loc:UiTexts.WhatWasSaidAboutThis)}" />
+                <TextBlock x:Uid="Node_WhatWasSaidAboutThis" Style="{StaticResource DataText}" />
                 <TextBlock Style="{StaticResource DataText}" Text="{x:Bind ViewModel.Count, Mode=OneWay}" />
             </StackPanel>
 
@@ -104,15 +103,13 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <TextBlock
+                <TextBlock x:Uid="Node_NothingHasBeenSaidAboutThisYet"
                     Style="{StaticResource BodyText}"
                     Foreground="{ThemeResource TertiaryTextBrush}"
-                    Text="{x:Bind In(loc:UiTexts.NothingHasBeenSaidAboutThisYet)}"
                     Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
-                <TextBlock
+                <TextBlock x:Uid="Node_ThereIsMoreThanThisScreenShows"
                     Style="{StaticResource DataText}"
                     Foreground="{ThemeResource TertiaryTextBrush}"
-                    Text="{x:Bind In(loc:UiTexts.ThereIsMoreThanThisScreenShows)}"
                     Visibility="{x:Bind ViewModel.HasMore, Mode=OneWay}" />
             </StackPanel>
         </ScrollViewer>

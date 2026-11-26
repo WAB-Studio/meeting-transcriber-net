@@ -5,8 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:MeetingTranscriber.App.Controls"
     xmlns:helpers="using:MeetingTranscriber.App.Helpers"
-    xmlns:vm="using:MeetingTranscriber.App.ViewModels"
-    xmlns:loc="using:MeetingTranscriber.Presentation">
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels">
 
     <UserControl.Resources>
         <Style x:Key="ASteeringPress" TargetType="Button" BasedOn="{StaticResource NormalButtonOnCard}">
@@ -43,10 +42,9 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock
+                        <TextBlock x:Uid="Recorder_RecordAMeeting"
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            Text="{x:Bind helpers:Ui.Say(loc:UiTexts.RecordAMeeting)}"
                             Style="{StaticResource ScreenTitleText}" />
 
                         <StackPanel
@@ -55,18 +53,15 @@
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
                             Spacing="8">
-                            <ComboBox
+                            <ComboBox x:Uid="Recorder_Language"
                                 MinWidth="180"
                                 ItemsSource="{x:Bind ViewModel.SpokenOptions, Mode=OneWay}"
                                 SelectedIndex="{x:Bind ViewModel.SpokenIndex, Mode=TwoWay}"
-                                IsEnabled="{x:Bind ViewModel.IsSpokenEnabled, Mode=OneWay}"
-                                PlaceholderText="{x:Bind helpers:Ui.Say(loc:UiTexts.Language)}"
-                                AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.Language)}" />
+                                IsEnabled="{x:Bind ViewModel.IsSpokenEnabled, Mode=OneWay}" />
 
                             <Border Style="{StaticResource Pill}">
-                                <TextBlock
+                                <TextBlock x:Uid="Recorder_TheEngineThatTranscribes"
                                     VerticalAlignment="Center"
-                                    Text="{x:Bind helpers:Ui.Say(loc:UiTexts.TheEngineThatTranscribes)}"
                                     Style="{StaticResource BodyText}" />
                             </Border>
                         </StackPanel>
@@ -96,26 +91,22 @@
                             AutomationProperties.Name="{x:Bind ViewModel.PauseLabel, Mode=OneWay}">
                             <FontIcon Glyph="{x:Bind ViewModel.PauseGlyph, Mode=OneWay}" FontSize="{StaticResource BodySize}" />
                         </Button>
-                        <Button
+                        <Button x:Uid="Recorder_Stop"
                             VerticalAlignment="Center"
                             Style="{StaticResource ASteeringPress}"
                             IsEnabled="{x:Bind ViewModel.CanStop, Mode=OneWay}"
-                            Command="{x:Bind ViewModel.StopCommand}"
-                            ToolTipService.ToolTip="{x:Bind helpers:Ui.Say(loc:UiTexts.Stop)}"
-                            AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.Stop)}">
+                            Command="{x:Bind ViewModel.StopCommand}">
                             <FontIcon Glyph="&#xE71A;" FontSize="{StaticResource BodySize}" />
                         </Button>
-                        <Button
+                        <Button x:Uid="Recorder_Record"
                             Style="{StaticResource PrincipalActButton}"
                             IsEnabled="{x:Bind ViewModel.CanRecord, Mode=OneWay}"
-                            Command="{x:Bind ViewModel.RecordCommand}"
-                            Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Record)}" />
+                            Command="{x:Bind ViewModel.RecordCommand}" />
                     </StackPanel>
                 </StackPanel>
 
                 <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsSaving, Mode=OneWay}">
-                    <TextBlock
-                        Text="{x:Bind helpers:Ui.Say(loc:UiTexts.SavingTheMeeting)}"
+                    <TextBlock x:Uid="Recorder_SavingTheMeeting"
                         Style="{StaticResource ScreenTitleText}" />
 
                     <ItemsControl MaxWidth="640" HorizontalAlignment="Left" ItemsSource="{x:Bind ViewModel.SavingSteps, Mode=OneWay}">
@@ -128,15 +119,13 @@
                             <DataTemplate x:DataType="vm:SavingStep">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <Grid Width="16" Height="16" VerticalAlignment="Center">
-                                        <FontIcon
+                                        <FontIcon x:Uid="Recorder_ThisStepIsDone"
                                             Glyph="&#xE73E;"
                                             FontSize="{StaticResource BodySize}"
-                                            Visibility="{x:Bind IsDone}"
-                                            AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.ThisStepIsDone)}" />
-                                        <ProgressRing
+                                            Visibility="{x:Bind IsDone}" />
+                                        <ProgressRing x:Uid="Recorder_ThisStepIsUnderWay"
                                             IsActive="{x:Bind IsUnderway}"
-                                            Visibility="{x:Bind IsUnderway}"
-                                            AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.ThisStepIsUnderWay)}" />
+                                            Visibility="{x:Bind IsUnderway}" />
                                     </Grid>
                                     <TextBlock
                                         Text="{x:Bind Text}"
@@ -150,11 +139,10 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <TextBlock
+                <TextBlock x:Uid="Recorder_HowLongTheMeetingHasBeenRunning"
                     Style="{StaticResource StopwatchText}"
                     Text="{x:Bind ViewModel.ClockText, Mode=OneWay}"
-                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.ClockText), Mode=OneWay}"
-                    AutomationProperties.HelpText="{x:Bind helpers:Ui.Say(loc:UiTexts.HowLongTheMeetingHasBeenRunning)}" />
+                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.ClockText), Mode=OneWay}" />
             </StackPanel>
         </Border>
 
@@ -180,14 +168,12 @@
                         Style="{StaticResource DataText}"
                         Text="{x:Bind ViewModel.StripLine, Mode=OneWay}" />
 
-                    <Button
+                    <Button x:Uid="Recorder_Stop"
                         Grid.Column="2"
                         VerticalAlignment="Center"
                         Style="{StaticResource ASteeringPress}"
                         IsEnabled="{x:Bind ViewModel.CanStop, Mode=OneWay}"
-                        Command="{x:Bind ViewModel.StopCommand}"
-                        ToolTipService.ToolTip="{x:Bind helpers:Ui.Say(loc:UiTexts.Stop)}"
-                        AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.Stop)}">
+                        Command="{x:Bind ViewModel.StopCommand}">
                         <FontIcon Glyph="&#xE71A;" FontSize="{StaticResource BodySize}" />
                     </Button>
                 </Grid>
@@ -209,12 +195,11 @@
                 Text="{x:Bind ViewModel.MineStopped, Mode=OneWay}"
                 Visibility="{x:Bind helpers:Ui.Shown(ViewModel.MineStopped), Mode=OneWay}" />
 
-            <Button
+            <Button x:Uid="Recorder_TryAgain"
                 HorizontalAlignment="Left"
                 Style="{StaticResource NormalButtonOnPaper}"
                 Visibility="{x:Bind ViewModel.ShowsTryAgain, Mode=OneWay}"
-                Command="{x:Bind ViewModel.TryTheMicrophoneAgainCommand}"
-                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.TryAgain)}" />
+                Command="{x:Bind ViewModel.TryTheMicrophoneAgainCommand}" />
             <TextBlock
                 x:Name="MineMoved"
                 Style="{StaticResource Notice}"
@@ -229,19 +214,16 @@
                 Visibility="{x:Bind helpers:Ui.Shown(ViewModel.OthersSentNothing), Mode=OneWay}" />
 
             <StackPanel Orientation="Horizontal" Spacing="16" Visibility="{x:Bind ViewModel.ShowsWaysOut, Mode=OneWay}">
-                <Button
+                <Button x:Uid="Recorder_ChangeWhatTheOthersFollow"
                     VerticalAlignment="Center"
                     Style="{StaticResource ButtonAtTheMargin}"
                     Visibility="{x:Bind ViewModel.ShowsChangeProgram, Mode=OneWay}"
-                    Command="{x:Bind ViewModel.ChooseAnotherProgramCommand}"
-                    AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.ChangeWhatTheOthersFollow)}"
-                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Change)}" />
-                <Button
+                    Command="{x:Bind ViewModel.ChooseAnotherProgramCommand}" />
+                <Button x:Uid="Recorder_RecordTheWholeMachine"
                     VerticalAlignment="Center"
                     Style="{StaticResource NormalButtonOnPaper}"
                     Visibility="{x:Bind ViewModel.ShowsWholeMachine, Mode=OneWay}"
-                    Command="{x:Bind ViewModel.RecordTheWholeMachineCommand}"
-                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.RecordTheWholeMachine)}" />
+                    Command="{x:Bind ViewModel.RecordTheWholeMachineCommand}" />
             </StackPanel>
         </StackPanel>
     </Grid>

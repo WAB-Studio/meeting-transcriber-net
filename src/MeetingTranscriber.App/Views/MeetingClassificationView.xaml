@@ -7,8 +7,7 @@
     xmlns:controls="using:MeetingTranscriber.App.Controls"
     xmlns:views="using:MeetingTranscriber.App.Views"
     xmlns:helpers="using:MeetingTranscriber.App.Helpers"
-    xmlns:vm="using:MeetingTranscriber.App.ViewModels"
-    xmlns:loc="using:MeetingTranscriber.Presentation">
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels">
 
     <Page.Resources>
         <Style x:Key="TheLinesAct" TargetType="Button" BasedOn="{StaticResource NormalButtonOnPaper}">
@@ -77,12 +76,11 @@
                         PlaceholderText="{x:Bind Picker.Placeholder}"
                         AutomationProperties.Name="{x:Bind Picker.Name}"
                         AutomationProperties.AutomationId="{x:Bind Picker.Id}" />
-                    <Button
+                    <Button x:Uid="Classify_CorrectThisName"
                         Style="{StaticResource TheCorrection}"
                         Visibility="{x:Bind Picker.CanCorrect}"
                         Command="{x:Bind Picker.Correct}"
-                        AutomationProperties.AutomationId="{x:Bind Picker.CorrectId}"
-                        Content="{x:Bind helpers:Ui.Say(loc:UiTexts.CorrectThisName)}" />
+                        AutomationProperties.AutomationId="{x:Bind Picker.CorrectId}" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="7" Visibility="{x:Bind IsNaming}">
@@ -93,16 +91,14 @@
                         AutomationProperties.AutomationId="{x:Bind Field.Id}"
                         Loaded="OnNameFieldLoaded"
                         KeyDown="OnNameFieldKey" />
-                    <Button
+                    <Button x:Uid="Classify_Cancel"
                         Style="{StaticResource AnOptionalPress}"
                         Command="{x:Bind Field.CancelCommand}"
-                        AutomationProperties.AutomationId="{x:Bind Field.CancelId}"
-                        Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Cancel)}" />
-                    <Button
+                        AutomationProperties.AutomationId="{x:Bind Field.CancelId}" />
+                    <Button x:Uid="Classify_Save"
                         Style="{StaticResource TheLinesAct}"
                         Command="{x:Bind Field.SaveCommand}"
-                        AutomationProperties.AutomationId="{x:Bind Field.SaveId}"
-                        Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Save)}" />
+                        AutomationProperties.AutomationId="{x:Bind Field.SaveId}" />
                 </StackPanel>
             </StackPanel>
         </DataTemplate>
@@ -134,12 +130,12 @@
         </Grid.RowDefinitions>
 
         <StackPanel Spacing="1">
-            <TextBlock Style="{StaticResource SubScreenTitleText}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.Classify)}" />
+            <TextBlock x:Uid="Classify_Classify" Style="{StaticResource SubScreenTitleText}" />
             <TextBlock Style="{StaticResource DataText}" Text="{x:Bind ViewModel.WhichMeeting, Mode=OneWay}" />
         </StackPanel>
 
         <StackPanel Grid.Row="1" Spacing="10">
-            <TextBlock Style="{StaticResource SectionText}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.WhichOneWasItLike)}" />
+            <TextBlock x:Uid="Classify_WhichOneWasItLike" Style="{StaticResource SectionText}" />
 
             <ItemsControl ItemsSource="{x:Bind ViewModel.Chips, Mode=OneWay}">
                 <ItemsControl.ItemsPanel>
@@ -166,30 +162,26 @@
                 Text="{x:Bind ViewModel.ShapeDescription, Mode=OneWay}" />
 
             <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.ShowsKeepingIt, Mode=OneWay}">
-                <Button
+                <Button x:Uid="Classify_Discard"
                     Style="{StaticResource RowButtonThatLosesSomething}"
                     Visibility="{x:Bind ViewModel.IsKeptLit, Mode=OneWay}"
-                    Command="{x:Bind ViewModel.DiscardKeptCommand}"
-                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Discard)}" />
+                    Command="{x:Bind ViewModel.DiscardKeptCommand}" />
 
-                <Button
+                <Button x:Uid="Classify_CorrectThisName"
                     Style="{StaticResource AnOptionalPress}"
                     Visibility="{x:Bind ViewModel.IsKeptLit, Mode=OneWay}"
-                    Click="OnCorrectKeptName"
-                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.CorrectThisName)}" />
+                    Click="OnCorrectKeptName" />
 
-                <TextBox
+                <TextBox x:Uid="Classify_ANameToUseItAgainBy"
                     x:Name="KeptNameBox"
                     Style="{StaticResource Naming}"
-                    PlaceholderText="{x:Bind helpers:Ui.Say(loc:UiTexts.ANameToUseItAgainBy)}"
                     Text="{x:Bind ViewModel.KeptName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     KeyDown="OnKeptNameKey"
                     LostFocus="OnKeptNameLeft" />
 
-                <Button
+                <Button x:Uid="Classify_Remember"
                     Style="{StaticResource TheLinesAct}"
-                    Command="{x:Bind ViewModel.RememberCommand}"
-                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Remember)}" />
+                    Command="{x:Bind ViewModel.RememberCommand}" />
             </StackPanel>
         </StackPanel>
 
@@ -220,10 +212,9 @@
                                             Content="{x:Bind Text}" />
                                         <StackPanel Spacing="8" Visibility="{x:Bind IsOpened}">
                                             <TextBlock Style="{StaticResource ColumnHeading}" Text="{x:Bind Text}" />
-                                            <TextBlock
+                                            <TextBlock x:Uid="Classify_NothingElse"
                                                 Style="{StaticResource NothingHere}"
-                                                Visibility="{x:Bind IsEmpty}"
-                                                Text="{x:Bind helpers:Ui.Say(loc:UiTexts.NothingElse)}" />
+                                                Visibility="{x:Bind IsEmpty}" />
                                             <ItemsControl ItemsSource="{x:Bind Paths}" ItemTemplate="{StaticResource PathLine}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
@@ -231,10 +222,9 @@
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                             </ItemsControl>
-                                            <Button
+                                            <Button x:Uid="Classify_Add"
                                                 Style="{StaticResource AnOptionalPress}"
-                                                Command="{x:Bind Add}"
-                                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Add)}" />
+                                                Command="{x:Bind Add}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </DataTemplate>
@@ -244,7 +234,7 @@
                         <Border Height="1" Background="{ThemeResource LineBrush}" />
 
                         <StackPanel Spacing="8">
-                            <TextBlock Style="{StaticResource ColumnHeading}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.Who)}" />
+                            <TextBlock x:Uid="Classify_Who" Style="{StaticResource ColumnHeading}" />
 
                             <Grid ColumnSpacing="9" Visibility="{x:Bind helpers:Ui.Shown(ViewModel.MeName), Mode=OneWay}">
                                 <Grid.ColumnDefinitions>
@@ -284,12 +274,11 @@
                                                     PlaceholderText="{x:Bind Picker.Placeholder}"
                                                     AutomationProperties.Name="{x:Bind Picker.Name}"
                                                     AutomationProperties.AutomationId="{x:Bind Picker.Id}" />
-                                                <Button
+                                                <Button x:Uid="Classify_CorrectThisName"
                                                     Style="{StaticResource TheCorrection}"
                                                     Visibility="{x:Bind Picker.CanCorrect}"
                                                     Command="{x:Bind Picker.Correct}"
-                                                    AutomationProperties.AutomationId="{x:Bind Picker.CorrectId}"
-                                                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.CorrectThisName)}" />
+                                                    AutomationProperties.AutomationId="{x:Bind Picker.CorrectId}" />
                                             </StackPanel>
                                             <ItemsControl Grid.Column="1" ItemsSource="{x:Bind Badges}">
                                                 <ItemsControl.ItemsPanel>
@@ -312,10 +301,9 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <Button
+                            <Button x:Uid="Classify_AddSomebody"
                                 Style="{StaticResource AnOptionalPress}"
-                                Command="{x:Bind ViewModel.AddSomebodyCommand}"
-                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.AddSomebody)}" />
+                                Command="{x:Bind ViewModel.AddSomebodyCommand}" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -329,16 +317,14 @@
                     Text="{x:Bind ViewModel.Status, Mode=OneWay}" />
 
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                    <Button
+                    <Button x:Uid="Classify_LeaveItUnclassified"
                         Style="{StaticResource ButtonAtTheMargin}"
                         IsEnabled="{x:Bind ViewModel.IsLoaded, Mode=OneWay}"
-                        Command="{x:Bind ViewModel.LeaveItUnclassifiedCommand}"
-                        Content="{x:Bind helpers:Ui.Say(loc:UiTexts.LeaveItUnclassified)}" />
-                    <Button
+                        Command="{x:Bind ViewModel.LeaveItUnclassifiedCommand}" />
+                    <Button x:Uid="Classify_Save"
                         Style="{StaticResource PrincipalActButton}"
                         IsEnabled="{x:Bind ViewModel.IsLoaded, Mode=OneWay}"
-                        Command="{x:Bind ViewModel.SaveCommand}"
-                        Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Save)}" />
+                        Command="{x:Bind ViewModel.SaveCommand}" />
                 </StackPanel>
             </Grid>
         </Border>

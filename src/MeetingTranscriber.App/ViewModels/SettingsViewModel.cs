@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -5,7 +7,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
-using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Processing.Export;
 using MeetingTranscriber.Processing.Summaries;
 using MeetingTranscriber.Recording;
@@ -22,9 +23,9 @@ public sealed partial class SettingsViewModel(
     PickerService pickers,
     JobRunnerService jobRunner,
     INavigationService navigation,
+    LanguageService languages,
     IMessenger messenger) : ObservableObject, INavigationAware
 {
-    private static readonly UiLanguage[] Languages = Enum.GetValues<UiLanguage>();
     private static readonly AppTheme[] Themes = Enum.GetValues<AppTheme>();
     private static readonly SummaryModel[] Models = Enum.GetValues<SummaryModel>();
     private static readonly SummaryEffort[] Efforts = Enum.GetValues<SummaryEffort>();
@@ -196,14 +197,7 @@ public sealed partial class SettingsViewModel(
         }
     }
 
-    partial void OnLanguageIndexChanged(int value)
-    {
-        if (value >= 0 && Languages[value] != session.Language)
-        {
-            session.Language = Languages[value];
-            messenger.Send(new LanguageChosen(session.Language));
-        }
-    }
+    partial void OnLanguageIndexChanged(int value) => languages.Choose(value);
 
     partial void OnThemeIndexChanged(int value)
     {
@@ -222,7 +216,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception unwritable) when (ScreenFailures.Reportable(unwritable))
         {
-            Say(UiTexts.TheThemeWasNotRemembered);
+            Say("Settings_TheThemeWasNotRemembered".GetLocalized());
         }
     }
 
@@ -241,7 +235,7 @@ public sealed partial class SettingsViewModel(
         catch (Exception unread) when (ScreenFailures.Reportable(unread))
         {
             _saved = null;
-            Say(UiTexts.ThatDidNotGoThrough, unread.Message);
+            Say("Common_ThatDidNotGoThrough".GetLocalized(), unread.Message);
         }
 
         OnPropertyChanged(nameof(PreferencesAreLive));
@@ -251,10 +245,10 @@ public sealed partial class SettingsViewModel(
 
     private void Render()
     {
-        Title = Text(IsFirstStep ? UiTexts.GetStarted : UiTexts.Settings);
+        Title = Text(IsFirstStep ? "Settings_GetStarted".GetLocalized() : "Common_Settings".GetLocalized());
 
-        LanguageOptions = [.. Languages.Select(language => Text(UiLanguages.Endonym(language)))];
-        LanguageIndex = Array.IndexOf(Languages, session.Language);
+        LanguageOptions = languages.Options;
+        LanguageIndex = languages.CurrentIndex;
         ThemeOptions = [.. Themes.Select(theme => Text(Named(theme)))];
         ThemeIndex = Array.IndexOf(Themes, _theme);
         ModelOptions = [.. Models.Select(model => Text(Named(model)))];
@@ -265,22 +259,22 @@ public sealed partial class SettingsViewModel(
 
         KeyState = Text(_keyIsKept switch
         {
-            true => UiTexts.ADeepgramKeyIsKept,
-            false => UiTexts.NoDeepgramKeyIsKept,
-            null => UiTexts.WhetherADeepgramKeyIsKeptIsUnknown,
+            true => "Settings_ADeepgramKeyIsKept".GetLocalized(),
+            false => "Settings_NoDeepgramKeyIsKept".GetLocalized(),
+            null => "Settings_WhetherADeepgramKeyIsKeptIsUnknown".GetLocalized(),
         });
         KeyMayBeRemoved = _keyIsKept is not false;
 
         var corpus = session.Corpus;
         CorpusPath = corpus?.Refusal is { } refusal ? Text(Refused(refusal), corpus.Path) : corpus?.Path;
-        MoveText = _moveTo is null ? null : Text(UiTexts.TheMeetingsMoveTo, _moveTo.FullName);
+        MoveText = _moveTo is null ? null : Text("Settings_TheMeetingsMoveTo".GetLocalized(), _moveTo.FullName);
 
         LastExport = _saved?.LastExport is { } last
             ? Text(
-                UiTexts.LastExport,
+                "Settings_LastExport".GetLocalized(),
                 DisplayFormatter.Beside([
                     DisplayFormatter.At(last.At),
-                    last.Meetings == 1 ? Text(UiTexts.OneMeeting) : Text(UiTexts.MeetingsCounted, last.Meetings),
+                    last.Meetings == 1 ? Text("Common_OneMeeting".GetLocalized()) : Text("Common_MeetingsCounted".GetLocalized(), last.Meetings),
                     .. last.Kinds.Select(kind => Text(Named(kind)))]),
                 last.Folder)
             : null;
@@ -291,11 +285,11 @@ public sealed partial class SettingsViewModel(
     private void RenderClaudeCode()
     {
         ClaudeCodePath = claudeCode.Executable()?.FullName;
-        UiText? said = _claudeCode?.Is switch
+        string? said = _claudeCode?.Is switch
         {
-            Availability.Answers => _claudeCodeTested ? UiTexts.ClaudeCodeAnswers : null,
-            Availability.NotOnThisMachine => UiTexts.ClaudeCodeIsNotOnThisMachine,
-            Availability.DoesNotAnswer => UiTexts.ClaudeCodeDidNotAnswer,
+            Availability.Answers => _claudeCodeTested ? "Settings_ClaudeCodeAnswers".GetLocalized() : null,
+            Availability.NotOnThisMachine => "Settings_ClaudeCodeIsNotOnThisMachine".GetLocalized(),
+            Availability.DoesNotAnswer => "Settings_ClaudeCodeDidNotAnswer".GetLocalized(),
             _ => null,
         };
         ClaudeCodeStatus = said is null ? null : Text(said, _claudeCode?.Said);
@@ -319,7 +313,7 @@ public sealed partial class SettingsViewModel(
         {
             Load();
             Render();
-            Say(UiTexts.ThatDidNotGoThrough, refused.Message);
+            Say("Common_ThatDidNotGoThrough".GetLocalized(), refused.Message);
         }
     }
 
@@ -334,13 +328,13 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Say(UiTexts.WhoIsUsingThisWasNotKept);
+            Say("Settings_WhoIsUsingThisWasNotKept".GetLocalized());
             return;
         }
 
         _saved = (_saved ?? CorpusPreferences.Default) with { Me = name };
         Me = name;
-        Say(UiTexts.WhoIsUsingThisIsKept, name);
+        Say("Settings_WhoIsUsingThisIsKept".GetLocalized(), name);
     }
 
     private bool CanKeepMe() => HasFolder && Me.Trim().Length > 0;
@@ -355,7 +349,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (DeepgramKeyException refused)
         {
-            Say(refused.Refusal == DeepgramKeyRefusal.NothingInIt ? UiTexts.ThatIsNotADeepgramKey : UiTexts.ThisMachineWouldNotKeepTheKey);
+            Say(refused.Refusal == DeepgramKeyRefusal.NothingInIt ? "Settings_ThatIsNotADeepgramKey".GetLocalized() : "Settings_ThisMachineWouldNotKeepTheKey".GetLocalized());
         }
         finally
         {
@@ -388,7 +382,7 @@ public sealed partial class SettingsViewModel(
         }
         else
         {
-            Say(UiTexts.TheDeepgramKeyWasNotRemoved);
+            Say("Settings_TheDeepgramKeyWasNotRemoved".GetLocalized());
         }
     }
 
@@ -437,7 +431,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Say(UiTexts.ThatDidNotGoThrough, refused.Message);
+            Say("Common_ThatDidNotGoThrough".GetLocalized(), refused.Message);
             return;
         }
 
@@ -478,12 +472,12 @@ public sealed partial class SettingsViewModel(
 
         if (session.IsRecording)
         {
-            Say(UiTexts.AMeetingIsBeingRecorded);
+            Say("Settings_AMeetingIsBeingRecorded".GetLocalized());
             return;
         }
 
         IsMoving = true;
-        Say(UiTexts.Moving);
+        Say("Settings_Moving".GetLocalized());
 
         try
         {
@@ -499,7 +493,7 @@ public sealed partial class SettingsViewModel(
             }
             else
             {
-                Say(UiTexts.TheMeetingsCouldNotBeMoved, failed.Message);
+                Say("Settings_TheMeetingsCouldNotBeMoved".GetLocalized(), failed.Message);
             }
 
             jobRunner.Start();
@@ -530,7 +524,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Say(UiTexts.ThatDidNotGoThrough, refused.Message);
+            Say("Common_ThatDidNotGoThrough".GetLocalized(), refused.Message);
             return;
         }
 
@@ -544,11 +538,11 @@ public sealed partial class SettingsViewModel(
         var index = Path.Combine(exported.Folder.FullName, CorpusExport.IndexName);
         if (exported.LeftOut.Count == 1)
         {
-            Say(UiTexts.OneFileWasNotThere, index);
+            Say("Settings_OneFileWasNotThere".GetLocalized(), index);
         }
         else if (exported.LeftOut.Count > 1)
         {
-            Say(UiTexts.SomeFilesWereNotThere, exported.LeftOut.Count, index);
+            Say("Settings_SomeFilesWereNotThere".GetLocalized(), exported.LeftOut.Count, index);
         }
     }
 
@@ -598,7 +592,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {
-            Say(UiTexts.TheFilePickerDidNotOpen);
+            Say("Settings_TheFilePickerDidNotOpen".GetLocalized());
             return;
         }
 
@@ -613,7 +607,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Say(UiTexts.ThatDidNotGoThrough, refused.Message);
+            Say("Common_ThatDidNotGoThrough".GetLocalized(), refused.Message);
             return;
         }
 
@@ -644,59 +638,59 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {
-            Say(UiTexts.TheFolderPickerDidNotOpen);
+            Say("Settings_TheFolderPickerDidNotOpen".GetLocalized());
             return null;
         }
     }
 
-    private string Text(UiText text, params object?[] values) => session.Text(text, values);
+    private string Text(string text, params object?[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
 
-    private void Say(UiText text, params object?[] values) => Status = Text(text, values);
+    private void Say(string text, params object?[] values) => Status = Text(text, values);
 
-    private static UiText Refused(CorpusRefusal refusal) => refusal switch
+    private static string Refused(CorpusRefusal refusal) => refusal switch
     {
-        CorpusRefusal.SettingSaysNothingUsable => UiTexts.TheSettingSaysNothingUsable,
-        CorpusRefusal.FolderDoesNotAnswer => UiTexts.TheCorpusFolderDidNotAnswer,
-        CorpusRefusal.NoCorpusInTheFolder => UiTexts.ThereIsNoCorpusInThatFolder,
-        _ => UiTexts.TheCorpusFolderGoesWhenThePackageDoes,
+        CorpusRefusal.SettingSaysNothingUsable => "Settings_TheSettingSaysNothingUsable".GetLocalized(),
+        CorpusRefusal.FolderDoesNotAnswer => "Settings_TheCorpusFolderDidNotAnswer".GetLocalized(),
+        CorpusRefusal.NoCorpusInTheFolder => "Settings_ThereIsNoCorpusInThatFolder".GetLocalized(),
+        _ => "Settings_TheCorpusFolderGoesWhenThePackageDoes".GetLocalized(),
     };
 
-    private static UiText Refused(CorpusMoveRefusal refusal) => refusal switch
+    private static string Refused(CorpusMoveRefusal refusal) => refusal switch
     {
-        CorpusMoveRefusal.NotEmpty => UiTexts.TheFolderIsNotEmpty,
-        CorpusMoveRefusal.GoesWhenThePackageDoes => UiTexts.ThatFolderGoesOnUninstall,
-        CorpusMoveRefusal.InsideTheOther => UiTexts.OneFolderIsInsideTheOther,
-        CorpusMoveRefusal.WorkPending => UiTexts.WorkMustFinishFirst,
-        _ => UiTexts.ARecordingIsWaitingToBeDecided,
+        CorpusMoveRefusal.NotEmpty => "Settings_TheFolderIsNotEmpty".GetLocalized(),
+        CorpusMoveRefusal.GoesWhenThePackageDoes => "Settings_ThatFolderGoesOnUninstall".GetLocalized(),
+        CorpusMoveRefusal.InsideTheOther => "Settings_OneFolderIsInsideTheOther".GetLocalized(),
+        CorpusMoveRefusal.WorkPending => "Settings_WorkMustFinishFirst".GetLocalized(),
+        _ => "Settings_ARecordingIsWaitingToBeDecided".GetLocalized(),
     };
 
-    private static UiText Named(SummaryModel model) => model switch
+    private static string Named(SummaryModel model) => model switch
     {
-        SummaryModel.Opus => UiTexts.SummaryModelOpus,
-        SummaryModel.Haiku => UiTexts.SummaryModelHaiku,
-        SummaryModel.Fable => UiTexts.SummaryModelFable,
-        _ => UiTexts.SummaryModelSonnet,
+        SummaryModel.Opus => "Settings_SummaryModelOpus".GetLocalized(),
+        SummaryModel.Haiku => "Settings_SummaryModelHaiku".GetLocalized(),
+        SummaryModel.Fable => "Settings_SummaryModelFable".GetLocalized(),
+        _ => "Settings_SummaryModelSonnet".GetLocalized(),
     };
 
-    private static UiText Named(SummaryEffort effort) => effort switch
+    private static string Named(SummaryEffort effort) => effort switch
     {
-        SummaryEffort.Medium => UiTexts.EffortMedium,
-        SummaryEffort.Low => UiTexts.EffortLow,
-        _ => UiTexts.EffortHigh,
+        SummaryEffort.Medium => "Settings_EffortMedium".GetLocalized(),
+        SummaryEffort.Low => "Settings_EffortLow".GetLocalized(),
+        _ => "Settings_EffortHigh".GetLocalized(),
     };
 
-    private static UiText Named(AppTheme theme) => theme switch
+    private static string Named(AppTheme theme) => theme switch
     {
-        AppTheme.Light => UiTexts.ThemeLight,
-        AppTheme.Dark => UiTexts.ThemeDark,
-        _ => UiTexts.ThemeSystem,
+        AppTheme.Light => "Settings_ThemeLight".GetLocalized(),
+        AppTheme.Dark => "Settings_ThemeDark".GetLocalized(),
+        _ => "Settings_ThemeSystem".GetLocalized(),
     };
 
-    private static UiText Named(ExportKind kind) => kind switch
+    private static string Named(ExportKind kind) => kind switch
     {
-        ExportKind.Audio => UiTexts.ExportsAudio,
-        ExportKind.Transcripts => UiTexts.ExportsTranscripts,
-        ExportKind.Summaries => UiTexts.ExportsSummaries,
-        _ => UiTexts.ExportsHandCorrections,
+        ExportKind.Audio => "Settings_ExportsAudio".GetLocalized(),
+        ExportKind.Transcripts => "Settings_ExportsTranscripts".GetLocalized(),
+        ExportKind.Summaries => "Settings_ExportsSummaries".GetLocalized(),
+        _ => "Settings_ExportsHandCorrections".GetLocalized(),
     };
 }

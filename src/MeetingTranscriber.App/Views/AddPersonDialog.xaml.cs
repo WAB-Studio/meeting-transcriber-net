@@ -1,5 +1,4 @@
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Presentation;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -18,8 +17,6 @@ public sealed partial class AddPersonDialog : ContentDialog
     }
 
     public AddPersonDialogViewModel ViewModel { get; }
-
-    public string In(UiText text) => App.GetService<AppSession>().Text(text);
 
     public async Task<Guid?> AskAsync(FrameworkElement over, OpenedOver openedOver, IReadOnlyList<Node> organizations, Person? correcting)
     {
