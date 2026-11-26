@@ -24,7 +24,7 @@
         <Style x:Key="TheExportGlyph" TargetType="Button" BasedOn="{StaticResource IconButton}" />
     </UserControl.Resources>
 
-    <Grid RowSpacing="18" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
+    <Grid RowSpacing="18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -44,7 +44,7 @@
                 Style="{StaticResource SubScreenTitleText}" />
         </Grid>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
             <StackPanel Spacing="18" MaxWidth="1040" HorizontalAlignment="Left">
                 <Border Style="{StaticResource Card}" Padding="{StaticResource LargeCardPadding}">
                     <RadioButtons
