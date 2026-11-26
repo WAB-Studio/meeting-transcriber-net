@@ -2,10 +2,6 @@ using System.Buffers.Binary;
 
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// A device's bytes read as numbers. The meter and the timeline want different things out of the
-/// same block, and this is what they both go through.
-/// </summary>
 public class SamplesTests
 {
     private static readonly StreamFormat StereoFloat = new(48_000, 2, 32, SampleEncoding.IeeeFloat);
@@ -22,11 +18,6 @@ public class SamplesTests
         mono[1].ShouldBe(0.5f);
     }
 
-    /// <summary>
-    /// Averaged rather than taking the first channel: which side of a stereo pair a device puts
-    /// the speech on is the hardware's business, and reading only channel 0 would record a
-    /// hard-panned source as a meeting nobody spoke in.
-    /// </summary>
     [Fact]
     public void A_source_on_one_side_of_a_stereo_pair_is_not_read_as_silence()
     {
@@ -48,10 +39,6 @@ public class SamplesTests
         mono[1].ShouldBe(0f);
     }
 
-    /// <summary>
-    /// A device is free to hand over anything a float holds, and one NaN would take the frames
-    /// around it too once the resampler had smeared it across them.
-    /// </summary>
     [Fact]
     public void A_sample_that_is_not_a_number_does_not_poison_the_frames_after_it()
     {
@@ -70,10 +57,6 @@ public class SamplesTests
             .Message.ShouldContain("6 bytes");
     }
 
-    /// <summary>
-    /// The one that matters: a build that could meter a width it could not resample would show a
-    /// healthy level for a whole meeting and fail once somebody stopped it.
-    /// </summary>
     [Fact]
     public void A_width_this_build_cannot_read_is_refused_by_the_meter_and_by_the_timeline_alike()
     {
@@ -96,7 +79,6 @@ public class SamplesTests
         pcm[3].ShouldBe((short)0);
     }
 
-    /// <summary>A float device is free to clip, and what comes out is the loudest a short holds.</summary>
     [Fact]
     public void A_sample_past_full_scale_is_held_at_full_scale_rather_than_wrapping()
     {

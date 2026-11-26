@@ -2,10 +2,6 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// The file a pause is written to and the stretches read back off it, which is what the meeting is
-/// cut by.
-/// </summary>
 public sealed class PauseMarksTests : IDisposable
 {
     private static readonly UtcTimestamp Noon = UtcTimestamp.Parse("2026-10-05T12:00:00.000Z");
@@ -47,7 +43,6 @@ public sealed class PauseMarksTests : IDisposable
         RecordingPauses.Stretches(folder).ShouldBe([(100L, (long?)200)]);
     }
 
-    /// <summary>What a machine dying mid-write leaves: the last line, unfinished, is dropped.</summary>
     [Fact]
     public void A_torn_last_line_is_dropped_and_the_ones_before_it_stand()
     {
@@ -58,7 +53,6 @@ public sealed class PauseMarksTests : IDisposable
         RecordingPauses.Stretches(folder).ShouldBe([(100L, (long?)200)]);
     }
 
-    /// <summary>A whole line that will not read is a file that stopped being what it says, and is not "nothing was paused".</summary>
     [Fact]
     public void A_whole_line_that_does_not_read_is_refused()
     {
@@ -67,7 +61,6 @@ public sealed class PauseMarksTests : IDisposable
         Should.Throw<AudioCaptureException>(() => RecordingPauses.Stretches(folder));
     }
 
-    /// <summary>An append lands on a line of its own even behind the tail a failed one left.</summary>
     [Fact]
     public void An_append_behind_a_torn_tail_begins_a_line_of_its_own()
     {
@@ -86,7 +79,6 @@ public sealed class PauseMarksTests : IDisposable
         }
         catch (IOException)
         {
-            // A leftover temp directory is not worth failing a green test over.
         }
     }
 

@@ -4,15 +4,6 @@ using NAudio.Wave;
 
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// What a recording is worth after the machine stopped in the middle of it.
-/// </summary>
-/// <remarks>
-/// These are the only tests in this project that touch a file, and they have to: what is being
-/// probed is the shape of one on disk after a write was cut, which is not a thing a stream in
-/// memory can be. No device is opened — the packets are fabricated, the same way the timeline's
-/// are — and every folder is made and removed by the test that used it.
-/// </remarks>
 public sealed class BlockSpoolTests : IDisposable
 {
     private static readonly StreamFormat StereoFloat = new(48_000, 2, 32, SampleEncoding.IeeeFloat);
@@ -42,17 +33,11 @@ public sealed class BlockSpoolTests : IDisposable
             read[index].CapturedAt.ShouldBe(written[index].CapturedAt);
             read[index].TimingIsSound.ShouldBe(written[index].TimingIsSound);
 
-            // Nothing took this source over, so no block of it says a device did: a seam is one
-            // record of its own and not a field every block carries.
             read[index].Opening.ShouldBeNull();
             read[index].Samples.ToArray().ShouldBe(written[index].Samples.ToArray());
         }
     }
 
-    /// <summary>
-    /// ISC-75. The file is cut inside the last block, which is what killing a process mid write
-    /// leaves, and everything before it is still the recording.
-    /// </summary>
     [Fact]
     public void A_recording_cut_off_mid_block_comes_back_to_its_last_whole_block()
     {
@@ -70,11 +55,6 @@ public sealed class BlockSpoolTests : IDisposable
         reader.Discarded.ShouldBe(16);
     }
 
-    /// <summary>
-    /// The other side of the same cut: a block whose header landed and whose samples did not is
-    /// not a shorter block, because reading it as one would put audio nobody recorded on the
-    /// timeline.
-    /// </summary>
     [Fact]
     public void A_block_whose_samples_never_landed_is_dropped_rather_than_read_short()
     {
@@ -87,10 +67,6 @@ public sealed class BlockSpoolTests : IDisposable
         reader.Packets().Count().ShouldBe(written.Count - 1);
     }
 
-    /// <summary>
-    /// What a power cut leaves once the file system has already recorded the length: a tail that
-    /// frames perfectly and holds nothing. A run of empty blocks is the reading this has to refuse.
-    /// </summary>
     [Fact]
     public void A_tail_of_zeroes_is_not_a_run_of_blocks()
     {
@@ -103,10 +79,6 @@ public sealed class BlockSpoolTests : IDisposable
         reader.Discarded.ShouldBe(4096);
     }
 
-    /// <summary>
-    /// A block framed the way it was written whose samples are not the ones that were written. Only
-    /// the checksum can tell this from a whole block, which is why there is one.
-    /// </summary>
     [Fact]
     public void A_block_the_disk_did_not_keep_is_dropped_and_the_ones_before_it_are_not()
     {
@@ -123,10 +95,6 @@ public sealed class BlockSpoolTests : IDisposable
         reader.Discarded.ShouldBe(BytesOf(written[^1]));
     }
 
-    /// <summary>
-    /// The reason a spool is read straight back into the timeline: what the recording turns out to
-    /// be cannot depend on whether it went through a file first.
-    /// </summary>
     [Fact]
     public void A_recording_read_back_from_its_spools_is_the_one_that_was_written()
     {
@@ -199,10 +167,6 @@ public sealed class BlockSpoolTests : IDisposable
             .Message.ShouldContain("version");
     }
 
-    /// <summary>
-    /// The header decides how every sample in the file is read, so it is checked the way a block
-    /// is. A rate one digit out would otherwise open, and come back as a recording.
-    /// </summary>
     [Fact]
     public void A_spool_whose_header_is_not_the_one_that_was_written_is_refused()
     {
@@ -213,10 +177,6 @@ public sealed class BlockSpoolTests : IDisposable
             .Message.ShouldContain("does not hash to what its header says");
     }
 
-    /// <summary>
-    /// The two the header's own checksum cannot catch, because they are what the writer would have
-    /// had to be handed: a format no block of which could be read.
-    /// </summary>
     [Theory]
     [InlineData(0, 2, 32, "0 Hz")]
     [InlineData(48_000, 0, 32, "0 channels")]
@@ -233,10 +193,6 @@ public sealed class BlockSpoolTests : IDisposable
         Should.Throw<AudioCaptureException>(() => SpoolReader.Open(file)).Message.ShouldContain(says);
     }
 
-    /// <summary>
-    /// Half a frame of audio would shift every sample after it onto the other channel, so it is
-    /// refused where it can still be a defect rather than a recording.
-    /// </summary>
     [Fact]
     public void A_packet_that_is_not_whole_frames_of_its_format_is_refused_by_a_spool()
     {
@@ -247,10 +203,6 @@ public sealed class BlockSpoolTests : IDisposable
         Should.Throw<AudioContractException>(() => writer.Write(half));
     }
 
-    /// <summary>
-    /// A recording still being written is not something to answer about: what came back would be
-    /// however far the writer had got, reported as the meeting having ended there.
-    /// </summary>
     [Fact]
     public void A_spool_still_being_recorded_into_is_not_read()
     {
@@ -292,10 +244,6 @@ public sealed class BlockSpoolTests : IDisposable
             () => SpoolWriter.Create(File(AudioChannel.Loopback), AudioChannel.Loopback, StereoFloat));
     }
 
-    /// <summary>
-    /// A source written to the other one's file would come back as that source, and every word of
-    /// the meeting would be attributed to the wrong side of it.
-    /// </summary>
     [Fact]
     public void A_packet_of_the_other_source_is_refused_by_a_spool()
     {
@@ -315,11 +263,6 @@ public sealed class BlockSpoolTests : IDisposable
         Should.Throw<AudioContractException>(() => BlockSpool.FileFor(folder, (AudioChannel)7));
     }
 
-    /// <summary>
-    /// The playback is replaced every time it is produced, which is right for a file made again
-    /// from the spool beside it and wrong for one a previous recording left. What keeps the second
-    /// case from arising is that a recording will not start in a folder holding either file.
-    /// </summary>
     [Theory]
     [InlineData("loopback.blocks")]
     [InlineData("loopback.wav")]
@@ -348,11 +291,9 @@ public sealed class BlockSpoolTests : IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // A leftover temp directory is not worth failing a green test over.
         }
     }
 
-    /// <summary>What one block occupies on disk, which is what a cut has to be measured back from.</summary>
     private static long BytesOf(CapturePacket packet) =>
         BlockSpool.BlockHeaderBytes + packet.Samples.Length + BlockSpool.ChecksumBytes;
 
@@ -389,7 +330,6 @@ public sealed class BlockSpoolTests : IDisposable
         stream.Write(tail);
     }
 
-    /// <summary>Changes one byte, the way a disk that did not keep what it was given would.</summary>
     private void Corrupt(AudioChannel channel, long at)
     {
         using var stream = File(channel).Open(FileMode.Open, FileAccess.ReadWrite);

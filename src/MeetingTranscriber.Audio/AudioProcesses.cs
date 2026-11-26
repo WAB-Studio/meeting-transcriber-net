@@ -4,43 +4,16 @@ using System.Runtime.InteropServices;
 
 namespace MeetingTranscriber.Audio;
 
-/// <summary>
-/// What is running on this machine, and how a name somebody typed becomes one of it.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Split the same way <see cref="AudioDevices"/> is: what is running is the machine's answer and
-/// changes between two keystrokes, while which program was meant is a rule, and a rule gets
-/// tested. <see cref="Choose"/> is that rule and it asks the machine nothing.
-/// </para>
-/// <para>
-/// The rule that matters is the last one. A meeting in a browser is a dozen processes of the same
-/// name, and the audio comes out of a child the person never heard of — so what a typed name has
-/// to resolve to is the root of that tree, and any match standing under another one, however far
-/// down, is part of that answer rather than another candidate.
-/// </para>
-/// </remarks>
 public static class AudioProcesses
 {
     private const uint SnapshotOfProcesses = 0x00000002;
 
-    /// <summary>ERROR_NO_MORE_FILES: the walk reached the end, which is the only ordinary stop.</summary>
     private const int WalkedThemAll = 18;
 
-    /// <summary>
-    /// How far up a parent chain is followed before it is taken for a loop. Process ids are reused,
-    /// so a snapshot really can describe a cycle, and a walk that trusted it would not come back.
-    /// </summary>
     private const int Ancestors = 64;
 
     private static readonly IntPtr NoSnapshot = new(-1);
 
-    /// <summary>Every process this session can see, with the id of whatever started each one.</summary>
-    /// <remarks>
-    /// Taken from a snapshot rather than from <c>Process.GetProcesses</c> because the parent id is
-    /// the whole point and .NET does not expose it. A process that ends between the snapshot and
-    /// the capture is a refusal from the audio stack, not something to guard here.
-    /// </remarks>
     public static IReadOnlyList<AudioProcess> Running()
     {
         var snapshot = CreateToolhelp32Snapshot(SnapshotOfProcesses, 0);
@@ -64,9 +37,6 @@ public static class AudioProcesses
                     (int)entry.ParentProcessId));
             }
 
-            // A walk that stopped for any other reason is a list with programs missing from it, and
-            // a missing parent is what turns one tree into two candidates and refuses a capture that
-            // had one answer. Half an inventory is worse than none, because it reads as an answer.
             var stopped = Marshal.GetLastWin32Error();
             if (stopped != WalkedThemAll)
             {
@@ -84,14 +54,6 @@ public static class AudioProcesses
         }
     }
 
-    /// <summary>
-    /// The program <paramref name="wanted"/> names, out of the ones running. A number is a process
-    /// id and is taken as one; anything else is a name, matched whole or in part and ignoring case,
-    /// and reduced to the roots of the trees it hit. Two roots left is refused rather than resolved:
-    /// picking one is picking which meeting gets recorded.
-    /// </summary>
-    /// <param name="processes">What there is to choose from.</param>
-    /// <param name="wanted">A process id, or a name whole or in part.</param>
     public static AudioProcess Choose(IReadOnlyList<AudioProcess> processes, string wanted)
     {
         ArgumentNullException.ThrowIfNull(processes);
@@ -129,16 +91,6 @@ public static class AudioProcesses
         };
     }
 
-    /// <summary>
-    /// The matches that no other match started, however far down. A tree is followed from its root,
-    /// so a match anywhere under another one is not a candidate — it is part of that answer already.
-    /// </summary>
-    /// <remarks>
-    /// Walked through <paramref name="processes"/> and not through the matches, because the step
-    /// between two of one name is usually a process of another: an application launches a helper
-    /// and the helper launches the window. Stopping at the immediate parent would call both of them
-    /// roots and refuse a capture that had exactly one answer.
-    /// </remarks>
     private static AudioProcess[] Roots(AudioProcess[] named, IReadOnlyList<AudioProcess> processes)
     {
         var matched = named.Select(process => process.Id).ToHashSet();
@@ -147,25 +99,11 @@ public static class AudioProcesses
         return [.. named.Where(process => !Ancestry(process, byId).Any(above => matched.Contains(above.Id)))];
     }
 
-    /// <summary>
-    /// The process at the top of <paramref name="process"/>'s own same-name tree: the last ancestor
-    /// carrying its name however many of another name stand between, or the process itself when
-    /// none does. The same walk <see cref="Roots"/> reduces matches with, asked of one process.
-    /// </summary>
     internal static AudioProcess RootOf(AudioProcess process, ILookup<int, AudioProcess> byId) =>
         Ancestry(process, byId)
             .LastOrDefault(above => above.Name.Equals(process.Name, StringComparison.OrdinalIgnoreCase))
         ?? process;
 
-    /// <summary>
-    /// What started <paramref name="process"/>, then what started that, and so on up while the
-    /// snapshot still knows each one — nearest first.
-    /// </summary>
-    /// <remarks>
-    /// Nothing is its own ancestor. Reused ids let a snapshot describe a chain that comes back
-    /// round, and reading that as "this one stands under a match" would drop the only candidate
-    /// there was; a step limit ends a chain that never comes back to where it began.
-    /// </remarks>
     internal static IEnumerable<AudioProcess> Ancestry(AudioProcess process, ILookup<int, AudioProcess> byId)
     {
         var above = process.StartedBy;
@@ -212,10 +150,6 @@ public static class AudioProcesses
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(IntPtr handle);
 
-    /// <summary>
-    /// PROCESSENTRY32W. Every field is here whether it is read or not: the structure is walked by
-    /// its declared size, and one left out moves every field after it.
-    /// </summary>
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct ProcessEntry
     {

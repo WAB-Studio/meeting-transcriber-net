@@ -2,24 +2,8 @@ using System.Runtime.InteropServices;
 
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// Letting go of a device, driven by releases doing what no handle on a build agent can be asked to
-/// do: refuse to come back, and refuse to close. Those two are the whole subject — a handle that
-/// closes when it is told is every other test in this suite.
-/// </summary>
 public class DeviceReleaseTests
 {
-    /// <summary>
-    /// ISC-136. The release never comes back, which is a driver that drained fine and then wedged
-    /// on being let go of — the failure one line below the one ISC-128 bounded. Waiting for it ends
-    /// at the deadline and says it was given up on, so a recording already on disk is not held by a
-    /// device nobody is listening to any more.
-    /// </summary>
-    /// <remarks>
-    /// The five seconds are the deadline itself, for the reason the draining loop's test gives: a
-    /// release built with a shorter one for the test's sake would leave the number the product
-    /// really waits proved by nothing.
-    /// </remarks>
     [Fact]
     public void A_release_that_never_answers_is_given_up_on_rather_than_waited_on()
     {
@@ -28,8 +12,6 @@ public class DeviceReleaseTests
 
         var release = DeviceRelease.Of("will not let go", () =>
         {
-            // Uncancellable on purpose: this stands in for a thread inside a driver, and one that
-            // could be asked to come back would stand in for nothing.
             stuck.Wait(Timeout.Infinite);
             letGo = true;
         });
@@ -41,11 +23,8 @@ public class DeviceReleaseTests
             waited.ShouldHaveWaitedTheDeadline();
             release.Abandoned.ShouldBeTrue();
 
-            // Still inside the handles, so nothing about them became anybody's to close.
             letGo.ShouldBeFalse();
 
-            // And the second attempt at letting go — a source is asked by the path that failed and
-            // by the path that finished — waits none of it again.
             Deadlines.Time(release.Dispose).ShouldNotHaveSpentTheDeadline();
             release.Abandoned.ShouldBeTrue();
         }
@@ -55,12 +34,6 @@ public class DeviceReleaseTests
         }
     }
 
-    /// <summary>
-    /// The ordinary release, and the two things it has to be: the handles really are let go of, and
-    /// nobody waited a deadline to find that out. Asked twice, it lets go once — a source is let go
-    /// of by both paths out of a session, and a second thread over handles the first already closed
-    /// is a double release rather than a tidy one.
-    /// </summary>
     [Fact]
     public void A_release_that_answers_lets_go_once_and_promptly()
     {
@@ -76,20 +49,6 @@ public class DeviceReleaseTests
         released.ShouldBe(1);
     }
 
-    /// <summary>
-    /// A handle that refuses to close is not the end of the process. This is the one thing this
-    /// type does not share with the draining loop, and the difference is not a preference: a
-    /// release runs after a recording is already on disk, and the session's guarantee is that every
-    /// source is let go of whatever the one before it did — which an exception off a thread with
-    /// nothing catching would end, taking the other source's release with it.
-    /// </summary>
-    /// <remarks>
-    /// The first three are the ones a source has always swallowed on the way out, so what moved is
-    /// where they arrive and not which of them are answers. The fourth is any other, and it is here
-    /// because this thread has no boundary above it: a defect in cleanup ending the process would
-    /// take the other source's release and the session's own way of finishing with it, after a
-    /// meeting that is already on disk.
-    /// </remarks>
     [Theory]
     [InlineData("io")]
     [InlineData("denied")]
@@ -114,8 +73,6 @@ public class DeviceReleaseTests
 
         Deadlines.Time(release.Dispose).ShouldNotHaveSpentTheDeadline();
 
-        // Over rather than wedged: a handle that refused is a handle that answered, so nothing is
-        // held and the next holder is free to carry on.
         release.Abandoned.ShouldBeFalse();
         reached.ShouldBeTrue();
     }

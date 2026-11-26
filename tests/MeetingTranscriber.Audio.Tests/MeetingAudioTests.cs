@@ -7,24 +7,11 @@ using NAudio.Wave;
 
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// The recording two spools become: one file, in the interchange format, with each source on the
-/// channel the contract puts it on and nothing about it decided by when it was made.
-/// </summary>
-/// <remarks>
-/// Every recording here is written the way a capture writes one — fabricated packets through
-/// <see cref="SpoolWriter"/> — and then read back through the path a person's recovery takes. No
-/// device is opened, so what these say is true on a machine with no sound card at all.
-/// </remarks>
 public sealed class MeetingAudioTests : IDisposable
 {
     private static readonly StreamFormat StereoFloat = new(48_000, 2, 32, SampleEncoding.IeeeFloat);
     private static readonly StreamFormat CheapMicrophone = new(44_100, 1, 16, SampleEncoding.Pcm);
 
-    /// <summary>
-    /// Past the half minute after which the recording goes on without a source that has said
-    /// nothing, which is the bound a source held back has to cross before anything goes wrong.
-    /// </summary>
     private const double LongEnoughToBeGivenUp = 35;
 
     private readonly DirectoryInfo folder = new(Path.Combine(
@@ -48,11 +35,6 @@ public sealed class MeetingAudioTests : IDisposable
         played.Length.ShouldBe(recording.Frames * CapturedAudio.ChannelCount * sizeof(short));
     }
 
-    /// <summary>
-    /// ISC-74. Only one source is ever loud, so a recording that put it on the other channel is one
-    /// where every word of the meeting is attributed to the wrong side of it. Both directions,
-    /// because a build that swapped the two everywhere would pass either one on its own.
-    /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -68,10 +50,6 @@ public sealed class MeetingAudioTests : IDisposable
         recording.Loudest(AudioChannel.Loopback).IsSilent.ShouldBe(!loopbackSpeaks);
         recording.Loudest(AudioChannel.Microphone).IsSilent.ShouldBe(loopbackSpeaks);
 
-        // Read off the file by the position in the frame, spelled out rather than looked up: that
-        // position is the channel number the provider reports back, and a build that moved both the
-        // contract and the recording together would still be putting somebody's microphone on
-        // channel 0.
         var frames = Read(recording.File);
         if (loopbackSpeaks)
         {
@@ -85,11 +63,6 @@ public sealed class MeetingAudioTests : IDisposable
         }
     }
 
-    /// <summary>
-    /// ISC-76. The recording is read out of the spools and holds nothing they do not, so making it
-    /// again is the same file — which is what lets somebody who was interrupted run the recovery a
-    /// second time instead of being asked whether the first one counted.
-    /// </summary>
     [Fact]
     public void Finishing_the_same_recording_twice_produces_the_same_file()
     {
@@ -107,11 +80,6 @@ public sealed class MeetingAudioTests : IDisposable
         File.ReadAllBytes(again.File.FullName).ShouldBe(bytes);
     }
 
-    /// <summary>
-    /// A recording the machine was cut off in the middle of is still a recording. What the cut costs
-    /// is that source's last block, said as audio it never delivered — and not the length of the
-    /// meeting, which the other source still covers.
-    /// </summary>
     [Fact]
     public void A_spool_that_was_cut_off_still_becomes_a_recording_of_what_landed()
     {
@@ -128,18 +96,6 @@ public sealed class MeetingAudioTests : IDisposable
             whole.Timeline.On(AudioChannel.Loopback).Missing);
     }
 
-    /// <summary>
-    /// A device that cannot say when it read one packet costs that packet's instant and nothing
-    /// else. Ordering the two spools by an instant the device disowned would hold its source back
-    /// past the half minute after which the recording goes on without it, and then refuse
-    /// everything it had left to hand over — losing a meeting over a number nothing was going to
-    /// read.
-    /// </summary>
-    /// <remarks>
-    /// Both spools run past that half minute, because that is the bound the failure needs. The two
-    /// runs differ only in the instant on the unvouched packet, which nothing measures against
-    /// either way, so the recording has to come back sample for sample the same.
-    /// </remarks>
     [Fact]
     public void A_packet_the_device_would_not_vouch_for_does_not_hold_its_source_back()
     {
@@ -150,11 +106,6 @@ public sealed class MeetingAudioTests : IDisposable
         wandered.Bytes.ShouldBe(beside.Bytes);
     }
 
-    /// <summary>
-    /// The name says which file to open and the header says which source it holds. A pair somebody
-    /// swapped while recovering a meeting would otherwise decode each device's bytes as the other
-    /// one's — and come back as a recording rather than as a refusal.
-    /// </summary>
     [Fact]
     public void A_spool_under_the_other_sources_name_is_refused_rather_than_decoded_as_it()
     {
@@ -167,11 +118,6 @@ public sealed class MeetingAudioTests : IDisposable
         MeetingAudio.In(folder).Exists.ShouldBeFalse();
     }
 
-    /// <summary>
-    /// The file is put under its own name only once it has been read back, so a recording that could
-    /// not be made leaves that name free rather than a file everything downstream would take for the
-    /// meeting — and leaves nothing half written beside it either.
-    /// </summary>
     [Fact]
     public void A_recording_that_could_not_be_made_leaves_no_file_pretending_to_be_one()
     {
@@ -189,13 +135,6 @@ public sealed class MeetingAudioTests : IDisposable
         folder.EnumerateFiles("*.partial").ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// ISC-132, through the whole path a person's recording takes rather than through the timeline
-    /// alone: blocks written the way a capture writes them, read back the way a recovery reads them,
-    /// and out the other side as the meeting's own file. The microphone is the webcam this was found
-    /// on — opened at 48 kHz, handing over 480 frames a packet and counting by 160 — and what it
-    /// used to produce here was a refusal and no file at all.
-    /// </summary>
     [Fact]
     public void A_microphone_that_numbers_its_frames_at_its_own_rate_becomes_the_meetings_file()
     {
@@ -218,8 +157,6 @@ public sealed class MeetingAudioTests : IDisposable
         recording.Timeline.On(AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse();
         recording.Timeline.On(AudioChannel.Loopback).CounterGivenUp.ShouldBeFalse();
 
-        // The microphone is on channel 1 and is really on it: a file made of silence would satisfy
-        // every line above and none of this one.
         Peak(Read(recording.File), CapturedAudio.IndexOf(AudioChannel.Microphone)).ShouldBeGreaterThan(0.5f);
     }
 
@@ -247,11 +184,9 @@ public sealed class MeetingAudioTests : IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // A leftover temp directory is not worth failing a green test over.
         }
     }
 
-    /// <summary>The loudest one position of an interleaved frame gets, full scale at one.</summary>
     private static float Peak(short[] interleaved, int position)
     {
         var peak = 0f;
@@ -263,7 +198,6 @@ public sealed class MeetingAudioTests : IDisposable
         return peak;
     }
 
-    /// <summary>Every sample of a finished recording, interleaved as the file holds them.</summary>
     private static short[] Read(FileInfo wav)
     {
         using var played = new WaveFileReader(wav.FullName);
@@ -273,29 +207,12 @@ public sealed class MeetingAudioTests : IDisposable
         return MemoryMarshal.Cast<byte, short>(bytes).ToArray();
     }
 
-    /// <summary>
-    /// A source whose two counters describe two different devices, which the timeline refuses
-    /// outright — and therefore the way a recording is made to fail after it has already begun
-    /// being written.
-    /// </summary>
-    /// <remarks>
-    /// It used to be the frame counter moved back on itself, and that is no longer a refusal: a
-    /// counter going backwards is the reading a microphone counting in its own rate produces, and
-    /// nothing can tell the two apart, so what is given up on is the counter and not the meeting.
-    /// A rate half the device's label survives as the refusal because it is measured against the
-    /// clock, which is the one number nothing here replaces.
-    /// </remarks>
     private static List<CapturePacket> CountersDisagree() =>
     [
         .. Fabricated.Packets(
             AudioChannel.Microphone, CheapMicrophone, realRate: 22_050, 0, 8, Fabricated.Quiet),
     ];
 
-    /// <summary>
-    /// The microphone's packets for a recording long enough for a source to be given up in, with
-    /// the one at <paramref name="at"/> carrying an instant the device would not vouch for — its
-    /// own, or one that many seconds ahead of where the device really was.
-    /// </summary>
     private static List<CapturePacket> Unvouched(int at, double aheadSeconds)
     {
         var packets = Fabricated
@@ -312,10 +229,6 @@ public sealed class MeetingAudioTests : IDisposable
         return packets;
     }
 
-    /// <summary>
-    /// How long the recording those microphone packets make is, and the bytes it came out as. Each
-    /// run gets a folder of its own, so neither can read what the other left.
-    /// </summary>
     private (Duration Length, byte[] Bytes) Materialised(IEnumerable<CapturePacket> microphone)
     {
         var into = folder.CreateSubdirectory(Guid.NewGuid().ToString("n"));
@@ -332,7 +245,6 @@ public sealed class MeetingAudioTests : IDisposable
         return (recording.Length, File.ReadAllBytes(recording.File.FullName));
     }
 
-    /// <summary>Both spools of one recording, each source hearing what it is given.</summary>
     private void Record(Func<double, float> loopback, Func<double, float> microphone, double seconds)
     {
         Fabricated.Spool(
@@ -347,7 +259,6 @@ public sealed class MeetingAudioTests : IDisposable
             Fabricated.Packets(AudioChannel.Microphone, CheapMicrophone, 44_100, 0, seconds, microphone));
     }
 
-    /// <summary>Puts each source's blocks under the other one's name.</summary>
     private void Swap()
     {
         var aside = Path.Combine(folder.FullName, "aside");
@@ -359,7 +270,6 @@ public sealed class MeetingAudioTests : IDisposable
         File.Move(aside, microphone);
     }
 
-    /// <summary>Takes the tail off the way a process being killed mid write takes it off.</summary>
     private void CutOffMidBlock(AudioChannel channel)
     {
         var file = BlockSpool.FileFor(folder, channel);

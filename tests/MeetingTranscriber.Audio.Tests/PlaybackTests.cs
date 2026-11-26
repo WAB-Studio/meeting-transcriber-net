@@ -6,18 +6,6 @@ using NAudio.Wave.SampleProviders;
 
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// The half of playing a recording back that has no device in it: where a seek somebody asked for
-/// actually lands, and what the two channels are folded into before an endpoint hears them.
-/// </summary>
-/// <remarks>
-/// The rest of <see cref="Playback"/> is one call to an endpoint each and there is none on a build
-/// agent, which is the same reason nothing here opens a microphone. What a probe reaches instead
-/// is a person pressing play on a packaged build, and that is recorded in the ISA like every other
-/// answer this suite cannot give. The fold is on this side of that line because it is arithmetic
-/// over samples: what it does to a pair of them is the same whether an endpoint is listening or
-/// nobody is.
-/// </remarks>
 public class PlaybackTests
 {
     private static readonly Duration Meeting = Duration.FromMilliseconds(1_360_000);
@@ -33,8 +21,6 @@ public class PlaybackTests
     [Fact]
     public void Dragging_to_the_very_end_means_the_end_rather_than_a_refusal()
     {
-        // A track is a strip of pixels and the last one is reachable by ordinary use, so this is
-        // somebody dragging to the end and not a caller getting it wrong.
         Playback.Within(Meeting + Duration.FromMilliseconds(1), Meeting).ShouldBe(Meeting);
         Playback.Within(Duration.FromMilliseconds(long.MaxValue / 2), Meeting).ShouldBe(Meeting);
     }
@@ -42,8 +28,6 @@ public class PlaybackTests
     [Fact]
     public void There_is_no_seek_before_the_start_to_be_had()
     {
-        // Not a clamp this has to do: a Duration refuses to be negative where it is made, so the
-        // only way to ask for a seek before the start is to fail to build the value at all.
         Should.Throw<ArgumentOutOfRangeException>(
             () => Duration.Zero - Duration.FromMilliseconds(5_000));
     }
@@ -60,8 +44,6 @@ public class PlaybackTests
     {
         var missing = new FileInfo(Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():n}.wav"));
 
-        // The file before the device, which is what makes the two failures tell each other apart:
-        // reversed, a corpus with a missing recording would report a sound problem.
         Should.Throw<AudioCaptureException>(() => Playback.Of(missing))
             .Message.ShouldContain(missing.FullName);
     }
@@ -74,9 +56,6 @@ public class PlaybackTests
 
         try
         {
-            // The same sentence a read of it gives, because it is the same door. A recording this
-            // application cannot open is a fact about the corpus, and reporting it as a sound
-            // problem would send somebody to their speakers over a file that is not audio.
             Should.Throw<AudioCaptureException>(() => Playback.Of(notAWav))
                 .Message.ShouldContain(notAWav.FullName);
         }
@@ -89,9 +68,6 @@ public class PlaybackTests
     [Fact]
     public void One_side_speaking_is_heard_at_its_own_level_and_both_never_pass_full_scale()
     {
-        // One side at 0.4 and the other silent: the fold may not halve it, which is what it did
-        // and what made every meeting 6 dB quieter than the file. Then both sides at full scale,
-        // where a plain sum is 2 and a hard clip would be 1: the limiter keeps it below.
         var (folded, _) = Playback.AsPlayed(
             new Fabricated(channels: 2, [0.4f, 0f, 0f, 0.4f, 1f, 1f, -1f, -1f]));
 
@@ -123,9 +99,6 @@ public class PlaybackTests
     [Fact]
     public void One_track_is_not_folded_and_still_passes_the_gain_and_the_limiter()
     {
-        // Audio brought in from outside is one track by the time it is a meeting's: a fold would
-        // have nothing to fold, but the gain and the limiter reach it like any other recording,
-        // and so reach a voice clip in Quién es quién.
         var (heard, _) = Playback.AsPlayed(new Fabricated(channels: 1, [0.25f, 0.9f]));
 
         heard.WaveFormat.Channels.ShouldBe(1);
@@ -141,8 +114,6 @@ public class PlaybackTests
     [Fact]
     public void Twice_the_volume_is_louder_and_still_never_passes_full_scale()
     {
-        // A tone at -12 dBFS (about 0.251), and a hot sample at 0.9 that twice over is 1.8 before
-        // anything bends it. The limiter after the gain is what keeps both under full scale.
         var tone = new float[64];
         for (var i = 0; i < tone.Length; i++)
         {
@@ -166,7 +137,6 @@ public class PlaybackTests
         Loudest(hot, 2f).ShouldBeLessThan(1f);
     }
 
-    /// <summary>Samples that never came off a device, so the fold can be read without one.</summary>
     private sealed class Fabricated(int channels, float[] samples) : ISampleProvider
     {
         private int _read;

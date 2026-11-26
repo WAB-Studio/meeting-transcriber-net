@@ -2,10 +2,6 @@ using NAudio.Wave;
 
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// What a device says it is handing over, in this application's terms. Shared mode gives an
-/// extensible format rather than a plain one, so reading it is not a formality.
-/// </summary>
 public class StreamFormatTests
 {
     [Fact]
@@ -30,10 +26,6 @@ public class StreamFormatTests
         format.ToString().ShouldBe("16000 Hz, 1 ch, 16 bit pcm");
     }
 
-    /// <summary>
-    /// What WASAPI actually hands over in shared mode. Left as an extensible format it reads as
-    /// neither integer nor float, and the meter would refuse every real capture.
-    /// </summary>
     [Fact]
     public void The_extensible_format_a_device_really_gives_is_reduced_to_what_it_wraps()
     {

@@ -4,26 +4,10 @@ using NAudio.Wave;
 
 namespace MeetingTranscriber.Audio;
 
-/// <summary>
-/// The shape of the samples a device is handing over: what the machine decided, not what this
-/// application would have asked for.
-/// </summary>
-/// <remarks>
-/// A capture takes the device's own format rather than negotiating one, so what lands in the
-/// spike's files is exactly what WASAPI produced. Two sources agreeing on nothing — different
-/// rates, different widths, one mono and one stereo — is the normal case and the reason the
-/// timeline has resampling to do.
-/// </remarks>
 public sealed record StreamFormat(int SampleRate, int Channels, int BitsPerSample, SampleEncoding Encoding)
 {
-    /// <summary>How many bytes one sample of one channel occupies.</summary>
     public int BytesPerSample => BitsPerSample / 8;
 
-    /// <summary>
-    /// What NAudio says the device gave, in this application's terms. An extensible format is
-    /// reduced to the plain one it wraps, and anything that is neither integer nor float samples
-    /// stops here — metering it would otherwise report a number that means nothing.
-    /// </summary>
     public static StreamFormat Of(WaveFormat format)
     {
         ArgumentNullException.ThrowIfNull(format);

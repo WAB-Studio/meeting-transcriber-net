@@ -1,9 +1,5 @@
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// How a name somebody typed becomes one device out of the ones there are. Nothing here opens
-/// anything: which endpoints exist is the machine's answer, and this is the rule applied to it.
-/// </summary>
 public class AudioDevicesTests
 {
     private static readonly AudioDevice Fifine = new("{0.0.1.0}.{fifine}", "Micrófono (fifine Microphone)", true);
@@ -27,19 +23,12 @@ public class AudioDevicesTests
         AudioDevices.Choose([Fifine, Webcam], Webcam.Id).ShouldBe(Webcam);
     }
 
-    /// <summary>
-    /// The names Windows builds are long and parenthesised, and nobody types one of them whole.
-    /// </summary>
     [Fact]
     public void The_word_somebody_recognises_finds_its_device()
     {
         AudioDevices.Choose([Fifine, Webcam], "webcam").ShouldBe(Webcam);
     }
 
-    /// <summary>
-    /// An exact name wins over a part of another one, so a device cannot be made unreachable by
-    /// another whose name contains its own.
-    /// </summary>
     [Fact]
     public void A_name_that_is_also_part_of_another_still_finds_its_own()
     {
@@ -49,10 +38,6 @@ public class AudioDevicesTests
         AudioDevices.Choose([headset, dock], "Headset").ShouldBe(headset);
     }
 
-    /// <summary>
-    /// Two identical devices really do share a name, and picking one of them would be picking
-    /// which microphone somebody records on.
-    /// </summary>
     [Fact]
     public void A_word_that_names_two_devices_is_refused_with_both_named()
     {
@@ -81,10 +66,6 @@ public class AudioDevicesTests
             .Message.ShouldContain("no active microphone");
     }
 
-    /// <summary>
-    /// A machine can have microphones and no default among them — every one of them disabled for
-    /// applications, say. Answering with the first is answering with an arbitrary one.
-    /// </summary>
     [Fact]
     public void No_default_among_them_asks_for_a_name_rather_than_guessing()
     {

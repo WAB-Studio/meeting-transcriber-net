@@ -6,25 +6,6 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// The tripwire between what a recording really writes and what the corpus can name.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Two tests and two different holds. The first reads every name the engine <em>declares</em>
-/// straight off the assembly, so a name added to it and not to <see cref="RecordingFiles"/> fails
-/// here whether or not anybody remembered to call the thing that writes it — which is the gap
-/// <c>saving.mark</c> and then <c>capture.mark</c> each came through, a day apart. The second runs a
-/// real recording and reads the folder back, which is the only thing that can catch a name no
-/// constant declares at all: a temporary a write forgot to move, an index something started
-/// keeping.
-/// </para>
-/// <para>
-/// The reconciler's own tests build files with these names and no bytes, because <c>corpus
-/// check</c> never opens one — what it says is decided by the name alone, and the names are what
-/// this suite is for.
-/// </para>
-/// </remarks>
 public sealed class RecordingFileNamesTests : IDisposable
 {
     private static readonly StreamFormat StereoFloat = new(48_000, 2, 32, SampleEncoding.IeeeFloat);
@@ -35,11 +16,6 @@ public sealed class RecordingFileNamesTests : IDisposable
 
     public RecordingFileNamesTests() => folder.Create();
 
-    /// <summary>
-    /// Every file name the audio engine publishes as a constant, asked of the corpus's own answer.
-    /// Read off the assembly rather than listed, because a list is the thing that goes stale: the
-    /// two defects this suite exists for were both a name added to the engine and to nothing else.
-    /// </summary>
     [Fact]
     public void Every_name_the_engine_declares_is_one_the_corpus_can_place()
     {
@@ -51,13 +27,10 @@ public sealed class RecordingFileNamesTests : IDisposable
             .Select(field => (Owner: $"{field.DeclaringType!.Name}.{field.Name}", Name: (string)field.GetRawConstantValue()!))
             .ToArray();
 
-        // A guard on the guard: a rename of either field would silently empty the list above and
-        // leave this test green over nothing.
         declared.Length.ShouldBeGreaterThanOrEqualTo(7);
 
         foreach (var (owner, name) in declared)
         {
-            // An extension is not a file name, so it is asked as one a recording would really write.
             var asWritten = name.StartsWith('.') ? $"loopback{name}" : name;
             RecordingFiles.Classify(asWritten).ShouldNotBe(SpoolFile.Unknown, owner);
         }
@@ -123,7 +96,6 @@ public sealed class RecordingFileNamesTests : IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // A leftover temp directory is not worth failing a green test over.
         }
     }
 
