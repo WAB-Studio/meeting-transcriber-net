@@ -31,7 +31,7 @@ public sealed record FixedItem(string Right, string Scope, string Forms);
 
 public sealed record CorrectionTarget(Guid Meeting, string? AsWritten);
 
-public sealed partial class CorrectionsViewModel(AppSession session, CorrectionService words) : ObservableObject, INavigationAware
+public sealed partial class CorrectionsViewModel(AppSession session, ICorrectionService words) : ObservableObject, INavigationAware
 {
     private const double TickedAtFirst = 0.8;
     private const int SuspectsShown = 3;

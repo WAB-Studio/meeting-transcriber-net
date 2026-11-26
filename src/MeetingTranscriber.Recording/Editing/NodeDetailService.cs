@@ -5,7 +5,7 @@ namespace MeetingTranscriber.Recording.Editing;
 
 public sealed record NodeDetails(NodePath Path, IReadOnlyList<Statement> Said);
 
-public sealed class NodeRepository(TimeProvider clock)
+public sealed class NodeDetailService(TimeProvider clock) : INodeDetailService
 {
     public NodeDetails Read(DirectoryInfo root, Guid node, int limit)
     {

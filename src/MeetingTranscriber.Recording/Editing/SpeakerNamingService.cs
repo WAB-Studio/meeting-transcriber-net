@@ -7,7 +7,7 @@ namespace MeetingTranscriber.Recording.Editing;
 
 public sealed record SpeakersToName(MeetingSpeakers Heard, IReadOnlyDictionary<string, string> Quoted);
 
-public sealed class SpeakerNamingService(TimeProvider clock)
+public sealed class SpeakerNamingService(TimeProvider clock) : ISpeakerNamingService
 {
     public SpeakersToName Read(DirectoryInfo root, Guid meetingId)
     {

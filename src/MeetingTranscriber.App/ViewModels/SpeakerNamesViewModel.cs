@@ -133,7 +133,7 @@ public sealed partial class VoiceCard : ObservableObject
     private Task CorrectName() => _ask(this, Standing);
 }
 
-public sealed partial class SpeakerNamesViewModel(AppSession session, SpeakerNamingService naming, INavigationService navigation, IDialogService dialogs) : ObservableObject, INavigationAware
+public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNamingService naming, INavigationService navigation, IDialogService dialogs) : ObservableObject, INavigationAware
 {
     private static readonly TimeSpan HowOftenAClipIsChecked = TimeSpan.FromMilliseconds(100);
 

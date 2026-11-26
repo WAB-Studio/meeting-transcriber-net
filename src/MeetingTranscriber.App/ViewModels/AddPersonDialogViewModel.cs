@@ -15,7 +15,7 @@ namespace MeetingTranscriber.App.ViewModels;
 
 public sealed record PersonSuggestion(Guid Id, string Label);
 
-public sealed partial class AddPersonDialogViewModel(AppSession session, PersonDirectory people) : ObservableObject
+public sealed partial class AddPersonDialogViewModel(AppSession session, IPersonDirectory people) : ObservableObject
 {
     private IReadOnlyList<Node> _organizations = [];
     private Person? _correcting;

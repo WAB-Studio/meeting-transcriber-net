@@ -4,7 +4,7 @@ using MeetingTranscriber.Processing.Intake;
 
 namespace MeetingTranscriber.App.Services;
 
-public sealed class DeepgramTranscriptionService(DeepgramKey key)
+public sealed class DeepgramTranscriptionService(IDeepgramKey key)
 {
     private readonly HttpClient _client = new() { Timeout = DeepgramTranscription.LongEnoughForAWholeMeeting };
 

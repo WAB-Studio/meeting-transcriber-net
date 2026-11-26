@@ -7,7 +7,7 @@ using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Recording.Editing;
 
-public sealed class PersonDirectory(TimeProvider clock)
+public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
 {
     public PeopleAround Around(DirectoryInfo root, PersonLookupContext openedOver)
     {

@@ -22,7 +22,7 @@ public sealed record MeetingWords(
     IReadOnlyList<TerminologyCorrection> Made,
     IReadOnlySet<string> AlreadyWrittenByACorrection);
 
-public sealed class CorrectionService(TimeProvider clock)
+public sealed class CorrectionService(TimeProvider clock) : ICorrectionService
 {
     public MeetingWords Read(DirectoryInfo root, Guid meetingId)
     {

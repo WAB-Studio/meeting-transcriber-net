@@ -15,7 +15,7 @@ public sealed partial class SettingsViewModel(
     AppSession session,
     ISettingsService settings,
     IClaudeCodeService claudeCode,
-    DeepgramKey deepgramKey,
+    IDeepgramKey deepgramKey,
     IThemeService themes,
     IPickerService pickers,
     IJobRunnerService jobRunner,

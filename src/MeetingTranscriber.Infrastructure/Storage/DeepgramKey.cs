@@ -23,7 +23,7 @@ public enum DeepgramKeyRefusal
 }
 
 [SupportedOSPlatform("windows10.0.22000.0")]
-public sealed class DeepgramKey
+public sealed class DeepgramKey : IDeepgramKey
 {
     private const string ThisInstall = "MeetingTranscriber:deepgram";
 

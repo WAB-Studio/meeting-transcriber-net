@@ -49,12 +49,12 @@ public partial class App : Application
         services.AddSingleton(_ => CrashRecord.OfThisUser());
         services.AddSingleton(_ => ThemeChoice.OfThisUser());
         services.AddSingleton(_ => SourceChoiceStore.OfThisUser());
-        services.AddSingleton(_ => DeepgramKey.OfThisInstall());
+        services.AddSingleton<IDeepgramKey>(_ => DeepgramKey.OfThisInstall());
         services.AddSingleton<DeepgramTranscriptionService>();
-        services.AddSingleton<PersonDirectory>();
-        services.AddSingleton<NodeRepository>();
-        services.AddSingleton<CorrectionService>();
-        services.AddSingleton<SpeakerNamingService>();
+        services.AddSingleton<IPersonDirectory, PersonDirectory>();
+        services.AddSingleton<INodeDetailService, NodeDetailService>();
+        services.AddSingleton<ICorrectionService, CorrectionService>();
+        services.AddSingleton<ISpeakerNamingService, SpeakerNamingService>();
 
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IDialogService, DialogService>();
