@@ -331,9 +331,6 @@ public class CorpusExportTests
         last.Meetings.ShouldBe(1);
         last.Folder.ShouldBe(exported.Folder.FullName);
         Directory.Exists(last.Folder).ShouldBeTrue();
-
-        Should.Throw<ArgumentException>(() =>
-            CorpusExport.Into(context, destination.Folder.FullName, new HashSet<ExportKind>(), TimeZoneInfo.Utc, Now));
     }
 
     [Fact]

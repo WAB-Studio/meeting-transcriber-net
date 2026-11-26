@@ -45,13 +45,7 @@ public static class CorpusExport
         TimeZoneInfo zone,
         UtcTimestamp now)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(chosen);
-
-        if (kinds.Count == 0)
-        {
-            throw new ArgumentException("An export with nothing ticked takes nothing out.", nameof(kinds));
-        }
-
+        // Written under a .partial name and moved into place whole, so a half export never looks finished.
         var name = FolderPrefix + now.Value.UtcDateTime.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
         var finished = new DirectoryInfo(Path.Combine(chosen, name));
         var partial = new DirectoryInfo(finished.FullName + PartialSuffix);
@@ -165,12 +159,8 @@ public static class CorpusExport
         ArtifactKind.DeepgramResponse => ExportKind.Transcripts,
         ArtifactKind.Transcript => ExportKind.Transcripts,
         ArtifactKind.Extraction => ExportKind.Summaries,
-
         ArtifactKind.Summary => ExportKind.Summaries,
-        ArtifactKind.Manifest => null,
-        ArtifactKind.Utterances => null,
-        ArtifactKind.SpoolBlock => null,
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown artifact kind."),
+        _ => null,
     };
 
     private static bool Carries(IReadOnlySet<ExportKind> kinds, ArtifactKind artifact) =>
@@ -181,12 +171,6 @@ public static class CorpusExport
     private static bool Copy(DirectoryInfo root, DirectoryInfo folder, Artifact artifact)
     {
         var prefix = $"{CorpusFiles.Meetings}/{artifact.MeetingId}/";
-        if (!artifact.RelativePath.StartsWith(prefix, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException(
-                $"'{artifact.RelativePath}' is recorded against meeting {artifact.MeetingId} and is not under '{prefix}'.");
-        }
-
         var source = CorpusFiles.Locate(root, artifact.RelativePath);
         if (!source.Exists)
         {

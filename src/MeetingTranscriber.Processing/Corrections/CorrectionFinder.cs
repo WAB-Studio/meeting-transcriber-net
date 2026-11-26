@@ -18,7 +18,6 @@ public static class CorrectionFinder
 {
     public static IReadOnlyList<WrittenForm> LikeTyped(CorpusDbContext context, string typed)
     {
-
         var turns = context.Utterances
             .AsNoTracking()
             .Where(turn => context.Meetings.Any(meeting =>
@@ -32,7 +31,6 @@ public static class CorrectionFinder
 
     public static CorpusWords Heard(CorpusDbContext context)
     {
-
         var heard = new List<WordAsHeard>();
         var unread = new List<Guid>();
         var sources = context.TurnSources
@@ -46,11 +44,7 @@ public static class CorrectionFinder
             .Where(artifact => artifact.Kind == ArtifactKind.DeepgramResponse)
             .ToDictionary(artifact => artifact.Id, artifact => artifact.RelativePath);
 
-        var responses = sources
-            .Select(source => (source.MeetingId, Path: paths.GetValueOrDefault(source.ResponseArtifactId)))
-            .ToList();
-
-        foreach (var response in responses)
+        foreach (var response in sources.Select(source => (source.MeetingId, Path: paths.GetValueOrDefault(source.ResponseArtifactId))))
         {
             if (response.Path is not null && Read(context, response.Path) is { } words)
             {
@@ -67,7 +61,6 @@ public static class CorrectionFinder
 
     public static SuspectWords Unprompted(CorpusDbContext context)
     {
-
         var heard = Heard(context);
         var answered = context.TerminologyCorrections
             .AsNoTracking()
@@ -80,7 +73,6 @@ public static class CorrectionFinder
 
     public static IReadOnlyList<HeardWord> HeardIn(CorpusDbContext context, Guid meetingId)
     {
-
         var path = context.TurnSources
             .AsNoTracking()
             .Where(source => source.MeetingId == meetingId)
@@ -98,7 +90,6 @@ public static class CorrectionFinder
 
     public static SuspectWords FindSuspects(CorpusDbContext context, Guid meetingId)
     {
-
         _ = new MeetingRepository(context, TimeProvider.System).Row(meetingId);
 
         var corpus = Unprompted(context);
@@ -110,7 +101,6 @@ public static class CorrectionFinder
 
     public static string MostCommonSpelling(CorpusDbContext context, string word)
     {
-
         var wanted = word.ToLowerInvariant();
         var texts = context.Utterances
             .AsNoTracking()
@@ -131,15 +121,9 @@ public static class CorrectionFinder
 
     private static IReadOnlyList<WordAsHeard>? Read(CorpusDbContext context, string relativePath)
     {
-        var file = CorpusFiles.Locate(context.Root, relativePath);
-        if (!file.Exists)
-        {
-            return null;
-        }
-
         try
         {
-            return DeepgramTranscriptParser.ParseWordsFile(file.FullName);
+            return DeepgramTranscriptParser.ParseWordsFile(CorpusFiles.Locate(context.Root, relativePath).FullName);
         }
         catch (Exception unreadable) when (unreadable is DeepgramResponseException
             or IOException
