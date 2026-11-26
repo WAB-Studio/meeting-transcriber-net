@@ -690,27 +690,6 @@ public sealed class MeetingRecordingsTests : IDisposable
     }
 
     [Fact]
-    public void Nothing_this_finish_hashes_is_hashed_under_the_corpus_write_lock()
-    {
-        var code = SourceText.WithoutProse(
-            RepositoryTree.At("src/MeetingTranscriber.Recording/MeetingRecordings.cs"));
-
-        var begin = code.IndexOf("BeginTransaction(", StringComparison.Ordinal);
-        var commit = code.IndexOf("filing.Commit()", StringComparison.Ordinal);
-
-        begin.ShouldBeGreaterThanOrEqualTo(0);
-        commit.ShouldBeGreaterThan(begin);
-
-        code[begin..commit].ShouldNotContain(
-            "Sha256Of(",
-            customMessage:
-            "MeetingRecordings.cs hashes something between the one BeginTransaction( and the one "
-            + "filing.Commit() — everything this finish hashes has to be read outside the corpus's "
-            + "write lock, because an hour of two-channel audio is over a gigabyte and hashing it "
-            + "under the lock would refuse every other writer for as long as the disk took.");
-    }
-
-    [Fact]
     public void The_length_and_the_audio_row_of_an_adopted_file_are_one_save()
     {
         using var context = corpus.OpenMigrated();

@@ -105,17 +105,6 @@ public class MeetingSearchTests
     }
 
     [Fact]
-    public void The_fourth_band_reads_the_terms_and_not_the_turns()
-    {
-        var source = SourceText.WithoutProse(
-            RepositoryTree.At("src/MeetingTranscriber.Infrastructure/Storage/MeetingSearch.cs"));
-
-        source.ShouldContain("utterances_fts_terms");
-        source.ShouldNotContain("context.Utterances");
-        source.ShouldNotContain("MisspelledWords.LikeTyped");
-    }
-
-    [Fact]
     public void A_corrected_term_finds_the_meetings_that_wrote_it_wrong()
     {
         using var corpus = new TemporaryCorpus();

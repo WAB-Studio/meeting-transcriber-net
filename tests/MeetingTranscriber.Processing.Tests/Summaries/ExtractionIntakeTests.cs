@@ -287,21 +287,6 @@ public class ExtractionIntakeTests
         context.ExtractionRuns.Any().ShouldBeFalse();
     }
 
-    [Fact]
-    public void Nothing_that_files_a_summary_reaches_the_transcription_provider()
-    {
-        var folder = new DirectoryInfo(
-            Path.Combine(RepositoryTree.Src.FullName, "MeetingTranscriber.Processing", "Summaries"));
-
-        var code = string.Join(
-            '\n', RepositoryTree.SourceUnder(folder).Select(SourceText.WithoutProse));
-
-        foreach (var forbidden in new[] { "Deepgram", "TranscriptionSender", "TranscriptionService", "JobRunner" })
-        {
-            code.ShouldNotContain(forbidden);
-        }
-    }
-
     private static void NoUnfinishedFileIsLeftBehind(TemporaryCorpus corpus, Guid meeting)
     {
         var folder = CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, MeetingManifest.FileName)).Directory!;

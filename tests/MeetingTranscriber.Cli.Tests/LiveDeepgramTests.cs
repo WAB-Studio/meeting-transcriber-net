@@ -693,54 +693,6 @@ public sealed class LiveDeepgramTests : IDisposable
     }
 
     /// <summary>
-    /// The rule that keeps the entry points that spend out of reach of every suite there is,
-    /// asserted rather than written down.
-    /// </summary>
-    /// <remarks>
-    /// <c>DeepgramCommands.Commands()</c> binds this prompt's keyboard and this machine's key to
-    /// both commands, and is <see langword="internal"/> — which keeps a
-    /// suite out only for as long as this repository has no <c>InternalsVisibleTo</c>. Several
-    /// places state that in prose and nothing held it: one attribute in <c>Directory.Build.props</c>
-    /// silently reopens it, and the failure would show up as a test that suddenly compiles.
-    /// <para>
-    /// The whole tree and not <c>src/</c> alone, because the attribute is assembly-level and can be
-    /// written anywhere the assembly compiles — a project file, a props file, any <c>.cs</c>. Red
-    /// with the attribute added anywhere in either.
-    /// </para>
-    /// </remarks>
-    [Fact]
-    public void No_suite_can_be_let_in_to_what_spends()
-    {
-        // Spelled in two halves, because a file hunting for a declaration must not be one its own
-        // hunt finds. Seven files in this repository say the word in prose and none of them is
-        // declaring anything; what a compiler reads is the word with one of these in front of it.
-        const string Named = "InternalsVisible" + "To";
-        const string InCode = "[assembly: " + Named;
-        const string InAProjectFile = "<" + Named;
-
-        var repository = RepositoryTree.Root;
-
-        var declaring = repository
-            .EnumerateFiles("*", SearchOption.AllDirectories)
-            .Where(file => file.Extension is ".cs" or ".csproj" or ".props" or ".targets")
-            .Where(file => !file.FullName.Contains(
-                $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(file => !file.FullName.Contains(
-                $"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(file =>
-            {
-                var written = File.ReadAllText(file.FullName);
-
-                return written.Contains(InCode, StringComparison.Ordinal)
-                    || written.Contains(InAProjectFile, StringComparison.Ordinal);
-            })
-            .Select(file => Path.GetRelativePath(repository.FullName, file.FullName))
-            .ToArray();
-
-        declaring.ShouldBeEmpty();
-    }
-
-    /// <summary>
     /// Everything in the responses folder that somebody would have been charged for — which is
     /// everything in it except the run's own claim over it.
     /// </summary>

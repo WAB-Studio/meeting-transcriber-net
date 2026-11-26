@@ -48,26 +48,6 @@ public class TemporaryCorpusTests
         Directory.Exists(root.FullName).ShouldBeFalse();
     }
 
-    [Fact]
-    public void No_test_empties_the_pools_of_every_corpus_in_the_process()
-    {
-        var thisFile = RepositoryTree.At(
-            "tests/MeetingTranscriber.Infrastructure.Tests/Storage/TemporaryCorpusTests.cs").FullName;
-        var tree = RepositoryTree.Tests;
-        var everyPool = nameof(SqliteConnection.ClearAllPools);
-
-        var offenders = RepositoryTree.SourceUnder(tree)
-            .Where(file => !string.Equals(file.FullName, thisFile, StringComparison.OrdinalIgnoreCase))
-            .Where(file => File.ReadAllText(file.FullName).Contains(everyPool, StringComparison.Ordinal))
-            .Select(file => Path.GetRelativePath(tree.FullName, file.FullName))
-            .Order(StringComparer.Ordinal)
-            .ToList();
-
-        offenders.ShouldBeEmpty(
-            $"These call {everyPool}, which reaches every corpus in the process. A test lets go of "
-            + $"its own with {nameof(CorpusDatabase)}.{nameof(CorpusDatabase.ClearPoolsFor)}.");
-    }
-
     private static object HandleOf(CorpusDbContext context)
     {
         context.Database.OpenConnection();

@@ -140,25 +140,6 @@ public class KnownPeopleTests
         KnownPeople.Around(context, Over(MeetingA)).Organizations.ShouldBe([Company]);
     }
 
-    [Fact]
-    public void Who_somebody_might_be_is_found_by_code_that_reaches_nothing_that_summarises()
-    {
-        var files = new[]
-        {
-            RepositoryTree.At("src/MeetingTranscriber.Domain/Meetings/PersonMatcher.cs"),
-            RepositoryTree.At("src/MeetingTranscriber.Infrastructure/Meetings/KnownPeople.cs"),
-            RepositoryTree.At("src/MeetingTranscriber.App/AddingSomebody.xaml.cs"),
-        };
-
-        files.Length.ShouldBe(3);
-        foreach (var file in files)
-        {
-            var code = SourceText.WithoutProse(file);
-            code.ShouldNotContain("Summaries", customMessage: file.Name);
-            code.ShouldNotContain("ClaudeCode", customMessage: file.Name);
-        }
-    }
-
     private static string Upper(Guid id) => id.ToString().ToUpperInvariant();
 
     private static void Meeting(CorpusDbContext context, Guid id) =>

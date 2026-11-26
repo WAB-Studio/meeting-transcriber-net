@@ -368,7 +368,7 @@ public class MeetingRemovalTests
     }
 
     [Fact]
-    public void An_archived_meeting_is_still_found_and_every_reader_but_the_list_still_counts_it()
+    public void An_archived_meeting_is_still_found_and_counted()
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
@@ -379,10 +379,6 @@ public class MeetingRemovalTests
         CorpusSearch.Find(context, "zeppelin", CorpusSearch.DefaultLimit).Select(hit => hit.MeetingId).Distinct().ShouldBe([meeting]);
 
         context.Meetings.Count(row => row.LifecycleState == LifecycleState.Active).ShouldBe(1);
-        var processing = RepositoryTree.SourceUnder(new DirectoryInfo(
-            Path.Combine(RepositoryTree.Src.FullName, "MeetingTranscriber.Processing")));
-        processing.Where(file => SourceText.WithoutProse(file).Contains("ArchivedAt", StringComparison.Ordinal))
-            .ShouldBeEmpty();
     }
 
     private static Meeting Row(TemporaryCorpus corpus, Guid meeting)

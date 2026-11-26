@@ -9,7 +9,7 @@ using Svg.Skia;
 namespace MeetingTranscriber.Icons;
 
 // Renders every package image and the .ico from Assets/Mark.svg and the two palettes in
-// Olivo.xaml. Everything is drawn in memory before any .png in Assets/ is replaced, so a mark that
+// Styles/Theme.xaml. Everything is drawn in memory before any .png in Assets/ is replaced, so a mark that
 // does not parse leaves the folder as it was. Three looks: plated (light arcs on paper) for tiles,
 // splash, store logo and .ico; altform-unplated (dark arcs, transparent) for a dark taskbar;
 // altform-lightunplated (light arcs, transparent) for a light one. Run by hand with `dotnet run`
@@ -28,8 +28,8 @@ internal static class Program
         var app = Path.Combine(RepositoryRoot(), "src", "MeetingTranscriber.App");
         var assets = Path.Combine(app, "Assets");
         var mark = File.ReadAllText(Path.Combine(assets, "Mark.svg"));
-        var light = Palette.Read(Path.Combine(app, "Olivo.xaml"), "Default");
-        var dark = Palette.Read(Path.Combine(app, "Olivo.xaml"), "Dark");
+        var light = Palette.Read(Path.Combine(app, "Styles", "Theme.xaml"), "Default");
+        var dark = Palette.Read(Path.Combine(app, "Styles", "Theme.xaml"), "Dark");
 
         var plated = new Look(mark, light, light.Paper);
         var unplated = new Look(mark, dark, Background: null);

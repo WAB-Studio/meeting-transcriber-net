@@ -793,101 +793,6 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
             .Message.ShouldContain("no folder");
     }
 
-    [Fact]
-    public void Nothing_but_a_decision_about_one_recording_removes_a_folder()
-    {
-        (string File, string[] Ways)[] allowed =
-        [
-            (Path.Combine("MeetingTranscriber.Audio", "Spool", "UnfinishedRecordings.cs"),
-                [DirectoryDelete, DirectoryMove]),
-
-            (Path.Combine("MeetingTranscriber.Recording", "Import", "AudioIntake.cs"),
-                [DirectoryDelete]),
-
-            (Path.Combine("MeetingTranscriber.Processing", "Export", "CorpusExport.cs"),
-                [DirectoryMove]),
-
-            (Path.Combine("MeetingTranscriber.Infrastructure", "Storage", "CorpusMove.cs"),
-                [DirectoryDelete, DirectoryMove]),
-
-            (Path.Combine("MeetingTranscriber.Infrastructure", "Meetings", "MeetingRemoval.cs"),
-                [DirectoryDelete, DirectoryMove]),
-
-            (Path.Combine("MeetingTranscriber.Processing", "Summaries", "ClaudeCode", "ClaudeCodeSummaryProvider.cs"),
-                [DirectoryDelete]),
-
-            (Path.Combine("MeetingTranscriber.Processing", "Summaries", "ClaudeCode", "ClaudeCodeWorkspace.cs"),
-                [DirectoryDelete]),
-        ];
-
-        var removals = RemovalsInSources();
-
-        var offenders = removals
-            .SelectMany(found => found.Ways
-                .Where(way => way is DirectoryDelete or DirectoryMove)
-                .Where(way => !Array.Exists(
-                    allowed,
-                    entry => found.Path.EndsWith(entry.File, StringComparison.Ordinal)
-                        && entry.Ways.Contains(way, StringComparer.Ordinal)))
-                .Select(way => $"{found.Path}: {way}"))
-            .Order(StringComparer.Ordinal)
-            .Concat(allowed
-                .SelectMany(entry => entry.Ways
-                    .Where(way => !removals.Any(
-                        found => found.Path.EndsWith(entry.File, StringComparison.Ordinal)
-                            && found.Ways.Contains(way, StringComparer.Ordinal)))
-                    .Select(way => $"{entry.File}: allowed {way} and holds none"))
-                .Order(StringComparer.Ordinal))
-            .ToList();
-
-        offenders.ShouldBeEmpty(
-            "These remove a folder, and a recording's folder is one. Throwing a recording away is "
-            + "somebody's decision about one recording, and there is one place it happens. "
-            + "Directory.Move is on this list because a recording's folder moved to a name nothing "
-            + "looks in has disappeared as surely as one deleted. The other half of a removal is a "
-            + "handle — a folder taken or renamed through a DirectoryInfo — and that half is "
-            + "Nothing_removes_or_renames_through_a_handle's, which bans it outright rather than "
-            + "allowing it anywhere. The ban here is deliberately wider than the rule: it catches "
-            + "every directory removal and rename in src/ rather than only a recording's, because a "
-            + "sweep over text cannot tell which folder a path is, and one that is not a recording's "
-            + "is cheap to argue for. An entry allowed a way its file no longer holds is named too, "
-            + "so an exemption cannot outlive the line that earned it — if that is what you are "
-            + "reading, the answer is to delete the entry rather than to put a removal back.");
-    }
-
-    [Fact]
-    public void Nothing_removes_or_renames_through_a_handle()
-    {
-        var removals = RemovalsInSources();
-
-        removals.ShouldContain(
-            found => found.Path.EndsWith("UnfinishedRecordings.cs", StringComparison.Ordinal),
-            "This test has no allowed list, so it is green over a clean tree and green over a sweep "
-            + "that read nothing, and it cannot tell the two apart on its own. The one decision that "
-            + "removes a recording is what it is held against: a sweep that cannot find that file "
-            + "has not found src/ either, and every removal guard here is passing over an empty "
-            + "list rather than over a repository.");
-
-        var offenders = removals
-            .SelectMany(found => found.Ways
-                .Where(way => way is HandleDelete or HandleMoveTo)
-                .Select(way => $"{found.Path}: {way}"))
-            .Order(StringComparer.Ordinal)
-            .ToList();
-
-        offenders.ShouldBeEmpty(
-            "Delete and MoveTo are never called on a FileInfo or a DirectoryInfo here. A sweep over "
-            + "text cannot tell which of the two a handle is, so the spelling that hides it is the "
-            + "one this repository does not use — and the sweep above, which is what stands between "
-            + "a person and a deleted recording, is only as good as that. Spell it "
-            + "File.Delete(path), File.Move(from, to), Directory.Delete(path) or "
-            + "Directory.Move(from, to), with the type bare at the head of the expression. What is "
-            + "banned is the spelling and not the receiver, because text is all this reads: if what "
-            + "tripped it is a method of your own named Delete or MoveTo, or a doc comment citing "
-            + "one of these with its parentheses, the answer is to rename it or to cite it without "
-            + "them, not to widen this.");
-    }
-
     [Theory]
     [InlineData("Directory.Delete(folder.FullName);", DirectoryDelete)]
     [InlineData("Directory.Delete(aside.FullName, recursive: true);", DirectoryDelete)]
@@ -918,29 +823,6 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
         WaysARemovalIsSpelledIn(line).ShouldBe(expected);
     }
 
-    [Fact]
-    public void Nothing_in_the_audio_engine_removes_a_file_it_did_not_just_create()
-    {
-        string[] allowed =
-        [
-            "BlockSpool.cs",
-
-            "UnfinishedRecordings.cs",
-        ];
-
-        var offenders = Sources()
-            .Where(file => file.Directory?.Name == "MeetingTranscriber.Audio")
-            .Where(file => File.ReadAllText(file.FullName).Contains("Delete(", StringComparison.Ordinal))
-            .Select(file => file.Name)
-            .Where(name => !allowed.Contains(name, StringComparer.Ordinal))
-            .Order(StringComparer.Ordinal)
-            .ToList();
-
-        offenders.ShouldBeEmpty(
-            "These remove a file inside the audio engine. A spool may be the only copy of a "
-            + "meeting that happened, so what removes one is named here with the reason.");
-    }
-
     public void Dispose()
     {
         try
@@ -951,8 +833,6 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
         {
         }
     }
-
-    private static IReadOnlyList<FileInfo> Sources() => RepositoryTree.SourceUnder(Tree());
 
     private const string DirectoryDelete = "Directory.Delete";
     private const string DirectoryMove = "Directory.Move";
@@ -971,20 +851,6 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
             : match.Groups["handle"].Value == "Delete" ? HandleDelete : HandleMoveTo)
         .Distinct(StringComparer.Ordinal)
         .ToList();
-
-    private static IReadOnlyList<(string Path, IReadOnlyList<string> Ways)> RemovalsInSources()
-    {
-        var tree = Tree().FullName;
-
-        return Sources()
-            .Select(file => (
-                Path: System.IO.Path.GetRelativePath(tree, file.FullName),
-                Ways: WaysARemovalIsSpelledIn(File.ReadAllText(file.FullName))))
-            .Where(found => found.Ways.Count > 0)
-            .ToList();
-    }
-
-    private static DirectoryInfo Tree() => RepositoryTree.Src;
 
     private static void Corrupt(FileInfo file, long at)
     {

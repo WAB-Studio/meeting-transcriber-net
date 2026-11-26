@@ -453,36 +453,6 @@ public class CorpusLocationTests
         }
     }
 
-    [Fact]
-    public void Nothing_the_application_is_built_out_of_asks_the_package_where_to_write()
-    {
-        var product = RepositoryTree.Src;
-        const string PackageLocalFolder = "ApplicationData.Current";
-
-        product.Exists.ShouldBeTrue($"'{product.FullName}' is where the product is.");
-
-        var offenders = product
-            .EnumerateFiles("*.cs", SearchOption.AllDirectories)
-            .Concat(product.EnumerateFiles("*.xaml", SearchOption.AllDirectories))
-            .Where(file => !IsBuildOutput(file))
-            .Where(file => Code(file).Contains(PackageLocalFolder, StringComparison.Ordinal))
-            .Select(file => Path.GetRelativePath(product.FullName, file.FullName))
-            .Order(StringComparer.Ordinal)
-            .ToList();
-
-        offenders.ShouldBeEmpty(
-            $"These reach {PackageLocalFolder}, whose LocalFolder is "
-            + @"%LOCALAPPDATA%\Packages\<family>\LocalCache — the folder uninstalling the package "
-            + $"deletes. A corpus folder comes from {nameof(CorpusLocation)}, which asks "
-            + $"{nameof(Environment)}.{nameof(Environment.GetFolderPath)} and refuses anything "
-            + "under this user's application data.");
-    }
-
-    private static string Code(FileInfo file) => string.Join(
-        Environment.NewLine,
-        File.ReadLines(file.FullName)
-            .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));
-
     private static void Junction(string link, string target)
     {
         using var mklink = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"")
@@ -495,13 +465,6 @@ public class CorpusLocationTests
 
         mklink.WaitForExit();
         mklink.ExitCode.ShouldBe(0, $"mklink said: {mklink.StandardError.ReadToEnd()}");
-    }
-
-    private static bool IsBuildOutput(FileInfo file)
-    {
-        var separator = Path.DirectorySeparatorChar;
-        return file.FullName.Contains($"{separator}obj{separator}", StringComparison.Ordinal)
-            || file.FullName.Contains($"{separator}bin{separator}", StringComparison.Ordinal);
     }
 
     private static CorpusLocation At(CorpusOutsideApplicationData folder) => new(

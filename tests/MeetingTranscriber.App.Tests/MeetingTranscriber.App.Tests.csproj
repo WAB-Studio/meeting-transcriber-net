@@ -8,13 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\src\MeetingTranscriber.App\Helpers\CaptionStrip.cs" Link="Linked\CaptionStrip.cs" />
-    <Compile Include="..\..\src\MeetingTranscriber.App\Helpers\Movement.cs" Link="Linked\Movement.cs" />
-    <Compile Include="..\..\src\MeetingTranscriber.App\Services\CrashRecord.cs" Link="Linked\CrashRecord.cs" />
-    <Compile Include="..\..\src\MeetingTranscriber.App\Services\ThemeChoice.cs" Link="Linked\ThemeChoice.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="Shouldly" />
   </ItemGroup>

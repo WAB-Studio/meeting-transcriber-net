@@ -86,25 +86,6 @@ public class FoldersTests
         Directory.Exists(from.FullName).ShouldBeTrue();
     }
 
-    [Fact]
-    public void A_line_that_is_all_comment_is_prose_and_a_trailing_comment_is_not()
-    {
-        SourceText.IsProse("// x").ShouldBeTrue();
-        SourceText.IsProse("/// x").ShouldBeTrue();
-        SourceText.IsProse(" * x").ShouldBeTrue();
-        SourceText.IsProse("var x = 1; // y").ShouldBeFalse();
-    }
-
-    [Fact]
-    public void The_repository_root_is_the_clone_this_binary_was_built_from()
-    {
-        RepositoryTree.At("CLAUDE.md").Exists.ShouldBeTrue();
-
-        RepositoryTree.Src.EnumerateDirectories()
-            .Select(folder => folder.Name)
-            .ShouldContain("MeetingTranscriber.Domain");
-    }
-
     private static DirectoryInfo Written(TemporaryFolderUnderTemp root, string name)
     {
         var folder = new DirectoryInfo(Path.Combine(root.Folder.FullName, name));

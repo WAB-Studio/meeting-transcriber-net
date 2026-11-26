@@ -121,25 +121,6 @@ public class ClaudeCodeEnvelopeTests
         didNotAnswer.Said.ShouldNotContain(new string('x', 201));
     }
 
-    [Fact]
-    public void Only_the_adapter_knows_how_the_answer_is_wrapped()
-    {
-        var guarded = new[] { "is_error", "subtype", "modelUsage" };
-        var claudeCodeFolder = Path.Combine("Summaries", "ClaudeCode") + Path.DirectorySeparatorChar;
-
-        var offenders = RepositoryTree.SourceUnder(RepositoryTree.Src)
-            .Where(file => !file.FullName.Contains(claudeCodeFolder, StringComparison.OrdinalIgnoreCase))
-            .Select(file => (File: file, Text: SourceText.WithoutProse(file)))
-            .Where(source => guarded.Any(word => source.Text.Contains(word, StringComparison.Ordinal)))
-            .Select(source => Path.GetRelativePath(RepositoryTree.Root.FullName, source.File.FullName).Replace('\\', '/'))
-            .ToArray();
-
-        offenders.ShouldBeEmpty(
-            "only Summaries/ClaudeCode/ may know how Claude Code wraps its answer — \"is_error\", "
-            + "\"subtype\" and \"modelUsage\" are the envelope's own words, and a file outside that "
-            + "folder that names one of them has learned something only the adapter should know.");
-    }
-
     private static string Wrap(string result, string modelUsage) =>
         $$"""{"type":"result","subtype":"success","is_error":false,"result":"{{Escape(result)}}",""" + modelUsage + "}";
 

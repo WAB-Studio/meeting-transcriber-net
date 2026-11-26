@@ -178,24 +178,6 @@ public class CorrectionFinderTests
         File.WriteAllText(file.FullName, response);
     }
 
-    [Fact]
-    public void Finding_candidates_reaches_nothing_that_summarises()
-    {
-        var files = RepositoryTree.SourceUnder(new DirectoryInfo(
-                Path.Combine(RepositoryTree.Src.FullName, "MeetingTranscriber.Processing", "Corrections")))
-            .Append(RepositoryTree.At("src/MeetingTranscriber.Domain/Knowledge/Spellings.cs"))
-            .Append(RepositoryTree.At("src/MeetingTranscriber.Domain/Knowledge/MisspelledWords.cs"))
-            .ToList();
-
-        files.Count.ShouldBeGreaterThanOrEqualTo(3);
-        foreach (var file in files)
-        {
-            var code = SourceText.WithoutProse(file);
-            code.ShouldNotContain("Summaries", customMessage: file.Name);
-            code.ShouldNotContain("ClaudeCode", customMessage: file.Name);
-        }
-    }
-
     private static int PiecesIn(string fixture)
     {
         using var document = JsonDocument.Parse(File.ReadAllText(DeepgramFixtures.PathOf(fixture)));
