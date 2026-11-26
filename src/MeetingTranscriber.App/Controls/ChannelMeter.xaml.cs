@@ -161,6 +161,7 @@ public sealed partial class ChannelMeter : UserControl
         }
     }
 
+    // The frame callback is held only while there is something to fall: Rendering fires every frame.
     private void KeepFalling()
     {
         var anythingToFall = IsLoaded && _shown is { } shown && shown > MeterScale.Quietest && shown > _read;
@@ -273,5 +274,6 @@ public sealed partial class ChannelMeter : UserControl
         _ => "TertiaryText",
     };
 
+    // Styles and never brushes are resolved in code: a brush resolved here keeps the theme it was resolved in.
     private Style Chrome(string named) => (Style)Resources[named];
 }

@@ -63,6 +63,7 @@ public static class CorrectionPill
             }
         }
 
+        // Pressing it must not take the focus off the words: the selection is what it acts on.
         var press = new Button
         {
             Style = pill,
@@ -99,6 +100,8 @@ public static class CorrectionPill
 
             Dismiss();
             popup.XamlRoot = words.XamlRoot;
+
+            // A popup is hosted outside the themed content, so it is told the theme the words are drawn in.
             press.RequestedTheme = words.ActualTheme;
 
             var end = words.SelectionEnd.GetCharacterRect(LogicalDirection.Forward);

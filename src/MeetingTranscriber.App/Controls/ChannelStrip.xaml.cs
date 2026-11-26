@@ -6,7 +6,7 @@ namespace MeetingTranscriber.App.Controls;
 public sealed partial class ChannelStrip : UserControl
 {
     public static readonly DependencyProperty ChannelProperty = DependencyProperty.Register(
-        nameof(Channel), typeof(object), typeof(ChannelStrip), new PropertyMetadata(null));
+        nameof(Channel), typeof(ChannelViewModel), typeof(ChannelStrip), new PropertyMetadata(null));
 
     public ChannelStrip() => InitializeComponent();
 

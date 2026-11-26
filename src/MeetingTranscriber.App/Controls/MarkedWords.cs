@@ -65,6 +65,7 @@ public static class MarkedWords
 
     private static void ShowTheCorrection(TextBlock said, Hyperlink corrected, CorrectionMark mark)
     {
+        // A flyout is hosted outside the themed content, so it is told the theme the words are drawn in.
         var inside = new StackPanel { Spacing = 8, RequestedTheme = said.ActualTheme };
 
         foreach (var (label, words) in new[] { ("Meeting_TheWordBefore".GetLocalized(), mark.Before), ("Meeting_TheWordAfter".GetLocalized(), mark.After) })
@@ -99,6 +100,8 @@ public static class MarkedWords
         return (T)Application.Current.Resources[key];
     }
 
+    // A brush looked up in code resolves against the application's theme, not the element's, so the
+    // ink is read from the theme dictionary the words are actually drawn in.
     private static Brush Ink(FrameworkElement said)
     {
         var theme = said.ActualTheme == ElementTheme.Dark ? "Dark" : "Default";
