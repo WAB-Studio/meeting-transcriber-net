@@ -7,14 +7,8 @@ namespace MeetingTranscriber.App.Helpers;
 
 internal static class DisplayFormatter
 {
-    public static string When(Meeting meeting)
-    {
-        ArgumentNullException.ThrowIfNull(meeting);
-
-        return meeting.Duration is { } length
-            ? Beside(At(meeting.StartedAt), Long(length))
-            : At(meeting.StartedAt);
-    }
+    public static string When(Meeting meeting) =>
+        meeting.Duration is { } length ? Beside(At(meeting.StartedAt), Long(length)) : At(meeting.StartedAt);
 
     public static string Beside(params string[] facts) => string.Join(" · ", facts);
 
@@ -34,12 +28,6 @@ internal static class DisplayFormatter
 
     public static string Between(Duration from, Duration to) => $"{Long(from)} – {Long(to)}";
 
-    public static string Which(Meeting meeting)
-    {
-        ArgumentNullException.ThrowIfNull(meeting);
-
-        return string.IsNullOrWhiteSpace(meeting.Title)
-            ? At(meeting.StartedAt)
-            : Beside(meeting.Title, At(meeting.StartedAt));
-    }
+    public static string Which(Meeting meeting) =>
+        string.IsNullOrWhiteSpace(meeting.Title) ? At(meeting.StartedAt) : Beside(meeting.Title, At(meeting.StartedAt));
 }

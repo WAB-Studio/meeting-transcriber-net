@@ -4,17 +4,8 @@ public readonly record struct PixelRect(int X, int Y, int Width, int Height);
 
 public static class CaptionStrip
 {
-    public static double? ReservedWidth(double insetInPixels, double scale)
-    {
-        if (!double.IsFinite(insetInPixels) || !double.IsFinite(scale) || scale <= 0 || insetInPixels < 0)
-        {
-            return null;
-        }
-
-        var units = insetInPixels / scale;
-
-        return double.IsFinite(units) ? units : null;
-    }
+    public static double? ReservedWidth(double insetInPixels, double scale) =>
+        double.IsFinite(insetInPixels) && double.IsFinite(scale) && scale > 0 && insetInPixels >= 0 ? insetInPixels / scale : null;
 
     public static IReadOnlyList<PixelRect> For(
         double scale,

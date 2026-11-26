@@ -20,147 +20,55 @@ internal static class AnimationHelper
         public Storyboard? Moving { get; set; }
     }
 
-    public static Movement Now => new(TheseSettings.AnimationsEnabled);
+    private static Movement Now => new(TheseSettings.AnimationsEnabled);
 
-    public static void ArriveOrLeave(FrameworkElement element, bool arriving, Move move)
-    {
-        ArgumentNullException.ThrowIfNull(element);
+    public static void ArriveOrLeave(FrameworkElement element, bool arriving, Move move) =>
+        Animate(element, arriving, Now.Milliseconds(move), wide: false);
 
-        var heading = Headings.GetOrCreateValue(element);
-
-        heading.Moving?.Stop();
-        heading.Moving = null;
-        heading.Arriving = arriving;
-
-        var milliseconds = Now.Milliseconds(move);
-
-        if (milliseconds == 0)
-        {
-            Settle(element, arriving);
-            return;
-        }
-
-        element.MaxHeight = double.PositiveInfinity;
-        element.Opacity = arriving ? 0 : 1;
-        element.Visibility = Visibility.Visible;
-        element.UpdateLayout();
-
-        var full = element.ActualHeight;
-        if (full <= 0)
-        {
-            Settle(element, arriving);
-            return;
-        }
-
-        var travel = new DoubleAnimation
-        {
-            From = arriving ? 0 : full,
-            To = arriving ? full : 0,
-            Duration = new Duration(TimeSpan.FromMilliseconds(milliseconds)),
-            EnableDependentAnimation = true,
-            EasingFunction = new CubicEase
-            {
-                EasingMode = arriving ? EasingMode.EaseOut : EasingMode.EaseIn,
-            },
-        };
-
-        Storyboard.SetTarget(travel, element);
-        Storyboard.SetTargetProperty(travel, nameof(FrameworkElement.MaxHeight));
-
-        var fade = new DoubleAnimation
-        {
-            From = arriving ? 0 : 1,
-            To = arriving ? 1 : 0,
-            Duration = new Duration(TimeSpan.FromMilliseconds(milliseconds)),
-            EasingFunction = new CubicEase
-            {
-                EasingMode = arriving ? EasingMode.EaseOut : EasingMode.EaseIn,
-            },
-        };
-
-        Storyboard.SetTarget(fade, element);
-        Storyboard.SetTargetProperty(fade, nameof(UIElement.Opacity));
-
-        Begin(element, heading, arriving, new Storyboard { Children = { travel, fade } });
-    }
-
-    public static void Widen(FrameworkElement element, bool arriving)
-    {
-        ArgumentNullException.ThrowIfNull(element);
-
-        var heading = Headings.GetOrCreateValue(element);
-
-        heading.Moving?.Stop();
-        heading.Moving = null;
-        heading.Arriving = arriving;
-
-        var milliseconds = Now.Milliseconds(Move.EnteringOrLeaving);
-
-        if (milliseconds == 0)
-        {
-            Settle(element, arriving);
-            return;
-        }
-
-        element.MaxWidth = double.PositiveInfinity;
-        element.Opacity = arriving ? 0 : 1;
-        element.Visibility = Visibility.Visible;
-        element.UpdateLayout();
-
-        var full = element.ActualWidth;
-        if (full <= 0)
-        {
-            Settle(element, arriving);
-            return;
-        }
-
-        var travel = new DoubleAnimation
-        {
-            From = arriving ? 0 : full,
-            To = arriving ? full : 0,
-            Duration = new Duration(TimeSpan.FromMilliseconds(milliseconds)),
-            EnableDependentAnimation = true,
-            EasingFunction = new CubicEase
-            {
-                EasingMode = arriving ? EasingMode.EaseOut : EasingMode.EaseIn,
-            },
-        };
-
-        Storyboard.SetTarget(travel, element);
-        Storyboard.SetTargetProperty(travel, nameof(FrameworkElement.MaxWidth));
-
-        var fade = new DoubleAnimation
-        {
-            From = arriving ? 0 : 1,
-            To = arriving ? 1 : 0,
-            Duration = new Duration(TimeSpan.FromMilliseconds(milliseconds)),
-            EasingFunction = new CubicEase
-            {
-                EasingMode = arriving ? EasingMode.EaseOut : EasingMode.EaseIn,
-            },
-        };
-
-        Storyboard.SetTarget(fade, element);
-        Storyboard.SetTargetProperty(fade, nameof(UIElement.Opacity));
-
-        Begin(element, heading, arriving, new Storyboard { Children = { travel, fade } });
-    }
+    public static void Widen(FrameworkElement element, bool arriving) =>
+        Animate(element, arriving, Now.Milliseconds(Move.EnteringOrLeaving), wide: true);
 
     public static void Put(FrameworkElement element, bool showing)
     {
-        ArgumentNullException.ThrowIfNull(element);
-
-        var heading = Headings.GetOrCreateValue(element);
-
-        heading.Moving?.Stop();
-        heading.Moving = null;
-        heading.Arriving = showing;
-
+        HeadFor(element, showing);
         Settle(element, showing);
     }
 
-    private static void Begin(FrameworkElement element, Heading heading, bool arriving, Storyboard moving)
+    public static bool IsShowing(FrameworkElement element) =>
+        Headings.TryGetValue(element, out var heading) ? heading.Arriving : element.Visibility == Visibility.Visible;
+
+    // Grows MaxHeight (or MaxWidth) from nothing to the measured size while it fades, or the reverse.
+    private static void Animate(FrameworkElement element, bool arriving, int milliseconds, bool wide)
     {
+        var heading = HeadFor(element, arriving);
+
+        if (milliseconds == 0)
+        {
+            Settle(element, arriving);
+            return;
+        }
+
+        element.MaxHeight = element.MaxWidth = double.PositiveInfinity;
+        element.Opacity = arriving ? 0 : 1;
+        element.Visibility = Visibility.Visible;
+        element.UpdateLayout();
+
+        var full = wide ? element.ActualWidth : element.ActualHeight;
+        if (full <= 0)
+        {
+            Settle(element, arriving);
+            return;
+        }
+
+        var moving = new Storyboard
+        {
+            Children =
+            {
+                Along(element, wide ? nameof(FrameworkElement.MaxWidth) : nameof(FrameworkElement.MaxHeight), arriving ? 0 : full, arriving ? full : 0, arriving, milliseconds),
+                Along(element, nameof(UIElement.Opacity), arriving ? 0 : 1, arriving ? 1 : 0, arriving, milliseconds),
+            },
+        };
+
         moving.Completed += (_, _) =>
         {
             if (!ReferenceEquals(heading.Moving, moving))
@@ -169,7 +77,6 @@ internal static class AnimationHelper
             }
 
             heading.Moving = null;
-
             moving.Stop();
             Settle(element, arriving);
         };
@@ -178,13 +85,29 @@ internal static class AnimationHelper
         moving.Begin();
     }
 
-    public static bool IsShowing(FrameworkElement element)
+    private static DoubleAnimation Along(FrameworkElement element, string property, double from, double to, bool arriving, int milliseconds)
     {
-        ArgumentNullException.ThrowIfNull(element);
+        var animation = new DoubleAnimation
+        {
+            From = from,
+            To = to,
+            Duration = new Duration(TimeSpan.FromMilliseconds(milliseconds)),
+            EnableDependentAnimation = true,
+            EasingFunction = new CubicEase { EasingMode = arriving ? EasingMode.EaseOut : EasingMode.EaseIn },
+        };
 
-        return Headings.TryGetValue(element, out var heading)
-            ? heading.Arriving
-            : element.Visibility == Visibility.Visible;
+        Storyboard.SetTarget(animation, element);
+        Storyboard.SetTargetProperty(animation, property);
+        return animation;
+    }
+
+    private static Heading HeadFor(FrameworkElement element, bool arriving)
+    {
+        var heading = Headings.GetOrCreateValue(element);
+        heading.Moving?.Stop();
+        heading.Moving = null;
+        heading.Arriving = arriving;
+        return heading;
     }
 
     private static void Settle(FrameworkElement element, bool arriving)
