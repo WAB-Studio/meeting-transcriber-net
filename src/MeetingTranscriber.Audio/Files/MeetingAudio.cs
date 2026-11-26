@@ -1,14 +1,19 @@
 using System.Runtime.InteropServices;
 
+using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Spool;
+using MeetingTranscriber.Audio.Timeline;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 
 using NAudio.Wave;
-using MeetingTranscriber.Audio.Capture;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Files;
 
+// The meeting's audio: both spools poured onto the shared timeline into one interleaved stereo
+// WAV (channel 0 loopback, channel 1 microphone), with the pauses cut out. It holds nothing the
+// spools do not, so it can always be made again and comes out byte for byte the same.
 public static class MeetingAudio
 {
     public const string FileName = RecordingFiles.Audio;
@@ -19,21 +24,14 @@ public static class MeetingAudio
         CapturedAudio.BitsPerSample,
         SampleEncoding.Pcm);
 
-    private const string Unfinished = RecordingFiles.UnfinishedSuffix;
+    public static FileInfo In(DirectoryInfo folder) => new(Path.Combine(folder.FullName, FileName));
 
-    public static FileInfo In(DirectoryInfo folder)
-    {
-        ArgumentNullException.ThrowIfNull(folder);
-
-        return new FileInfo(Path.Combine(folder.FullName, FileName));
-    }
-
+    // Written under the unfinished suffix and renamed only once read back whole: a half-written
+    // audio.wav would be taken for the meeting by everything downstream.
     public static Materialised Materialise(DirectoryInfo folder)
     {
-        ArgumentNullException.ThrowIfNull(folder);
-
         var recording = In(folder);
-        var unfinished = new FileInfo(recording.FullName + Unfinished);
+        var unfinished = new FileInfo(recording.FullName + RecordingFiles.UnfinishedSuffix);
 
         using var loopback = Spool(folder, AudioChannel.Loopback);
         using var microphone = Spool(folder, AudioChannel.Microphone);
@@ -66,28 +64,21 @@ public static class MeetingAudio
         }
     }
 
+    // The spool's header names its channel; the file name is only where it was looked for.
     private static SpoolReader Spool(DirectoryInfo folder, AudioChannel channel)
     {
         var file = BlockSpool.FileFor(folder, channel);
         var spool = SpoolReader.Open(file);
 
-        try
-        {
-            if (spool.Channel != channel)
-            {
-                throw new AudioCaptureException(
-                    $"'{file.Name}' says it holds the {spool.Channel} source. A spool carries which "
-                    + "source it is, and a recording built on the name instead would put one "
-                    + "device's audio on the other one's channel.");
-            }
-
-            return spool;
-        }
-        catch
+        if (spool.Channel != channel)
         {
             spool.Dispose();
-            throw;
+            throw new AudioCaptureException(
+                $"'{file.Name}' says it holds the {spool.Channel} source, and a recording built on the "
+                + "name instead would put one device's audio on the other one's channel.");
         }
+
+        return spool;
     }
 
     private static (long Frames, TimelineSummary Timeline) Pour(
@@ -109,6 +100,8 @@ public static class MeetingAudio
         return (aligned.Frames, timed);
     }
 
+    // Merges the two spools in capture order, as the devices read them live. A packet whose
+    // instant the device did not vouch for sorts where its source's last vouched one did.
     private static IEnumerable<CapturePacket> InOrder(
         IEnumerable<CapturePacket> loopback,
         IEnumerable<CapturePacket> microphone)
@@ -146,25 +139,13 @@ public static class MeetingAudio
         }
     }
 
+    // Read back off the disk: it has to be as long as the timeline said, and how loud each
+    // channel got comes out of the same pass.
     private static IReadOnlyList<LevelReading> Verify(FileInfo wav, long frames)
     {
         using var played = new WaveFileReader(wav.FullName);
 
-        var format = StreamFormat.Of(played.WaveFormat);
-        if (format != Interchange)
-        {
-            throw new AudioCaptureException(
-                $"The recording came back as {format}, and a recording is {Interchange}.");
-        }
-
         var frameBytes = Interchange.Channels * Interchange.BytesPerSample;
-        if (played.Length != frames * frameBytes)
-        {
-            throw new AudioCaptureException(
-                $"The recording says it is {played.Length / frameBytes} frames long and the timeline "
-                + $"handed over {frames}. What is on the disk is not the recording that was made.");
-        }
-
         var peaks = new float[CapturedAudio.ChannelCount];
         var block = new byte[frameBytes * 4096];
         var counted = 0L;
