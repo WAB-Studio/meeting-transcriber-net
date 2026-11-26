@@ -3,46 +3,20 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
-  <!-- Package versions live here. A .csproj carries
-       <PackageReference Include="..." /> with no Version. -->
   <ItemGroup>
-    <!-- Windows credentials, which docs/packages.md settles. Two ways a bump breaks and only one
-         of them is loud: an asset that stops covering plain net10.0 fails the restore outright,
-         while a change to what its surface annotates warns CA1416 at DeepgramKey's call sites,
-         which is a failed build in CI and not on the machine it was written on. Why the type is
-         annotated the way it is, is on the type. -->
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Meziantou.Framework.Win32.CredentialManager" Version="3.0.3" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.10" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.10" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
-    <!-- Pinned to the 1.x line of Microsoft.Testing.Platform: xunit.v3 3.2.2 uses
-         xunit.v3.core.mtp-v1, and from 18.1.0 onwards this extension jumps to MTP 2.x,
-         which blows up with TypeLoadException. Can move once xunit.v3 4 is stable. -->
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.0.6" />
     <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2526" />
-    <!-- WASAPI capture and endpoint enumeration. The NAudio meta-package pulls MIDI, ASIO and
-         WinMM along with it, and this application opens none of the three. -->
-    <PackageVersion Include="NAudio.Wasapi" Version="2.3.0" />
     <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.3.1" />
-    <!-- Both MCP servers here. `.Core` and not `ModelContextProtocol` because the latter is the
-         hosting and DI layer on top, and neither of these has a host to put it in: the probe holds
-         one mutable session and seven verbs, and the corpus server holds no session at all — so
-         what the meta-package would add is a container for six static delegates, and three more
-         assemblies inside the MSIX. docs/packages.md carries the row. -->
     <PackageVersion Include="ModelContextProtocol.Core" Version="2.2.0" />
+    <PackageVersion Include="NAudio.Wasapi" Version="2.3.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
-    <!-- Transitive pin. Microsoft.Data.Sqlite 10.0.10 still asks for the 2.1.x bundle, whose
-         native e_sqlite3 carries GHSA-2m69-gcr7-jv3q. The 3.x bundle is the fixed line. -->
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
-    <!-- `SignedCms`, for the one fact that reads who signed the .msix. The 10.0 line, which is the
-         one that matches this repository's `net10.0`: the assembly is not in Microsoft.NETCore.App
-         at all — measured — so this package is what carries it, and a line that does not match the
-         target framework would be shipping an older or a newer security assembly into a test
-         project's bin for no reason. Ordinary bump; nothing here is load-bearing the way the three
-         pins above are. -->
-    <!-- Renders Assets/Mark.svg into the application's logos, in tools/MeetingTranscriber.Icons
-         alone: nothing under src/ references it, so none of Skia's native binaries reach the MSIX.
-         docs/packages.md carries the row. -->
     <PackageVersion Include="Svg.Skia" Version="5.2.3" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.12" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />

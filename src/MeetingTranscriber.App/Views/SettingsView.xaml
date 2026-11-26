@@ -1,0 +1,436 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="MeetingTranscriber.App.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MeetingTranscriber.App.Controls"
+    xmlns:loc="using:MeetingTranscriber.Presentation"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <Style x:Key="ButtonBesideAField" TargetType="Button" BasedOn="{StaticResource NormalButtonOnCard}">
+            <Setter Property="Height" Value="{StaticResource ControlHeight}" />
+            <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+        </Style>
+
+        <Style x:Key="TheKeysRemovePress" TargetType="Button" BasedOn="{StaticResource RowButtonThatLosesSomething}">
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{ThemeResource EmptyControlRingBrush}" />
+        </Style>
+
+        <Style x:Key="TheExportGlyph" TargetType="Button" BasedOn="{StaticResource IconButton}" />
+    </UserControl.Resources>
+
+    <Grid x:Name="Root" RowSpacing="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock
+                x:Name="TitleText"
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Text="{x:Bind In(loc:UiTexts.Settings)}"
+                Style="{StaticResource SubScreenTitleText}" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="18" MaxWidth="1040" HorizontalAlignment="Left">
+                <Border Style="{StaticResource Card}" Padding="{StaticResource LargeCardPadding}">
+                    <RadioButtons
+                        x:Name="AfterARecordingOptions"
+                        Header="{x:Bind In(loc:UiTexts.WhenARecordingEnds)}">
+                        <RadioButton
+                            x:Name="AfterTranscribeAndSummarise"
+                            Style="{StaticResource Option}"
+                            Checked="OnAfterARecordingChosen"
+                            Content="{x:Bind In(loc:UiTexts.TranscribeItAndSummariseIt)}" />
+                        <RadioButton
+                            x:Name="AfterTranscribe"
+                            Style="{StaticResource Option}"
+                            Checked="OnAfterARecordingChosen"
+                            Content="{x:Bind In(loc:UiTexts.OnlyTranscribeIt)}" />
+                        <RadioButton
+                            x:Name="AfterNothing"
+                            Style="{StaticResource Option}"
+                            Checked="OnAfterARecordingChosen"
+                            Content="{x:Bind In(loc:UiTexts.DoNothingWhenItEnds)}" />
+                    </RadioButtons>
+                </Border>
+
+                <Grid x:Name="EnginesRow" ColumnSpacing="18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                        <StackPanel Spacing="8">
+                            <TextBlock
+                                Text="{x:Bind In(loc:UiTexts.TranscribeWith)}"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource SecondaryTextBrush}" />
+                            <TextBlock
+                                Text="{x:Bind In(loc:UiTexts.TheEngineThatTranscribes)}"
+                                Style="{StaticResource BodyText}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                        <StackPanel Spacing="8">
+                            <TextBlock
+                                Text="{x:Bind In(loc:UiTexts.SummariseWith)}"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource SecondaryTextBrush}" />
+                            <TextBlock
+                                Text="{x:Bind In(loc:UiTexts.TheEngineThatSummarises)}"
+                                Style="{StaticResource BodyText}" />
+
+                            <TextBlock
+                                Text="{x:Bind In(loc:UiTexts.OnYourClaudePlan)}"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource SecondaryTextBrush}" />
+
+                            <controls:DropDown
+                                x:Name="SummaryModelPicker"
+                                HorizontalAlignment="Left"
+                                MinWidth="180"
+                                Style="{StaticResource DropDown}"
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.SummariseWith)}"
+                                SelectionChanged="OnSummaryModelChosen" />
+
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind In(loc:UiTexts.Effort)}"
+                                    Style="{StaticResource BodyText}"
+                                    Foreground="{ThemeResource SecondaryTextBrush}" />
+                                <controls:DropDown
+                                    x:Name="EffortPicker"
+                                    MinWidth="120"
+                                    Style="{StaticResource DropDown}"
+                                    AutomationProperties.Name="{x:Bind In(loc:UiTexts.Effort)}"
+                                    SelectionChanged="OnSummaryEffortChosen" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            Text="{x:Bind In(loc:UiTexts.DeepgramKeyHeader)}"
+                            Style="{StaticResource BodyText}"
+                            Foreground="{ThemeResource SecondaryTextBrush}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PasswordBox
+                                x:Name="DeepgramKeyBox"
+                                MinWidth="320"
+                                Style="{StaticResource TypedSecret}"
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.DeepgramKeyHeader)}"
+                                PasswordChanged="OnDeepgramKeyTyped" />
+                            <Button
+                                x:Name="KeepTheKeyButton"
+                                VerticalAlignment="Bottom"
+                                Style="{StaticResource ButtonBesideAField}"
+                                Click="OnKeepTheKey"
+                                IsEnabled="False"
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.SaveTheDeepgramKey)}"
+                                Content="{x:Bind In(loc:UiTexts.Save)}" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock
+                                x:Name="DeepgramKeyText"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource SecondaryTextBrush}" />
+                            <Button
+                                x:Name="RemoveTheKeyButton"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource TheKeysRemovePress}"
+                                Click="OnRemoveTheKey"
+                                Visibility="Collapsed"
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.RemoveTheDeepgramKey)}"
+                                Content="{x:Bind In(loc:UiTexts.Remove)}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            Text="{x:Bind In(loc:UiTexts.You)}"
+                            Style="{StaticResource BodyText}"
+                            Foreground="{ThemeResource SecondaryTextBrush}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox
+                                x:Name="WhoIsUsingThisBox"
+                                MinWidth="240"
+                                Style="{StaticResource TypedField}"
+                                Header="{x:Bind In(loc:UiTexts.WhoIsUsingTheApplication)}"
+                                TextChanged="OnWhoIsUsingThisTyped" />
+                            <Button
+                                x:Name="WhoIsUsingThisButton"
+                                VerticalAlignment="Bottom"
+                                Style="{StaticResource ButtonBesideAField}"
+                                Click="OnKeepWhoIsUsingThis"
+                                Content="{x:Bind In(loc:UiTexts.Save)}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="AppCard" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            Text="{x:Bind In(loc:UiTexts.App)}"
+                            Style="{StaticResource BodyText}"
+                            Foreground="{ThemeResource SecondaryTextBrush}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind In(loc:UiTexts.Language)}"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource SecondaryTextBrush}" />
+                            <controls:DropDown
+                                x:Name="LanguagePicker"
+                                MinWidth="150"
+                                Style="{StaticResource DropDown}"
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.Language)}"
+                                SelectionChanged="OnLanguageChosen" />
+
+                            <TextBlock
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center"
+                                Text="{x:Bind In(loc:UiTexts.Theme)}"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource SecondaryTextBrush}" />
+                            <controls:DropDown
+                                x:Name="ThemePicker"
+                                MinWidth="150"
+                                Style="{StaticResource DropDown}"
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.Theme)}"
+                                SelectionChanged="OnThemeChosen" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border
+                    x:Name="FolderCard"
+                    Style="{StaticResource Card}"
+                    Padding="{StaticResource SmallCardPadding}"
+                    ToolTipService.ToolTip="{x:Bind In(loc:UiTexts.WhatTheFolderKeeps)}">
+                    <Grid ColumnSpacing="12" RowSpacing="12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="8">
+                            <TextBlock
+                                Text="{x:Bind In(loc:UiTexts.Folder)}"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource SecondaryTextBrush}" />
+                            <TextBlock
+                                x:Name="CorpusText"
+                                Style="{StaticResource BodyText}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Button
+                            x:Name="ChangeWhereItIsKept"
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            VerticalAlignment="Bottom"
+                            Style="{StaticResource PillButton}"
+                            Click="OnChangeWhereItIsKept"
+                            AutomationProperties.Name="{x:Bind In(loc:UiTexts.ChangeWhereTheCorpusIsKept)}"
+                            Content="{x:Bind In(loc:UiTexts.Change)}" />
+
+                        <StackPanel
+                            x:Name="MovePanel"
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="2"
+                            Spacing="8"
+                            Visibility="Collapsed">
+                            <TextBlock
+                                x:Name="MoveText"
+                                Style="{StaticResource BodyText}"
+                                TextWrapping="Wrap" />
+                            <CheckBox
+                                x:Name="RemoveTheOldCopyTick"
+                                Style="{StaticResource Tick}"
+                                IsChecked="False"
+                                Content="{x:Bind In(loc:UiTexts.RemoveTheOldCopy)}" />
+                            <StackPanel
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                HorizontalAlignment="Right">
+                                <Button
+                                    x:Name="CancelTheMove"
+                                    Style="{StaticResource ButtonAtTheMargin}"
+                                    Click="OnCancelTheMove"
+                                    Content="{x:Bind In(loc:UiTexts.Cancel)}" />
+                                <Button
+                                    x:Name="MoveTheMeetings"
+                                    Style="{StaticResource PillButton}"
+                                    Click="OnMoveTheMeetings"
+                                    Content="{x:Bind In(loc:UiTexts.Move)}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="ExportCard" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            Text="{x:Bind In(loc:UiTexts.Export)}"
+                            Style="{StaticResource BodyText}"
+                            Foreground="{ThemeResource SecondaryTextBrush}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <CheckBox
+                                x:Name="ExportAudio"
+                                Style="{StaticResource Tick}"
+                                IsChecked="True"
+                                Checked="OnExportTicked"
+                                Unchecked="OnExportTicked"
+                                Content="{x:Bind In(loc:UiTexts.ExportsAudio)}" />
+                            <CheckBox
+                                x:Name="ExportTranscripts"
+                                Style="{StaticResource Tick}"
+                                IsChecked="True"
+                                Checked="OnExportTicked"
+                                Unchecked="OnExportTicked"
+                                Content="{x:Bind In(loc:UiTexts.ExportsTranscripts)}" />
+                            <CheckBox
+                                x:Name="ExportSummaries"
+                                Style="{StaticResource Tick}"
+                                IsChecked="True"
+                                Checked="OnExportTicked"
+                                Unchecked="OnExportTicked"
+                                Content="{x:Bind In(loc:UiTexts.ExportsSummaries)}" />
+                            <CheckBox
+                                x:Name="ExportHandCorrections"
+                                Style="{StaticResource Tick}"
+                                IsChecked="True"
+                                Checked="OnExportTicked"
+                                Unchecked="OnExportTicked"
+                                Content="{x:Bind In(loc:UiTexts.ExportsHandCorrections)}" />
+                        </StackPanel>
+
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock
+                                x:Name="LastExportText"
+                                Grid.Column="0"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource SecondaryTextBrush}"
+                                TextWrapping="Wrap"
+                                Visibility="Collapsed" />
+
+                            <Button
+                                x:Name="ExportButton"
+                                Grid.Column="1"
+                                VerticalAlignment="Top"
+                                Style="{StaticResource TheExportGlyph}"
+                                Click="OnExport">
+                                <FontIcon Glyph="&#xE896;" FontSize="{StaticResource BodySize}" />
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="ClaudeCodeCard" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Spacing="8">
+                            <TextBlock
+                                Text="{x:Bind In(loc:UiTexts.TheEngineThatSummarises)}"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource SecondaryTextBrush}" />
+                            <TextBlock
+                                x:Name="ClaudeCodeText"
+                                Style="{StaticResource BodyText}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="ClaudeCodeStatusText"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource SecondaryTextBrush}"
+                                TextWrapping="Wrap"
+                                Visibility="Collapsed" />
+                        </StackPanel>
+
+                        <StackPanel
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Top">
+                            <Button
+                                x:Name="TestClaudeCodeButton"
+                                Style="{StaticResource PillButton}"
+                                Click="OnTestClaudeCode"
+                                Content="{x:Bind In(loc:UiTexts.Test)}" />
+                            <Button
+                                x:Name="ChangeWhereClaudeCodeIs"
+                                Style="{StaticResource PillButton}"
+                                Click="OnChangeWhereClaudeCodeIs"
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.ChangeWhereClaudeCodeIs)}"
+                                Content="{x:Bind In(loc:UiTexts.Change)}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="2" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock
+                x:Name="StatusText"
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource PeakBrush}"
+                TextWrapping="Wrap"
+                Visibility="Collapsed" />
+
+            <Button
+                x:Name="StartButton"
+                Grid.Column="1"
+                Style="{StaticResource PrincipalActButton}"
+                Click="OnStart"
+                Visibility="Collapsed"
+                Content="{x:Bind In(loc:UiTexts.Start)}" />
+        </Grid>
+    </Grid>
+</UserControl>

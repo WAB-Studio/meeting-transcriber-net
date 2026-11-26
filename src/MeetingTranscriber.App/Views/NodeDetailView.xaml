@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="MeetingTranscriber.App.Views.NodeDetailView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MeetingTranscriber.App.Controls"
+    xmlns:loc="using:MeetingTranscriber.Presentation"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Grid x:Name="Root" RowSpacing="12">
+        <Grid.Resources>
+            <Style x:Key="NodeCard" TargetType="Border" BasedOn="{StaticResource Card}" />
+
+            <Style x:Key="MeetingHeadingText" TargetType="TextBlock" BasedOn="{StaticResource SectionText}" />
+
+            <Style x:Key="MeetingDateText" TargetType="TextBlock" BasedOn="{StaticResource DataText}" />
+
+            <Style x:Key="MeetingHeadingButton" TargetType="Button" BasedOn="{StaticResource TheRowItself}" />
+
+            <Style x:Key="Said" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+
+            <Style x:Key="SaidAt" TargetType="TextBlock" BasedOn="{StaticResource DataText}" />
+
+            <Style x:Key="BulletDecision" TargetType="Ellipse">
+                <Setter Property="Width" Value="6" />
+                <Setter Property="Height" Value="6" />
+                <Setter Property="Fill" Value="{ThemeResource OliveBrush}" />
+            </Style>
+
+            <Style x:Key="BulletQuestion" TargetType="Ellipse" BasedOn="{StaticResource BulletDecision}">
+                <Setter Property="Fill" Value="{ThemeResource PeakBrush}" />
+            </Style>
+
+            <Style x:Key="BulletAction" TargetType="Ellipse" BasedOn="{StaticResource BulletDecision}">
+                <Setter Property="Fill" Value="{ThemeResource LineBrush}" />
+            </Style>
+
+            <Style x:Key="LastNode" TargetType="Border" BasedOn="{StaticResource Pill}" />
+
+            <Style x:Key="PathNode" TargetType="Button" BasedOn="{StaticResource PillButton}" />
+
+            <Style x:Key="PathPillSays" TargetType="TextBlock" BasedOn="{StaticResource BodyText}" />
+
+            <Style x:Key="NothingSaidYet" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+                <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
+            </Style>
+
+            <Style x:Key="ThereIsMore" TargetType="TextBlock" BasedOn="{StaticResource DataText}">
+                <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
+            </Style>
+        </Grid.Resources>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Spacing="10">
+            <controls:WrappingRow x:Name="ThePath" HorizontalGap="6" VerticalGap="6" />
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock
+                    Style="{StaticResource DataText}"
+                    Text="{x:Bind In(loc:UiTexts.WhatWasSaidAboutThis)}" />
+                <TextBlock x:Name="CountText" Style="{StaticResource DataText}" />
+            </StackPanel>
+
+            <TextBlock
+                x:Name="StatusText"
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource SecondaryTextBrush}"
+                TextWrapping="Wrap" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel x:Name="TheStory" Spacing="12" />
+        </ScrollViewer>
+    </Grid>
+</UserControl>

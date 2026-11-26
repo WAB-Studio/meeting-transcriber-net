@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="MeetingTranscriber.App.Views.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MeetingTranscriber.App.Controls"
+    xmlns:views="using:MeetingTranscriber.App.Views"
+    xmlns:loc="using:MeetingTranscriber.Presentation"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Grid
+        Background="{ThemeResource PaperBrush}"
+        Padding="{StaticResource ScreenPadding}"
+        RowSpacing="20">
+        <Grid.Resources>
+            <Style x:Key="ASteeringPress" TargetType="Button" BasedOn="{StaticResource NormalButtonOnCard}">
+                <Setter Property="Width" Value="{StaticResource NormalButtonHeight}" />
+                <Setter Property="MinWidth" Value="{StaticResource NormalButtonHeight}" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+
+            <Style x:Key="DropDownWantingAnAnswer" TargetType="controls:DropDown" BasedOn="{StaticResource DropDown}">
+                <Setter Property="BorderBrush" Value="{ThemeResource PeakBrush}" />
+            </Style>
+        </Grid.Resources>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="TheApplication" Grid.Row="0" ColumnSpacing="11" Margin="6,0,6,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="CaptionSpace" Width="0" />
+            </Grid.ColumnDefinitions>
+
+            <Button
+                x:Name="BackButton"
+                Grid.Column="0"
+                Style="{StaticResource BackButtonStyle}"
+                Visibility="Collapsed"
+                AutomationProperties.Name="{x:Bind In(loc:UiTexts.Back)}"
+                Click="OnBack">
+                <FontIcon Glyph="&#xE72B;" FontSize="{StaticResource BodySize}" />
+            </Button>
+
+            <Viewbox Grid.Column="1" Width="22" Height="22" VerticalAlignment="Center">
+                <Canvas Width="24" Height="24">
+                    <Path
+                        Data="M8 7a7 7 0 0 0 0 10"
+                        Stroke="{ThemeResource InkBrush}"
+                        StrokeThickness="2.2"
+                        StrokeStartLineCap="Round"
+                        StrokeEndLineCap="Round" />
+                    <Path
+                        Data="M14.5 5a9.5 9.5 0 0 1 0 14"
+                        Stroke="{ThemeResource OliveBrush}"
+                        StrokeThickness="2.2"
+                        StrokeStartLineCap="Round"
+                        StrokeEndLineCap="Round" />
+                </Canvas>
+            </Viewbox>
+
+            <TextBlock
+                x:Name="TitleText"
+                Grid.Column="2"
+                VerticalAlignment="Center"
+                Text="{x:Bind In(loc:UiTexts.TheApplicationsName)}"
+                Style="{StaticResource SectionText}" />
+        </Grid>
+
+        <Border
+            x:Name="RecordingCard"
+            Grid.Row="1"
+            Style="{StaticResource Card}"
+            Padding="{StaticResource LargeCardPadding}">
+            <StackPanel Spacing="18">
+            <StackPanel x:Name="TheNextMeeting" Spacing="18">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        Text="{x:Bind In(loc:UiTexts.RecordAMeeting)}"
+                        Style="{StaticResource ScreenTitleText}" />
+
+                    <StackPanel
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Spacing="8">
+                        <controls:DropDown
+                            x:Name="SpokenPicker"
+                            MinWidth="180"
+                            Style="{StaticResource DropDown}"
+                            PlaceholderText="{x:Bind In(loc:UiTexts.Language)}"
+                            AutomationProperties.Name="{x:Bind In(loc:UiTexts.Language)}"
+                            SelectionChanged="OnSpokenChosen" />
+
+                        <Border Style="{StaticResource Pill}">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind In(loc:UiTexts.TheEngineThatTranscribes)}"
+                                Style="{StaticResource BodyText}" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <Grid ColumnSpacing="20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <controls:ChannelStrip
+                        x:Name="TheOthers"
+                        Grid.Column="0"
+                        Chose="OnSourceChosen"
+                        Opening="OnSourcesOpened" />
+
+                    <Border
+                        Grid.Column="1"
+                        Width="1"
+                        Background="{ThemeResource LineBrush}" />
+
+                    <controls:ChannelStrip
+                        x:Name="Mine"
+                        Grid.Column="2"
+                        Chose="OnMicrophoneChosen"
+                        Opening="OnMicrophonesOpened" />
+                </Grid>
+
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button
+                            x:Name="PauseButton"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource ASteeringPress}"
+                            Click="OnPause">
+                            <FontIcon x:Name="PauseGlyph" Glyph="&#xE769;" FontSize="{StaticResource BodySize}" />
+                        </Button>
+                        <Button
+                            x:Name="StopButton"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource ASteeringPress}"
+                            Click="OnStop">
+                            <FontIcon Glyph="&#xE71A;" FontSize="{StaticResource BodySize}" />
+                        </Button>
+                        <Button
+                            x:Name="RecordButton"
+                            Style="{StaticResource PrincipalActButton}"
+                            Click="OnRecord"
+                            Content="{x:Bind In(loc:UiTexts.Record)}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <StackPanel x:Name="SavingCard" Spacing="12" Visibility="Collapsed">
+                <TextBlock
+                    Text="{x:Bind In(loc:UiTexts.SavingTheMeeting)}"
+                    Style="{StaticResource ScreenTitleText}" />
+
+                <StackPanel x:Name="SavingSteps" Spacing="8" MaxWidth="640" HorizontalAlignment="Left" />
+            </StackPanel>
+
+            <TextBlock
+                x:Name="TheClock"
+                Style="{StaticResource StopwatchText}"
+                Visibility="Collapsed"
+                AutomationProperties.HelpText="{x:Bind In(loc:UiTexts.HowLongTheMeetingHasBeenRunning)}" />
+
+            </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Row="2" Spacing="8" Margin="6,0,6,0">
+            <Border x:Name="TheStrip" Style="{StaticResource Card}" Visibility="Collapsed">
+                <Grid ColumnSpacing="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock
+                        x:Name="StripSays"
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource SectionText}"
+                        Foreground="{ThemeResource OliveBrush}" />
+
+                    <TextBlock
+                        x:Name="StripLine"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource DataText}" />
+
+                    <Button
+                        x:Name="StripStopButton"
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource ASteeringPress}"
+                        Click="OnStop">
+                        <FontIcon Glyph="&#xE71A;" FontSize="{StaticResource BodySize}" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <TextBlock
+                x:Name="OthersStopped"
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource PeakBrush}"
+                AutomationProperties.LiveSetting="Assertive"
+                TextWrapping="Wrap"
+                Visibility="Collapsed" />
+            <TextBlock
+                x:Name="OthersMoved"
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource PeakBrush}"
+                AutomationProperties.LiveSetting="Assertive"
+                TextWrapping="Wrap"
+                Visibility="Collapsed" />
+            <TextBlock
+                x:Name="MineStopped"
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource PeakBrush}"
+                AutomationProperties.LiveSetting="Assertive"
+                TextWrapping="Wrap"
+                Visibility="Collapsed" />
+
+            <Button
+                x:Name="MineTryAgainButton"
+                HorizontalAlignment="Left"
+                Style="{StaticResource NormalButtonOnPaper}"
+                Visibility="Collapsed"
+                Click="OnTryTheMicrophoneAgain"
+                Content="{x:Bind In(loc:UiTexts.TryAgain)}" />
+            <TextBlock
+                x:Name="MineMoved"
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource PeakBrush}"
+                AutomationProperties.LiveSetting="Assertive"
+                TextWrapping="Wrap"
+                Visibility="Collapsed" />
+            <TextBlock
+                x:Name="OthersSentNothing"
+                Style="{StaticResource BodyText}"
+                AutomationProperties.LiveSetting="Polite"
+                TextWrapping="Wrap"
+                Visibility="Collapsed" />
+
+            <Grid x:Name="WaysOutOfTheSilence" ColumnSpacing="16" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Button
+                    x:Name="ChangeTheProgramButton"
+                    Grid.Column="0"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource ButtonAtTheMargin}"
+                    Click="OnChooseAnotherProgram"
+                    AutomationProperties.Name="{x:Bind In(loc:UiTexts.ChangeWhatTheOthersFollow)}"
+                    Content="{x:Bind In(loc:UiTexts.Change)}" />
+                <Button
+                    x:Name="WholeMachineButton"
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource NormalButtonOnPaper}"
+                    Click="OnRecordTheWholeMachine"
+                    Content="{x:Bind In(loc:UiTexts.RecordTheWholeMachine)}" />
+            </Grid>
+
+            <ScrollViewer x:Name="TheReport" MaxHeight="180" Visibility="Collapsed">
+                <TextBlock
+                    x:Name="OutputText"
+                    Style="{StaticResource BodyText}"
+                    Foreground="{ThemeResource SecondaryTextBrush}"
+                    TextWrapping="Wrap" />
+            </ScrollViewer>
+        </StackPanel>
+
+        <views:MeetingListView x:Name="Meetings" Grid.Row="3" Margin="6,0,6,0" />
+
+        <views:MeetingDetailView x:Name="Reading" Grid.Row="3" Margin="6,0,6,0" Visibility="Collapsed" />
+
+        <views:MeetingClassificationView x:Name="Classifying" Grid.Row="3" Margin="6,0,6,0" Visibility="Collapsed" />
+
+        <views:SpeakerNamesView x:Name="Voices" Grid.Row="3" Margin="6,0,6,0" Visibility="Collapsed" />
+
+        <views:CorrectionsView x:Name="Corrections" Grid.Row="3" Margin="6,0,6,0" Visibility="Collapsed" />
+
+        <views:SettingsView x:Name="Settings" Grid.Row="3" Margin="6,0,6,0" Visibility="Collapsed" />
+
+        <views:NodeDetailView x:Name="NodeStory" Grid.Row="3" Margin="6,0,6,0" Visibility="Collapsed" />
+
+        <Grid Grid.Row="4" ColumnSpacing="8" Margin="6,0,6,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Button
+                x:Name="SettingsButton"
+                Grid.Column="0"
+                Style="{StaticResource ButtonAtTheMargin}"
+                Click="OnOpenSettings"
+                Content="{x:Bind In(loc:UiTexts.Settings)}" />
+            <TextBlock
+                x:Name="StatusText"
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource SecondaryTextBrush}"
+                TextWrapping="Wrap" />
+            <Button
+                x:Name="PackagingChecksButton"
+                Grid.Column="2"
+                Style="{StaticResource ButtonAtTheMargin}"
+                Click="OnOpenPackagingChecks"
+                Content="{x:Bind In(loc:UiTexts.PackagingChecks)}" />
+        </Grid>
+    </Grid>
+</Window>
