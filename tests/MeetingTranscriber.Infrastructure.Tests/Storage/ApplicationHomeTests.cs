@@ -48,4 +48,44 @@ public class ApplicationHomeTests
     [InlineData("--home relative\folder")]
     public void A_home_with_nothing_usable_after_it_is_refused(string line) =>
         Should.Throw<ArgumentException>(() => ApplicationHome.FromLaunch(line));
+
+    [Fact]
+    public void A_launch_that_was_told_its_home_reports_it_and_one_that_was_not_does_not()
+    {
+        using var folder = new TemporaryFolder();
+        var probeHome = ApplicationHome.Under(folder.Folder);
+        probeHome.HasBeenReported().ShouldBeFalse();
+
+        ApplicationHome.FromLaunch(ApplicationHome.LaunchArgumentsFor(folder.Folder)).ReportIfAsked();
+        probeHome.HasBeenReported().ShouldBeTrue();
+
+        probeHome.ForgetReport();
+        ApplicationHome.FromLaunch(string.Empty).Asked.ShouldBeFalse();
+        using var standIn = new TemporaryFolder();
+        var fellBack = ApplicationHome.Under(standIn.Folder);
+        fellBack.ReportIfAsked();
+        fellBack.Report.Exists.ShouldBeFalse("a launch nobody named a home for wrote a report");
+        probeHome.HasBeenReported().ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_report_naming_another_home_does_not_confirm_this_one()
+    {
+        using var folder = new TemporaryFolder();
+        var home = ApplicationHome.Under(folder.Folder);
+        File.WriteAllText(home.Report.FullName, Path.Combine(folder.Folder.FullName, "elsewhere"));
+
+        home.HasBeenReported().ShouldBeFalse();
+    }
+
+    [Fact]
+    public void What_the_probe_writes_is_what_the_application_reads()
+    {
+        using var folder = new TemporaryFolder();
+        var withSpaces = new DirectoryInfo(Path.Combine(folder.Folder.FullName, "a home with spaces"));
+
+        var read = ApplicationHome.FromLaunch(ApplicationHome.LaunchArgumentsFor(withSpaces));
+
+        read.Folder.FullName.ShouldBe(withSpaces.FullName);
+    }
 }

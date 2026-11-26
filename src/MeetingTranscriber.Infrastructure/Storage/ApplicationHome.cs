@@ -14,7 +14,7 @@ public sealed class ApplicationHome
         ClaudeCode = ClaudeCodeLocation.Under(folder);
     }
 
-    private bool Asked { get; }
+    public bool Asked { get; }
 
     public DirectoryInfo Folder { get; }
 
@@ -75,7 +75,31 @@ public sealed class ApplicationHome
         if (Asked)
         {
             Folder.Create();
-            File.WriteAllText(Path.Combine(Folder.FullName, ReportName), Folder.FullName);
+            File.WriteAllText(Report.FullName, Folder.FullName);
         }
     }
+
+    public FileInfo Report => new(Path.Combine(Folder.FullName, ReportName));
+
+    public void ForgetReport() => File.Delete(Report.FullName);
+
+    public bool HasBeenReported()
+    {
+        var report = Report;
+        if (!report.Exists)
+        {
+            return false;
+        }
+
+        try
+        {
+            return string.Equals(File.ReadAllText(report.FullName), Folder.FullName, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
+    public static string LaunchArgumentsFor(DirectoryInfo folder) => $"{Switch} \"{folder.FullName}\"";
 }
