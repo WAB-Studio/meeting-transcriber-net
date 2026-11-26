@@ -724,7 +724,7 @@ public class CorpusSearchTests
 
     /// <summary>What the meeting screen shows as the decision of the run it decided counts.</summary>
     private static string Decided(MeetingReading reading, Guid meetingId) =>
-        reading.Of(meetingId).Screen.Left.Things
+        reading.Of(meetingId).Left.Things
             .Single(thing => thing.Kind == LeftKind.Decision)
             .Says;
 

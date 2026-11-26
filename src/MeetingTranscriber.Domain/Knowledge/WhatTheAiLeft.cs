@@ -107,7 +107,7 @@ public sealed record WhatTheAiLeft(
     /// <summary>
     /// The summary's longer account of the meeting, drawn under <see cref="Abstract"/>, or none
     /// when the run left no text there. An init property and not a fourth positional member, for
-    /// the reason <see cref="MeetingScreen.WhyTheSummaryWasRefused"/> gives.
+    /// the reason <c>MeetingScreen.WhyTheSummaryWasRefused</c> gives.
     /// </summary>
     public string? Body { get; init; }
 

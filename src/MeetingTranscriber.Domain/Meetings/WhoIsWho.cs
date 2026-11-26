@@ -43,7 +43,7 @@ public sealed record Voice(
 /// once they have.
 /// </summary>
 /// <remarks>
-/// It sits beside <see cref="MeetingScreen"/> rather than in <c>Recording</c> or on a screen,
+/// It sits beside <c>MeetingScreen</c> rather than in <c>Recording</c> or on a screen,
 /// because what it decides — who spoke, and in what order — is about a meeting and not about the
 /// application asking. <see cref="Of"/> asks <see cref="Speakers.Resolve"/> for the microphone's own
 /// voice rather than deciding it again, which is the only rule this type leans on rather than owns.

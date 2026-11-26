@@ -271,7 +271,7 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo record)
                         var skipped = Answers.Skipped(saltar);
                         var reading = new MeetingReading(corpus, TimeProvider.System);
                         var read = reading.Of(meeting);
-                        var left = read.Screen.Left;
+                        var left = read.Left;
                         var voices = new MeetingVoices(corpus, TimeProvider.System).Heard(meeting);
 
                         // The whole of what the extraction left is already in hand, so a page is a

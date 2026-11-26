@@ -36,15 +36,13 @@ public class MeetingReadingTests
 
         var read = new MeetingReading(context, Clock).Of(meeting);
 
-        read.Screen.Stage.ShouldBe(MeetingStage.Recorded);
-        read.Screen.MayBePlayedBack.ShouldBeTrue();
-        read.Screen.TheRecording.ShouldBe(RecordedAudio.Playable);
-        read.Screen.TheActOffered.ShouldBe(JobKind.Transcribe);
+        read.Owed.Stage.ShouldBe(MeetingStage.Recorded);
+        read.TheRecording.ShouldBe(RecordedAudio.Playable);
         read.Audio.ShouldNotBeNull();
         read.Audio.Exists.ShouldBeTrue();
-        read.Screen.Left.Things.ShouldBeEmpty();
-        read.Screen.Left.Abstract.ShouldBeNull();
-        read.Screen.Left.Wrote.ShouldBe(WhoWroteThis.Nobody);
+        read.Left.Things.ShouldBeEmpty();
+        read.Left.Abstract.ShouldBeNull();
+        read.Left.Wrote.ShouldBe(WhoWroteThis.Nobody);
     }
 
     [Fact]
@@ -70,12 +68,11 @@ public class MeetingReadingTests
 
         // The stage still says the audio was filed, because the row says so. What the screen gets
         // is no file — a play button over a path that is not there is one that does nothing.
-        read.Screen.Stage.ShouldBe(MeetingStage.Recorded);
+        read.Owed.Stage.ShouldBe(MeetingStage.Recorded);
         // The player is the file's answer and not the stage's, so a row over a missing file is a
         // meeting that reads as recorded and does not play — and says which of the two absences it
         // is, because a recording the corpus records and cannot find is a source gone.
-        read.Screen.MayBePlayedBack.ShouldBeFalse();
-        read.Screen.TheRecording.ShouldBe(RecordedAudio.NotWhereTheCorpusSaysItIs);
+        read.TheRecording.ShouldBe(RecordedAudio.NotWhereTheCorpusSaysItIs);
         read.Audio.ShouldBeNull();
     }
 
@@ -88,15 +85,14 @@ public class MeetingReadingTests
         var asked = new MeetingReading(context, Clock);
 
         // Nobody recorded any: the same absence on the disk, and not the same thing to say.
-        asked.Of(meeting).Screen.TheRecording.ShouldBe(RecordedAudio.NoneYet);
+        asked.Of(meeting).TheRecording.ShouldBe(RecordedAudio.NoneYet);
 
         context.Meetings.Where(row => row.Id == meeting)
             .ExecuteUpdate(set => set.SetProperty(row => row.AudioRemovedAt, (UtcTimestamp?)Recorded));
 
         var read = asked.Of(meeting);
 
-        read.Screen.TheRecording.ShouldBe(RecordedAudio.Removed);
-        read.Screen.MayBePlayedBack.ShouldBeFalse();
+        read.TheRecording.ShouldBe(RecordedAudio.Removed);
         read.Audio.ShouldBeNull();
     }
 
@@ -112,7 +108,7 @@ public class MeetingReadingTests
             actionAt: 1, questionAt: 2);
 
         var read = new MeetingReading(context, Clock).Of(meeting);
-        var left = read.Screen.Left;
+        var left = read.Left;
 
         left.Abstract.ShouldBe("what the meeting was about");
         left.Things.Count.ShouldBe(3);
@@ -147,7 +143,7 @@ public class MeetingReadingTests
         context.Summaries.Single(row => row.MeetingId == meeting).Body = "the longer account";
         context.SaveChanges();
 
-        var left = new MeetingReading(context, Clock).Of(meeting).Screen.Left;
+        var left = new MeetingReading(context, Clock).Of(meeting).Left;
 
         left.Abstract.ShouldBe("what the meeting was about");
         left.Body.ShouldBe("the longer account");
@@ -167,7 +163,7 @@ public class MeetingReadingTests
         context.Summaries.Single(row => row.MeetingId == meeting).Body = "  ";
         context.SaveChanges();
 
-        new MeetingReading(context, Clock).Of(meeting).Screen.Left.Body.ShouldBeNull();
+        new MeetingReading(context, Clock).Of(meeting).Left.Body.ShouldBeNull();
     }
 
     [Fact]
@@ -181,7 +177,7 @@ public class MeetingReadingTests
             context, meeting, Recorded, accepted: null, "what the meeting was about",
             actionAt: 1, questionAt: 2);
 
-        var left = new MeetingReading(context, Clock).Of(meeting).Screen.Left;
+        var left = new MeetingReading(context, Clock).Of(meeting).Left;
 
         left.Things.ShouldBeEmpty();
         left.Abstract.ShouldBeNull();
@@ -208,7 +204,7 @@ public class MeetingReadingTests
             actionAt: 1,
             questionAt: 2);
 
-        var left = new MeetingReading(context, Clock).Of(meeting).Screen.Left;
+        var left = new MeetingReading(context, Clock).Of(meeting).Left;
 
         left.Abstract.ShouldBe("the second go");
         left.Things.Count.ShouldBe(3);
@@ -248,7 +244,7 @@ public class MeetingReadingTests
             actionAt: 1,
             questionAt: 2);
 
-        var left = new MeetingReading(context, Clock).Of(meeting).Screen.Left;
+        var left = new MeetingReading(context, Clock).Of(meeting).Left;
 
         left.Abstract.ShouldBe("the older run, accepted later");
     }
@@ -266,7 +262,7 @@ public class MeetingReadingTests
         var newer = MeetingRows.Extracted(context, meeting, Hour(2), accepted: Hour(2), "newer");
         MeetingRows.Extracted(context, meeting, Hour(3), accepted: null, "never accepted");
 
-        var every = new MeetingReading(context, Clock).Of(meeting).Screen.EverySummary;
+        var every = new MeetingReading(context, Clock).Of(meeting).EverySummary;
 
         every.Select(given => given.RunId).ShouldBe([newer, older]);
         every.Select(given => given.IsShown).ShouldBe([true, false]);
@@ -289,7 +285,7 @@ public class MeetingReadingTests
         var reading = new MeetingReading(context, Clock);
         reading.ShowSummary(meeting, first);
 
-        var screen = reading.Of(meeting).Screen;
+        var screen = reading.Of(meeting);
 
         screen.Left.Abstract.ShouldBe("the first go");
         screen.Left.Things.Select(thing => thing.Says)
@@ -316,7 +312,7 @@ public class MeetingReadingTests
 
         using var reopened = corpus.Open();
 
-        new MeetingReading(reopened, Clock).Of(meeting).Screen.Left.Abstract.ShouldBe("the first go");
+        new MeetingReading(reopened, Clock).Of(meeting).Left.Abstract.ShouldBe("the first go");
     }
 
     [Fact]
@@ -341,7 +337,7 @@ public class MeetingReadingTests
 
             reading.ShowSummary(meeting, chosen);
 
-            var screen = reading.Of(meeting).Screen;
+            var screen = reading.Of(meeting);
             screen.EverySummary.Count.ShouldBe(3);
             screen.EverySummary.Single(given => given.IsShown).RunId.ShouldBe(chosen);
             screen.Left.Abstract.ShouldBe(abstractIs);
@@ -359,13 +355,13 @@ public class MeetingReadingTests
         MeetingRows.Extracted(context, meeting, Hour(2), accepted: Hour(2), "the second go");
 
         new MeetingReading(context, Clock).ShowSummary(meeting, first);
-        new MeetingReading(context, Clock).Of(meeting).Screen.Left.Abstract.ShouldBe("the first go");
+        new MeetingReading(context, Clock).Of(meeting).Left.Abstract.ShouldBe("the first go");
 
         // Accepted after the 12:00 the first was put back at.
         var later = UtcTimestamp.From(Clock.GetUtcNow().AddMinutes(30));
         MeetingRows.Extracted(context, meeting, later, accepted: later, "the third go");
 
-        new MeetingReading(context, Clock).Of(meeting).Screen.Left.Abstract.ShouldBe("the third go");
+        new MeetingReading(context, Clock).Of(meeting).Left.Abstract.ShouldBe("the third go");
     }
 
     [Fact]
@@ -391,11 +387,8 @@ public class MeetingReadingTests
 
         // A paid response and no audio: this meeting never had a recording, and the corpus records
         // none. Not the same news as one whose file the disk has lost.
-        read.Screen.Stage.ShouldBe(MeetingStage.Transcribed);
-        read.Screen.TheRecording.ShouldBe(RecordedAudio.NoneYet);
-        read.Screen.MayBePlayedBack.ShouldBeFalse();
-        read.Screen.ThereIsATranscription.ShouldBeTrue();
-        read.Screen.ThereIsASummary.ShouldBeFalse();
+        read.Owed.Stage.ShouldBe(MeetingStage.Transcribed);
+        read.TheRecording.ShouldBe(RecordedAudio.NoneYet);
     }
 
     [Fact]
@@ -410,7 +403,7 @@ public class MeetingReadingTests
             context, meeting, Recorded, accepted: Recorded, "what the meeting was about",
             actionAt: 1, questionAt: 2);
 
-        var wrote = new MeetingReading(context, Clock).Of(meeting).Screen.Left.Wrote;
+        var wrote = new MeetingReading(context, Clock).Of(meeting).Left.Wrote;
 
         wrote.Transcriber.ShouldBe("deepgram nova-3");
         wrote.TranscribedAt.ShouldBe(Recorded);
@@ -426,7 +419,7 @@ public class MeetingReadingTests
         var meeting = MeetingRows.Recorded(context, Recorded, [], root: corpus.Root);
         MeetingRows.Transcribed(context, meeting, Recorded, finished: false);
 
-        var wrote = new MeetingReading(context, Clock).Of(meeting).Screen.Left.Wrote;
+        var wrote = new MeetingReading(context, Clock).Of(meeting).Left.Wrote;
 
         wrote.Transcriber.ShouldBeNull();
         wrote.TranscribedAt.ShouldBeNull();
@@ -443,7 +436,7 @@ public class MeetingReadingTests
         var refusal = new ExtractionRefusal(ExtractionCondition.NoEvidence, "decisions[0]", "Lanzar el viernes.");
         MeetingRows.RefusedExtraction(context, meeting, Recorded, refusal);
 
-        var screen = new MeetingReading(context, Clock).Of(meeting).Screen;
+        var screen = new MeetingReading(context, Clock).Of(meeting);
 
         screen.WhyTheSummaryWasRefused.ShouldBe(refusal);
     }
@@ -510,7 +503,7 @@ public class MeetingReadingTests
         job.FailPermanently(JobFailure.ExtractionRefused, "refused again", Recorded);
         context.SaveChanges();
 
-        var screen = new MeetingReading(context, Clock).Of(meeting).Screen;
+        var screen = new MeetingReading(context, Clock).Of(meeting);
 
         screen.WhyTheSummaryWasRefused.ShouldBe(
             new ExtractionRefusal(ExtractionCondition.CitedAgainElsewhere, "actions[0]", "Lanzar el viernes."));
@@ -565,7 +558,7 @@ public class MeetingReadingTests
         job.FailPermanently(JobFailure.ExtractionRefused, "refused", later);
         context.SaveChanges();
 
-        var screen = new MeetingReading(context, Clock).Of(meeting).Screen;
+        var screen = new MeetingReading(context, Clock).Of(meeting);
 
         screen.WhyTheSummaryWasRefused.ShouldBe(
             new ExtractionRefusal(ExtractionCondition.CitedAgainElsewhere, "decisions[0]", "Lanzar el viernes."));
@@ -638,7 +631,7 @@ public class MeetingReadingTests
         var later = UtcTimestamp.From(Recorded.Value.AddSeconds(1));
         MeetingRows.Extracted(context, meeting, later, accepted: later, "what the meeting was about");
 
-        var screen = new MeetingReading(context, Clock).Of(meeting).Screen;
+        var screen = new MeetingReading(context, Clock).Of(meeting);
 
         screen.WhyTheSummaryWasRefused.ShouldBeNull();
     }
@@ -660,13 +653,13 @@ public class MeetingReadingTests
         MeetingRows.RefusedExtraction(
             context, meeting, later, new ExtractionRefusal(ExtractionCondition.NoEvidence, "decisions[0]", null));
 
-        var screen = new MeetingReading(context, Clock).Of(meeting).Screen;
+        var screen = new MeetingReading(context, Clock).Of(meeting);
 
-        screen.ThereIsASummary.ShouldBeTrue();
+        screen.Owed.Stage.ShouldBe(MeetingStage.Summarised);
         screen.Left.Abstract.ShouldBe("what the meeting was about");
         screen.WhyTheSummaryWasRefused.ShouldBe(
             new ExtractionRefusal(ExtractionCondition.NoEvidence, "decisions[0]", null));
-        screen.WhyTheLastSummaryFailed.ShouldBe(JobFailure.ExtractionRefused);
+        screen.Owed.Failed.ShouldBe(JobFailure.ExtractionRefused);
     }
 
     [Fact]

@@ -138,18 +138,16 @@ public sealed partial class MainWindow : Window
             }
         };
 
-        Reading.Open(corpus);
-        Reading.Left += OnLeftTheMeeting;
-        Reading.Classify += OnClassifyTheMeeting;
-        Reading.NameTheVoices += OnNameTheVoices;
-        Reading.CorrectWords += OnCorrectWords;
-        Reading.NodeChosen += OnNodeChosen;
-
         var messenger = App.GetService<IMessenger>();
+        messenger.Register<MainWindow, MeetingLeft>(this, (window, _) => window.OnLeftTheMeeting());
+        messenger.Register<MainWindow, ClassificationRequest>(this, (window, asked) => window.OnClassifyTheMeeting(asked.Meeting));
+        messenger.Register<MainWindow, SpeakerNamesRequest>(this, (window, asked) => window.OnNameTheVoices(asked.Meeting));
+        messenger.Register<MainWindow, NodeOpenRequest>(this, (window, asked) => window.OnNodeChosen(asked.Node));
+        messenger.Register<MainWindow, ConfirmationRequest>(this, (window, asked) => asked.Reply(window.ConfirmAsync(asked)));
         messenger.Register<MainWindow, MeetingOpenRequest>(this, (window, asked) => window.OnMeetingChosenFromANode(asked.Meeting));
         messenger.Register<MainWindow, VoicesNamed>(this, (window, _) => window.OnVoicesNamed());
         messenger.Register<MainWindow, VoicesLeft>(this, (window, _) => window.LeaveTheVoices());
-        messenger.Register<MainWindow, CorrectionRequest>(this, (window, asked) => window.OnCorrectWords(null, asked));
+        messenger.Register<MainWindow, CorrectionRequest>(this, (window, asked) => window.OnCorrectWords(asked));
         messenger.Register<MainWindow, MayGoBackChanged>(this, (window, _) => window.BackButton.IsEnabled = window.TheRoomMayBeLeft());
 
         messenger.Register<MainWindow, MeetingFiled>(this, (window, filed) => window.OnFiled(filed.Meeting));
@@ -288,7 +286,7 @@ public sealed partial class MainWindow : Window
         Refresh();
 
         Meetings.ReadIn();
-        Reading.ReadIn(language);
+        Reading.ReadIn();
         NodeStory.ReadIn();
         Classifying.ReadIn();
         Voices.ReadIn();
@@ -340,7 +338,7 @@ public sealed partial class MainWindow : Window
         new(Corrections, Corrections.ViewModel.IsOpen, LeaveTheCorrections, Corrections.ViewModel.MayGoBack),
         new(Voices, Voices.ViewModel.IsOpen, LeaveTheVoices),
         new(NodeStory, NodeStory.ViewModel.IsOpen, LeaveTheNode),
-        new(Reading, Reading.IsShowingAMeeting, Reading.GoBack),
+        new(Reading, Reading.ViewModel.IsOpen, Reading.ViewModel.GoBack),
     ];
 
     private FrameworkElement? TheSubScreenWithTheRoom() =>
@@ -1074,33 +1072,53 @@ public sealed partial class MainWindow : Window
     private bool TheRoomMayBeLeft() =>
         TheSubScreens().FirstOrDefault(sub => sub.HasTheRoom) is not { Screen: not null } room || room.MayBeLeft;
 
-    private void OnLeftTheMeeting(object? sender, EventArgs e)
+    private async Task<bool> ConfirmAsync(ConfirmationRequest asked)
+    {
+        var dialogue = new ContentDialog
+        {
+            Style = (Style)Application.Current.Resources["Notice"],
+            Title = asked.Title,
+            Content = new TextBlock
+            {
+                Text = asked.Says,
+                Style = (Style)Application.Current.Resources["BodyText"],
+                TextWrapping = TextWrapping.Wrap,
+            },
+            PrimaryButtonText = asked.Confirm,
+            CloseButtonText = asked.Cancel,
+            XamlRoot = Content.XamlRoot,
+            RequestedTheme = ((FrameworkElement)Content).ActualTheme,
+        };
+
+        return await dialogue.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    private void OnLeftTheMeeting()
     {
         Meetings.ViewModel.Reload();
         Refresh();
     }
 
-    private void OnClassifyTheMeeting(object? sender, Guid meeting)
+    private void OnClassifyTheMeeting(Guid meeting)
     {
         Classifying.ViewModel.Show(meeting);
         Refresh();
     }
 
-    private void OnNameTheVoices(object? sender, Guid meeting)
+    private void OnNameTheVoices(Guid meeting)
     {
         Voices.ViewModel.Show(meeting);
         Refresh();
     }
 
-    private void OnCorrectWords(object? sender, CorrectionRequest asked)
+    private void OnCorrectWords(CorrectionRequest asked)
     {
         Corrections.ViewModel.Show(asked.Meeting, asked.AsWritten);
         Refresh();
     }
 
-    private void OnNodeChosen(object? sender, Guid node)
+    private void OnNodeChosen(Guid node)
     {
-        Reading.Pause();
         NodeStory.ViewModel.Show(node);
         Refresh();
     }
@@ -1114,13 +1132,13 @@ public sealed partial class MainWindow : Window
     private void OnMeetingChosenFromANode(Guid meeting)
     {
         NodeStory.ViewModel.Close();
-        Reading.Show(meeting);
+        Reading.ViewModel.Show(meeting);
         Refresh();
     }
 
     private void OnFiled(Guid meeting)
     {
-        Reading.ReadAgain();
+        Reading.ViewModel.Refresh();
 
         if (SomebodyIsUnnamedOn(meeting))
         {
@@ -1154,7 +1172,7 @@ public sealed partial class MainWindow : Window
 
     private void OnVoicesNamed()
     {
-        Reading.ReadAgain();
+        Reading.ViewModel.Refresh();
         Refresh();
     }
 
@@ -1167,7 +1185,7 @@ public sealed partial class MainWindow : Window
     private void LeaveTheCorrections()
     {
         Corrections.ViewModel.Close();
-        Reading.ReadAgain();
+        Reading.ViewModel.Refresh();
         Voices.ViewModel.Refresh();
         Refresh();
     }
@@ -1775,7 +1793,7 @@ public sealed partial class MainWindow : Window
 
         Meetings.ViewModel.Dispose();
 
-        Reading.Close();
+        Reading.ViewModel.Close();
         Classifying.ViewModel.Close();
         Voices.ViewModel.Close();
         App.GetService<IMessenger>().UnregisterAll(this);

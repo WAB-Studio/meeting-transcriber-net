@@ -67,12 +67,15 @@ public partial class App : Application
         services.AddSingleton<NamingTheVoices>();
         services.AddSingleton<MeetingClassificationService>();
         services.AddSingleton<MeetingListService>();
+        services.AddSingleton<MeetingDetailService>();
         services.AddSingleton<SettingsService>();
         services.AddSingleton<ClaudeCodeService>();
         services.AddSingleton<DeepgramTranscriptionService>();
         services.AddSingleton<PickerService>();
         services.AddTransient<ViewModels.SettingsViewModel>();
         services.AddTransient<ViewModels.MeetingListViewModel>();
+        services.AddTransient<ViewModels.MeetingDetailViewModel>();
+        services.AddTransient<ViewModels.PlayerViewModel>();
         services.AddTransient<ViewModels.MeetingClassificationViewModel>();
         services.AddTransient<ViewModels.AddPersonDialogViewModel>();
         services.AddTransient<ViewModels.NodeDetailViewModel>();

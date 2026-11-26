@@ -5,10 +5,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:MeetingTranscriber.App.Controls"
     xmlns:converters="using:MeetingTranscriber.App.Converters"
+    xmlns:helpers="using:MeetingTranscriber.App.Helpers"
     xmlns:loc="using:MeetingTranscriber.Presentation"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels">
 
     <Grid x:Name="Root" RowSpacing="12">
         <Grid.Resources>
@@ -123,50 +122,51 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <StackPanel Grid.Row="0" Spacing="2">
+            <Grid ColumnSpacing="10" MinHeight="{StaticResource ControlHeight}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="1" Spacing="2">
-                <Grid ColumnSpacing="10" MinHeight="{StaticResource ControlHeight}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Style="{StaticResource TheTitle}"
+                    Text="{x:Bind ViewModel.Title, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.ShowsTheName, Mode=OneWay}" />
 
-                    <TextBlock
-                        x:Name="TitleText"
-                        Grid.Column="0"
-                        VerticalAlignment="Center"
-                        Style="{StaticResource TheTitle}" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Style="{StaticResource TheTitleNobodyNamed}"
+                    Text="{x:Bind ViewModel.Title, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.ShowsTheNameNobodyGave, Mode=OneWay}" />
 
-                    <TextBox
-                        x:Name="NameBox"
-                        Grid.Column="0"
-                        Style="{StaticResource TypedField}"
-                        HorizontalAlignment="Left"
-                        MinWidth="360"
-                        MaxWidth="560"
-                        Visibility="Collapsed"
-                        LostFocus="OnNameLeft"
-                        KeyDown="OnNameKey"
-                        PlaceholderText="{x:Bind In(loc:UiTexts.TheMeetingsName)}"
-                        AutomationProperties.Name="{x:Bind In(loc:UiTexts.TheMeetingsName)}" />
+                <TextBox
+                    x:Name="NameBox"
+                    Style="{StaticResource TypedField}"
+                    HorizontalAlignment="Left"
+                    MinWidth="360"
+                    MaxWidth="560"
+                    Text="{x:Bind ViewModel.TypedName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    IsEnabled="{x:Bind ViewModel.MayBeRenamed, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.IsRenaming, Mode=OneWay}"
+                    LostFocus="OnNameLeft"
+                    KeyDown="OnNameKey"
+                    PlaceholderText="{x:Bind helpers:Ui.Say(loc:UiTexts.TheMeetingsName)}"
+                    AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.TheMeetingsName)}" />
 
-                    <Button
-                        x:Name="RenameButton"
-                        Grid.Column="1"
-                        VerticalAlignment="Center"
-                        Style="{StaticResource TheNeutralOne}"
-                        Click="OnRename"
-                        Content="{x:Bind In(loc:UiTexts.CorrectThisName)}" />
-                </Grid>
+                <Button
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource TheNeutralOne}"
+                    Click="OnRename"
+                    IsEnabled="{x:Bind ViewModel.MayBeRenamed, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.IsNotRenaming, Mode=OneWay}"
+                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.CorrectThisName)}" />
+            </Grid>
 
-                <TextBlock x:Name="WhenText" Style="{StaticResource DataText}" TextWrapping="Wrap" />
-            </StackPanel>
-        </Grid>
+            <TextBlock Style="{StaticResource DataText}" TextWrapping="Wrap" Text="{x:Bind ViewModel.DataLine, Mode=OneWay}" />
+        </StackPanel>
 
         <Grid Grid.Row="1" ColumnSpacing="18">
             <Grid.ColumnDefinitions>
@@ -176,180 +176,334 @@
 
             <ScrollViewer Grid.Column="0">
                 <StackPanel Spacing="12">
-                    <StackPanel x:Name="TheSections" Spacing="12" />
+                    <Border Style="{StaticResource TheAbstract}" Visibility="{x:Bind ViewModel.HasAbstract, Mode=OneWay}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Style="{StaticResource Said}" Text="{x:Bind ViewModel.Abstract, Mode=OneWay}" Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Abstract), Mode=OneWay}" />
+                            <TextBlock Style="{StaticResource Said}" Text="{x:Bind ViewModel.Body, Mode=OneWay}" Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Body), Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
 
-                    <Border x:Name="TheTranscriptCard" Style="{StaticResource ReadingCard}" Visibility="Collapsed">
-                        <Grid RowSpacing="12">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Sections, Mode=OneWay}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="12" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LeftSection">
+                                <Border Style="{StaticResource ReadingCard}">
+                                    <StackPanel Spacing="12">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Bind Title}" />
+                                            <TextBlock Style="{StaticResource SectionCount}" VerticalAlignment="Bottom" Text="{x:Bind Count}" />
+                                        </StackPanel>
+                                        <ItemsControl ItemsSource="{x:Bind Things}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="12" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:LeftItem">
+                                                    <StackPanel>
+                                                        <Grid ColumnSpacing="12">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Style="{StaticResource Said}" Text="{x:Bind Says}" />
+                                                            <Button
+                                                                Grid.Column="1"
+                                                                VerticalAlignment="Top"
+                                                                Style="{StaticResource WhenItWasSaid}"
+                                                                Content="{x:Bind At}"
+                                                                Command="{x:Bind Open}"
+                                                                AutomationProperties.HelpText="{x:Bind helpers:Ui.Say(loc:UiTexts.WhereThisWasSaid)}" />
+                                                        </Grid>
+                                                        <ItemsControl
+                                                            Margin="0,8,0,0"
+                                                            ItemsSource="{x:Bind Around}"
+                                                            Visibility="{x:Bind IsUnfolded, Mode=OneWay}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <StackPanel Spacing="4" />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:SpokenLine">
+                                                                    <StackPanel Spacing="2">
+                                                                        <TextBlock Style="{StaticResource Data}" Text="{x:Bind Heading}" />
+                                                                        <TextBlock Style="{StaticResource Quoted}" Text="{x:Bind Text}" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
-                            <Grid Grid.Row="0" ColumnSpacing="10">
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    Style="{StaticResource SectionTitle}"
-                                    Text="{x:Bind In(loc:UiTexts.TheTranscript)}" />
-                            </Grid>
+                    <Border Style="{StaticResource ReadingCard}" Visibility="{x:Bind helpers:Ui.Any(ViewModel.Transcript), Mode=OneWay}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.TheTranscript)}" />
 
-                            <ItemsRepeater x:Name="TheTranscriptLines" Grid.Row="1">
+                            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Transcript, Mode=OneWay}">
                                 <ItemsRepeater.Layout>
                                     <StackLayout Spacing="10" />
                                 </ItemsRepeater.Layout>
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TranscriptLine">
+                                        <StackPanel Spacing="2">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Style="{StaticResource Data}" VerticalAlignment="Center" Text="{x:Bind Who}" />
+                                                <Button
+                                                    Style="{StaticResource WhenItWasSaid}"
+                                                    Content="{x:Bind At}"
+                                                    Command="{x:Bind GoTo}"
+                                                    AutomationProperties.HelpText="{x:Bind helpers:Ui.Say(loc:UiTexts.WhereThisWasSaid)}" />
+                                            </StackPanel>
+                                            <TextBlock
+                                                Style="{StaticResource Spoken}"
+                                                controls:MarkedWords.Line="{x:Bind}"
+                                                controls:CorrectionPill.Command="{x:Bind Correct}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
                             </ItemsRepeater>
-                        </Grid>
+                        </StackPanel>
                     </Border>
                 </StackPanel>
             </ScrollViewer>
 
             <ScrollViewer Grid.Column="1">
-            <StackPanel Spacing="12">
-                <Border Style="{StaticResource ReadingCard}">
-                    <StackPanel Spacing="8">
-                        <Grid x:Name="WhoMadeWhat" ColumnSpacing="12" RowSpacing="4" Visibility="Collapsed">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                <StackPanel Spacing="12">
+                    <Border Style="{StaticResource ReadingCard}">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnSpacing="12" RowSpacing="4" Visibility="{x:Bind ViewModel.IsTranscribed, Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Style="{StaticResource DataText}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.Transcribed)}" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource DataText}" TextWrapping="Wrap" Text="{x:Bind ViewModel.TranscribedBy, Mode=OneWay}" />
+
+                                <TextBlock
+                                    Grid.Row="1"
+                                    Style="{StaticResource DataText}"
+                                    Text="{x:Bind helpers:Ui.Say(loc:UiTexts.Summarised)}"
+                                    Visibility="{x:Bind ViewModel.IsSummarised, Mode=OneWay}" />
+                                <TextBlock
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Style="{StaticResource DataText}"
+                                    TextWrapping="Wrap"
+                                    Text="{x:Bind ViewModel.SummarisedBy, Mode=OneWay}"
+                                    Visibility="{x:Bind ViewModel.IsSummarised, Mode=OneWay}" />
+                            </Grid>
 
                             <TextBlock
-                                x:Name="TranscribedLabel"
-                                Grid.Row="0"
-                                Grid.Column="0"
-                                Style="{StaticResource DataText}"
-                                Text="{x:Bind In(loc:UiTexts.Transcribed)}" />
-                            <TextBlock
-                                x:Name="TranscribedText"
-                                Grid.Row="0"
-                                Grid.Column="1"
-                                Style="{StaticResource DataText}"
-                                TextWrapping="Wrap" />
+                                Style="{StaticResource BodyText}"
+                                TextWrapping="Wrap"
+                                Text="{x:Bind ViewModel.SummaryFailed, Mode=OneWay}"
+                                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.SummaryFailed), Mode=OneWay}" />
 
-                            <TextBlock
-                                x:Name="SummarisedLabel"
-                                Grid.Row="1"
-                                Grid.Column="0"
-                                Style="{StaticResource DataText}"
-                                Text="{x:Bind In(loc:UiTexts.Summarised)}" />
-                            <TextBlock
-                                x:Name="SummarisedText"
-                                Grid.Row="1"
-                                Grid.Column="1"
-                                Style="{StaticResource DataText}"
-                                TextWrapping="Wrap" />
-                        </Grid>
+                            <StackPanel Spacing="6" Visibility="{x:Bind helpers:Ui.Any(ViewModel.Summaries), Mode=OneWay}">
+                                <TextBlock Style="{StaticResource DataText}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.ThisMeetingsSummaries)}" />
 
-                        <TextBlock
-                            x:Name="SummaryFailedText"
-                            Style="{StaticResource BodyText}"
-                            TextWrapping="Wrap"
-                            Visibility="Collapsed" />
+                                <ItemsControl
+                                    ItemsSource="{x:Bind ViewModel.Summaries, Mode=OneWay}"
+                                    AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.ThisMeetingsSummaries)}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="2" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SummaryChoice">
+                                            <RadioButton
+                                                Style="{StaticResource ASummaryOfThisMeeting}"
+                                                GroupName="TheSummaries"
+                                                Content="{x:Bind Label}"
+                                                IsChecked="{x:Bind IsShown}"
+                                                Command="{x:Bind Choose}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
 
-                        <StackPanel x:Name="TheSummariesCard" Spacing="6" Visibility="Collapsed">
-                            <TextBlock
-                                Style="{StaticResource DataText}"
-                                Text="{x:Bind In(loc:UiTexts.ThisMeetingsSummaries)}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.IsWorkUnderWay, Mode=OneWay}">
+                                    <ProgressRing
+                                        VerticalAlignment="Center"
+                                        Style="{StaticResource TheWorkRing}"
+                                        IsActive="{x:Bind ViewModel.IsWorkUnderWay, Mode=OneWay}"
+                                        AutomationProperties.AutomationId="work-ring" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Style="{StaticResource TheWorkRuns}"
+                                        Text="{x:Bind ViewModel.WorkStatus, Mode=OneWay}"
+                                        Visibility="{x:Bind ViewModel.IsWorkRunning, Mode=OneWay}" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Style="{StaticResource TheWorkWaits}"
+                                        Text="{x:Bind ViewModel.WorkStatus, Mode=OneWay}"
+                                        Visibility="{x:Bind ViewModel.IsWorkWaiting, Mode=OneWay}" />
+                                </StackPanel>
 
-                            <StackPanel
-                                x:Name="TheSummaries"
-                                Spacing="2"
-                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.ThisMeetingsSummaries)}" />
+                                <Button
+                                    Style="{StaticResource TheNeutralOne}"
+                                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Ignore)}"
+                                    Command="{x:Bind ViewModel.IgnoreCommand}"
+                                    Visibility="{x:Bind ViewModel.MayBeIgnored, Mode=OneWay}" />
+                                <Button
+                                    Style="{StaticResource TakeTheStage}"
+                                    Content="{x:Bind ViewModel.ActLabel, Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.TakeCommand}"
+                                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.ActLabel), Mode=OneWay}" />
+                                <Button
+                                    Style="{StaticResource TakeTheStage}"
+                                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Stop)}"
+                                    Command="{x:Bind ViewModel.StopTheSummaryCommand}"
+                                    Visibility="{x:Bind ViewModel.MayBeStopped, Mode=OneWay}" />
+                                <Button
+                                    Style="{StaticResource TakeTheStage}"
+                                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.SummariseAgain)}"
+                                    Command="{x:Bind ViewModel.SummariseAgainCommand}"
+                                    Visibility="{x:Bind ViewModel.MayBeSummarisedAgain, Mode=OneWay}" />
+                            </StackPanel>
                         </StackPanel>
+                    </Border>
 
-                        <StackPanel x:Name="Presses" Orientation="Horizontal" Spacing="8" />
-                    </StackPanel>
-                </Border>
+                    <Border Style="{StaticResource ReadingCard}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Style="{StaticResource DataText}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.WhatItWasFiledUnder)}" />
 
-                <Border Style="{StaticResource ReadingCard}">
-                    <StackPanel Spacing="10">
-                        <TextBlock
-                            Style="{StaticResource DataText}"
-                            Text="{x:Bind In(loc:UiTexts.WhatItWasFiledUnder)}" />
+                            <TextBlock
+                                Style="{StaticResource FiledUnderNothing}"
+                                Text="{x:Bind helpers:Ui.Say(loc:UiTexts.ItIsFiledUnderNothing)}"
+                                Visibility="{x:Bind ViewModel.IsFiledUnderNothing, Mode=OneWay}" />
 
-                        <controls:WrappingRow x:Name="TheFiling" HorizontalGap="6" VerticalGap="6" />
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.Filed, Mode=OneWay}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <controls:WrappingRow HorizontalGap="6" VerticalGap="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FiledPlace">
+                                        <Button Style="{StaticResource FiledUnder}" Command="{x:Bind Open}">
+                                            <TextBlock Style="{StaticResource FiledUnderSays}" Text="{x:Bind Name}" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
-                        <Button
-                            x:Name="ClassifyButton"
-                            HorizontalAlignment="Right"
-                            Style="{StaticResource TakeTheStage}"
-                            Click="OnClassify"
-                            Content="{x:Bind In(loc:UiTexts.Classify)}" />
-                    </StackPanel>
-                </Border>
+                            <Button
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource TakeTheStage}"
+                                Command="{x:Bind ViewModel.ClassifyCommand}"
+                                IsEnabled="{x:Bind ViewModel.MayBeFiled, Mode=OneWay}"
+                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Classify)}" />
+                        </StackPanel>
+                    </Border>
 
-                <Border x:Name="WhoSpokeCard" Style="{StaticResource ReadingCard}">
-                    <StackPanel Spacing="10">
-                        <TextBlock
-                            Style="{StaticResource DataText}"
-                            Text="{x:Bind In(loc:UiTexts.WhoSpoke)}" />
+                    <Border Style="{StaticResource ReadingCard}" Visibility="{x:Bind helpers:Ui.Any(ViewModel.Voices), Mode=OneWay}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Style="{StaticResource DataText}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.WhoSpoke)}" />
 
-                        <StackPanel x:Name="TheVoices" Spacing="4" />
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.Voices, Mode=OneWay}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Style="{StaticResource Data}" Text="{x:Bind}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
-                        <Button
-                            x:Name="NameTheVoicesButton"
-                            HorizontalAlignment="Right"
-                            Style="{StaticResource TakeTheStage}"
-                            Click="OnNameTheVoices"
-                            Content="{x:Bind In(loc:UiTexts.SayWhoIsWho)}" />
-                    </StackPanel>
-                </Border>
+                            <Button
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource TakeTheStage}"
+                                Command="{x:Bind ViewModel.NameTheVoicesCommand}"
+                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.SayWhoIsWho)}" />
+                        </StackPanel>
+                    </Border>
 
-                <Border x:Name="WordsCard" Style="{StaticResource ReadingCard}">
-                    <StackPanel Spacing="10">
-                        <TextBlock
-                            Style="{StaticResource DataText}"
-                            Text="{x:Bind In(loc:UiTexts.WordsThatComeOutWrongHere)}" />
+                    <Border Style="{StaticResource ReadingCard}" Visibility="{x:Bind ViewModel.IsTranscribed, Mode=OneWay}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Style="{StaticResource DataText}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.WordsThatComeOutWrongHere)}" />
 
-                        <StackPanel x:Name="TheCorrectionsHere" Spacing="4" />
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.Corrections, Mode=OneWay}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CorrectionRow">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Style="{StaticResource Said}" Text="{x:Bind Before}" />
+                                            <FontIcon Glyph="&#xE72A;" FontSize="{StaticResource BodySize}" VerticalAlignment="Center" />
+                                            <TextBlock Style="{StaticResource Said}" Text="{x:Bind After}" />
+                                            <TextBlock Style="{StaticResource Data}" Text="{x:Bind Times}" Visibility="{x:Bind helpers:Ui.Shown(Times)}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
-                        <Button
-                            x:Name="CorrectWordsButton"
-                            HorizontalAlignment="Right"
-                            Style="{StaticResource TakeTheStage}"
-                            Click="OnCorrectWords"
-                            Content="{x:Bind In(loc:UiTexts.CorrectWords)}" />
-                    </StackPanel>
-                </Border>
+                            <Button
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource TakeTheStage}"
+                                Command="{x:Bind ViewModel.CorrectCommand}"
+                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.CorrectWords)}" />
+                        </StackPanel>
+                    </Border>
 
-                <Border x:Name="TheMeetingItself" Style="{StaticResource ReadingCard}" Visibility="Collapsed">
-                    <StackPanel Spacing="8">
-                        <Button
-                            x:Name="ArchiveButton"
-                            HorizontalAlignment="Left"
-                            Style="{StaticResource PutAway}"
-                            Click="OnArchive" />
-
-                        <Button
-                            x:Name="DeleteAudioButton"
-                            HorizontalAlignment="Left"
-                            Style="{StaticResource ItLosesSomething}"
-                            Click="OnDeleteAudio"
-                            Visibility="Collapsed" />
-
-                        <Button
-                            x:Name="DeleteTranscriptButton"
-                            HorizontalAlignment="Left"
-                            Style="{StaticResource ItLosesSomething}"
-                            Click="OnDeleteTranscript"
-                            Visibility="Collapsed" />
-
-                        <Button
-                            x:Name="DeleteMeetingButton"
-                            HorizontalAlignment="Left"
-                            Style="{StaticResource ItLosesSomething}"
-                            Click="OnDeleteMeeting"
-                            Visibility="Collapsed" />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
+                    <Border Style="{StaticResource ReadingCard}" Visibility="{x:Bind ViewModel.IsLoaded, Mode=OneWay}">
+                        <StackPanel Spacing="8">
+                            <Button
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource PutAway}"
+                                Content="{x:Bind ViewModel.ArchiveLabel, Mode=OneWay}"
+                                Command="{x:Bind ViewModel.ArchiveCommand}" />
+                            <Button
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource ItLosesSomething}"
+                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.DeleteTheAudio)}"
+                                Command="{x:Bind ViewModel.DeleteAudioCommand}"
+                                Visibility="{x:Bind ViewModel.MayDeleteAudio, Mode=OneWay}" />
+                            <Button
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource ItLosesSomething}"
+                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.DeleteTheTranscript)}"
+                                Command="{x:Bind ViewModel.DeleteTranscriptCommand}"
+                                Visibility="{x:Bind ViewModel.MayDeleteTranscript, Mode=OneWay}" />
+                            <Button
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource ItLosesSomething}"
+                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.DeleteTheMeeting)}"
+                                Command="{x:Bind ViewModel.DeleteMeetingCommand}"
+                                Visibility="{x:Bind ViewModel.MayDeleteMeeting, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
             </ScrollViewer>
         </Grid>
 
-        <Grid x:Name="Player" Grid.Row="2" ColumnSpacing="12" Visibility="Collapsed">
+        <Grid Grid.Row="2" ColumnSpacing="12" Visibility="{x:Bind ViewModel.Player.IsShown, Mode=OneWay}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
@@ -359,19 +513,19 @@
             </Grid.ColumnDefinitions>
 
             <Button
-                x:Name="PlayButton"
-                Grid.Column="0"
                 Style="{StaticResource ThePlayGlyph}"
-                Click="OnPlayOrPause">
-                <FontIcon x:Name="PlayGlyph" Glyph="&#xE768;" />
+                Command="{x:Bind ViewModel.Player.PlayOrPauseCommand}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.Player.PlayLabel, Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind ViewModel.Player.PlayLabel, Mode=OneWay}">
+                <FontIcon Glyph="{x:Bind ViewModel.Player.PlayGlyph, Mode=OneWay}" />
             </Button>
 
             <TextBlock
-                x:Name="AtText"
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 MinWidth="64"
-                Style="{StaticResource DataText}" />
+                Style="{StaticResource DataText}"
+                Text="{x:Bind ViewModel.Player.At, Mode=OneWay}" />
 
             <Grid Grid.Column="2" VerticalAlignment="Center">
                 <Grid.RowDefinitions>
@@ -379,27 +533,26 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Canvas x:Name="Marks" Grid.Row="0" Height="8" SizeChanged="OnTrackResized" />
+                <Canvas x:Name="Marks" Height="8" SizeChanged="OnTrackResized" />
 
                 <Slider
-                    x:Name="Track"
                     Grid.Row="1"
                     Foreground="{ThemeResource OliveBrush}"
                     Minimum="0"
+                    Maximum="{x:Bind ViewModel.Player.Length, Mode=OneWay}"
+                    Value="{x:Bind ViewModel.Player.Position, Mode=TwoWay}"
                     StepFrequency="1000"
                     ThumbToolTipValueConverter="{StaticResource TrackTimeConverter}"
-                    ValueChanged="OnTrackMoved"
-                    AutomationProperties.Name="{x:Bind In(loc:UiTexts.HowFarIntoTheMeeting)}" />
+                    AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.HowFarIntoTheMeeting)}" />
             </Grid>
 
             <TextBlock
-                x:Name="LengthText"
                 Grid.Column="3"
                 VerticalAlignment="Center"
-                Style="{StaticResource DataText}" />
+                Style="{StaticResource DataText}"
+                Text="{x:Bind ViewModel.Player.LengthText, Mode=OneWay}" />
 
             <StackPanel
-                x:Name="TheVolume"
                 Grid.Column="4"
                 Orientation="Horizontal"
                 Spacing="8"
@@ -415,30 +568,31 @@
                     Minimum="0"
                     Maximum="200"
                     StepFrequency="5"
-                    Value="100"
+                    Value="{x:Bind ViewModel.Player.Volume, Mode=TwoWay}"
                     Visibility="Collapsed"
-                    ValueChanged="OnVolumeMoved"
                     GotFocus="OnVolumeFocusChanged"
                     LostFocus="OnVolumeFocusChanged"
-                    AutomationProperties.Name="{x:Bind In(loc:UiTexts.Volume)}" />
+                    AutomationProperties.Name="{x:Bind helpers:Ui.Say(loc:UiTexts.Volume)}" />
 
                 <Button
                     x:Name="VolumeButton"
                     Style="{StaticResource TheVolumeGlyph}"
-                    Click="OnMuteOrUnmute"
+                    Command="{x:Bind ViewModel.Player.MuteCommand}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.Player.MuteLabel, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind ViewModel.Player.MuteLabel, Mode=OneWay}"
                     GotFocus="OnVolumeFocusChanged"
                     LostFocus="OnVolumeFocusChanged">
-                    <FontIcon x:Name="VolumeGlyph" Glyph="&#xE994;" />
+                    <FontIcon Glyph="{x:Bind ViewModel.Player.VolumeGlyph, Mode=OneWay}" />
                 </Button>
             </StackPanel>
         </Grid>
 
         <TextBlock
-            x:Name="PlayerStatusText"
             Grid.Row="2"
             Style="{StaticResource BodyText}"
             Foreground="{ThemeResource PeakBrush}"
             TextWrapping="Wrap"
-            Visibility="Collapsed" />
+            Text="{x:Bind ViewModel.Player.WhyNot, Mode=OneWay}"
+            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Player.WhyNot), Mode=OneWay}" />
     </Grid>
 </UserControl>

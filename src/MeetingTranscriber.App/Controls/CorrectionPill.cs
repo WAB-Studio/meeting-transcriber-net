@@ -44,7 +44,7 @@ public static class CorrectionPill
         }
     }
 
-    public static void OfferOver(TextBlock words, Style pill, string label, Action<string> chose)
+    private static void OfferOver(TextBlock words, Style pill, string label, Action<string> chose)
     {
         string? held = null;
         Popup? popup = null;

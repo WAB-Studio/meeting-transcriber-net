@@ -10,7 +10,7 @@ namespace MeetingTranscriber.Infrastructure.Meetings;
 /// could be put on one, and the organizations a new person can be added to.
 /// </summary>
 /// <param name="TheRecording">
-/// What this meeting has to play, if anything — the same three-state fact <see cref="MeetingScreen"/>
+/// What this meeting has to play, if anything — the same three-state fact <c>MeetingScreen</c>
 /// reads for the meeting screen's own player, asked again here for the clip each unnamed voice may
 /// be offered.
 /// </param>
