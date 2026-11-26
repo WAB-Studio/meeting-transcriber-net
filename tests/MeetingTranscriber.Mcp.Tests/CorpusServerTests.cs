@@ -7,9 +7,11 @@ using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-using ModelContextProtocol.Server;
 
 namespace MeetingTranscriber.Mcp.Tests;
 
@@ -883,16 +885,14 @@ public class CorpusServerTests
     /// </summary>
     private sealed class Conversation : IAsyncDisposable
     {
-        private readonly McpServer server;
-        private readonly Task serving;
+        private readonly IHost server;
 
         private readonly TemporaryFolder recordFolder;
 
         private Conversation(
-            McpServer server, Task serving, McpClient client, TemporaryFolder recordFolder, FileInfo record)
+            IHost server, McpClient client, TemporaryFolder recordFolder, FileInfo record)
         {
             this.server = server;
-            this.serving = serving;
             this.recordFolder = recordFolder;
             Client = client;
             Record = record;
@@ -933,23 +933,18 @@ public class CorpusServerTests
             var toServer = new Pipe();
             var toClient = new Pipe();
 
-            var options = new CorpusServer(corpus.Location, recordFile).Options();
+            var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+            CorpusServer.Serve(builder.Services, corpus.Location, recordFile)
+                .WithStreamServerTransport(toServer.Reader.AsStream(), toClient.Writer.AsStream());
 
-            var server = McpServer.Create(
-                new StreamServerTransport(
-                    toServer.Reader.AsStream(),
-                    toClient.Writer.AsStream(),
-                    "meeting-transcriber",
-                    null),
-                options);
-
-            var serving = server.RunAsync();
+            var server = builder.Build();
+            await server.StartAsync(TestContext.Current.CancellationToken);
 
             var client = await McpClient.CreateAsync(
                 new StreamClientTransport(toServer.Writer.AsStream(), toClient.Reader.AsStream(), null),
                 cancellationToken: TestContext.Current.CancellationToken);
 
-            return new Conversation(server, serving, client, recordFolder, recordFile);
+            return new Conversation(server, client, recordFolder, recordFile);
         }
 
         internal ValueTask<CallToolResult> Call(string tool, Dictionary<string, object?> with) =>
@@ -958,17 +953,8 @@ public class CorpusServerTests
         public async ValueTask DisposeAsync()
         {
             await Client.DisposeAsync();
-            await server.DisposeAsync();
-
-            try
-            {
-                await serving;
-            }
-            catch (OperationCanceledException)
-            {
-                // Ending the session is how this server stops, so the cancellation its own run
-                // ends on is the ordinary path and not a failure.
-            }
+            await server.StopAsync();
+            server.Dispose();
 
             recordFolder.Dispose();
         }

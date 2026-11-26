@@ -8,6 +8,7 @@ using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -16,7 +17,7 @@ namespace MeetingTranscriber.Mcp;
 
 // The eight tools of arquitectura.md §8.2 over one corpus, opened read-only per call. Tool and
 // parameter names are Spanish because agents type them; they are part of the specified surface.
-// The transport is the caller's, so tests drive the same options over a pair of streams.
+[McpServerToolType]
 public sealed class CorpusServer(CorpusLocation where, FileInfo log)
 {
     private const string Buscar = "buscar_reuniones";
@@ -33,6 +34,8 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
 
     private const string LimitDescription = "How many at most. Above 200 is answered with 200.";
     private const string MeetingIdDescription = "The meeting's id, as another answer gave it.";
+    private const string Desde = "The earliest meeting to answer about, as 2026-08-19T09:00:00.000Z. Optional.";
+    private const string Hasta = "The first meeting too late to answer about. Optional.";
 
     private const string Instructions = """
         Answers questions about the meetings this Windows user has recorded: what was said, what
@@ -87,243 +90,247 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
         session: ask again once the thing they name has been dealt with.
         """;
 
-    public McpServerOptions Options() => new()
-    {
-        ServerInfo = new Implementation
+    // The executable serves this over stdio and the tests over a pair of pipes.
+    public static IMcpServerBuilder Serve(IServiceCollection services, CorpusLocation where, FileInfo log) => services
+        .AddMcpServer(options =>
         {
-            Name = "meeting-transcriber",
-            Title = "Meeting Transcriber corpus",
-            Version = "1.0.0",
-        },
-        ServerInstructions = Instructions,
-        ToolCollection = Tools(),
-    };
+            options.ServerInfo = new Implementation
+            {
+                Name = "meeting-transcriber",
+                Title = "Meeting Transcriber corpus",
+                Version = "1.0.0",
+            };
+            options.ServerInstructions = Instructions;
+        })
+        .WithTools(new CorpusServer(where, log));
 
-    private McpServerPrimitiveCollection<McpServerTool> Tools() =>
-    [
-        Tool(
+    [McpServerTool(Name = Buscar)]
+    [Description(
+        "Searches every index at once — turns, summaries, titles and notes, the tree a meeting "
+        + "is filed under, the people named on it and the voices recognised in it — and "
+        + "answers with the best of each, ranked. The query is FTS5 syntax, so "
+        + "`presupuesto AND cliente`, `\"exactamente esto\"` and `presu*` all mean what they "
+        + "look like. Start here.")]
+    public CallToolResult BuscarReuniones(
+        [Description("What to look for, in FTS5 syntax.")] string query,
+        [Description("How many hits at most. Above 200 is answered with 200.")]
+        int limite = CorpusSearch.DefaultLimit,
+        [Description(Saltar)] int saltar = 0) =>
+        Answer(
             Buscar,
-            "Searches every index at once — turns, summaries, titles and notes, the tree a meeting "
-            + "is filed under, the people named on it and the voices recognised in it — and "
-            + "answers with the best of each, ranked. The query is FTS5 syntax, so "
-            + "`presupuesto AND cliente`, `\"exactamente esto\"` and `presu*` all mean what they "
-            + "look like. Start here.",
-            (
-                [Description("What to look for, in FTS5 syntax.")] string query,
-                [Description("How many hits at most. Above 200 is answered with 200.")]
-                int limite = CorpusSearch.DefaultLimit,
-                [Description(Saltar)] int saltar = 0) =>
-                Answer(
-                    Buscar,
-                    Args(("query", query), ("limite", limite), ("saltar", saltar)),
-                    corpus =>
-                    {
-                        var wanted = AnswerText.ClampLimit(limite);
-                        var skipped = AnswerText.CheckSkip(saltar);
+            Args(("query", query), ("limite", limite), ("saltar", saltar)),
+            corpus =>
+            {
+                var wanted = AnswerText.ClampLimit(limite);
+                var skipped = AnswerText.CheckSkip(saltar);
 
-                        // CorpusSearch.Find treats an empty query as a programming error.
-                        if (string.IsNullOrWhiteSpace(query))
-                        {
-                            throw new ToolRefusalException(
-                                "query is empty, so there is nothing to look for. It is FTS5 syntax: a word, "
-                                + "`presupuesto AND cliente`, \"exactamente esto\" or `presu*`.");
-                        }
+                // CorpusSearch.Find treats an empty query as a programming error.
+                if (string.IsNullOrWhiteSpace(query))
+                {
+                    throw new ToolRefusalException(
+                        "query is empty, so there is nothing to look for. It is FTS5 syntax: a word, "
+                        + "`presupuesto AND cliente`, \"exactamente esto\" or `presu*`.");
+                }
 
-                        var hits = CorpusSearch.Find(corpus, query, skipped + wanted + 1);
+                var hits = CorpusSearch.Find(corpus, query, skipped + wanted + 1);
 
-                        return AnswerText.Paginate(null, "hits", [.. hits.Skip(skipped).Select(AnswerText.Hit)], skipped, wanted);
-                    })),
+                return AnswerText.Paginate(null, "hits", [.. hits.Skip(skipped).Select(AnswerText.Hit)], skipped, wanted);
+            });
 
-        Tool(
+    [McpServerTool(Name = LeerResumen)]
+    [Description(
+        "What one meeting was about, who transcribed and summarised it, and everything the "
+        + "accepted extraction left: its decisions, what it left to do, and what it left open. "
+        + "Only the extraction the meeting shows answers: the one accepted last, or the one "
+        + "somebody put back since. To quote one of them, open the "
+        + "turn it points at with `obtener_cita`.")]
+    public CallToolResult LeerResumenDe(
+        [Description(MeetingIdDescription)] string meeting_id,
+        [Description(Saltar)] int saltar = 0) =>
+        Answer(
             LeerResumen,
-            "What one meeting was about, who transcribed and summarised it, and everything the "
-            + "accepted extraction left: its decisions, what it left to do, and what it left open. "
-            + "Only the extraction the meeting shows answers: the one accepted last, or the one "
-            + "somebody put back since. To quote one of them, open the "
-            + "turn it points at with `obtener_cita`.",
-            (
-                [Description(MeetingIdDescription)] string meeting_id,
-                [Description(Saltar)] int saltar = 0) =>
-                Answer(
-                    LeerResumen,
-                    Args(("meeting_id", meeting_id), ("saltar", saltar)),
-                    corpus =>
-                    {
-                        var meeting = MeetingId(meeting_id);
-                        var skipped = AnswerText.CheckSkip(saltar);
-                        var reading = new MeetingRepository(corpus, TimeProvider.System);
-                        var read = reading.Of(meeting);
-                        var left = read.Insights;
-                        var voices = new MeetingSpeakerRepository(corpus, TimeProvider.System).Heard(meeting);
+            Args(("meeting_id", meeting_id), ("saltar", saltar)),
+            corpus =>
+            {
+                var meeting = MeetingId(meeting_id);
+                var skipped = AnswerText.CheckSkip(saltar);
+                var reading = new MeetingRepository(corpus, TimeProvider.System);
+                var read = reading.Of(meeting);
+                var left = read.Insights;
+                var voices = new MeetingSpeakerRepository(corpus, TimeProvider.System).Heard(meeting);
 
-                        return AnswerText.Paginate(
-                            string.Join(
-                                Environment.NewLine,
-                                AnswerText.Meeting(read.Meeting, reading.TranscribedFrom(meeting)),
-                                $"transcribed_by: {left.Wrote.Transcriber ?? AnswerText.Nothing}",
-                                $"summarised_by: {left.Wrote.Summariser ?? AnswerText.Nothing}",
-                                $"abstract: {left.Abstract ?? AnswerText.Nothing}"),
-                            "things the extraction left",
-                            [.. left.Things.Skip(skipped)
-                                .Take(AnswerText.MostRows + 1)
-                                .Select(thing => AnswerText.Insight(thing, voices.NameOf(thing.SpeakerLabel)))],
-                            skipped,
-                            AnswerText.MostRows);
-                    })),
+                return AnswerText.Paginate(
+                    string.Join(
+                        Environment.NewLine,
+                        AnswerText.Meeting(read.Meeting, reading.TranscribedFrom(meeting)),
+                        $"transcribed_by: {left.Wrote.Transcriber ?? AnswerText.Nothing}",
+                        $"summarised_by: {left.Wrote.Summariser ?? AnswerText.Nothing}",
+                        $"abstract: {left.Abstract ?? AnswerText.Nothing}"),
+                    "things the extraction left",
+                    [.. left.Things.Skip(skipped)
+                        .Take(AnswerText.MostRows + 1)
+                        .Select(thing => AnswerText.Insight(thing, voices.NameOf(thing.SpeakerLabel)))],
+                    skipped,
+                    AnswerText.MostRows);
+            });
 
-        Tool(
+    [McpServerTool(Name = LeerTurnos)]
+    [Description(
+        "The turns said in one stretch of a meeting, which is how a transcript is opened a "
+        + "piece at a time. The stretch takes the turns that began inside it, so two adjoining "
+        + "calls answer exactly what one call over both would have and no turn is quoted twice.")]
+    public CallToolResult LeerTurnosDe(
+        [Description(MeetingIdDescription)] string meeting_id,
+        [Description("Where the stretch opens, in milliseconds from the meeting's start.")] long desde_ms,
+        [Description("Where it closes. The first offset outside the stretch.")] long hasta_ms,
+        [Description(Saltar)] int saltar = 0) =>
+        Answer(
             LeerTurnos,
-            "The turns said in one stretch of a meeting, which is how a transcript is opened a "
-            + "piece at a time. The stretch takes the turns that began inside it, so two adjoining "
-            + "calls answer exactly what one call over both would have and no turn is quoted twice.",
-            (
-                [Description(MeetingIdDescription)] string meeting_id,
-                [Description("Where the stretch opens, in milliseconds from the meeting's start.")] long desde_ms,
-                [Description("Where it closes. The first offset outside the stretch.")] long hasta_ms,
-                [Description(Saltar)] int saltar = 0) =>
-                Answer(
-                    LeerTurnos,
-                    Args(("meeting_id", meeting_id), ("desde_ms", desde_ms), ("hasta_ms", hasta_ms), ("saltar", saltar)),
-                    corpus =>
-                    {
-                        var meeting = MeetingId(meeting_id);
-                        var from = Offset(desde_ms, nameof(desde_ms));
-                        var to = Offset(hasta_ms, nameof(hasta_ms));
-                        var skipped = AnswerText.CheckSkip(saltar);
+            Args(("meeting_id", meeting_id), ("desde_ms", desde_ms), ("hasta_ms", hasta_ms), ("saltar", saltar)),
+            corpus =>
+            {
+                var meeting = MeetingId(meeting_id);
+                var from = Offset(desde_ms, nameof(desde_ms));
+                var to = Offset(hasta_ms, nameof(hasta_ms));
+                var skipped = AnswerText.CheckSkip(saltar);
 
-                        if (to < from)
-                        {
-                            throw new ToolRefusalException(
-                                $"hasta_ms ({hasta_ms}) is before desde_ms ({desde_ms}), so the stretch "
-                                + "asked for has nothing in it.");
-                        }
+                if (to < from)
+                {
+                    throw new ToolRefusalException(
+                        $"hasta_ms ({hasta_ms}) is before desde_ms ({desde_ms}), so the stretch "
+                        + "asked for has nothing in it.");
+                }
 
-                        // The row first, so an unknown meeting is refused rather than answered as silent.
-                        var reading = new MeetingRepository(corpus, TimeProvider.System);
-                        var about = reading.Row(meeting);
-                        var voices = new MeetingSpeakerRepository(corpus, TimeProvider.System).Heard(meeting);
+                // The row first, so an unknown meeting is refused rather than answered as silent.
+                var reading = new MeetingRepository(corpus, TimeProvider.System);
+                var about = reading.Row(meeting);
+                var voices = new MeetingSpeakerRepository(corpus, TimeProvider.System).Heard(meeting);
 
-                        // One row past the page, limited in SQL, says whether there is more.
-                        var turns = reading.Between(meeting, from, to, skipped + AnswerText.MostRows + 1);
+                // One row past the page, limited in SQL, says whether there is more.
+                var turns = reading.Between(meeting, from, to, skipped + AnswerText.MostRows + 1);
 
-                        return AnswerText.Paginate(
-                            AnswerText.Meeting(about, reading.TranscribedFrom(meeting)),
-                            "turns",
-                            [.. turns.Skip(skipped).Select(turn => AnswerText.Turn(turn, voices.NameOf(turn.SpeakerLabel)))],
-                            skipped,
-                            AnswerText.MostRows);
-                    })),
+                return AnswerText.Paginate(
+                    AnswerText.Meeting(about, reading.TranscribedFrom(meeting)),
+                    "turns",
+                    [.. turns.Skip(skipped).Select(turn => AnswerText.Turn(turn, voices.NameOf(turn.SpeakerLabel)))],
+                    skipped,
+                    AnswerText.MostRows);
+            });
 
-        Tool(
+    [McpServerTool(Name = ObtenerCita)]
+    [Description(
+        "The transcript around one cited turn: the turn itself and the two either side, which "
+        + "is what says whether a decision really follows from what was said. Anchored by the "
+        + "turn's position and never by an id — a rebuild mints new ids and positions survive "
+        + "it, so a citation written in March still finds its turn in April.")]
+    public CallToolResult ObtenerCitaDe(
+        [Description(MeetingIdDescription)] string meeting_id,
+        [Description("The cited turn's position, as another answer gave it.")] int utterance_ordinal) =>
+        Answer(
             ObtenerCita,
-            "The transcript around one cited turn: the turn itself and the two either side, which "
-            + "is what says whether a decision really follows from what was said. Anchored by the "
-            + "turn's position and never by an id — a rebuild mints new ids and positions survive "
-            + "it, so a citation written in March still finds its turn in April.",
-            (
-                [Description(MeetingIdDescription)] string meeting_id,
-                [Description("The cited turn's position, as another answer gave it.")] int utterance_ordinal) =>
-                Answer(
-                    ObtenerCita,
-                    Args(("meeting_id", meeting_id), ("utterance_ordinal", utterance_ordinal)),
-                    corpus =>
-                    {
-                        var meeting = MeetingId(meeting_id);
-                        if (utterance_ordinal < 0)
-                        {
-                            throw new ToolRefusalException(
-                                $"utterance_ordinal is {utterance_ordinal}. A turn's position is counted from the start "
-                                + "of the meeting, so it is never negative.");
-                        }
+            Args(("meeting_id", meeting_id), ("utterance_ordinal", utterance_ordinal)),
+            corpus =>
+            {
+                var meeting = MeetingId(meeting_id);
+                if (utterance_ordinal < 0)
+                {
+                    throw new ToolRefusalException(
+                        $"utterance_ordinal is {utterance_ordinal}. A turn's position is counted from the start "
+                        + "of the meeting, so it is never negative.");
+                }
 
-                        var reading = new MeetingRepository(corpus, TimeProvider.System);
-                        var about = reading.Row(meeting);
-                        var turns = reading.Around(meeting, utterance_ordinal);
-                        var voices = new MeetingSpeakerRepository(corpus, TimeProvider.System).Heard(meeting);
+                var reading = new MeetingRepository(corpus, TimeProvider.System);
+                var about = reading.Row(meeting);
+                var turns = reading.Around(meeting, utterance_ordinal);
+                var voices = new MeetingSpeakerRepository(corpus, TimeProvider.System).Heard(meeting);
 
-                        // At most five turns, so no saltar: whole or refused.
-                        return AnswerText.Paginate(
-                            AnswerText.Meeting(about, reading.TranscribedFrom(meeting)),
-                            "turns",
-                            [.. turns.Select(turn => AnswerText.Turn(turn, voices.NameOf(turn.SpeakerLabel)))],
-                            skipped: null,
-                            turns.Count);
-                    })),
+                // At most five turns, so no saltar: whole or refused.
+                return AnswerText.Paginate(
+                    AnswerText.Meeting(about, reading.TranscribedFrom(meeting)),
+                    "turns",
+                    [.. turns.Select(turn => AnswerText.Turn(turn, voices.NameOf(turn.SpeakerLabel)))],
+                    skipped: null,
+                    turns.Count);
+            });
 
-        Tool(
-            ListarDecisiones,
-            "Everything the meetings of a stretch of time settled, newest meeting first, out of "
-            + "the one extraction of each that was accepted. Each carries the meeting it was "
-            + "settled in and the turn it was settled at.",
-            Listing(ListarDecisiones, InsightKind.Decision, "decisions")),
-
-        Tool(
-            ListarAcciones,
-            "Everything the meetings of a stretch of time left for somebody to do, newest meeting "
-            + "first, out of the one extraction of each that was accepted. Each carries the "
-            + "meeting it was left in and the turn it was left at.",
-            Listing(ListarAcciones, InsightKind.Action, "actions")),
-
-        Tool(
-            ListarNodos,
-            "Every node of the tree a meeting can be filed under: the organizations, the bodies of "
-            + "work inside them and the subjects inside those, root first. This is how a node gets "
-            + "an id — nothing else answers with one. Small: the tree stops at three levels and "
-            + "belongs to one person.",
-            (
-                [Description(LimitDescription)] int limite = CorpusSearch.DefaultLimit,
-                [Description(Saltar)] int saltar = 0) =>
-                Answer(
-                    ListarNodos,
-                    Args(("limite", limite), ("saltar", saltar)),
-                    corpus =>
-                    {
-                        var wanted = AnswerText.ClampLimit(limite);
-                        var skipped = AnswerText.CheckSkip(saltar);
-                        var tree = CorpusNodes.All(corpus);
-
-                        return AnswerText.Paginate(
-                            null, "nodes", [.. tree.Skip(skipped).Take(wanted + 1).Select(AnswerText.Node)], skipped, wanted);
-                    })),
-
-        Tool(
-            LeerNodo,
-            "One node's history: everything the meetings filed under it settled, left to do and "
-            + "left open, oldest first, each carrying the meeting it was said in and when that "
-            + "meeting was. It includes everything hanging off the node's children, so an "
-            + "organization reads the whole of it. It orders and shows where each thing came from, "
-            + "and says nothing about what still stands.",
-            (
-                [Description("The node's id, as listar_nodos gave it.")] string nodo_id,
-                [Description(LimitDescription)] int limite = CorpusSearch.DefaultLimit,
-                [Description(Saltar)] int saltar = 0) =>
-                Answer(
-                    LeerNodo,
-                    Args(("nodo_id", nodo_id), ("limite", limite), ("saltar", saltar)),
-                    corpus =>
-                    {
-                        var wanted = AnswerText.ClampLimit(limite);
-                        var skipped = AnswerText.CheckSkip(saltar);
-                        var node = Guid.TryParse(nodo_id, out var parsed)
-                            ? parsed
-                            : throw new ToolRefusalException(
-                                $"'{nodo_id}' is not a node id. They look like "
-                                + "8d0c1d6a-6f0e-4a3d-9d1a-2c9f4b5e6a70 and come back from listar_nodos.");
-                        var statements = CorpusStatements.Under(corpus, node, skipped + wanted + 1);
-
-                        return AnswerText.Paginate(
-                            null, "statements", [.. statements.Skip(skipped).Select(AnswerText.Statement)], skipped, wanted);
-                    })),
-    ];
-
-    // listar_decisiones and listar_acciones differ by one word.
-    private Delegate Listing(string tool, InsightKind kind, string what) => (
-        [Description("The earliest meeting to answer about, as 2026-08-19T09:00:00.000Z. Optional.")]
-        string? desde = null,
-        [Description("The first meeting too late to answer about. Optional.")]
-        string? hasta = null,
+    [McpServerTool(Name = ListarDecisiones)]
+    [Description(
+        "Everything the meetings of a stretch of time settled, newest meeting first, out of "
+        + "the one extraction of each that was accepted. Each carries the meeting it was "
+        + "settled in and the turn it was settled at.")]
+    public CallToolResult ListarDecisionesDe(
+        [Description(Desde)] string? desde = null,
+        [Description(Hasta)] string? hasta = null,
         [Description(LimitDescription)] int limite = CorpusSearch.DefaultLimit,
         [Description(Saltar)] int saltar = 0) =>
+        Listing(ListarDecisiones, InsightKind.Decision, "decisions", desde, hasta, limite, saltar);
+
+    [McpServerTool(Name = ListarAcciones)]
+    [Description(
+        "Everything the meetings of a stretch of time left for somebody to do, newest meeting "
+        + "first, out of the one extraction of each that was accepted. Each carries the "
+        + "meeting it was left in and the turn it was left at.")]
+    public CallToolResult ListarAccionesDe(
+        [Description(Desde)] string? desde = null,
+        [Description(Hasta)] string? hasta = null,
+        [Description(LimitDescription)] int limite = CorpusSearch.DefaultLimit,
+        [Description(Saltar)] int saltar = 0) =>
+        Listing(ListarAcciones, InsightKind.Action, "actions", desde, hasta, limite, saltar);
+
+    [McpServerTool(Name = ListarNodos)]
+    [Description(
+        "Every node of the tree a meeting can be filed under: the organizations, the bodies of "
+        + "work inside them and the subjects inside those, root first. This is how a node gets "
+        + "an id — nothing else answers with one. Small: the tree stops at three levels and "
+        + "belongs to one person.")]
+    public CallToolResult ListarNodosDe(
+        [Description(LimitDescription)] int limite = CorpusSearch.DefaultLimit,
+        [Description(Saltar)] int saltar = 0) =>
+        Answer(
+            ListarNodos,
+            Args(("limite", limite), ("saltar", saltar)),
+            corpus =>
+            {
+                var wanted = AnswerText.ClampLimit(limite);
+                var skipped = AnswerText.CheckSkip(saltar);
+                var tree = CorpusNodes.All(corpus);
+
+                return AnswerText.Paginate(
+                    null, "nodes", [.. tree.Skip(skipped).Take(wanted + 1).Select(AnswerText.Node)], skipped, wanted);
+            });
+
+    [McpServerTool(Name = LeerNodo)]
+    [Description(
+        "One node's history: everything the meetings filed under it settled, left to do and "
+        + "left open, oldest first, each carrying the meeting it was said in and when that "
+        + "meeting was. It includes everything hanging off the node's children, so an "
+        + "organization reads the whole of it. It orders and shows where each thing came from, "
+        + "and says nothing about what still stands.")]
+    public CallToolResult LeerNodoDe(
+        [Description("The node's id, as listar_nodos gave it.")] string nodo_id,
+        [Description(LimitDescription)] int limite = CorpusSearch.DefaultLimit,
+        [Description(Saltar)] int saltar = 0) =>
+        Answer(
+            LeerNodo,
+            Args(("nodo_id", nodo_id), ("limite", limite), ("saltar", saltar)),
+            corpus =>
+            {
+                var wanted = AnswerText.ClampLimit(limite);
+                var skipped = AnswerText.CheckSkip(saltar);
+                var node = Guid.TryParse(nodo_id, out var parsed)
+                    ? parsed
+                    : throw new ToolRefusalException(
+                        $"'{nodo_id}' is not a node id. They look like "
+                        + "8d0c1d6a-6f0e-4a3d-9d1a-2c9f4b5e6a70 and come back from listar_nodos.");
+                var statements = CorpusStatements.Under(corpus, node, skipped + wanted + 1);
+
+                return AnswerText.Paginate(
+                    null, "statements", [.. statements.Skip(skipped).Select(AnswerText.Statement)], skipped, wanted);
+            });
+
+    // listar_decisiones and listar_acciones differ by one word.
+    private CallToolResult Listing(
+        string tool, InsightKind kind, string what, string? desde, string? hasta, int limite, int saltar) =>
         Answer(
             tool,
             Args(("desde", desde), ("hasta", hasta), ("limite", limite), ("saltar", saltar)),
@@ -339,9 +346,6 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
 
     private static IReadOnlyDictionary<string, object?> Args(params (string Name, object? Value)[] asked) =>
         asked.ToDictionary(one => one.Name, one => one.Value);
-
-    private static McpServerTool Tool(string name, string description, Delegate handler) =>
-        McpServerTool.Create(handler, new McpServerToolCreateOptions { Name = name, Description = description });
 
     private static Guid MeetingId(string meeting_id) => Guid.TryParse(meeting_id, out var meeting)
         ? meeting

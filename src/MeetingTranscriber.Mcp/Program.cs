@@ -1,41 +1,57 @@
+using System.CommandLine;
+using System.CommandLine.Help;
+
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Mcp;
 
-using ModelContextProtocol.Server;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 // An MCP server over stdio for this user's corpus, or the one --corpus names; --record says where
 // requests are logged. Nothing opens the corpus at start-up: clients start this in every session,
 // and most never call a tool.
-string? corpus = null;
-string? log = null;
-
-for (var at = 0; at < args.Length; at += 2)
+var corpus = new Option<string?>("--corpus") { Description = "the folder the corpus is in, if not this user's own" };
+var record = new Option<string?>("--record") { Description = "the file every request is logged to" };
+foreach (var option in new[] { corpus, record })
 {
-    var hasValue = at + 1 < args.Length && !string.IsNullOrWhiteSpace(args[at + 1]);
-
-    if (hasValue && corpus is null && args[at] == "--corpus")
+    option.Validators.Add(given =>
     {
-        corpus = args[at + 1];
-    }
-    else if (hasValue && log is null && args[at] == "--record")
-    {
-        log = args[at + 1];
-    }
-    else
-    {
-        Console.Error.WriteLine("Usage: meeting-transcriber-mcp [--corpus <folder>] [--record <file>]");
-        return 2;
-    }
+        if (string.IsNullOrWhiteSpace(given.GetValueOrDefault<string?>()))
+        {
+            given.AddError($"{option.Name} takes a value.");
+        }
+    });
 }
 
-var where = corpus is null ? CorpusLocation.OfThisUser() : CorpusLocation.At(new DirectoryInfo(corpus));
+var root = new RootCommand("A read-only MCP server over stdio for this user's meetings.") { corpus, record };
+root.SetAction(async (parsed, stopping) =>
+{
+    var where = parsed.GetValue(corpus) is { } folder ? CorpusLocation.At(new DirectoryInfo(folder)) : CorpusLocation.OfThisUser();
+    var log = parsed.GetValue(record) is { } file ? new FileInfo(file) : RequestLog.DefaultFile();
 
-// Stdout is the protocol: anything else printed to it breaks the client's parse.
-Console.SetOut(Console.Error);
+    // Stdout is the protocol: anything else printed to it breaks the client's parse.
+    Console.SetOut(Console.Error);
 
-var options = new CorpusServer(where, log is null ? RequestLog.DefaultFile() : new FileInfo(log)).Options();
+    var builder = Host.CreateApplicationBuilder();
+    builder.Logging.ClearProviders();
+    CorpusServer.Serve(builder.Services, where, log).WithStdioServerTransport();
 
-await using var server = McpServer.Create(new StdioServerTransport(options), options);
-await server.RunAsync();
+    await builder.Build().RunAsync(stopping);
+    return 0;
+});
 
-return 0;
+// A path that begins with @ is a path, not a response file.
+var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
+if (parsed.Errors.Count == 0)
+{
+    return await parsed.InvokeAsync();
+}
+
+foreach (var wrong in parsed.Errors)
+{
+    Console.Error.WriteLine(wrong.Message);
+}
+
+new HelpBuilder(100).Write(root, Console.Error);
+return 2;
