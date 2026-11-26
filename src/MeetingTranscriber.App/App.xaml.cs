@@ -61,7 +61,9 @@ public partial class App : Application
         services.AddSingleton<ILanguageService, LanguageService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<IPickerService, PickerService>();
-        services.AddSingleton<IJobRunnerService, JobRunnerService>();
+        services.AddSingleton<JobRunnerWorker>();
+        services.AddSingleton<IJobRunnerService>(provider => provider.GetRequiredService<JobRunnerWorker>());
+        services.AddHostedService(provider => provider.GetRequiredService<JobRunnerWorker>());
         services.AddSingleton<IClaudeCodeService, ClaudeCodeService>();
         services.AddSingleton<ISettingsService, SettingsService>();
         services.AddSingleton<IMeetingListService, MeetingListService>();
@@ -95,6 +97,7 @@ public partial class App : Application
         GetService<ApplicationHome>().ReportIfAsked();
         LanguageService.Apply();
         OpenTheCorpus();
+        _host.Start();
     }
 
     // Opens whichever corpus the setting names, in a new window, and starts the job runner over it.
@@ -122,7 +125,7 @@ public partial class App : Application
             Report("Common_ThatDidNotGoThrough".GetLocalized(refused));
         }
 
-        GetService<IJobRunnerService>().Start();
+        GetService<IJobRunnerService>().Restart();
     }
 
     // After a move the new copy is already the one in use; the old one goes only if asked.
@@ -149,8 +152,18 @@ public partial class App : Application
     {
         var closing = MainWindow;
         MainWindow = new MainWindow();
+        MainWindow.Closed += OnWindowClosed;
         MainWindow.Activate();
         closing?.Close();
+    }
+
+    // The window in use closing is the application ending, so the job runner lets go of its lease first.
+    private static void OnWindowClosed(object sender, WindowEventArgs args)
+    {
+        if (ReferenceEquals(sender, MainWindow))
+        {
+            ((App)Current)._host.StopAsync().GetAwaiter().GetResult();
+        }
     }
 
     // Text read through x:Uid is resolved once, when a page is built, so a new language takes a new

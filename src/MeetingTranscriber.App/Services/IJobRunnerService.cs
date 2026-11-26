@@ -2,7 +2,9 @@ namespace MeetingTranscriber.App.Services;
 
 public interface IJobRunnerService
 {
-    void Start();
+    // Over whichever corpus the session has open now; nothing runs without one.
+    void Restart();
 
-    Task StopAsync();
+    // Until the next Restart, with the corpus's lease let go.
+    Task PauseAsync();
 }

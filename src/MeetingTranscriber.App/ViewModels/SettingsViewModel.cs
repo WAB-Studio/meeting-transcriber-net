@@ -468,7 +468,7 @@ public sealed partial class SettingsViewModel(
 
         try
         {
-            await jobRunner.StopAsync();
+            await jobRunner.PauseAsync();
             await settings.MoveCorpusAsync(from, to);
         }
         catch (Exception failed) when (failed is CorpusMoveException || ScreenFailures.Reportable(failed))
@@ -477,7 +477,7 @@ public sealed partial class SettingsViewModel(
             Status = failed is CorpusMoveException refused
                 ? Refused(refused.Refusal)
                 : "Settings_TheMeetingsCouldNotBeMoved".GetLocalized(failed.Message);
-            jobRunner.Start();
+            jobRunner.Restart();
             return;
         }
 
