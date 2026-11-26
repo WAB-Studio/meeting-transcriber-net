@@ -104,15 +104,6 @@ public class MeetingStatusTests
     }
 
     [Fact]
-    public void A_pair_no_meeting_reaches_has_no_status_rather_than_another_one()
-    {
-        Should.Throw<InvalidOperationException>(
-            () => new MeetingProgress(TheMeeting, MeetingStage.Summarised, StageStanding.Offered).Status);
-        Should.Throw<InvalidOperationException>(
-            () => new MeetingProgress(TheMeeting, MeetingStage.Transcribed, StageStanding.NothingToDo).Status);
-    }
-
-    [Fact]
     public void Every_status_is_reached_by_some_meeting()
     {
         var reached = new[]

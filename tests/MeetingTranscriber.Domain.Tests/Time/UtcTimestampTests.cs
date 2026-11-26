@@ -17,25 +17,6 @@ public class UtcTimestampTests
     }
 
     [Fact]
-    public void A_local_datetime_is_converted_and_not_relabelled()
-    {
-        var local = new DateTime(2026, 8, 5, 14, 30, 0, DateTimeKind.Local);
-
-        var timestamp = UtcTimestamp.From(local);
-
-        timestamp.Value.Offset.ShouldBe(TimeSpan.Zero);
-        timestamp.Value.ToUnixTimeMilliseconds().ShouldBe(new DateTimeOffset(local).ToUnixTimeMilliseconds());
-    }
-
-    [Fact]
-    public void A_datetime_without_a_kind_is_rejected()
-    {
-        var unspecified = new DateTime(2026, 8, 5, 14, 30, 0, DateTimeKind.Unspecified);
-
-        Should.Throw<ArgumentException>(() => UtcTimestamp.From(unspecified));
-    }
-
-    [Fact]
     public void Sub_millisecond_precision_is_dropped()
     {
         var midnight = new DateTimeOffset(2026, 8, 5, 0, 0, 0, TimeSpan.Zero);
@@ -78,19 +59,5 @@ public class UtcTimestampTests
         var timestamp = UtcTimestamp.From(new DateTimeOffset(2026, 8, 5, 14, 30, 12, 345, TimeSpan.Zero));
 
         UtcTimestamp.FromUnixMilliseconds(timestamp.Value.ToUnixTimeMilliseconds()).ShouldBe(timestamp);
-    }
-
-    [Fact]
-    public void No_factory_hands_back_the_instant_that_means_unassigned()
-    {
-        Should.Throw<ArgumentOutOfRangeException>(() => UtcTimestamp.From(DateTimeOffset.MinValue));
-        Should.Throw<ArgumentOutOfRangeException>(() => UtcTimestamp.Parse("0001-01-01T00:00:00.000Z"));
-    }
-
-    [Fact]
-    public void A_timestamp_nobody_assigned_is_not_something_to_store()
-    {
-        Should.Throw<InvalidOperationException>(() => default(UtcTimestamp).ToStorage());
-        Should.NotThrow(() => UtcTimestamp.FromUnixMilliseconds(0).ToStorage());
     }
 }

@@ -484,7 +484,7 @@ public static class AudioCommands
         if (recording.Card is { } card)
         {
             Report.Line(output, "meeting", card.MeetingId.ToString());
-            Report.Line(output, "started", card.StartedAt.ToStorage());
+            Report.Line(output, "started", card.StartedAt.ToString());
             Report.Line(output, "profile", card.Profile.ToWireName());
             Report.Line(output, "channel 0", card.Mode.ToWireName());
 
@@ -507,7 +507,7 @@ public static class AudioCommands
             Report.Line(
                 output,
                 $"{Name(change.Channel)} moved",
-                $"at {change.At.ToStorage()}, from '{change.WasHearing}' to '{change.Heard}'"
+                $"at {change.At.ToString()}, from '{change.WasHearing}' to '{change.Heard}'"
                 + (change.Mode is { } mode ? $" ({mode.ToWireName()})" : string.Empty));
         }
 

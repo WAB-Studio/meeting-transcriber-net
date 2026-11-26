@@ -4,6 +4,8 @@ namespace MeetingTranscriber.Domain.Knowledge;
 
 public static class Speakers
 {
+    // The microphone settles the user only when it caught exactly one speaker: two people in one
+    // room share it, and guessing would put the user's name on somebody else's words.
     public static string? Resolve(SourceProfile profile, IEnumerable<SpeechSegment> segments)
     {
         if (profile.MicrophoneChannel() is not { } microphone)

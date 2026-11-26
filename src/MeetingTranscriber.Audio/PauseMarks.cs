@@ -36,7 +36,7 @@ public static class RecordingPauses
         var file = In(folder);
         var kind = line.Kind.ToString().ToLowerInvariant();
         var bytes = Encoding.UTF8.GetBytes(
-            JsonSerializer.Serialize(new Stored(kind, line.At, line.When.ToStorage())) + Environment.NewLine);
+            JsonSerializer.Serialize(new Stored(kind, line.At, line.When.ToString())) + Environment.NewLine);
 
         try
         {

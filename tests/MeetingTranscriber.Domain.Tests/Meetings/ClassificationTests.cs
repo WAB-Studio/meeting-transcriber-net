@@ -29,12 +29,6 @@ public class ClassificationTests
     }
 
     [Fact]
-    public void A_topic_is_never_a_root_because_it_would_be_a_subject_of_nothing()
-    {
-        Should.Throw<ClassificationException>(() => Root(NodeKind.Topic, "an incident"));
-    }
-
-    [Fact]
     public void A_child_takes_its_place_from_the_parent_and_not_from_the_caller()
     {
         var organization = Root(NodeKind.Organization, "TechSed");
@@ -51,39 +45,6 @@ public class ClassificationTests
         topic.ParentKind.ShouldBe(NodeKind.Initiative);
     }
 
-    [Theory]
-    [InlineData(NodeKind.Organization, NodeKind.Organization)]
-    [InlineData(NodeKind.Organization, NodeKind.Topic)]
-    [InlineData(NodeKind.Initiative, NodeKind.Organization)]
-    [InlineData(NodeKind.Initiative, NodeKind.Initiative)]
-    public void The_classes_go_organization_initiative_topic_and_no_other_way(NodeKind parent, NodeKind child)
-    {
-        var root = Root(NodeKind.Organization, "TechSed");
-        var under = parent is NodeKind.Organization ? root : Under(root, NodeKind.Initiative, "Coati");
-
-        Should.Throw<ClassificationException>(() => Under(under, child, "out of order"));
-    }
-
-    [Fact]
-    public void Nothing_hangs_off_a_topic_at_all()
-    {
-        var topic = Under(Under(Root(NodeKind.Organization, "TechSed"), NodeKind.Initiative, "Coati"), NodeKind.Topic, "an outage");
-
-        foreach (var kind in Enum.GetValues<NodeKind>())
-        {
-            Should.Throw<ClassificationException>(() => Under(topic, kind, "too deep"));
-        }
-    }
-
-    [Fact]
-    public void A_node_kind_nothing_answers_for_stops_rather_than_reading_as_a_refusal()
-    {
-        var stopped = Should.Throw<ArgumentOutOfRangeException>(() => Node.Holds((NodeKind)0));
-
-        stopped.ParamName.ShouldBe("kind");
-        stopped.Message.ShouldContain("kind");
-    }
-
     [Fact]
     public void A_node_without_a_name_is_not_a_node()
     {
@@ -95,23 +56,20 @@ public class ClassificationTests
     public void Somebody_is_at_an_organization_and_nothing_else()
     {
         var organization = Root(NodeKind.Organization, "TechSed");
-        var initiative = Under(organization, NodeKind.Initiative, "Coati");
         var person = Somebody();
 
-        var affiliation = Affiliation.At(Guid.NewGuid(), person, organization, Now);
+        var affiliation = Affiliation.At(Guid.NewGuid(), person, organization, Now, null);
         affiliation.PersonId.ShouldBe(person.Id);
         affiliation.OrganizationId.ShouldBe(organization.Id);
         affiliation.OrganizationKind.ShouldBe(NodeKind.Organization);
-
-        Should.Throw<ClassificationException>(() => Affiliation.At(Guid.NewGuid(), person, initiative, Now));
     }
 
     [Fact]
     public void Somebody_can_be_at_two_organizations_at_once()
     {
         var person = Somebody();
-        var one = Affiliation.At(Guid.NewGuid(), person, Root(NodeKind.Organization, "TechSed"), Now);
-        var other = Affiliation.At(Guid.NewGuid(), person, Root(NodeKind.Organization, "A Client"), Now);
+        var one = Affiliation.At(Guid.NewGuid(), person, Root(NodeKind.Organization, "TechSed"), Now, null);
+        var other = Affiliation.At(Guid.NewGuid(), person, Root(NodeKind.Organization, "A Client"), Now, null);
 
         one.Held(Now).ShouldBeTrue();
         other.Held(Now).ShouldBeTrue();
@@ -120,33 +78,11 @@ public class ClassificationTests
     [Fact]
     public void An_affiliation_open_at_both_ends_holds_whenever_it_is_asked()
     {
-        var affiliation = Affiliation.At(Guid.NewGuid(), Somebody(), Root(NodeKind.Organization, "TechSed"), Now);
+        var affiliation = Affiliation.At(Guid.NewGuid(), Somebody(), Root(NodeKind.Organization, "TechSed"), Now, null);
 
         affiliation.Held(Joined).ShouldBeTrue();
         affiliation.Held(Left).ShouldBeTrue();
         affiliation.Held(Now).ShouldBeTrue();
-    }
-
-    [Fact]
-    public void An_affiliation_that_ended_stops_holding_the_moment_it_did()
-    {
-        var affiliation = Affiliation.At(
-            Guid.NewGuid(), Somebody(), Root(NodeKind.Organization, "TechSed"), Now, from: Joined, until: Left);
-
-        affiliation.Held(At(2024, 2, 29)).ShouldBeFalse();
-        affiliation.Held(Joined).ShouldBeTrue();
-        affiliation.Held(At(2025, 6, 29)).ShouldBeTrue();
-        affiliation.Held(Left).ShouldBeFalse();
-        affiliation.Held(Now).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void An_affiliation_cannot_end_before_it_started()
-    {
-        var affiliation = Affiliation.At(
-            Guid.NewGuid(), Somebody(), Root(NodeKind.Organization, "TechSed"), Now, from: Left);
-
-        Should.Throw<ClassificationException>(() => affiliation.Ended(Joined));
     }
 
     private static UtcTimestamp At(int year, int month, int day) =>

@@ -188,8 +188,8 @@ public static class RecordingCommands
             Report.Line(
                 output,
                 "started",
-                recording.Meeting?.StartedAt.ToStorage()
-                    ?? recording.Spooled.Card?.StartedAt.ToStorage()
+                recording.Meeting?.StartedAt.ToString()
+                    ?? recording.Spooled.Card?.StartedAt.ToString()
                     ?? "unknown");
 
             if (recording.NothingToDecideYet is { } yet)

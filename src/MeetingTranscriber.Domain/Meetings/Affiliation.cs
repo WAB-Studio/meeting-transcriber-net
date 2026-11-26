@@ -22,47 +22,15 @@ public class Affiliation
 
     public UtcTimestamp CreatedAt { get; private set; }
 
-    public static Affiliation At(
-        Guid id,
-        Person person,
-        Node organization,
-        UtcTimestamp now,
-        UtcTimestamp? from = null,
-        UtcTimestamp? until = null)
+    public static Affiliation At(Guid id, Person person, Node organization, UtcTimestamp now, UtcTimestamp? from) => new()
     {
-        if (organization.Kind is not NodeKind.Organization)
-        {
-            throw new ClassificationException(
-                $"'{person.DisplayName}' cannot be at '{organization.Name}': it is a {organization.Kind}, not an {NodeKind.Organization}.");
-        }
-
-        var affiliation = new Affiliation
-        {
-            Id = id,
-            PersonId = person.Id,
-            OrganizationId = organization.Id,
-            OrganizationKind = NodeKind.Organization,
-            StartedAt = from,
-            CreatedAt = now,
-        };
-
-        if (until is { } end)
-        {
-            affiliation.Ended(end);
-        }
-
-        return affiliation;
-    }
-
-    public void Ended(UtcTimestamp at)
-    {
-        if (StartedAt is { } start && at < start)
-        {
-            throw new ClassificationException($"An affiliation cannot end at {at} and have started at {start}.");
-        }
-
-        EndedAt = at;
-    }
+        Id = id,
+        PersonId = person.Id,
+        OrganizationId = organization.Id,
+        OrganizationKind = NodeKind.Organization,
+        StartedAt = from,
+        CreatedAt = now,
+    };
 
     public bool Held(UtcTimestamp at) =>
         (StartedAt is not { } start || start <= at) && (EndedAt is not { } end || at < end);

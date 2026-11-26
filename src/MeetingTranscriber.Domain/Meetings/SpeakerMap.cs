@@ -4,6 +4,7 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Meetings;
 
+// Each voice of a meeting with a clip where nobody else talks over it, so a person can say who it is.
 public sealed record SpeakerMap(IReadOnlyList<Voice> Voices)
 {
     public static Duration LongestClip { get; } = Duration.FromMilliseconds(15_000);
@@ -51,8 +52,12 @@ public sealed record SpeakerMap(IReadOnlyList<Voice> Voices)
             var others = turns
                 .Where(turn => !string.Equals(turn.SpeakerLabel, label, StringComparison.Ordinal))
                 .ToArray();
-            var pieces = SoloPieces(said, others);
-            var stretch = Longest(pieces);
+            var pieces = said
+                .SelectMany(turn => Alone(turn.Start, turn.End, others).Select(piece => (Turn: turn, piece.Start, piece.End)))
+                .ToList();
+            (Turn Turn, Duration Start, Duration End)? stretch = pieces.Count == 0
+                ? null
+                : pieces.OrderByDescending(piece => piece.End - piece.Start).ThenBy(piece => piece.Start).First();
 
             var quoted = stretch?.Turn ?? longestTurn;
             var alone = stretch is { } found
@@ -85,42 +90,6 @@ public sealed record SpeakerMap(IReadOnlyList<Voice> Voices)
         Voices.FirstOrDefault(voice => string.Equals(voice.Label, label, StringComparison.Ordinal));
 
     public string? NameOf(string label) => ForLabel(label)?.PersonName;
-
-    private static List<(Turn Turn, Duration Start, Duration End)> SoloPieces(
-        IReadOnlyList<Turn> mine, IReadOnlyList<Turn> others)
-    {
-        var pieces = new List<(Turn Turn, Duration Start, Duration End)>();
-
-        foreach (var turn in mine)
-        {
-            foreach (var (start, end) in Alone(turn.Start, turn.End, others))
-            {
-                pieces.Add((turn, start, end));
-            }
-        }
-
-        return pieces;
-    }
-
-    private static (Turn Turn, Duration Start, Duration End)? Longest(
-        IReadOnlyList<(Turn Turn, Duration Start, Duration End)> pieces)
-    {
-        (Turn Turn, Duration Start, Duration End)? longest = null;
-
-        foreach (var (turn, start, end) in pieces)
-        {
-            var length = end - start;
-
-            if (longest is not { } current
-                || length > current.End - current.Start
-                || (length == current.End - current.Start && start < current.Start))
-            {
-                longest = (turn, start, end);
-            }
-        }
-
-        return longest;
-    }
 
     private static SoloClip[] OtherStretchesOf(
         IReadOnlyList<(Turn Turn, Duration Start, Duration End)> pieces,

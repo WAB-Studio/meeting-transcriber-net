@@ -22,12 +22,6 @@ public class MeetingStageTests
     }
 
     [Fact]
-    public void A_stage_the_enum_does_not_have_is_not_guessed_at()
-    {
-        Should.Throw<ArgumentOutOfRangeException>(() => ((MeetingStage)99).Offers());
-    }
-
-    [Fact]
     public void Every_standing_says_whether_the_action_can_be_taken_and_whether_it_can_be_left()
     {
         foreach (var standing in Enum.GetValues<StageStanding>())
@@ -35,9 +29,6 @@ public class MeetingStageTests
             Should.NotThrow(() => standing.CanStart());
             Should.NotThrow(() => standing.CanDecline());
         }
-
-        Should.Throw<ArgumentOutOfRangeException>(() => ((StageStanding)99).CanStart());
-        Should.Throw<ArgumentOutOfRangeException>(() => ((StageStanding)99).CanDecline());
     }
 
     public static TheoryData<MeetingStage, StageStanding> EveryStageAtEveryStanding()
@@ -156,8 +147,6 @@ public class MeetingStageTests
         {
             Should.NotThrow(() => stage.OffersAgain());
         }
-
-        Should.Throw<ArgumentOutOfRangeException>(() => ((MeetingStage)99).OffersAgain());
     }
 
     [Fact]

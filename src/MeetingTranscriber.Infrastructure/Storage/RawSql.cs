@@ -57,7 +57,7 @@ internal static class RawSql
     public static void Bind(DbCommand command, string name, Guid value) => Add(command, name, value);
 
     public static void Bind(DbCommand command, string name, UtcTimestamp value) =>
-        Add(command, name, value.ToStorage());
+        Add(command, name, value.ToString());
 
     private static void Add(DbCommand command, string name, object value)
     {

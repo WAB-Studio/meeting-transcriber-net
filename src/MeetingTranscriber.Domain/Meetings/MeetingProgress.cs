@@ -15,19 +15,14 @@ public sealed record MeetingProgress(Guid MeetingId, MeetingStage Stage, StageSt
     {
         (_, StageStanding.AwaitingUser) => MeetingStatus.Stopped,
         (MeetingStage.Recording, _) => MeetingStatus.NoAudio,
-        (_, StageStanding.Running) => (Next ?? Stage.OffersAgain()) switch
-        {
-            JobKind.Transcribe => MeetingStatus.Transcribing,
-            JobKind.Extract => MeetingStatus.Summarising,
-            _ => throw new InvalidOperationException($"Nothing runs at stage '{Stage}'."),
-        },
+        (_, StageStanding.Running) => (Next ?? Stage.OffersAgain()) is JobKind.Transcribe
+            ? MeetingStatus.Transcribing
+            : MeetingStatus.Summarising,
         (_, StageStanding.Underway) => MeetingStatus.Queued,
         (_, StageStanding.Declined) => MeetingStatus.Ignored,
-        (MeetingStage.Recorded, StageStanding.Offered) => MeetingStatus.Recorded,
-        (MeetingStage.Transcribed, StageStanding.Offered) => MeetingStatus.Transcribed,
-        (MeetingStage.Summarised, StageStanding.NothingToDo) => MeetingStatus.Summarised,
-        _ => throw new InvalidOperationException(
-            $"A meeting at stage '{Stage}' standing '{Standing}' has no status."),
+        (MeetingStage.Recorded, _) => MeetingStatus.Recorded,
+        (MeetingStage.Transcribed, _) => MeetingStatus.Transcribed,
+        _ => MeetingStatus.Summarised,
     };
 
     public bool CanStart => Standing.CanStart();
@@ -47,13 +42,6 @@ public sealed record MeetingProgress(Guid MeetingId, MeetingStage Stage, StageSt
 
     public bool IsAwaitingUser => Standing is StageStanding.AwaitingUser;
 
-    private static StageStanding AgainStandingOf(IEnumerable<JobState> states)
-    {
-        var standing = MeetingStageExtensions.StandingOf(states);
-
-        return standing is StageStanding.Running or StageStanding.Underway ? standing : StageStanding.NothingToDo;
-    }
-
     public static MeetingProgress Of(Guid meetingId, IEnumerable<ArtifactKind> artifacts, IEnumerable<ProcessingJob> jobs)
     {
         var mine = jobs.ToArray();
@@ -65,13 +53,15 @@ public sealed record MeetingProgress(Guid MeetingId, MeetingStage Stage, StageSt
         var next = stage.Offers();
         var again = stage.OffersAgain();
         var ofNext = (next ?? again) is { } kind ? mine.Where(job => job.Kind == kind).ToArray() : [];
+        var standingOfNext = MeetingStageExtensions.StandingOf(ofNext.Select(job => job.State));
 
+        // A job waiting on a person (a cost to approve, a restart mid-call) stops the whole meeting.
         var standing = mine.Any(job => job.State == JobState.AwaitingUser)
             ? StageStanding.AwaitingUser
             : next is not null
-                ? MeetingStageExtensions.StandingOf(ofNext.Select(job => job.State))
-                : again is not null
-                    ? AgainStandingOf(ofNext.Select(job => job.State))
+                ? standingOfNext
+                : again is not null && standingOfNext is StageStanding.Running or StageStanding.Underway
+                    ? standingOfNext
                     : StageStanding.NothingToDo;
 
         var newest = ofNext.OrderByDescending(job => job.CreatedAt).FirstOrDefault();

@@ -216,7 +216,7 @@ public static class SpoolChanges
             : value;
 
     private static Change Stored(SourceChanged change) => new(
-        change.At.ToStorage(),
+        change.At.ToString(),
         CapturedAudio.IndexOf(change.Channel),
         change.Heard,
         change.WasHearing,

@@ -74,7 +74,7 @@ public class MeetingManifestTests
         card.RootElement.EnumerateObject().Select(field => field.Name)
             .ShouldBe(["meeting", "started_at", "source_profile", "language", "title"]);
         card.RootElement.GetProperty("meeting").GetString().ShouldBe(received.MeetingId.ToString());
-        card.RootElement.GetProperty("started_at").GetString().ShouldBe(When.ToStorage());
+        card.RootElement.GetProperty("started_at").GetString().ShouldBe(When.ToString());
         card.RootElement.GetProperty("source_profile").GetString()
             .ShouldBe(WireNames<SourceProfile>.Of(DeepgramFixtures.ProfileOf(Fixture)));
         card.RootElement.GetProperty("language").GetString().ShouldBe("es");

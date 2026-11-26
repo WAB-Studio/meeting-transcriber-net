@@ -69,7 +69,7 @@ public static class MeetingManifest
     public static string Serialise(MeetingCard card) => JsonSerializer.Serialize(
         new Card(
             card.MeetingId.ToString(),
-            card.StartedAt.ToStorage(),
+            card.StartedAt.ToString(),
             WireNames<SourceProfile>.Of(card.Profile),
             card.Language,
             card.Title),

@@ -2,29 +2,13 @@ namespace MeetingTranscriber.Domain.Artifacts;
 
 public static class ArtifactKindExtensions
 {
-    public static ArtifactOrigin OriginOf(this ArtifactKind kind) => kind switch
-    {
-        ArtifactKind.SpoolBlock
-            or ArtifactKind.Audio
-            or ArtifactKind.DeepgramResponse
-            or ArtifactKind.Extraction
-            or ArtifactKind.Manifest => ArtifactOrigin.Source,
-        ArtifactKind.Transcript
-            or ArtifactKind.Utterances
-            or ArtifactKind.Summary => ArtifactOrigin.Derived,
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown artifact kind."),
-    };
+    // Sources cannot be obtained again; derivatives are rebuilt from them (the artifacts.origin CHECK).
+    public static ArtifactOrigin OriginOf(this ArtifactKind kind) =>
+        kind is ArtifactKind.Transcript or ArtifactKind.Utterances or ArtifactKind.Summary
+            ? ArtifactOrigin.Derived
+            : ArtifactOrigin.Source;
 
-    public static bool MayBeReplaced(this ArtifactKind kind) => kind switch
-    {
-        ArtifactKind.Manifest
-            or ArtifactKind.Transcript
-            or ArtifactKind.Utterances
-            or ArtifactKind.Summary => true,
-        ArtifactKind.SpoolBlock
-            or ArtifactKind.Audio
-            or ArtifactKind.DeepgramResponse
-            or ArtifactKind.Extraction => false,
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown artifact kind."),
-    };
+    // A paid response or extraction is never overwritten: a new attempt is a new file.
+    public static bool MayBeReplaced(this ArtifactKind kind) =>
+        kind is ArtifactKind.Manifest or ArtifactKind.Transcript or ArtifactKind.Utterances or ArtifactKind.Summary;
 }

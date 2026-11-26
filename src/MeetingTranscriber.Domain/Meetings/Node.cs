@@ -2,6 +2,7 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Meetings;
 
+// Organization > Initiative > Topic. The nodes table's CHECKs hold the same rule.
 public class Node
 {
     public const int MaxDepth = 2;
@@ -29,12 +30,6 @@ public class Node
     public static Node Root(Guid id, NodeKind kind, string name, UtcTimestamp now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        if (!CanBeRoot(kind))
-        {
-            throw new ClassificationException(
-                $"'{name}' is a {kind} and cannot be a root; it belongs inside an {NodeKind.Initiative}.");
-        }
-
         return new Node(name)
         {
             Id = id,
@@ -48,19 +43,6 @@ public class Node
     public static Node Under(Guid id, Node parent, NodeKind kind, string name, UtcTimestamp now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
-        if (Holds(parent.Kind) != kind)
-        {
-            throw new ClassificationException(
-                $"A {parent.Kind} holds {Holds(parent.Kind)?.ToString() ?? "nothing"}, so '{name}' cannot be a {kind} inside it.");
-        }
-
-        if (parent.Depth + 1 > MaxDepth)
-        {
-            throw new ClassificationException(
-                $"'{name}' would sit at depth {parent.Depth + 1}, and the tree stops at {MaxDepth}.");
-        }
-
         return new Node(name)
         {
             Id = id,
@@ -78,9 +60,7 @@ public class Node
     {
         NodeKind.Organization => NodeKind.Initiative,
         NodeKind.Initiative => NodeKind.Topic,
-        NodeKind.Topic => null,
-
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown node kind."),
+        _ => null,
     };
 
     public static bool CanBeRoot(NodeKind kind) => Holds(kind) is not null;

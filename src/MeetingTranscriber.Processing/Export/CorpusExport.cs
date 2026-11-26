@@ -363,8 +363,8 @@ public static class CorpusExport
                         .ThenBy(row => row.Id)
                         .Select(row => new Belonging(
                             organizations[row.OrganizationId],
-                            row.StartedAt?.ToStorage(),
-                            row.EndedAt?.ToStorage())),
+                            row.StartedAt?.ToString(),
+                            row.EndedAt?.ToString())),
                 ]))
             .ToArray();
 

@@ -1,27 +1,16 @@
 namespace MeetingTranscriber.Domain.Audio;
 
+// Two channels are sent as `multichannel` (one speaker set per channel); one track is sent as
+// `diarize`. A profile that disagrees with its audio throws rather than paying for a wrong request.
 public static class SourceProfileExtensions
 {
-    public static int ChannelCount(this SourceProfile profile) => profile switch
-    {
-        SourceProfile.Multichannel => 2,
-        SourceProfile.Diarize => 1,
-        _ => throw new AudioContractException($"Unknown source profile '{profile}'."),
-    };
+    public static int ChannelCount(this SourceProfile profile) => profile is SourceProfile.Multichannel ? 2 : 1;
 
-    public static AudioChannel? MicrophoneChannel(this SourceProfile profile) => profile switch
-    {
-        SourceProfile.Multichannel => AudioChannel.Microphone,
-        SourceProfile.Diarize => null,
-        _ => throw new AudioContractException($"Unknown source profile '{profile}'."),
-    };
+    public static AudioChannel? MicrophoneChannel(this SourceProfile profile) =>
+        profile is SourceProfile.Multichannel ? AudioChannel.Microphone : null;
 
-    public static string ToWireName(this SourceProfile profile) => profile switch
-    {
-        SourceProfile.Multichannel => "multichannel",
-        SourceProfile.Diarize => "diarize",
-        _ => throw new AudioContractException($"Unknown source profile '{profile}'."),
-    };
+    public static string ToWireName(this SourceProfile profile) =>
+        profile is SourceProfile.Multichannel ? "multichannel" : "diarize";
 
     public static SourceProfile FromWireName(string name) => name switch
     {

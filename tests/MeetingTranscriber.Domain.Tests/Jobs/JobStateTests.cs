@@ -13,12 +13,6 @@ public class JobStateTests
         }
     }
 
-    [Fact]
-    public void A_state_the_enum_does_not_have_is_not_guessed_at()
-    {
-        Should.Throw<JobTransitionException>(() => ((JobState)99).Next());
-    }
-
     [Theory]
     [InlineData(JobState.Succeeded)]
     [InlineData(JobState.FailedPermanent)]

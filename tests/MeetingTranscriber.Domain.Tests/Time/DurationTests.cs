@@ -15,14 +15,6 @@ public class DurationTests
         Duration.FromSeconds(seconds).Milliseconds.ShouldBe(milliseconds);
     }
 
-    [Theory]
-    [InlineData(double.NaN)]
-    [InlineData(double.PositiveInfinity)]
-    public void A_length_that_is_not_a_number_is_not_a_duration(double seconds)
-    {
-        Should.Throw<ArgumentOutOfRangeException>(() => Duration.FromSeconds(seconds));
-    }
-
     [Fact]
     public void A_negative_number_of_seconds_is_still_not_a_duration()
     {

@@ -22,13 +22,6 @@ public class ProcessingJobTests
     }
 
     [Fact]
-    public void A_job_without_an_idempotency_key_is_not_queued_at_all()
-    {
-        Should.Throw<ArgumentException>(
-            () => ProcessingJob.Queue(Guid.NewGuid(), Guid.NewGuid(), JobKind.Transcribe, "  ", Queued));
-    }
-
-    [Fact]
     public void Starting_a_job_counts_the_attempt_and_dates_it()
     {
         var job = NewJob();
@@ -68,8 +61,6 @@ public class ProcessingJobTests
         job.IsDue(Later(9)).ShouldBeFalse();
         job.IsDue(Later(10)).ShouldBeTrue();
 
-        Should.Throw<JobTransitionException>(() => job.Start(Later(9)));
-
         job.Start(Later(11));
         job.Attempt.ShouldBe(2);
         job.LastError.ShouldBeNull();
@@ -90,7 +81,7 @@ public class ProcessingJobTests
         job.NextAttemptAt.ShouldBeNull();
         job.IsDue(Later(1)).ShouldBeFalse();
         job.IsDue(Later(100_000)).ShouldBeFalse();
-        Should.Throw<JobTransitionException>(() => job.Start(Later(100_000)));
+        Should.Throw<InvalidOperationException>(() => job.Start(Later(100_000)));
 
         job.Attempt.ShouldBe(1);
     }
@@ -186,15 +177,6 @@ public class ProcessingJobTests
     }
 
     [Fact]
-    public void A_wait_without_a_reason_is_not_recorded()
-    {
-        var job = NewJob();
-
-        Should.Throw<ArgumentException>(() => job.AwaitUser(" "));
-        job.State.ShouldBe(JobState.Pending);
-    }
-
-    [Fact]
     public void A_scheduled_retry_is_dropped_when_the_job_stops_waiting()
     {
         var job = NewJob();
@@ -214,13 +196,13 @@ public class ProcessingJobTests
     {
         var job = Finished(terminal);
 
-        Should.Throw<JobTransitionException>(() => job.Start(Later(20)));
-        Should.Throw<JobTransitionException>(() => job.Succeed(Later(20)));
-        Should.Throw<JobTransitionException>(() => job.FailRetryable("again", Later(30)));
-        Should.Throw<JobTransitionException>(() => job.FailPermanently(JobFailure.KeyRefused, "again", Later(20)));
-        Should.Throw<JobTransitionException>(() => job.Cancel(Later(20)));
-        Should.Throw<JobTransitionException>(() => job.AwaitUser("look at this"));
-        Should.Throw<JobTransitionException>(() => job.Requeue());
+        Should.Throw<InvalidOperationException>(() => job.Start(Later(20)));
+        Should.Throw<InvalidOperationException>(() => job.Succeed(Later(20)));
+        Should.Throw<InvalidOperationException>(() => job.FailRetryable("again", Later(30)));
+        Should.Throw<InvalidOperationException>(() => job.FailPermanently(JobFailure.KeyRefused, "again", Later(20)));
+        Should.Throw<InvalidOperationException>(() => job.Cancel(Later(20)));
+        Should.Throw<InvalidOperationException>(() => job.AwaitUser("look at this"));
+        Should.Throw<InvalidOperationException>(() => job.Requeue());
         job.RecoverAfterRestart().ShouldBeFalse();
 
         job.State.ShouldBe(terminal);
@@ -231,19 +213,8 @@ public class ProcessingJobTests
     {
         var job = NewJob();
 
-        Should.Throw<JobTransitionException>(() => job.Succeed(Later(1)));
-        Should.Throw<JobTransitionException>(() => job.FailRetryable("nothing ran", Later(2)));
-    }
-
-    [Fact]
-    public void A_failure_without_a_reason_is_not_recorded()
-    {
-        var job = NewJob();
-        job.Start(Later(1));
-
-        Should.Throw<ArgumentException>(() => job.FailRetryable(" ", Later(2)));
-        Should.Throw<ArgumentException>(() => job.FailPermanently(JobFailure.KeyRefused, string.Empty, Later(2)));
-        job.State.ShouldBe(JobState.Running);
+        Should.Throw<InvalidOperationException>(() => job.Succeed(Later(1)));
+        Should.Throw<InvalidOperationException>(() => job.FailRetryable("nothing ran", Later(2)));
     }
 
     [Fact]

@@ -168,6 +168,6 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonD
 
     private UtcTimestamp? StartOfTheYear() =>
         int.TryParse(Year?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var year) && year is >= 1 and <= 9999
-            ? UtcTimestamp.From(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Local))
+            ? UtcTimestamp.From(new DateTimeOffset(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Local)))
             : null;
 }

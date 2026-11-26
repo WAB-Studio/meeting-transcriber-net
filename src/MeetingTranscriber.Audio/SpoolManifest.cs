@@ -162,7 +162,7 @@ public static class SpoolManifest
     private static Card Stored(SpoolCard card) => new(
         card.MeetingId.ToString(),
         card.CaptureRunId.ToString(),
-        card.StartedAt.ToStorage(),
+        card.StartedAt.ToString(),
         card.Profile.ToWireName(),
         card.Mode.ToWireName(),
         [.. card.Sources.Select(source => new Source(

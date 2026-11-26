@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 
 namespace MeetingTranscriber.Domain.Jobs;
 
+// Where each state may go. ProcessingJob refuses any move this table does not list.
 public static class JobStates
 {
     private static readonly FrozenDictionary<JobState, FrozenSet<JobState>> Moves =
@@ -29,9 +30,7 @@ public static class JobStates
             [JobState.Cancelled] = Set(),
         }.ToFrozenDictionary();
 
-    public static IReadOnlySet<JobState> Next(this JobState state) => Moves.TryGetValue(state, out var next)
-        ? next
-        : throw new JobTransitionException($"Unknown job state '{state}'.");
+    public static IReadOnlySet<JobState> Next(this JobState state) => Moves[state];
 
     public static bool IsTerminal(this JobState state) => state.Next().Count == 0;
 

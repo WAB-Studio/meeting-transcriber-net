@@ -8,28 +8,14 @@ public readonly record struct Duration : IComparable<Duration>
 
     public long Milliseconds { get; }
 
-    public static Duration FromMilliseconds(long milliseconds)
-    {
-        if (milliseconds < 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(milliseconds), milliseconds, "A duration is never negative.");
-        }
-
-        return new Duration(milliseconds);
-    }
+    public static Duration FromMilliseconds(long milliseconds) => milliseconds < 0
+        ? throw new ArgumentOutOfRangeException(nameof(milliseconds), milliseconds, "A duration is never negative.")
+        : new Duration(milliseconds);
 
     public static Duration FromTimeSpan(TimeSpan value) => FromMilliseconds((long)value.TotalMilliseconds);
 
-    public static Duration FromSeconds(double seconds)
-    {
-        if (!double.IsFinite(seconds))
-        {
-            throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "A duration is a number of seconds.");
-        }
-
-        return FromMilliseconds((long)Math.Round(seconds * 1000, MidpointRounding.AwayFromZero));
-    }
+    public static Duration FromSeconds(double seconds) =>
+        FromMilliseconds((long)Math.Round(seconds * 1000, MidpointRounding.AwayFromZero));
 
     public TimeSpan ToTimeSpan() => TimeSpan.FromMilliseconds(Milliseconds);
 

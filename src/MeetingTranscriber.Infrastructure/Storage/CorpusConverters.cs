@@ -8,7 +8,7 @@ namespace MeetingTranscriber.Infrastructure.Storage;
 public sealed class UtcTimestampConverter : ValueConverter<UtcTimestamp, string>
 {
     public UtcTimestampConverter()
-        : base(value => value.ToStorage(), text => UtcTimestamp.Parse(text))
+        : base(value => value.ToString(), text => UtcTimestamp.Parse(text))
     {
     }
 }

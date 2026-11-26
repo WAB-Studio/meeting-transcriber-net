@@ -156,7 +156,7 @@ public class CorpusExportTests
             var folder = new DirectoryInfo(Path.Combine(exported.Folder.FullName, cells[0]));
 
             folder.Exists.ShouldBeTrue();
-            cells[2].ShouldBe(context.Meetings.AsNoTracking().First(candidate => candidate.Id == meeting).StartedAt.ToStorage());
+            cells[2].ShouldBe(context.Meetings.AsNoTracking().First(candidate => candidate.Id == meeting).StartedAt.ToString());
             var card = Card(folder);
             card.GetProperty("meeting").GetString().ShouldBe(meeting.ToString());
             card.GetProperty("started_at").GetString().ShouldBe(cells[2]);

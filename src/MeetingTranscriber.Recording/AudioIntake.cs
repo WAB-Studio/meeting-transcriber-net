@@ -390,7 +390,7 @@ public static class AudioIntake
         if (details.StartedAt is { } typedStart && typedStart != card.StartedAt)
         {
             contradictions.Add(
-                $"It says the meeting started at {card.StartedAt.ToStorage()} and {typedStart.ToStorage()} was given.");
+                $"It says the meeting started at {card.StartedAt.ToString()} and {typedStart.ToString()} was given.");
         }
 
         if (details.Language?.Trim() is { } typedLanguage

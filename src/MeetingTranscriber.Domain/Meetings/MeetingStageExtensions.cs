@@ -7,55 +7,37 @@ namespace MeetingTranscriber.Domain.Meetings;
 
 public static class MeetingStageExtensions
 {
-    private static readonly Rung[] Ladder =
-    [
-        new(MeetingStage.Recorded, JobKind.Transcribe, ArtifactKind.DeepgramResponse),
-        new(MeetingStage.Transcribed, JobKind.Extract, ArtifactKind.Extraction),
-    ];
-
-    private const ArtifactKind Captured = ArtifactKind.Audio;
-
-    private static readonly FrozenDictionary<MeetingStage, JobKind?> Actions = Ladder
-        .Select(rung => KeyValuePair.Create(rung.Stage, (JobKind?)rung.Action))
-        .Append(KeyValuePair.Create(MeetingStage.Recording, (JobKind?)null))
-        .Append(KeyValuePair.Create(MeetingStage.Summarised, (JobKind?)null))
-        .ToFrozenDictionary();
-
-    private static readonly FrozenDictionary<MeetingStage, JobKind?> Repeats = new Dictionary<MeetingStage, JobKind?>
-    {
-        [MeetingStage.Recording] = null,
-        [MeetingStage.Recorded] = null,
-        [MeetingStage.Transcribed] = null,
-        [MeetingStage.Summarised] = JobKind.Extract,
-    }.ToFrozenDictionary();
-
     public static IReadOnlySet<ArtifactKind> Milestones { get; } =
-        Ladder.Select(rung => rung.Marker).Append(Captured).ToFrozenSet();
+        new[] { ArtifactKind.Audio, ArtifactKind.DeepgramResponse, ArtifactKind.Extraction }.ToFrozenSet();
 
-    public static JobKind? Offers(this MeetingStage stage) => Actions.TryGetValue(stage, out var kind)
-        ? kind
-        : throw new ArgumentOutOfRangeException(nameof(stage), stage, "Unknown meeting stage.");
+    public static JobKind? Offers(this MeetingStage stage) => stage switch
+    {
+        MeetingStage.Recorded => JobKind.Transcribe,
+        MeetingStage.Transcribed => JobKind.Extract,
+        _ => null,
+    };
 
-    public static JobKind? OffersAgain(this MeetingStage stage) => Repeats.TryGetValue(stage, out var kind)
-        ? kind
-        : throw new ArgumentOutOfRangeException(nameof(stage), stage, "Unknown meeting stage.");
+    // Only a summary is offered again; a transcription is paid and never re-offered on its own.
+    public static JobKind? OffersAgain(this MeetingStage stage) =>
+        stage is MeetingStage.Summarised ? JobKind.Extract : null;
 
+    // A stage is reached by its artifact on disk or by the job that produced it having succeeded.
     public static MeetingStage Of(IEnumerable<ArtifactKind> artifacts, IEnumerable<JobKind> succeeded)
     {
         var has = artifacts.ToHashSet();
         var landed = succeeded.ToHashSet();
 
-        for (var rung = Ladder.Length - 1; rung >= 0; rung--)
+        if (has.Contains(ArtifactKind.Extraction) || landed.Contains(JobKind.Extract))
         {
-            if (!has.Contains(Ladder[rung].Marker) && !landed.Contains(Ladder[rung].Action))
-            {
-                continue;
-            }
-
-            return rung + 1 < Ladder.Length ? Ladder[rung + 1].Stage : MeetingStage.Summarised;
+            return MeetingStage.Summarised;
         }
 
-        return has.Contains(Captured) ? MeetingStage.Recorded : MeetingStage.Recording;
+        if (has.Contains(ArtifactKind.DeepgramResponse) || landed.Contains(JobKind.Transcribe))
+        {
+            return MeetingStage.Transcribed;
+        }
+
+        return has.Contains(ArtifactKind.Audio) ? MeetingStage.Recorded : MeetingStage.Recording;
     }
 
     public static StageStanding StandingOf(IEnumerable<JobState> states)
@@ -75,20 +57,9 @@ public static class MeetingStageExtensions
         return seen.Contains(JobState.Cancelled) ? StageStanding.Declined : StageStanding.Offered;
     }
 
-    public static bool CanStart(this StageStanding standing) => standing switch
-    {
-        StageStanding.Offered or StageStanding.Declined => true,
-        StageStanding.Underway or StageStanding.AwaitingUser or StageStanding.NothingToDo
-            or StageStanding.Running => false,
-        _ => throw new ArgumentOutOfRangeException(nameof(standing), standing, "Unknown stage standing."),
-    };
+    public static bool CanStart(this StageStanding standing) =>
+        standing is StageStanding.Offered or StageStanding.Declined;
 
-    public static bool CanDecline(this StageStanding standing) => standing switch
-    {
-        StageStanding.Offered or StageStanding.Declined or StageStanding.Underway => true,
-        StageStanding.AwaitingUser or StageStanding.NothingToDo or StageStanding.Running => false,
-        _ => throw new ArgumentOutOfRangeException(nameof(standing), standing, "Unknown stage standing."),
-    };
-
-    private readonly record struct Rung(MeetingStage Stage, JobKind Action, ArtifactKind Marker);
+    public static bool CanDecline(this StageStanding standing) =>
+        standing is StageStanding.Offered or StageStanding.Declined or StageStanding.Underway;
 }

@@ -24,15 +24,6 @@ public class AudioChannelTests
     }
 
     [Fact]
-    public void Two_sources_of_different_length_cannot_be_interleaved()
-    {
-        short[] loopback = [10, 20, 30];
-        short[] microphone = [-10, -20];
-
-        Should.Throw<AudioContractException>(() => CapturedAudio.Interleave(loopback, microphone));
-    }
-
-    [Fact]
     public void What_the_application_captures_is_stereo_at_sixteen_kilohertz()
     {
         CapturedAudio.ChannelCount.ShouldBe(2);

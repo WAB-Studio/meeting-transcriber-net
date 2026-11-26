@@ -2,6 +2,8 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Jobs;
 
+// The only thing allowed to move a job: the attempt count, schedule and error change with the
+// state here, which is why the setters are private.
 public class ProcessingJob
 {
     private ProcessingJob(string idempotencyKey) => IdempotencyKey = idempotencyKey;
@@ -28,6 +30,8 @@ public class ProcessingJob
 
     public JobFailure? Failure { get; private set; }
 
+    // Why a person has to act (a cost to approve, a restart mid-attempt). Kept apart from
+    // LastError because neither is a failure.
     public string? AwaitingReason { get; private set; }
 
     public UtcTimestamp? NextAttemptAt { get; private set; }
@@ -37,11 +41,7 @@ public class ProcessingJob
         Guid meetingId,
         JobKind kind,
         string idempotencyKey,
-        UtcTimestamp createdAt)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(idempotencyKey);
-
-        return new ProcessingJob(idempotencyKey)
+        UtcTimestamp createdAt) => new(idempotencyKey)
         {
             Id = id,
             MeetingId = meetingId,
@@ -49,19 +49,13 @@ public class ProcessingJob
             State = JobState.Pending,
             CreatedAt = createdAt,
         };
-    }
 
+    // Never true for AwaitingUser: the runner only starts what is queued and due.
     public bool IsDue(UtcTimestamp now) =>
         State.IsQueued() && (NextAttemptAt is not { } next || next <= now);
 
     public void Start(UtcTimestamp now)
     {
-        if (State.IsQueued() && !IsDue(now))
-        {
-            throw new JobTransitionException(
-                $"A {Kind} job in '{State}' is not due until {NextAttemptAt}, and it is {now}.");
-        }
-
         MoveTo(JobState.Running);
         Attempt++;
         StartedAt = now;
@@ -80,8 +74,6 @@ public class ProcessingJob
 
     public void FailRetryable(string error, UtcTimestamp notBefore)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(error);
-
         MoveTo(JobState.FailedRetryable);
         LastError = error;
         NextAttemptAt = notBefore;
@@ -90,8 +82,6 @@ public class ProcessingJob
 
     public void FailPermanently(JobFailure failure, string error, UtcTimestamp now)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(error);
-
         MoveTo(JobState.FailedPermanent);
         Failure = failure;
         LastError = error;
@@ -108,19 +98,18 @@ public class ProcessingJob
 
     public void AwaitUser(string reason)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-
         MoveTo(JobState.AwaitingUser);
         AwaitingReason = reason;
         NextAttemptAt = null;
     }
 
-    public void Requeue(UtcTimestamp? notBefore = null)
+    public void Requeue()
     {
         MoveTo(JobState.Pending);
-        NextAttemptAt = notBefore;
     }
 
+    // A job still Running after a restart was cut off mid-attempt. Whether the call (and its
+    // charge) went through cannot be known, so it stops on a person instead of being re-sent.
     public bool RecoverAfterRestart()
     {
         if (State is not JobState.Running)
@@ -136,7 +125,7 @@ public class ProcessingJob
     {
         if (!State.CanMoveTo(next))
         {
-            throw new JobTransitionException($"A job in '{State}' cannot move to '{next}'.");
+            throw new InvalidOperationException($"A job in '{State}' cannot move to '{next}'.");
         }
 
         State = next;

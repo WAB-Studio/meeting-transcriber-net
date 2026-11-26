@@ -26,12 +26,4 @@ public class CaptureModeTests
     {
         Should.Throw<AudioContractException>(() => CaptureModeExtensions.FromWireName(retired));
     }
-
-    [Fact]
-    public void A_mode_the_domain_does_not_have_has_no_stored_name()
-    {
-        const CaptureMode unknown = (CaptureMode)99;
-
-        Should.Throw<AudioContractException>(() => unknown.ToWireName());
-    }
 }

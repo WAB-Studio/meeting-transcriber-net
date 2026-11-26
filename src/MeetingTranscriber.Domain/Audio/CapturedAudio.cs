@@ -1,5 +1,7 @@
 namespace MeetingTranscriber.Domain.Audio;
 
+// The only place a channel becomes a position: channel 0 is the loopback, channel 1 the
+// microphone, and that index is also the channel number Deepgram reports back.
 public static class CapturedAudio
 {
     public const int ChannelCount = 2;
@@ -10,43 +12,20 @@ public static class CapturedAudio
 
     public const SourceProfile Profile = SourceProfile.Multichannel;
 
-    public static int IndexOf(AudioChannel channel)
-    {
-        if (channel is not (AudioChannel.Loopback or AudioChannel.Microphone))
-        {
-            throw new AudioContractException($"Unknown audio channel '{channel}'.");
-        }
+    public static int IndexOf(AudioChannel channel) => (int)channel;
 
-        return (int)channel;
-    }
-
-    public static AudioChannel ChannelAt(int index)
-    {
-        var channel = (AudioChannel)index;
-        if (channel is not (AudioChannel.Loopback or AudioChannel.Microphone))
-        {
-            throw new AudioContractException($"There is no audio channel at index {index}.");
-        }
-
-        return channel;
-    }
+    public static AudioChannel ChannelAt(int index) => index is 0 or 1
+        ? (AudioChannel)index
+        : throw new AudioContractException($"There is no audio channel at index {index}.");
 
     public static short[] Interleave(ReadOnlySpan<short> loopback, ReadOnlySpan<short> microphone)
     {
-        if (loopback.Length != microphone.Length)
-        {
-            throw new AudioContractException(
-                $"Both sources need the same number of samples, got {loopback.Length} and {microphone.Length}.");
-        }
-
-        var loopbackIndex = IndexOf(AudioChannel.Loopback);
-        var microphoneIndex = IndexOf(AudioChannel.Microphone);
         var interleaved = new short[loopback.Length * ChannelCount];
         for (var frame = 0; frame < loopback.Length; frame++)
         {
             var start = frame * ChannelCount;
-            interleaved[start + loopbackIndex] = loopback[frame];
-            interleaved[start + microphoneIndex] = microphone[frame];
+            interleaved[start + IndexOf(AudioChannel.Loopback)] = loopback[frame];
+            interleaved[start + IndexOf(AudioChannel.Microphone)] = microphone[frame];
         }
 
         return interleaved;
