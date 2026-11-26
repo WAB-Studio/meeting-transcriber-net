@@ -12,4 +12,4 @@ public sealed partial class CorrectionsView : Page
     }
 
     public CorrectionsViewModel ViewModel { get; }
-}
+}

@@ -255,16 +255,16 @@
                             Foreground="{ThemeResource SecondaryTextBrush}" />
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <CheckBox x:Uid="Settings_ExportsAudio"
+                            <CheckBox x:Uid="Settings_ExportsAudioCheckBox"
                                 Style="{StaticResource Tick}"
                                 IsChecked="{x:Bind ViewModel.ExportAudio, Mode=TwoWay}" />
-                            <CheckBox x:Uid="Settings_ExportsTranscripts"
+                            <CheckBox x:Uid="Settings_ExportsTranscriptsCheckBox"
                                 Style="{StaticResource Tick}"
                                 IsChecked="{x:Bind ViewModel.ExportTranscripts, Mode=TwoWay}" />
-                            <CheckBox x:Uid="Settings_ExportsSummaries"
+                            <CheckBox x:Uid="Settings_ExportsSummariesCheckBox"
                                 Style="{StaticResource Tick}"
                                 IsChecked="{x:Bind ViewModel.ExportSummaries, Mode=TwoWay}" />
-                            <CheckBox x:Uid="Settings_ExportsHandCorrections"
+                            <CheckBox x:Uid="Settings_ExportsHandCorrectionsCheckBox"
                                 Style="{StaticResource Tick}"
                                 IsChecked="{x:Bind ViewModel.ExportHandCorrections, Mode=TwoWay}" />
                         </StackPanel>

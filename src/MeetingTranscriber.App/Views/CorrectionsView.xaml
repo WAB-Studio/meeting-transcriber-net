@@ -56,7 +56,7 @@
                                 IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
                                 Text="{x:Bind ViewModel.Typed, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-                            <ComboBox x:Uid="Corrections_InEveryMeeting"
+                            <ComboBox x:Uid="Corrections_InEveryMeetingComboBox"
                                 Grid.Column="1"
                                 VerticalAlignment="Bottom"
                                 MinWidth="180"

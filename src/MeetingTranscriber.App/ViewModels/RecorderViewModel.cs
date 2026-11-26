@@ -76,8 +76,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         _meters.Interval = TimeSpan.FromMilliseconds(50);
         _meters.Tick += (_, _) => App.Crashes.Guard(nameof(TickTheMeters), () => TickTheMeters());
 
-        Others = new(session, "SourcePicker", OnSourceChosen, OnSourcesOpened);
-        Mine = new(session, "MicrophonePicker", OnMicrophoneChosen, OnMicrophonesOpened);
+        Others = new("SourcePicker", OnSourceChosen, OnSourcesOpened);
+        Mine = new("MicrophonePicker", OnMicrophoneChosen, OnMicrophonesOpened);
 
         messenger.Register<RecorderViewModel, RecorderRoomChanged>(this, (recorder, room) =>
         {

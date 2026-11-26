@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ContentDialog x:Uid="AddPerson_Save"
+<ContentDialog x:Uid="AddPerson_Dialog"
     x:Class="MeetingTranscriber.App.Views.AddPersonDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

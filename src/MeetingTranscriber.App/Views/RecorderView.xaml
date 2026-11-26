@@ -106,7 +106,7 @@
                 </StackPanel>
 
                 <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsSaving, Mode=OneWay}">
-                    <TextBlock x:Uid="Recorder_SavingTheMeeting"
+                    <TextBlock x:Uid="Recorder_SavingTheMeetingTextBlock"
                         Style="{StaticResource ScreenTitleText}" />
 
                     <ItemsControl MaxWidth="640" HorizontalAlignment="Left" ItemsSource="{x:Bind ViewModel.SavingSteps, Mode=OneWay}">

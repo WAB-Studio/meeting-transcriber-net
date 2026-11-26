@@ -246,7 +246,7 @@
 
                     <Border Style="{StaticResource ReadingCard}" Visibility="{x:Bind helpers:Ui.Any(ViewModel.Transcript), Mode=OneWay}">
                         <StackPanel Spacing="12">
-                            <TextBlock x:Uid="Meeting_TheTranscript" Style="{StaticResource SectionTitle}" />
+                            <TextBlock x:Uid="Meeting_TheTranscriptTextBlock" Style="{StaticResource SectionTitle}" />
 
                             <ItemsRepeater ItemsSource="{x:Bind ViewModel.Transcript, Mode=OneWay}">
                                 <ItemsRepeater.Layout>
@@ -465,17 +465,17 @@
                                 Style="{StaticResource PutAway}"
                                 Content="{x:Bind ViewModel.ArchiveLabel, Mode=OneWay}"
                                 Command="{x:Bind ViewModel.ArchiveCommand}" />
-                            <Button x:Uid="Meeting_DeleteTheAudio"
+                            <Button x:Uid="Meeting_DeleteTheAudioButton"
                                 HorizontalAlignment="Left"
                                 Style="{StaticResource ItLosesSomething}"
                                 Command="{x:Bind ViewModel.DeleteAudioCommand}"
                                 Visibility="{x:Bind ViewModel.MayDeleteAudio, Mode=OneWay}" />
-                            <Button x:Uid="Meeting_DeleteTheTranscript"
+                            <Button x:Uid="Meeting_DeleteTheTranscriptButton"
                                 HorizontalAlignment="Left"
                                 Style="{StaticResource ItLosesSomething}"
                                 Command="{x:Bind ViewModel.DeleteTranscriptCommand}"
                                 Visibility="{x:Bind ViewModel.MayDeleteTranscript, Mode=OneWay}" />
-                            <Button x:Uid="Meeting_DeleteTheMeeting"
+                            <Button x:Uid="Meeting_DeleteTheMeetingButton"
                                 HorizontalAlignment="Left"
                                 Style="{StaticResource ItLosesSomething}"
                                 Command="{x:Bind ViewModel.DeleteMeetingCommand}"

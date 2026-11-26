@@ -23,4 +23,4 @@ public sealed partial class NodeDetailView : Page
         LeftKind.Question => "PeakBrush",
         _ => "LineBrush",
     }];
-}
+}

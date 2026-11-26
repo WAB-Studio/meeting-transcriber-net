@@ -29,7 +29,7 @@ public static class CorrectionPill
             OfferOver(
                 words,
                 (Style)Application.Current.Resources["PillButton"],
-                App.GetService<AppSession>().Text("Meeting_CorrectThisWord".GetLocalized()),
+                "Meeting_CorrectThisWord".GetLocalized(),
                 chosen => GetCommand(words)?.Execute(chosen));
         }
     }

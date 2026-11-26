@@ -12,4 +12,4 @@ public sealed partial class SettingsView : Page
     }
 
     public SettingsViewModel ViewModel { get; }
-}
+}

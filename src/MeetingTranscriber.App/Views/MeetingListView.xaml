@@ -146,7 +146,7 @@
                 Style="{StaticResource SectionText}"
                 Visibility="{x:Bind ViewModel.IsNotSearching, Mode=OneWay}" />
 
-            <TextBox x:Uid="Meetings_SearchTheMeetings"
+            <TextBox x:Uid="Meetings_SearchTheMeetingsTextBox"
                 x:Name="SearchBox"
                 Style="{StaticResource TypedField}"
                 Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"

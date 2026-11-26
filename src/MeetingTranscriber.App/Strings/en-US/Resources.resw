@@ -21,10 +21,10 @@
   <data name="AddPerson_Organization.Text" xml:space="preserve">
     <value>Organization</value>
   </data>
-  <data name="AddPerson_Save.CloseButtonText" xml:space="preserve">
+  <data name="AddPerson_Dialog.CloseButtonText" xml:space="preserve">
     <value>Cancel</value>
   </data>
-  <data name="AddPerson_Save.PrimaryButtonText" xml:space="preserve">
+  <data name="AddPerson_Dialog.PrimaryButtonText" xml:space="preserve">
     <value>Save</value>
   </data>
   <data name="AddPerson_SinceYear.Header" xml:space="preserve">
@@ -48,7 +48,7 @@
   <data name="Classify_AddSomebody" xml:space="preserve">
     <value>Add somebody</value>
   </data>
-  <data name="Classify_AddSomebody.Content" xml:space="preserve">
+  <data name="Classify_AddSomebodyButton.Content" xml:space="preserve">
     <value>Add somebody</value>
   </data>
   <data name="Classify_Cancel.Content" xml:space="preserve">
@@ -234,7 +234,7 @@
   <data name="Classify_Who" xml:space="preserve">
     <value>Who</value>
   </data>
-  <data name="Classify_Who.Text" xml:space="preserve">
+  <data name="Classify_WhoTextBlock.Text" xml:space="preserve">
     <value>Who</value>
   </data>
   <data name="Classify_WorkThatIsNobodysInParticular" xml:space="preserve">
@@ -318,7 +318,7 @@
   <data name="Corrections_InEveryMeeting" xml:space="preserve">
     <value>everywhere</value>
   </data>
-  <data name="Corrections_InEveryMeeting.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+  <data name="Corrections_InEveryMeetingComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>everywhere</value>
   </data>
   <data name="Corrections_ItIsNot.Content" xml:space="preserve">
@@ -384,19 +384,19 @@
   <data name="Meeting_DeleteTheAudio" xml:space="preserve">
     <value>Delete audio</value>
   </data>
-  <data name="Meeting_DeleteTheAudio.Content" xml:space="preserve">
+  <data name="Meeting_DeleteTheAudioButton.Content" xml:space="preserve">
     <value>Delete audio</value>
   </data>
   <data name="Meeting_DeleteTheMeeting" xml:space="preserve">
     <value>Delete meeting</value>
   </data>
-  <data name="Meeting_DeleteTheMeeting.Content" xml:space="preserve">
+  <data name="Meeting_DeleteTheMeetingButton.Content" xml:space="preserve">
     <value>Delete meeting</value>
   </data>
   <data name="Meeting_DeleteTheTranscript" xml:space="preserve">
     <value>Delete transcript</value>
   </data>
-  <data name="Meeting_DeleteTheTranscript.Content" xml:space="preserve">
+  <data name="Meeting_DeleteTheTranscriptButton.Content" xml:space="preserve">
     <value>Delete transcript</value>
   </data>
   <data name="Meeting_DeletingTheAudioLoses" xml:space="preserve">
@@ -498,7 +498,7 @@
   <data name="Meeting_TheTranscript" xml:space="preserve">
     <value>Transcript</value>
   </data>
-  <data name="Meeting_TheTranscript.Text" xml:space="preserve">
+  <data name="Meeting_TheTranscriptTextBlock.Text" xml:space="preserve">
     <value>Transcript</value>
   </data>
   <data name="Meeting_TheWordAfter" xml:space="preserve">
@@ -657,10 +657,10 @@
   <data name="Meetings_SearchTheMeetings" xml:space="preserve">
     <value>Search</value>
   </data>
-  <data name="Meetings_SearchTheMeetings.PlaceholderText" xml:space="preserve">
+  <data name="Meetings_SearchTheMeetingsTextBox.PlaceholderText" xml:space="preserve">
     <value>Search</value>
   </data>
-  <data name="Meetings_SearchTheMeetings.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+  <data name="Meetings_SearchTheMeetingsTextBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Search</value>
   </data>
   <data name="Meetings_StoppedForAPerson" xml:space="preserve">
@@ -915,7 +915,7 @@
   <data name="Recorder_SavingTheMeeting" xml:space="preserve">
     <value>Saving…</value>
   </data>
-  <data name="Recorder_SavingTheMeeting.Text" xml:space="preserve">
+  <data name="Recorder_SavingTheMeetingTextBlock.Text" xml:space="preserve">
     <value>Saving…</value>
   </data>
   <data name="Recorder_Stop.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
@@ -1086,25 +1086,25 @@
   <data name="Settings_ExportsAudio" xml:space="preserve">
     <value>Audio</value>
   </data>
-  <data name="Settings_ExportsAudio.Content" xml:space="preserve">
+  <data name="Settings_ExportsAudioCheckBox.Content" xml:space="preserve">
     <value>Audio</value>
   </data>
   <data name="Settings_ExportsHandCorrections" xml:space="preserve">
     <value>Corrections by hand</value>
   </data>
-  <data name="Settings_ExportsHandCorrections.Content" xml:space="preserve">
+  <data name="Settings_ExportsHandCorrectionsCheckBox.Content" xml:space="preserve">
     <value>Corrections by hand</value>
   </data>
   <data name="Settings_ExportsSummaries" xml:space="preserve">
     <value>Summaries</value>
   </data>
-  <data name="Settings_ExportsSummaries.Content" xml:space="preserve">
+  <data name="Settings_ExportsSummariesCheckBox.Content" xml:space="preserve">
     <value>Summaries</value>
   </data>
   <data name="Settings_ExportsTranscripts" xml:space="preserve">
     <value>Transcripts</value>
   </data>
-  <data name="Settings_ExportsTranscripts.Content" xml:space="preserve">
+  <data name="Settings_ExportsTranscriptsCheckBox.Content" xml:space="preserve">
     <value>Transcripts</value>
   </data>
   <data name="Settings_Folder.Text" xml:space="preserve">

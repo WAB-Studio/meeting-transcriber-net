@@ -234,7 +234,7 @@
                         <Border Height="1" Background="{ThemeResource LineBrush}" />
 
                         <StackPanel Spacing="8">
-                            <TextBlock x:Uid="Classify_Who" Style="{StaticResource ColumnHeading}" />
+                            <TextBlock x:Uid="Classify_WhoTextBlock" Style="{StaticResource ColumnHeading}" />
 
                             <Grid ColumnSpacing="9" Visibility="{x:Bind helpers:Ui.Shown(ViewModel.MeName), Mode=OneWay}">
                                 <Grid.ColumnDefinitions>
@@ -301,7 +301,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <Button x:Uid="Classify_AddSomebody"
+                            <Button x:Uid="Classify_AddSomebodyButton"
                                 Style="{StaticResource AnOptionalPress}"
                                 Command="{x:Bind ViewModel.AddSomebodyCommand}" />
                         </StackPanel>

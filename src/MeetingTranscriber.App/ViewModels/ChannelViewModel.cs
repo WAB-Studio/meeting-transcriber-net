@@ -6,7 +6,7 @@ using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.ViewModels;
 
-public sealed partial class ChannelViewModel(AppSession session, string id, Action<int> chose, Action opened) : ObservableObject
+public sealed partial class ChannelViewModel(string id, Action<int> chose, Action opened) : ObservableObject
 {
     private const long WordsEvery = 250;
 

@@ -13,15 +13,13 @@ namespace MeetingTranscriber.App.ViewModels;
 
 public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 {
-    private readonly AppSession _session;
     private readonly DispatcherQueueTimer _timer;
     private Playback? _playing;
     private bool _moving;
     private double _volumeBeforeMute = 100;
 
-    public PlayerViewModel(AppSession session)
+    public PlayerViewModel()
     {
-        _session = session;
         _timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
         _timer.Interval = TimeSpan.FromMilliseconds(250);
         _timer.Tick += (_, _) => OnTick();
