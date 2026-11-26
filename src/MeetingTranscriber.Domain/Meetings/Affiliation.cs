@@ -22,13 +22,15 @@ public class Affiliation
 
     public UtcTimestamp CreatedAt { get; private set; }
 
-    public static Affiliation At(Guid id, Person person, Node organization, UtcTimestamp now, UtcTimestamp? from) => new()
+    public static Affiliation At(
+        Guid id, Person person, Node organization, UtcTimestamp now, UtcTimestamp? from = null, UtcTimestamp? until = null) => new()
     {
         Id = id,
         PersonId = person.Id,
         OrganizationId = organization.Id,
         OrganizationKind = NodeKind.Organization,
         StartedAt = from,
+        EndedAt = until,
         CreatedAt = now,
     };
 

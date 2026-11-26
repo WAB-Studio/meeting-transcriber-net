@@ -58,7 +58,7 @@ public class ClassificationTests
         var organization = Root(NodeKind.Organization, "TechSed");
         var person = Somebody();
 
-        var affiliation = Affiliation.At(Guid.NewGuid(), person, organization, Now, null);
+        var affiliation = Affiliation.At(Guid.NewGuid(), person, organization, Now);
         affiliation.PersonId.ShouldBe(person.Id);
         affiliation.OrganizationId.ShouldBe(organization.Id);
         affiliation.OrganizationKind.ShouldBe(NodeKind.Organization);
@@ -68,8 +68,8 @@ public class ClassificationTests
     public void Somebody_can_be_at_two_organizations_at_once()
     {
         var person = Somebody();
-        var one = Affiliation.At(Guid.NewGuid(), person, Root(NodeKind.Organization, "TechSed"), Now, null);
-        var other = Affiliation.At(Guid.NewGuid(), person, Root(NodeKind.Organization, "A Client"), Now, null);
+        var one = Affiliation.At(Guid.NewGuid(), person, Root(NodeKind.Organization, "TechSed"), Now);
+        var other = Affiliation.At(Guid.NewGuid(), person, Root(NodeKind.Organization, "A Client"), Now);
 
         one.Held(Now).ShouldBeTrue();
         other.Held(Now).ShouldBeTrue();
@@ -78,11 +78,24 @@ public class ClassificationTests
     [Fact]
     public void An_affiliation_open_at_both_ends_holds_whenever_it_is_asked()
     {
-        var affiliation = Affiliation.At(Guid.NewGuid(), Somebody(), Root(NodeKind.Organization, "TechSed"), Now, null);
+        var affiliation = Affiliation.At(Guid.NewGuid(), Somebody(), Root(NodeKind.Organization, "TechSed"), Now);
 
         affiliation.Held(Joined).ShouldBeTrue();
         affiliation.Held(Left).ShouldBeTrue();
         affiliation.Held(Now).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void An_affiliation_that_ended_stops_holding_the_moment_it_did()
+    {
+        var affiliation = Affiliation.At(
+            Guid.NewGuid(), Somebody(), Root(NodeKind.Organization, "TechSed"), Now, from: Joined, until: Left);
+
+        affiliation.Held(At(2024, 2, 29)).ShouldBeFalse();
+        affiliation.Held(Joined).ShouldBeTrue();
+        affiliation.Held(At(2025, 6, 29)).ShouldBeTrue();
+        affiliation.Held(Left).ShouldBeFalse();
+        affiliation.Held(Now).ShouldBeFalse();
     }
 
     private static UtcTimestamp At(int year, int month, int day) =>
