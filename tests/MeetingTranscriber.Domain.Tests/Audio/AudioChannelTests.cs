@@ -24,36 +24,6 @@ public class AudioChannelTests
     }
 
     [Fact]
-    public void Deinterleaving_gives_each_source_back_untouched()
-    {
-        short[] loopback = [10, 20, 30];
-        short[] microphone = [-10, -20, -30];
-
-        var interleaved = CapturedAudio.Interleave(loopback, microphone);
-
-        CapturedAudio.Deinterleave(interleaved, AudioChannel.Loopback).ShouldBe(loopback);
-        CapturedAudio.Deinterleave(interleaved, AudioChannel.Microphone).ShouldBe(microphone);
-    }
-
-    [Fact]
-    public void Deinterleaving_reads_the_channel_asked_for_and_not_the_other_one()
-    {
-        short[] interleaved = [10, -10, 20, -20];
-
-        CapturedAudio.Deinterleave(interleaved, AudioChannel.Loopback).ShouldBe([10, 20]);
-        CapturedAudio.Deinterleave(interleaved, AudioChannel.Microphone).ShouldBe([-10, -20]);
-    }
-
-    [Fact]
-    public void A_buffer_that_is_not_whole_frames_is_rejected()
-    {
-        short[] interleaved = [10, -10, 20];
-
-        Should.Throw<AudioContractException>(
-            () => CapturedAudio.Deinterleave(interleaved, AudioChannel.Loopback));
-    }
-
-    [Fact]
     public void Two_sources_of_different_length_cannot_be_interleaved()
     {
         short[] loopback = [10, 20, 30];

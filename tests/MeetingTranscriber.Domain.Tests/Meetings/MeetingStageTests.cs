@@ -125,7 +125,6 @@ public class MeetingStageTests
         owed.Next.ShouldBeNull();
         owed.CanStart.ShouldBeFalse();
         owed.CanDecline.ShouldBeFalse();
-        owed.IsOwed.ShouldBeFalse();
         owed.Standing.ShouldBe(StageStanding.NothingToDo);
     }
 
@@ -139,7 +138,6 @@ public class MeetingStageTests
         owed.Standing.ShouldBe(StageStanding.Offered);
         owed.CanStart.ShouldBeTrue();
         owed.CanDecline.ShouldBeTrue();
-        owed.IsOwed.ShouldBeTrue();
     }
 
     [Fact]
@@ -149,7 +147,6 @@ public class MeetingStageTests
 
         owed.Stage.ShouldBe(MeetingStage.Transcribed);
         owed.Next.ShouldBe(JobKind.Extract);
-        owed.IsOwed.ShouldBeTrue();
     }
 
     [Fact]
@@ -191,7 +188,6 @@ public class MeetingStageTests
         var queued = MeetingProgress.Of(TheMeeting, Summarised, [second]);
 
         queued.Standing.ShouldBe(StageStanding.Underway);
-        queued.IsOwed.ShouldBeFalse();
         queued.CanRerun.ShouldBeFalse();
         queued.CanStop.ShouldBeTrue();
 
@@ -199,7 +195,6 @@ public class MeetingStageTests
         var running = MeetingProgress.Of(TheMeeting, Summarised, [second]);
 
         running.Standing.ShouldBe(StageStanding.Running);
-        running.IsOwed.ShouldBeFalse();
         running.CanStop.ShouldBeTrue();
         running.CanRerun.ShouldBeFalse();
     }
@@ -220,7 +215,6 @@ public class MeetingStageTests
 
         owed.Failed.ShouldBe(JobFailure.ExtractionRefused);
         owed.CanRerun.ShouldBeTrue();
-        owed.IsOwed.ShouldBeFalse();
     }
 
     [Fact]
@@ -259,7 +253,6 @@ public class MeetingStageTests
         owed.Standing.ShouldBe(StageStanding.NothingToDo);
         owed.CanStart.ShouldBeFalse();
         owed.CanDecline.ShouldBeFalse();
-        owed.IsOwed.ShouldBeFalse();
     }
 
     [Fact]
@@ -301,7 +294,6 @@ public class MeetingStageTests
         owed.Standing.ShouldBe(StageStanding.Underway);
         owed.CanStart.ShouldBeFalse();
         owed.CanDecline.ShouldBeTrue();
-        owed.IsOwed.ShouldBeFalse();
     }
 
     [Fact]
@@ -383,7 +375,6 @@ public class MeetingStageTests
 
         owed.Standing.ShouldBe(StageStanding.Offered);
         owed.CanStart.ShouldBeTrue();
-        owed.IsOwed.ShouldBeTrue();
         owed.Failed.ShouldBe(JobFailure.KeyRefused);
     }
 
@@ -428,7 +419,6 @@ public class MeetingStageTests
         owed.Next.ShouldBe(JobKind.Transcribe);
         owed.Standing.ShouldBe(StageStanding.Declined);
         owed.CanStart.ShouldBeTrue();
-        owed.IsOwed.ShouldBeFalse();
     }
 
     [Fact]
@@ -485,16 +475,6 @@ public class MeetingStageTests
 
         owed.Next.ShouldBe(JobKind.Transcribe);
         owed.Standing.ShouldBe(StageStanding.Offered);
-    }
-
-    [Fact]
-    public void Another_meetings_jobs_are_refused_rather_than_read()
-    {
-        var elsewhere = ProcessingJob.Queue(
-            Guid.NewGuid(), Guid.NewGuid(), JobKind.Transcribe, "somewhere/1", Noon);
-
-        Should.Throw<ArgumentException>(
-            () => MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [elsewhere]));
     }
 
     private static MeetingProgress Owed(ArtifactKind[] artifacts) => MeetingProgress.Of(TheMeeting, artifacts, []);

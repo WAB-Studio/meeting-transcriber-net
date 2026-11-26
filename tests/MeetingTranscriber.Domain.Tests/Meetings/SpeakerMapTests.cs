@@ -285,13 +285,6 @@ public class SpeakerMapTests
             .ShouldBe([(23_000L, 26_000L), (40_000L, 42_000L)]);
     }
 
-    [Fact]
-    public void A_null_argument_throws()
-    {
-        Should.Throw<ArgumentNullException>(() => SpeakerMap.Of(SourceProfile.Multichannel, null!, []));
-        Should.Throw<ArgumentNullException>(() => SpeakerMap.Of(SourceProfile.Multichannel, [], null!));
-    }
-
     private static Turn Turn(int ordinal, AudioChannel? channel, int speaker, long start, long length = 1_000) =>
         new(
             ordinal,

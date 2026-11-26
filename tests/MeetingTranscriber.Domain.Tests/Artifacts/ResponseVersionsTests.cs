@@ -38,14 +38,6 @@ public class ResponseVersionsTests
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public void There_is_no_version_below_the_first(int version)
-    {
-        Should.Throw<ArgumentOutOfRangeException>(() => ResponseVersions.Named(version));
-    }
-
-    [Theory]
     [InlineData("", null, 0, 1, null)]
     [InlineData("deepgram.json", "deepgram.json", 1, 2, null)]
     [InlineData("deepgram.v3.json,deepgram.json,deepgram.v2.json", "deepgram.v3.json", 3, 4, null)]

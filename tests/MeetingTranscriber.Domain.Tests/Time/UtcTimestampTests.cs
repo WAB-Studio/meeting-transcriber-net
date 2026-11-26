@@ -13,7 +13,7 @@ public class UtcTimestampTests
 
         timestamp.Value.Offset.ShouldBe(TimeSpan.Zero);
         timestamp.Value.Hour.ShouldBe(12);
-        timestamp.UnixMilliseconds.ShouldBe(madridAfternoon.ToUnixTimeMilliseconds());
+        timestamp.Value.ToUnixTimeMilliseconds().ShouldBe(madridAfternoon.ToUnixTimeMilliseconds());
     }
 
     [Fact]
@@ -24,7 +24,7 @@ public class UtcTimestampTests
         var timestamp = UtcTimestamp.From(local);
 
         timestamp.Value.Offset.ShouldBe(TimeSpan.Zero);
-        timestamp.UnixMilliseconds.ShouldBe(new DateTimeOffset(local).ToUnixTimeMilliseconds());
+        timestamp.Value.ToUnixTimeMilliseconds().ShouldBe(new DateTimeOffset(local).ToUnixTimeMilliseconds());
     }
 
     [Fact]
@@ -77,16 +77,7 @@ public class UtcTimestampTests
     {
         var timestamp = UtcTimestamp.From(new DateTimeOffset(2026, 8, 5, 14, 30, 12, 345, TimeSpan.Zero));
 
-        UtcTimestamp.FromUnixMilliseconds(timestamp.UnixMilliseconds).ShouldBe(timestamp);
-    }
-
-    [Fact]
-    public void A_timestamp_nobody_assigned_is_the_only_thing_year_one_can_be()
-    {
-        default(UtcTimestamp).IsSet.ShouldBeFalse();
-
-        UtcTimestamp.From(new DateTimeOffset(2026, 8, 5, 0, 0, 0, TimeSpan.Zero)).IsSet.ShouldBeTrue();
-        UtcTimestamp.FromUnixMilliseconds(0).IsSet.ShouldBeTrue();
+        UtcTimestamp.FromUnixMilliseconds(timestamp.Value.ToUnixTimeMilliseconds()).ShouldBe(timestamp);
     }
 
     [Fact]

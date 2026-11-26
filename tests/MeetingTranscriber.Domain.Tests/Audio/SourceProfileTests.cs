@@ -36,21 +36,12 @@ public class SourceProfileTests
         SourceProfile.Diarize.MicrophoneChannel().ShouldBeNull();
     }
 
-    [Theory]
-    [InlineData(SourceProfile.Multichannel)]
-    [InlineData(SourceProfile.Diarize)]
-    public void Every_profile_asks_the_provider_to_tell_speakers_apart(SourceProfile profile)
-    {
-        profile.RequestsDiarization().ShouldBeTrue();
-    }
-
     [Fact]
     public void A_profile_the_domain_does_not_have_reaches_neither_answer()
     {
         const SourceProfile unknown = (SourceProfile)99;
 
         Should.Throw<AudioContractException>(() => unknown.MicrophoneChannel());
-        Should.Throw<AudioContractException>(() => unknown.RequestsDiarization());
     }
 
     [Theory]

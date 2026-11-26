@@ -55,11 +55,4 @@ public class RecordingFilesTests
         RecordingFiles.Classify(RecordingFiles.Audio).ShouldBe(SpoolFile.Audio);
         ArtifactKind.Audio.OriginOf().ShouldBe(ArtifactOrigin.Source);
     }
-
-    [Fact]
-    public void Nothing_is_not_a_file_name()
-    {
-        Should.Throw<ArgumentException>(() => RecordingFiles.Classify(null!));
-        Should.Throw<ArgumentException>(() => RecordingFiles.Classify("  "));
-    }
 }

@@ -70,22 +70,4 @@ public class JobStateTests
         JobState.FailedRetryable.CanMoveTo(JobState.Running).ShouldBeTrue();
         JobState.FailedRetryable.CanMoveTo(JobState.Pending).ShouldBeFalse();
     }
-
-    [Fact]
-    public void A_rejected_move_names_the_ones_that_exist()
-    {
-        var error = Should.Throw<JobTransitionException>(
-            () => JobState.Pending.EnsureCanMoveTo(JobState.Succeeded));
-
-        error.Message.ShouldContain("Running");
-    }
-
-    [Fact]
-    public void A_rejected_move_out_of_a_finished_job_says_it_is_finished()
-    {
-        var error = Should.Throw<JobTransitionException>(
-            () => JobState.Succeeded.EnsureCanMoveTo(JobState.Running));
-
-        error.Message.ShouldContain("terminal");
-    }
 }

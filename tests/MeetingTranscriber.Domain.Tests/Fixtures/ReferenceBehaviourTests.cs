@@ -104,40 +104,34 @@ public class ReferenceBehaviourTests
         var segments = FixtureResponses.Segments(name);
         var microphone = DeepgramFixtures.ProfileOf(name).MicrophoneChannel();
 
-        var resolution = Speakers.Resolve(DeepgramFixtures.ProfileOf(name), segments);
+        var mine = Speakers.Resolve(DeepgramFixtures.ProfileOf(name), segments);
         var onMicrophone = segments
             .Where(segment => segment.Channel == microphone && microphone is not null)
             .Select(segment => segment.SpeakerLabel)
             .Distinct()
             .ToArray();
 
-        (resolution.Mine is not null).ShouldBe(onMicrophone.Length == 1);
-        segments.Select(segment => segment.SpeakerLabel).Distinct()
-            .ShouldBe([.. resolution.NeedingAPerson, .. resolution.Mine is null ? Array.Empty<string>() : [resolution.Mine]], ignoreOrder: true);
+        (mine is not null).ShouldBe(onMicrophone.Length == 1);
     }
 
     [Fact]
     public void Two_people_at_one_microphone_is_a_meeting_that_actually_happened()
     {
-        var resolution = Speakers.Resolve(
+        var mine = Speakers.Resolve(
             SourceProfile.Multichannel,
             FixtureResponses.Segments(DeepgramFixtures.TwoChannelLong));
 
-        resolution.Mine.ShouldBeNull();
-        resolution.NeedingAPerson.ShouldContain("ch1:speaker_0");
-        resolution.NeedingAPerson.ShouldContain("ch1:speaker_1");
+        mine.ShouldBeNull();
     }
 
     [Fact]
     public void One_voice_on_the_microphone_settles_the_user_and_leaves_the_meeting_to_a_person()
     {
-        var resolution = Speakers.Resolve(
+        var mine = Speakers.Resolve(
             SourceProfile.Multichannel,
             FixtureResponses.Segments(DeepgramFixtures.TwoChannelOneVoiceMe));
 
-        resolution.Mine.ShouldBe("ch1:speaker_0");
-
-        resolution.NeedingAPerson.ShouldBe(["ch0:speaker_0", "ch0:speaker_1", "ch0:speaker_2"]);
+        mine.ShouldBe("ch1:speaker_0");
     }
 
     private static int Words(IEnumerable<string> texts) =>

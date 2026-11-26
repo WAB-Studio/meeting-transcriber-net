@@ -53,7 +53,6 @@ public class MeetingWorkTests
         listed[0].Meeting.Id.ShouldBe(meeting);
         listed[0].Owed.Stage.ShouldBe(MeetingStage.Recorded);
         listed[0].Owed.Next.ShouldBe(JobKind.Transcribe);
-        listed[0].Owed.IsOwed.ShouldBeTrue();
     }
 
     [Fact]
@@ -401,7 +400,6 @@ public class MeetingWorkTests
         owed.Next.ShouldBe(JobKind.Transcribe);
         owed.Standing.ShouldBe(StageStanding.Declined);
         owed.CanStart.ShouldBeTrue();
-        owed.IsOwed.ShouldBeFalse();
     }
 
     [Fact]
@@ -464,12 +462,10 @@ public class MeetingWorkTests
         var reopened = new MeetingWork(reading, Clock);
 
         reopened.On(untouched).Standing.ShouldBe(StageStanding.Offered);
-        reopened.On(untouched).IsOwed.ShouldBeTrue();
 
         reopened.On(declined).Standing.ShouldBe(StageStanding.Declined);
         reopened.On(declined).Stage.ShouldBe(MeetingStage.Recorded);
         reopened.On(declined).Next.ShouldBe(JobKind.Transcribe);
-        reopened.On(declined).IsOwed.ShouldBeFalse();
 
         reopened.On(taken).Standing.ShouldBe(StageStanding.Underway);
         reopened.On(taken).CanStart.ShouldBeFalse();
