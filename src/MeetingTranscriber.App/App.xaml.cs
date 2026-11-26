@@ -29,6 +29,7 @@ public partial class App : Application
         UnhandledException += (_, thrown) => Crashes.Write("Application.UnhandledException", thrown.Exception, TimeProvider.System.GetUtcNow());
         AppDomain.CurrentDomain.UnhandledException += (_, thrown) => Crashes.Write("AppDomain.UnhandledException", (Exception)thrown.ExceptionObject, TimeProvider.System.GetUtcNow());
         TaskScheduler.UnobservedTaskException += (_, thrown) => Crashes.Write("TaskScheduler.UnobservedTaskException", thrown.Exception, TimeProvider.System.GetUtcNow());
+        SynchronizationContext.SetSynchronizationContext(new RecordedSynchronizationContext(SynchronizationContext.Current!, Crashes));
 
         var messenger = GetService<IMessenger>();
         messenger.Register<App, LanguageChosen>(this, (_, _) => OnLanguageChosen());
