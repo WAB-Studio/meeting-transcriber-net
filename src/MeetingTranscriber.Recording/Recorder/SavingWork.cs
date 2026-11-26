@@ -1,4 +1,4 @@
-namespace MeetingTranscriber.Recording;
+namespace MeetingTranscriber.Recording.Recorder;
 
 public enum SavingWork
 {

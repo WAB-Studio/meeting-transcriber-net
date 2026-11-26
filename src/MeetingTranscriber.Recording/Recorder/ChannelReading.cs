@@ -3,7 +3,7 @@ using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 
-namespace MeetingTranscriber.Recording;
+namespace MeetingTranscriber.Recording.Recorder;
 
 public sealed record ChannelReading(
     AudioChannel Channel, string? Capturing, string? WasCapturing, LevelReading Level, UtcTimestamp? StoppedAt)
