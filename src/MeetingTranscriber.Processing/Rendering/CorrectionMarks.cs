@@ -14,7 +14,6 @@ public static class CorrectionMarks
 {
     public static IReadOnlyList<CorrectionSeen> Seen(IEnumerable<MarkedTurn> turns)
     {
-
         return
         [
             .. turns

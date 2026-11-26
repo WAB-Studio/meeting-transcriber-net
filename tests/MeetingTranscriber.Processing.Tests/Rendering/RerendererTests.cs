@@ -27,42 +27,18 @@ public class RerendererTests
         var somebody = human.Add("Renata");
         human.Assign(meeting, spoken.SpeakerLabel, somebody);
 
-        var rendered = Rerenderer.RenderMeeting(context, meeting, When);
+        RenderedMeeting rendered;
+        using (var transaction = context.Database.BeginTransaction())
+        {
+            rendered = Rerenderer.RenderMeeting(context, meeting, When);
+            transaction.Commit();
+        }
 
         File.ReadAllText(CorpusFiles.Locate(corpus.Root, rendered.Transcript.RelativePath).FullName)
             .ShouldContain("## Renata");
         context.Decisions.Count(row => row.MeetingId == meeting).ShouldBe(1);
         context.ActionItems.Count(row => row.MeetingId == meeting).ShouldBe(1);
         context.OpenQuestions.Count(row => row.MeetingId == meeting).ShouldBe(1);
-    }
-
-    [Fact]
-    public void A_render_again_outside_a_transaction_commits_what_it_wrote()
-    {
-        using var corpus = new TemporaryCorpus();
-        Guid meeting;
-        List<Guid> firstIds;
-
-        using (var context = corpus.OpenMigrated())
-        {
-            meeting = Recorded(context, corpus.Root);
-            MeetingRenderer.Render(context, meeting, When);
-            firstIds = [.. context.Utterances.Where(turn => turn.MeetingId == meeting).Select(turn => turn.Id)];
-        }
-
-        using (var context = corpus.OpenMigrated())
-        {
-            context.Database.CurrentTransaction.ShouldBeNull();
-            Rerenderer.RenderMeeting(context, meeting, When + Duration.FromMilliseconds(60_000));
-        }
-
-        using var reading = corpus.OpenMigrated();
-        var secondIds = reading.Utterances
-            .Where(turn => turn.MeetingId == meeting)
-            .Select(turn => turn.Id)
-            .ToList();
-
-        secondIds.ShouldNotBe(firstIds);
     }
 
     [Fact]

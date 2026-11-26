@@ -5,6 +5,8 @@ using MeetingTranscriber.Domain.Meetings;
 
 namespace MeetingTranscriber.Processing.Rendering;
 
+// Corrections are applied when rendering and never written into deepgram.json. Longest wrong text
+// first, then the narrowest scope: the meeting, then the deepest node, then everywhere.
 public static class Terminology
 {
     public static string Apply(
@@ -18,7 +20,6 @@ public static class Terminology
         IEnumerable<TerminologyCorrection> corrections,
         IReadOnlyDictionary<Guid, int>? nodeDepths = null)
     {
-
         int Place(TerminologyCorrection correction) => PlaceOf(correction, nodeDepths);
 
         var ordered = corrections
@@ -55,7 +56,6 @@ public static class Terminology
 
     public static bool Reaches(string text, TerminologyCorrection correction)
     {
-
         if (string.IsNullOrEmpty(correction.WrongText))
         {
             return false;

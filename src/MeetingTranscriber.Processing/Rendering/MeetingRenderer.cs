@@ -22,7 +22,6 @@ public static class MeetingRenderer
 {
     public static RenderedMeeting Render(CorpusDbContext context, Guid meetingId, UtcTimestamp now)
     {
-
         var meeting = context.Meetings.FirstOrDefault(row => row.Id == meetingId)
             ?? throw new RenderException($"There is no meeting {meetingId} to render.");
         var turns = Project(context, meeting, now);
@@ -45,7 +44,6 @@ public static class MeetingRenderer
 
     public static IReadOnlyList<MarkedTurn> AsReadMarked(CorpusDbContext context, Guid meetingId)
     {
-
         var meeting = context.Meetings.AsNoTracking().FirstOrDefault(row => row.Id == meetingId)
             ?? throw new MeetingStageException($"This corpus holds no meeting {meetingId}.");
         var header = Header(context, meeting);
@@ -130,12 +128,14 @@ public static class MeetingRenderer
         Artifact response,
         UtcTimestamp now)
     {
+        // Citations anchor on turn ordinals: a response that no longer reaches a cited one is refused.
         RefuseStrandedClaims(context, meeting, turns);
 
         using var own = context.Database.CurrentTransaction is null
             ? context.Database.BeginTransaction()
             : null;
         var enclosing = context.Database.CurrentTransaction!;
+        // Turns are deleted and written again inside a savepoint, so a failure leaves the old ones.
         enclosing.CreateSavepoint(BeforeTheTurnsGo);
 
         try

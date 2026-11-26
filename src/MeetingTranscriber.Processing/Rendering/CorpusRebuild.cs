@@ -23,11 +23,11 @@ public sealed record RebuildReport(
                 + string.Join($"{Environment.NewLine}  ", CouldNotRebuild));
 }
 
+// Rebuilds every derived artifact and table from the sources, in one transaction.
 public static class CorpusRebuild
 {
     public static RebuildReport Run(CorpusDbContext context, UtcTimestamp now)
     {
-
         var clock = Stopwatch.StartNew();
         var meetings = context.Meetings
             .Where(meeting => meeting.LifecycleState == LifecycleState.Active)
@@ -41,6 +41,7 @@ public static class CorpusRebuild
 
         using var rebuild = context.Database.BeginTransaction();
 
+        // A render swaps the turns that citations and assignments hang off; keys are checked at commit.
         context.Database.ExecuteSqlRaw("PRAGMA defer_foreign_keys = ON;");
 
         foreach (var meeting in meetings)
@@ -51,7 +52,7 @@ public static class CorpusRebuild
                 turns += MeetingRenderer.Render(context, meeting, now).Turns;
                 rebuilt++;
             }
-            catch (Exception unrebuilt) when (Absorbable(unrebuilt))
+            catch (Exception unrebuilt) when (unrebuilt is not OutOfMemoryException)
             {
                 refused.Add($"{meeting}: {Why(unrebuilt)}");
                 Discard(context);
@@ -85,6 +86,5 @@ public static class CorpusRebuild
 
         return string.Join(" -> ", said);
     }
-
-    private static bool Absorbable(Exception thrown) => thrown is not OutOfMemoryException;
 }
+

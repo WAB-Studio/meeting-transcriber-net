@@ -12,11 +12,12 @@ public sealed record PendingRendersResult(
     IReadOnlyList<Guid> Rendered,
     IReadOnlyList<string> CouldNotRender);
 
+// At launch: every meeting whose derived files are missing or older than a name or a correction
+// they should show is rendered again from its paid response.
 public static class PendingRenders
 {
     public static PendingRendersResult RenderAll(DirectoryInfo root, TimeProvider clock)
     {
-
         IReadOnlyList<Guid> owed;
         UtcTimestamp now;
 
@@ -32,8 +33,7 @@ public static class PendingRenders
             using var reading = CorpusDatabase.Open(root);
             owed = Owed(reading);
         }
-
-        catch (Exception unreadable) when (Rerenderer.Absorbable(unreadable))
+        catch (Exception unreadable) when (unreadable is not OutOfMemoryException)
         {
             return new PendingRendersResult([], [unreadable.Message]);
         }
@@ -75,13 +75,7 @@ public static class PendingRenders
             .GroupBy(row => row.MeetingId)
             .ToDictionary(group => group.Key, group => group.Max(row => row.UpdatedAt));
 
-        var writtenAt = context.Artifacts
-            .AsNoTracking()
-            .Where(artifact => artifact.Kind == ArtifactKind.Transcript)
-            .Select(artifact => new { artifact.MeetingId, artifact.ConfirmedAt })
-            .ToArray()
-            .GroupBy(row => row.MeetingId)
-            .ToDictionary(group => group.Key, group => group.Max(row => row.ConfirmedAt));
+        var writtenAt = TranscriptWrittenAt(context);
 
         return namedAt
             .Where(named => writtenAt.TryGetValue(named.Key, out var written) && named.Value > written)
@@ -92,25 +86,17 @@ public static class PendingRenders
     public static IReadOnlyList<Guid> AffectedBy(
         CorpusDbContext context, IReadOnlyCollection<TerminologyCorrection> corrections)
     {
-
         if (corrections.Count is 0)
         {
             return [];
         }
 
         var withATranscript = Filed(context, ArtifactKind.Transcript);
-        var candidates = context.Meetings
-            .AsNoTracking()
-            .Where(meeting => meeting.LifecycleState == LifecycleState.Active
-                && withATranscript.Contains(meeting.Id))
-            .OrderBy(meeting => meeting.StartedAt)
-            .ThenBy(meeting => meeting.Id)
-            .Select(meeting => new { meeting.Id, meeting.Title, meeting.Context })
-            .ToArray();
-
         return
         [
-            .. candidates
+            .. ActiveMeetings(context)
+                .Where(meeting => withATranscript.Contains(meeting.Id))
+                .ToArray()
                 .Where(meeting => Touches(context, meeting.Id, meeting.Title, meeting.Context, corrections))
                 .Select(meeting => meeting.Id),
         ];
@@ -156,15 +142,7 @@ public static class PendingRenders
             return [];
         }
 
-        var writtenAt = context.Artifacts
-            .AsNoTracking()
-            .Where(artifact => artifact.Kind == ArtifactKind.Transcript)
-            .Select(artifact => new { artifact.MeetingId, artifact.ConfirmedAt })
-            .ToArray()
-            .GroupBy(row => row.MeetingId)
-            .ToDictionary(group => group.Key, group => group.Max(row => row.ConfirmedAt));
-
-        var newer = writtenAt
+        var newer = TranscriptWrittenAt(context)
             .Select(written => (
                 Meeting: written.Key,
                 Corrections: made.Where(correction => correction.CreatedAt > written.Value).ToArray()))
@@ -176,22 +154,29 @@ public static class PendingRenders
             return [];
         }
 
-        var held = context.Meetings
-            .AsNoTracking()
-            .Where(meeting => meeting.LifecycleState == LifecycleState.Active)
-            .OrderBy(meeting => meeting.StartedAt)
-            .ThenBy(meeting => meeting.Id)
-            .Select(meeting => new { meeting.Id, meeting.Title, meeting.Context })
-            .ToArray();
-
         return
         [
-            .. held
+            .. ActiveMeetings(context)
+                .ToArray()
                 .Where(meeting => newer.TryGetValue(meeting.Id, out var corrections)
                     && Touches(context, meeting.Id, meeting.Title, meeting.Context, corrections))
                 .Select(meeting => meeting.Id),
         ];
     }
+
+    private static IQueryable<Meeting> ActiveMeetings(CorpusDbContext context) => context.Meetings
+        .AsNoTracking()
+        .Where(meeting => meeting.LifecycleState == LifecycleState.Active)
+        .OrderBy(meeting => meeting.StartedAt)
+        .ThenBy(meeting => meeting.Id);
+
+    private static Dictionary<Guid, UtcTimestamp> TranscriptWrittenAt(CorpusDbContext context) => context.Artifacts
+        .AsNoTracking()
+        .Where(artifact => artifact.Kind == ArtifactKind.Transcript)
+        .Select(artifact => new { artifact.MeetingId, artifact.ConfirmedAt })
+        .ToArray()
+        .GroupBy(row => row.MeetingId)
+        .ToDictionary(group => group.Key, group => group.Max(row => row.ConfirmedAt));
 
     private static IQueryable<Guid> Filed(CorpusDbContext context, ArtifactKind kind) => context.Artifacts
         .Where(artifact => artifact.Kind == kind)

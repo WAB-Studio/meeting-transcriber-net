@@ -11,24 +11,16 @@ public sealed record RerenderResult(IReadOnlyList<Guid> Rendered, IReadOnlyList<
 
 public static class Rerenderer
 {
+    // Runs inside the caller's transaction: a render swaps the turns that citations and speaker
+    // assignments hang off, so foreign keys are checked at commit rather than mid-swap.
     public static RenderedMeeting RenderMeeting(CorpusDbContext context, Guid meetingId, UtcTimestamp now)
     {
-
-        using var own = context.Database.CurrentTransaction is null
-            ? context.Database.BeginTransaction()
-            : null;
-
         context.Database.ExecuteSqlRaw("PRAGMA defer_foreign_keys = ON;");
-
-        var rendered = MeetingRenderer.Render(context, meetingId, now);
-
-        own?.Commit();
-        return rendered;
+        return MeetingRenderer.Render(context, meetingId, now);
     }
 
     public static RerenderResult Each(DirectoryInfo root, IEnumerable<Guid> meetings, UtcTimestamp now)
     {
-
         var rendered = new List<Guid>();
         var refused = new List<RerenderFailure>();
 
@@ -37,10 +29,12 @@ public static class Rerenderer
             try
             {
                 using var context = CorpusDatabase.Open(root);
+                using var transaction = context.Database.BeginTransaction();
                 RenderMeeting(context, meeting, now);
+                transaction.Commit();
                 rendered.Add(meeting);
             }
-            catch (Exception unrendered) when (Absorbable(unrendered))
+            catch (Exception unrendered) when (unrendered is not OutOfMemoryException)
             {
                 refused.Add(new RerenderFailure(meeting, unrendered.Message));
             }
@@ -48,6 +42,4 @@ public static class Rerenderer
 
         return new RerenderResult(rendered, refused);
     }
-
-    public static bool Absorbable(Exception thrown) => thrown is not OutOfMemoryException;
 }

@@ -31,11 +31,8 @@ public static class TranscriptRenderer
         WriteIndented = false,
     };
 
-    public static RenderedTranscript Render(TranscriptHeader header, IReadOnlyList<Turn> turns)
-    {
-
-        return new RenderedTranscript(Markdown(header, turns), Jsonl(header, turns));
-    }
+    public static RenderedTranscript Render(TranscriptHeader header, IReadOnlyList<Turn> turns) =>
+        new(Markdown(header, turns), Jsonl(header, turns));
 
     private static string Markdown(TranscriptHeader header, IReadOnlyList<Turn> turns)
     {
