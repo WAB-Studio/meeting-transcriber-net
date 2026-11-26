@@ -40,9 +40,6 @@ public sealed partial class ChannelViewModel(AppSession session, string id, Acti
     public partial bool IsEnabled { get; internal set; }
 
     [ObservableProperty]
-    public partial bool WantsAnAnswer { get; internal set; }
-
-    [ObservableProperty]
     public partial ChannelReading? Reading { get; private set; }
 
     [ObservableProperty]

@@ -1529,7 +1529,7 @@ public partial class OlivoTests
 
         states.ShouldNotBeEmpty("The dictionary names no PointerOver state, so this checks nothing.");
 
-        string[] answers = ["OlivoButtonTemplate", "PrincipalActTemplate", "DropDown", "DropDownItem"];
+        string[] answers = ["OlivoButtonTemplate", "PrincipalActTemplate"];
 
         var elsewhere = states
             .Where(state => state.Descendants().Any(child => child.Name.LocalName is "Setter" or "Storyboard"))
@@ -1581,14 +1581,12 @@ public partial class OlivoTests
     /// Every press shows the hand, from one setter on each style a press is drawn from.
     /// </summary>
     /// <remarks>
-    /// The six styles every other pressable style chains to. The setter is the whole of it, so a
+    /// The four styles every other pressable style chains to. The setter is the whole of it, so a
     /// style that loses it is a press with the arrow over it, which is silent in the designer.
     /// </remarks>
     [Theory]
     [InlineData("OlivoButtonBase")]
     [InlineData("TheRowItself")]
-    [InlineData("DropDown")]
-    [InlineData("DropDownItem")]
     [InlineData("Option")]
     [InlineData("Tick")]
     public void Every_pressable_style_shows_the_hand(string key)

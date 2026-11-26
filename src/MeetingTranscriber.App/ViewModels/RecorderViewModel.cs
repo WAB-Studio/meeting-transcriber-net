@@ -149,9 +149,6 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     public partial bool IsSpokenEnabled { get; private set; }
 
     [ObservableProperty]
-    public partial bool IsSpokenWanted { get; private set; }
-
-    [ObservableProperty]
     public partial string OthersSentNothing { get; private set; } = string.Empty;
 
     [ObservableProperty]
@@ -310,9 +307,6 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         Mine.IsEnabled = choosing || CanChangeTheMicrophone;
         Others.IsEnabled = choosing || CanChangeTheSource;
         IsSpokenEnabled = choosing;
-        Others.WantsAnAnswer = choosing && _source is null;
-        Mine.WantsAnAnswer = choosing && _microphone is null;
-        IsSpokenWanted = choosing && string.IsNullOrWhiteSpace(_spoken);
 
         ShowTheClock();
         ShowTheMeters();

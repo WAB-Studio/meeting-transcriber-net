@@ -3,8 +3,7 @@
     x:Class="MeetingTranscriber.App.Controls.ChannelStrip"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:MeetingTranscriber.App.Controls"
-    xmlns:helpers="using:MeetingTranscriber.App.Helpers">
+    xmlns:controls="using:MeetingTranscriber.App.Controls">
 
     <Grid RowSpacing="10" Opacity="{x:Bind Channel.Opacity, Mode=OneWay}">
         <Grid.RowDefinitions>
@@ -26,7 +25,7 @@
                 Text="{x:Bind Channel.Role, Mode=OneWay}"
                 AutomationProperties.AutomationId="{x:Bind Channel.RoleId, Mode=OneWay}" />
 
-            <controls:DropDown
+            <ComboBox
                 Grid.Column="1"
                 MinWidth="260"
                 HorizontalAlignment="Left"
@@ -34,7 +33,6 @@
                 SelectedIndex="{x:Bind Channel.SelectedIndex, Mode=TwoWay}"
                 IsDropDownOpen="{x:Bind Channel.IsOpen, Mode=TwoWay}"
                 IsEnabled="{x:Bind Channel.IsEnabled, Mode=OneWay}"
-                Style="{x:Bind helpers:Ui.PickerStyle(Channel.WantsAnAnswer), Mode=OneWay}"
                 PlaceholderText="{x:Bind Channel.PickerName, Mode=OneWay}"
                 AutomationProperties.Name="{x:Bind Channel.PickerName, Mode=OneWay}"
                 AutomationProperties.AutomationId="{x:Bind Channel.Id, Mode=OneWay}"

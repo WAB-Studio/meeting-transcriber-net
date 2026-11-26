@@ -24,7 +24,7 @@
             <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
         </Style>
 
-        <Style x:Key="Picker" TargetType="controls:DropDown" BasedOn="{StaticResource DropDown}">
+        <Style x:Key="Picker" TargetType="ComboBox">
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="MinWidth" Value="150" />
             <Setter Property="FontSize" Value="{StaticResource TranscriptSize}" />
@@ -70,7 +70,7 @@
                     IsHitTestVisible="False" />
 
                 <StackPanel Orientation="Horizontal" Spacing="7" Visibility="{x:Bind IsPicking}">
-                    <controls:DropDown
+                    <ComboBox
                         Style="{StaticResource Picker}"
                         ItemsSource="{x:Bind Picker.Options}"
                         SelectedIndex="{x:Bind Picker.SelectedIndex, Mode=TwoWay}"
@@ -277,7 +277,7 @@
                                                     MinWidth="110"
                                                     VerticalAlignment="Center"
                                                     Text="{x:Bind Label}" />
-                                                <controls:DropDown
+                                                <ComboBox
                                                     Style="{StaticResource Picker}"
                                                     ItemsSource="{x:Bind Picker.Options}"
                                                     SelectedIndex="{x:Bind Picker.SelectedIndex, Mode=TwoWay}"

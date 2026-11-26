@@ -3,7 +3,6 @@
     x:Class="MeetingTranscriber.App.Views.PackagingChecksWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:MeetingTranscriber.App.Controls"
     xmlns:loc="using:MeetingTranscriber.Presentation"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -37,9 +36,8 @@
                 Text="{x:Bind In(loc:UiTexts.Language)}"
                 Style="{StaticResource BodyText}"
                 Foreground="{ThemeResource SecondaryTextBrush}" />
-            <controls:DropDown
+            <ComboBox
                 x:Name="LanguagePicker"
-                Style="{StaticResource DropDown}"
                 AutomationProperties.Name="{x:Bind In(loc:UiTexts.Language)}"
                 SelectionChanged="OnLanguageChosen" />
         </StackPanel>
