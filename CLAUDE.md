@@ -43,8 +43,12 @@ App/
 
 - Shortest code that works. No defensive branches for cases that do not happen in the running app,
   no code reachable only from tests, no unused members, no speculative abstraction.
-- No comments, except a single line where the *why* is non-obvious (a Windows quirk, a Deepgram
-  behaviour). No XML doc comments.
+- Comments where they earn their place: on critical flows (anything that can spend money, lose or
+  overwrite a recording, or recover after a crash: the paid `deepgram.json`, job recovery, spool
+  recovery, channel mapping, timeline drift) and wherever a short note makes the code faster to
+  read (a non-obvious why, a Windows/WASAPI/Deepgram quirk, what a block does when the name cannot
+  say it). No comments that restate the code, narrate history or point at docs. No XML doc
+  comments.
 - Standard .NET naming: types are nouns (`MeetingRepository`, `TranscriptRenderer`), methods are
   verbs. Folders by feature.
 - Everything in English.
