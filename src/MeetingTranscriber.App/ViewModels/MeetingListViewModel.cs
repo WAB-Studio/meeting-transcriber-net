@@ -70,13 +70,7 @@ public sealed record FoundRow(string Title, bool IsNamed, string When, string Ba
     public bool IsUnnamed => !IsNamed;
 }
 
-public sealed partial class MeetingListViewModel(
-    AppSession session,
-    MeetingListService meetings,
-    ClaudeCodeService claude,
-    INavigationService navigation,
-    IMessenger messenger,
-    TimeProvider clock) : ObservableObject, INavigationAware
+public sealed partial class MeetingListViewModel : ObservableObject, INavigationAware
 {
     private enum Standing
     {
@@ -87,6 +81,11 @@ public sealed partial class MeetingListViewModel(
         Unreadable,
     }
 
+    private readonly AppSession _session;
+    private readonly IMeetingListService _meetings;
+    private readonly IClaudeCodeService _claude;
+    private readonly INavigationService _navigation;
+    private readonly IMessenger _messenger;
     private readonly Dictionary<string, WhatSurvived> _survived = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _asked = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _unreadable = new(StringComparer.OrdinalIgnoreCase);
@@ -98,6 +97,23 @@ public sealed partial class MeetingListViewModel(
     private bool _hadCorpus;
     private bool _expandedBeforeSearch;
     private int _search;
+    private Guid? _savingMeeting;
+
+    public MeetingListViewModel(AppSession session, IMeetingListService meetings, IClaudeCodeService claude, INavigationService navigation, IMessenger messenger)
+    {
+        _session = session;
+        _meetings = meetings;
+        _claude = claude;
+        _navigation = navigation;
+        _messenger = messenger;
+        _hadCorpus = session.Corpus?.HoldsACorpus ?? false;
+
+        messenger.Register<MeetingListViewModel, SavingMeetingChanged>(this, (list, saving) =>
+        {
+            list._savingMeeting = saving.Meeting;
+            list.Reload();
+        });
+    }
 
     public ObservableCollection<WaitingRow> Waiting { get; } = [];
 
@@ -123,24 +139,12 @@ public sealed partial class MeetingListViewModel(
     [ObservableProperty]
     public partial string? Empty { get; private set; }
 
-    private Guid? SavingMeeting { get; set; }
-
     public void OnNavigatedTo(object? parameter)
     {
-        if (!messenger.IsRegistered<SavingMeetingChanged>(this))
-        {
-            _hadCorpus = session.Corpus?.HoldsACorpus ?? false;
-            messenger.Register<MeetingListViewModel, SavingMeetingChanged>(this, (list, saving) =>
-            {
-                list.SavingMeeting = saving.Meeting;
-                list.Reload();
-            });
-        }
-
-        if (session.Corpus?.Folder is { } folder)
+        if (_session.Corpus?.Folder is { } folder)
         {
             var ui = DispatcherQueue.GetForCurrentThread();
-            _watch = new MeetingsWatch(folder, clock);
+            _watch = _meetings.Watch(folder);
             _watch.Changed += (_, _) => ui.TryEnqueue(() =>
             {
                 var said = _read ? Status : null;
@@ -159,21 +163,21 @@ public sealed partial class MeetingListViewModel(
         _watch = null;
     }
 
-    public void Reload()
+    private void Reload()
     {
         Status = null;
         _list = MeetingList.Empty;
         _read = true;
 
-        if (session.Corpus?.Folder is not { } folder)
+        if (_session.Corpus?.Folder is not { } folder)
         {
-            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
+            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(_session.Corpus?.Path);
         }
         else
         {
             try
             {
-                if (meetings.Read(folder) is { } list)
+                if (_meetings.Read(folder) is { } list)
                 {
                     _hadCorpus = true;
                     _list = list;
@@ -191,7 +195,7 @@ public sealed partial class MeetingListViewModel(
         }
 
         Render();
-        ReadWhatSurvived();
+        _ = ReadWhatSurvivedAsync();
 
         if (IsSearching && SearchText.Length > 0)
         {
@@ -211,7 +215,7 @@ public sealed partial class MeetingListViewModel(
     [RelayCommand]
     private void ToggleExpanded() => IsExpanded = !IsExpanded;
 
-    partial void OnIsExpandedChanged(bool value) => messenger.Send(new MeetingListExpanded(value));
+    partial void OnIsExpandedChanged(bool value) => _messenger.Send(new MeetingListExpanded(value));
 
     [RelayCommand]
     private void ToggleSearch()
@@ -266,14 +270,14 @@ public sealed partial class MeetingListViewModel(
         var typed = SearchText;
         var asked = ++_search;
 
-        if (session.Corpus?.Folder is not { } folder)
+        if (_session.Corpus?.Folder is not { } folder)
         {
             return;
         }
 
         try
         {
-            var found = await Task.Run(() => meetings.Search(folder, typed));
+            var found = await Task.Run(() => _meetings.Search(folder, typed));
 
             if (asked == _search && IsSearching)
             {
@@ -300,7 +304,7 @@ public sealed partial class MeetingListViewModel(
                 TitleOf(one.Meeting.Title),
                 IsNamed(one.Meeting.Title),
                 DisplayFormatter.When(one.Meeting),
-                (BandText(one.Band)),
+                BandText(one.Band),
                 OpenCommand(one.Meeting.Id),
                 one.Meeting.Id))], row => row.Id);
 
@@ -329,33 +333,35 @@ public sealed partial class MeetingListViewModel(
     {
         var meeting = entry.Meeting.Id;
         var owed = entry.Owed;
-        var saving = meeting == SavingMeeting;
+        var saving = meeting == _savingMeeting;
         var acts = entry.MayBeTriedAgain || (owed.Next is not null && (owed.CanStart || owed.CanDecline));
 
+        // Trying again or taking the next stage queues work; a transcription sends the audio to
+        // Deepgram and spends credits, and this press is the approval.
         string? label = null;
         IRelayCommand? advance = null;
 
         if (acts && entry.MayBeTriedAgain)
         {
             label = "Common_TryAgain".GetLocalized();
-            advance = Act(root => meetings.TryAgain(root, meeting), "Meetings_ItIsInTheQueueNow".GetLocalized());
+            advance = Act(root => _meetings.TryAgain(root, meeting), "Meetings_ItIsInTheQueueNow".GetLocalized());
         }
         else if (acts && owed.CanStart && owed.Next is { } next)
         {
-            label = (MeetingStatusFormatter.Action(next));
-            advance = Act(root => meetings.Take(root, meeting), "Meetings_ItIsInTheQueueNow".GetLocalized());
+            label = MeetingStatusFormatter.Action(next);
+            advance = Act(root => _meetings.Take(root, meeting), "Meetings_ItIsInTheQueueNow".GetLocalized());
         }
 
         return new MeetingRow(
             TitleOf(entry.Meeting.Title),
             IsNamed(entry.Meeting.Title),
             DisplayFormatter.When(entry.Meeting),
-            (saving ? "Recorder_SavingTheMeeting".GetLocalized() : MeetingStatusFormatter.Status(owed.Status)),
+            saving ? "Recorder_SavingTheMeeting".GetLocalized() : MeetingStatusFormatter.Status(owed.Status),
             !saving && owed.Status is MeetingStatus.Transcribing or MeetingStatus.Summarising,
             !saving && owed.Status is MeetingStatus.Stopped,
             owed.Failed is { } failed ? FailureText(failed) : null,
             OpenCommand(meeting),
-            acts && owed.CanDecline ? Act(root => meetings.Decline(root, meeting), "Meetings_ItIsIgnoredForNow".GetLocalized()) : null,
+            acts && owed.CanDecline ? Act(root => _meetings.Decline(root, meeting), "Meetings_ItIsIgnoredForNow".GetLocalized()) : null,
             label,
             advance,
             meeting);
@@ -388,7 +394,7 @@ public sealed partial class MeetingListViewModel(
     }
 
     private Standing StandingOf(WaitingRecording recording) =>
-        recording.BeingSaved || (recording.MeetingId is { } meeting && meeting == SavingMeeting) ? Standing.Saving
+        recording.BeingSaved || (recording.MeetingId is { } meeting && meeting == _savingMeeting) ? Standing.Saving
         : recording.Running ? Standing.Recording
         : recording.Unrecoverable is not null ? Standing.Unrecoverable
         : _unreadable.Contains(recording.Folder.FullName) ? Standing.Unreadable
@@ -406,7 +412,8 @@ public sealed partial class MeetingListViewModel(
     private static DateTimeOffset? Started(WaitingRecording recording) =>
         recording.Meeting?.StartedAt.Value ?? recording.Spooled.Card?.StartedAt.Value;
 
-    private async void ReadWhatSurvived()
+    // A recording the app closed in the middle of is read through once, off the UI thread, for its length.
+    private async Task ReadWhatSurvivedAsync()
     {
         var unread = _list.Waiting
             .Where(recording => MayBeReadThrough(StandingOf(recording)) && _asked.Add(recording.Folder.FullName))
@@ -479,15 +486,15 @@ public sealed partial class MeetingListViewModel(
     };
 
     private string FailureText(JobFailure failed) =>
-        failed is JobFailure.MemoryFileInTheWay && claude.MemoryFileInTheWay() is { } inTheWay
+        failed is JobFailure.MemoryFileInTheWay && _claude.MemoryFileInTheWay() is { } inTheWay
             ? "Meetings_NotSentMoveThisMemoryFile".GetLocalized(inTheWay.FullName)
-            : (MeetingStatusFormatter.Failed(failed));
+            : MeetingStatusFormatter.Failed(failed);
 
     private string TitleOf(string? title) => IsNamed(title) ? title! : "Common_AMeetingNobodyHasNamed".GetLocalized();
 
     private static bool IsNamed(string? title) => !string.IsNullOrWhiteSpace(title);
 
-    private RelayCommand OpenCommand(Guid meeting) => new(() => navigation.NavigateTo<MeetingDetailViewModel>(meeting));
+    private RelayCommand OpenCommand(Guid meeting) => new(() => _navigation.NavigateTo<MeetingDetailViewModel>(meeting));
 
     private RelayCommand Act(Action<DirectoryInfo> act, string done) => new(() => Answer(root =>
     {
@@ -495,8 +502,9 @@ public sealed partial class MeetingListViewModel(
         return done;
     }));
 
+    // Deletes what was recorded of a meeting the app closed in the middle of; it cannot be recorded again.
     private void Discard(string folder) => Answer(root =>
-        meetings.Discard(root, folder) ? "Meetings_TheRecordingIsGone".GetLocalized() : "Common_ThatIsNoLongerHowItWas".GetLocalized());
+        _meetings.Discard(root, folder) ? "Meetings_TheRecordingIsGone".GetLocalized() : "Common_ThatIsNoLongerHowItWas".GetLocalized());
 
     private void Answer(Func<DirectoryInfo, string> act)
     {
@@ -509,7 +517,7 @@ public sealed partial class MeetingListViewModel(
 
         try
         {
-            said = (act(root));
+            said = act(root);
         }
         catch (MeetingStageException)
         {
@@ -539,7 +547,7 @@ public sealed partial class MeetingListViewModel(
 
         try
         {
-            said = (await Task.Run(() => meetings.Keep(root, folder)) ? "Meetings_ItIsAMeetingNow".GetLocalized() : "Common_ThatIsNoLongerHowItWas".GetLocalized());
+            said = await Task.Run(() => _meetings.Keep(root, folder)) ? "Meetings_ItIsAMeetingNow".GetLocalized() : "Common_ThatIsNoLongerHowItWas".GetLocalized();
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
@@ -556,12 +564,12 @@ public sealed partial class MeetingListViewModel(
 
     private DirectoryInfo? Root()
     {
-        if (session.Corpus?.Folder is { } folder)
+        if (_session.Corpus?.Folder is { } folder)
         {
             return folder;
         }
 
-        Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
+        Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(_session.Corpus?.Path);
         return null;
     }
 }

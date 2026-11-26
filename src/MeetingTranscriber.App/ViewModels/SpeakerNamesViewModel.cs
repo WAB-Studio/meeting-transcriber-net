@@ -134,6 +134,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, SpeakerNam
 {
     private static readonly TimeSpan HowOftenAClipIsChecked = TimeSpan.FromMilliseconds(100);
 
+    // Who each unsettled voice is, keyed on its speaker label; nothing is written until Save.
     private readonly Dictionary<string, Guid?> _draft = new(StringComparer.Ordinal);
     private Guid? _meeting;
     private MeetingSpeakers? _heard;
@@ -186,7 +187,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, SpeakerNam
         HasVoices = false;
     }
 
-    public void Refresh()
+    private void Refresh()
     {
         StopClip();
         Voices.Clear();
@@ -258,7 +259,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, SpeakerNam
     }
 
     private VoiceClip Clip(SoloClip stretch) =>
-        new(stretch, "Common_Play".GetLocalized(), "Common_Pause".GetLocalized(), Toggle);
+        new(stretch, "Common_Play".GetLocalized(), "Common_Pause".GetLocalized(), clip => _ = ToggleAsync(clip));
 
     private void OpenTheClips(MeetingSpeakers heard)
     {
@@ -314,7 +315,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, SpeakerNam
         navigation.NavigateTo<CorrectionsViewModel>(new CorrectionTarget(meeting, words));
     }
 
-    private async void Toggle(VoiceClip clip)
+    private async Task ToggleAsync(VoiceClip clip)
     {
         if (_playing is not { } playing)
         {

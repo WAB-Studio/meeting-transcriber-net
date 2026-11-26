@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -15,15 +13,14 @@ namespace MeetingTranscriber.App.ViewModels;
 
 public sealed partial class SettingsViewModel(
     AppSession session,
-    SettingsService settings,
-    ClaudeCodeService claudeCode,
+    ISettingsService settings,
+    IClaudeCodeService claudeCode,
     DeepgramKey deepgramKey,
-    ThemeChoice themeChoice,
-    ApplicationHome home,
-    PickerService pickers,
-    JobRunnerService jobRunner,
+    IThemeService themes,
+    IPickerService pickers,
+    IJobRunnerService jobRunner,
     INavigationService navigation,
-    LanguageService languages,
+    ILanguageService languages,
     IMessenger messenger) : ObservableObject, INavigationAware
 {
     private static readonly AppTheme[] Themes = Enum.GetValues<AppTheme>();
@@ -32,21 +29,19 @@ public sealed partial class SettingsViewModel(
     private static readonly PostRecordingAction[] Afters = [PostRecordingAction.TranscribeAndSummarise, PostRecordingAction.Transcribe, PostRecordingAction.DoNothing];
 
     private CorpusPreferences? _saved;
-    private AppTheme _theme;
     private bool? _keyIsKept;
     private bool _corpusIsHeld;
     private DirectoryInfo? _moveTo;
     private SummaryAvailability? _claudeCode;
     private bool _claudeCodeTested;
     private int _claudeCodeAsk;
+    private bool _isOpen;
 
     public bool IsIdle => !IsMoving;
 
     public bool IsWhole => !IsFirstStep;
 
     public bool PreferencesAreLive => HasFolder && _saved is not null;
-
-    public bool IsOpen { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWhole))]
@@ -142,30 +137,28 @@ public sealed partial class SettingsViewModel(
     [ObservableProperty]
     public partial string? ClaudeCodeStatus { get; private set; }
 
-    public async void OnNavigatedTo(object? parameter)
+    public void OnNavigatedTo(object? parameter)
     {
-        IsOpen = true;
+        _isOpen = true;
         IsFirstStep = parameter is true;
         Status = null;
         _claudeCode = null;
         _claudeCodeTested = false;
         Load();
         Render();
-        await CheckClaudeCodeAsync();
+        _ = CheckClaudeCodeAsync();
     }
 
     public bool CanNavigateFrom() => !IsMoving;
 
     public void OnNavigatedFrom(bool goingBack)
     {
-        IsOpen = false;
+        _isOpen = false;
         IsFirstStep = false;
         Status = null;
         CancelMove();
         Key = string.Empty;
     }
-
-    public void Refresh() => Render();
 
     [RelayCommand]
     private void GoBack() => navigation.GoBack();
@@ -201,22 +194,19 @@ public sealed partial class SettingsViewModel(
 
     partial void OnThemeIndexChanged(int value)
     {
-        if (value < 0 || Themes[value] == _theme)
+        if (value < 0 || Themes[value] == themes.Theme)
         {
             return;
         }
 
-        _theme = Themes[value];
-        messenger.Send(new ThemeChosen(_theme));
-
         try
         {
-            themeChoice.Write(_theme);
+            themes.Choose(Themes[value]);
             Status = null;
         }
         catch (Exception unwritable) when (ScreenFailures.Reportable(unwritable))
         {
-            Say("Settings_TheThemeWasNotRemembered".GetLocalized());
+            Status = "Settings_TheThemeWasNotRemembered".GetLocalized();
         }
     }
 
@@ -224,8 +214,7 @@ public sealed partial class SettingsViewModel(
     {
         var folder = session.Corpus?.Folder;
         HasFolder = folder is not null;
-        _corpusIsHeld = folder is not null && session.Corpus?.Refusal is null && CorpusDatabase.HoldsACorpus(folder);
-        _theme = themeChoice.Read();
+        _corpusIsHeld = folder is not null && session.Corpus?.Refusal is null && settings.HoldsACorpus(folder);
         ReadTheKey();
 
         try
@@ -235,7 +224,7 @@ public sealed partial class SettingsViewModel(
         catch (Exception unread) when (ScreenFailures.Reportable(unread))
         {
             _saved = null;
-            Say("Common_ThatDidNotGoThrough".GetLocalized(), unread.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(unread.Message);
         }
 
         OnPropertyChanged(nameof(PreferencesAreLive));
@@ -245,37 +234,36 @@ public sealed partial class SettingsViewModel(
 
     private void Render()
     {
-        Title = Text(IsFirstStep ? "Settings_GetStarted".GetLocalized() : "Common_Settings".GetLocalized());
+        Title = IsFirstStep ? "Settings_GetStarted".GetLocalized() : "Common_Settings".GetLocalized();
 
         LanguageOptions = languages.Options;
         LanguageIndex = languages.CurrentIndex;
-        ThemeOptions = [.. Themes.Select(theme => Text(Named(theme)))];
-        ThemeIndex = Array.IndexOf(Themes, _theme);
-        ModelOptions = [.. Models.Select(model => Text(Named(model)))];
+        ThemeOptions = [.. Themes.Select(Named)];
+        ThemeIndex = Array.IndexOf(Themes, themes.Theme);
+        ModelOptions = [.. Models.Select(Named)];
         ModelIndex = _saved is null ? -1 : Array.IndexOf(Models, _saved.Model);
-        EffortOptions = [.. Efforts.Select(effort => Text(Named(effort)))];
+        EffortOptions = [.. Efforts.Select(Named)];
         EffortIndex = _saved is null ? -1 : Array.IndexOf(Efforts, _saved.Effort);
         AfterIndex = _saved is null ? -1 : Array.IndexOf(Afters, _saved.PostRecordingAction);
 
-        KeyState = Text(_keyIsKept switch
+        KeyState = _keyIsKept switch
         {
             true => "Settings_ADeepgramKeyIsKept".GetLocalized(),
             false => "Settings_NoDeepgramKeyIsKept".GetLocalized(),
             null => "Settings_WhetherADeepgramKeyIsKeptIsUnknown".GetLocalized(),
-        });
+        };
         KeyMayBeRemoved = _keyIsKept is not false;
 
         var corpus = session.Corpus;
-        CorpusPath = corpus?.Refusal is { } refusal ? Text(Refused(refusal), corpus.Path) : corpus?.Path;
-        MoveText = _moveTo is null ? null : Text("Settings_TheMeetingsMoveTo".GetLocalized(), _moveTo.FullName);
+        CorpusPath = corpus?.Refusal is { } refusal ? Refused(refusal).GetLocalized(corpus.Path) : corpus?.Path;
+        MoveText = _moveTo is null ? null : "Settings_TheMeetingsMoveTo".GetLocalized(_moveTo.FullName);
 
         LastExport = _saved?.LastExport is { } last
-            ? Text(
-                "Settings_LastExport".GetLocalized(),
+            ? "Settings_LastExport".GetLocalized(
                 DisplayFormatter.Beside([
                     DisplayFormatter.At(last.At),
-                    last.Meetings == 1 ? Text("Common_OneMeeting".GetLocalized()) : Text("Common_MeetingsCounted".GetLocalized(), last.Meetings),
-                    .. last.Kinds.Select(kind => Text(Named(kind)))]),
+                    last.Meetings == 1 ? "Common_OneMeeting".GetLocalized() : "Common_MeetingsCounted".GetLocalized(last.Meetings),
+                    .. last.Kinds.Select(Named)]),
                 last.Folder)
             : null;
 
@@ -285,14 +273,14 @@ public sealed partial class SettingsViewModel(
     private void RenderClaudeCode()
     {
         ClaudeCodePath = claudeCode.Executable()?.FullName;
-        string? said = _claudeCode?.Is switch
+        var said = _claudeCode?.Is switch
         {
-            Availability.Answers => _claudeCodeTested ? "Settings_ClaudeCodeAnswers".GetLocalized() : null,
-            Availability.NotOnThisMachine => "Settings_ClaudeCodeIsNotOnThisMachine".GetLocalized(),
-            Availability.DoesNotAnswer => "Settings_ClaudeCodeDidNotAnswer".GetLocalized(),
+            Availability.Answers => _claudeCodeTested ? "Settings_ClaudeCodeAnswers" : null,
+            Availability.NotOnThisMachine => "Settings_ClaudeCodeIsNotOnThisMachine",
+            Availability.DoesNotAnswer => "Settings_ClaudeCodeDidNotAnswer",
             _ => null,
         };
-        ClaudeCodeStatus = said is null ? null : Text(said, _claudeCode?.Said);
+        ClaudeCodeStatus = said?.GetLocalized(_claudeCode?.Said);
     }
 
     private async Task SaveAsync(CorpusPreferences wanted, Action<CorpusSettings, UtcTimestamp> write)
@@ -313,7 +301,7 @@ public sealed partial class SettingsViewModel(
         {
             Load();
             Render();
-            Say("Common_ThatDidNotGoThrough".GetLocalized(), refused.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
         }
     }
 
@@ -328,13 +316,13 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Say("Settings_WhoIsUsingThisWasNotKept".GetLocalized());
+            Status = "Settings_WhoIsUsingThisWasNotKept".GetLocalized();
             return;
         }
 
         _saved = (_saved ?? CorpusPreferences.Default) with { Me = name };
         Me = name;
-        Say("Settings_WhoIsUsingThisIsKept".GetLocalized(), name);
+        Status = "Settings_WhoIsUsingThisIsKept".GetLocalized(name);
     }
 
     private bool CanKeepMe() => HasFolder && Me.Trim().Length > 0;
@@ -349,7 +337,9 @@ public sealed partial class SettingsViewModel(
         }
         catch (DeepgramKeyException refused)
         {
-            Say(refused.Refusal == DeepgramKeyRefusal.NothingInIt ? "Settings_ThatIsNotADeepgramKey".GetLocalized() : "Settings_ThisMachineWouldNotKeepTheKey".GetLocalized());
+            Status = refused.Refusal == DeepgramKeyRefusal.NothingInIt
+                ? "Settings_ThatIsNotADeepgramKey".GetLocalized()
+                : "Settings_ThisMachineWouldNotKeepTheKey".GetLocalized();
         }
         finally
         {
@@ -375,15 +365,7 @@ public sealed partial class SettingsViewModel(
 
         ReadTheKey();
         Render();
-
-        if (_keyIsKept is false)
-        {
-            Status = null;
-        }
-        else
-        {
-            Say("Settings_TheDeepgramKeyWasNotRemoved".GetLocalized());
-        }
+        Status = _keyIsKept is false ? null : "Settings_TheDeepgramKeyWasNotRemoved".GetLocalized();
     }
 
     private void ReadTheKey()
@@ -398,6 +380,7 @@ public sealed partial class SettingsViewModel(
         }
     }
 
+    // A folder that holds a corpus is switched to; an empty one, over a corpus that opened, is offered a move.
     [RelayCommand]
     private async Task ChangeFolderAsync()
     {
@@ -406,7 +389,7 @@ public sealed partial class SettingsViewModel(
             return;
         }
 
-        var inspected = CorpusLocation.Inspect(folder);
+        var inspected = settings.Inspect(folder);
 
         if (inspected.Refusal is { } refusal)
         {
@@ -419,7 +402,7 @@ public sealed partial class SettingsViewModel(
             }
             else
             {
-                Say(Refused(refusal), inspected.Path);
+                Status = Refused(refusal).GetLocalized(inspected.Path);
             }
 
             return;
@@ -427,20 +410,21 @@ public sealed partial class SettingsViewModel(
 
         try
         {
-            await Task.Run(() => home.Corpus.Choose(folder));
+            await settings.ChooseCorpusAsync(folder);
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Say("Common_ThatDidNotGoThrough".GetLocalized(), refused.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
             return;
         }
 
-        messenger.Send(new CorpusChosen());
+        messenger.Send(new CorpusChanged());
     }
 
+    // Only into a folder that holds nothing at all, so a move cannot mix a corpus into somebody's files.
     private bool MayMoveInto(DirectoryInfo folder)
     {
-        if (session.Corpus?.Folder is not { } current || !CorpusDatabase.HoldsACorpus(current))
+        if (session.Corpus?.Folder is not { } current || !settings.HoldsACorpus(current))
         {
             return false;
         }
@@ -462,6 +446,9 @@ public sealed partial class SettingsViewModel(
         MoveText = null;
     }
 
+    // Moving the corpus: not under a recording, and with the job runner stopped so nothing writes the
+    // folder being left. The setting points at the copy only once it is proven whole; on any failure the
+    // old corpus stays in use and the runner starts again over it.
     [RelayCommand]
     private async Task MoveAsync()
     {
@@ -472,30 +459,24 @@ public sealed partial class SettingsViewModel(
 
         if (session.IsRecording)
         {
-            Say("Settings_AMeetingIsBeingRecorded".GetLocalized());
+            Status = "Settings_AMeetingIsBeingRecorded".GetLocalized();
             return;
         }
 
         IsMoving = true;
-        Say("Settings_Moving".GetLocalized());
+        Status = "Settings_Moving".GetLocalized();
 
         try
         {
             await jobRunner.StopAsync();
-            await Task.Run(() => CorpusMove.Copy(from, to, () => home.Corpus.Choose(to)));
+            await settings.MoveCorpusAsync(from, to);
         }
         catch (Exception failed) when (failed is CorpusMoveException || ScreenFailures.Reportable(failed))
         {
             IsMoving = false;
-            if (failed is CorpusMoveException refused)
-            {
-                Say(Refused(refused.Refusal));
-            }
-            else
-            {
-                Say("Settings_TheMeetingsCouldNotBeMoved".GetLocalized(), failed.Message);
-            }
-
+            Status = failed is CorpusMoveException refused
+                ? Refused(refused.Refusal)
+                : "Settings_TheMeetingsCouldNotBeMoved".GetLocalized(failed.Message);
             jobRunner.Start();
             return;
         }
@@ -503,7 +484,7 @@ public sealed partial class SettingsViewModel(
         IsMoving = false;
         Status = null;
         CancelMove();
-        messenger.Send(new MeetingsMoved(from, to, RemoveTheOldCopy));
+        messenger.Send(new CorpusChanged(RemoveTheOldCopy ? (from, to) : null));
     }
 
     [RelayCommand(CanExecute = nameof(CanExport))]
@@ -524,7 +505,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Say("Common_ThatDidNotGoThrough".GetLocalized(), refused.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
             return;
         }
 
@@ -538,11 +519,11 @@ public sealed partial class SettingsViewModel(
         var index = Path.Combine(exported.Folder.FullName, CorpusExport.IndexName);
         if (exported.LeftOut.Count == 1)
         {
-            Say("Settings_OneFileWasNotThere".GetLocalized(), index);
+            Status = "Settings_OneFileWasNotThere".GetLocalized(index);
         }
         else if (exported.LeftOut.Count > 1)
         {
-            Say("Settings_SomeFilesWereNotThere".GetLocalized(), exported.LeftOut.Count, index);
+            Status = "Settings_SomeFilesWereNotThere".GetLocalized(exported.LeftOut.Count, index);
         }
     }
 
@@ -592,7 +573,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {
-            Say("Settings_TheFilePickerDidNotOpen".GetLocalized());
+            Status = "Settings_TheFilePickerDidNotOpen".GetLocalized();
             return;
         }
 
@@ -607,7 +588,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Say("Common_ThatDidNotGoThrough".GetLocalized(), refused.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
             return;
         }
 
@@ -623,7 +604,7 @@ public sealed partial class SettingsViewModel(
         var ask = ++_claudeCodeAsk;
         var availability = await Task.Run(() => claudeCode.Provider().IsAvailableAsync(CancellationToken.None));
 
-        if (IsOpen && ask == _claudeCodeAsk)
+        if (_isOpen && ask == _claudeCodeAsk)
         {
             _claudeCode = availability;
             RenderClaudeCode();
@@ -638,21 +619,17 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {
-            Say("Settings_TheFolderPickerDidNotOpen".GetLocalized());
+            Status = "Settings_TheFolderPickerDidNotOpen".GetLocalized();
             return null;
         }
     }
 
-    private string Text(string text, params object?[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
-
-    private void Say(string text, params object?[] values) => Status = Text(text, values);
-
     private static string Refused(CorpusRefusal refusal) => refusal switch
     {
-        CorpusRefusal.SettingSaysNothingUsable => "Settings_TheSettingSaysNothingUsable".GetLocalized(),
-        CorpusRefusal.FolderDoesNotAnswer => "Settings_TheCorpusFolderDidNotAnswer".GetLocalized(),
-        CorpusRefusal.NoCorpusInTheFolder => "Settings_ThereIsNoCorpusInThatFolder".GetLocalized(),
-        _ => "Settings_TheCorpusFolderGoesWhenThePackageDoes".GetLocalized(),
+        CorpusRefusal.SettingSaysNothingUsable => "Settings_TheSettingSaysNothingUsable",
+        CorpusRefusal.FolderDoesNotAnswer => "Settings_TheCorpusFolderDidNotAnswer",
+        CorpusRefusal.NoCorpusInTheFolder => "Settings_ThereIsNoCorpusInThatFolder",
+        _ => "Settings_TheCorpusFolderGoesWhenThePackageDoes",
     };
 
     private static string Refused(CorpusMoveRefusal refusal) => refusal switch

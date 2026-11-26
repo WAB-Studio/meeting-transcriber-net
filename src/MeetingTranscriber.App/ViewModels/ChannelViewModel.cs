@@ -9,6 +9,8 @@ namespace MeetingTranscriber.App.ViewModels;
 
 public sealed partial class ChannelViewModel(string id, Action<int> chose, Action opened) : ObservableObject
 {
+    // The words under the bar say the loudest of a quarter second, not the last reading, which may
+    // fall between two words.
     private const long WordsEvery = 250;
 
     private bool _filling;

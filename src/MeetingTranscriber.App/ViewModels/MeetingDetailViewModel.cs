@@ -18,30 +18,23 @@ public sealed record SpokenLine(string Heading, string Text);
 
 public sealed record LeftSection(string Title, string Count, IReadOnlyList<LeftItem> Things);
 
-public sealed partial class LeftItem : ObservableObject
+public sealed partial class LeftItem(string says, string at, IReadOnlyList<SpokenLine> around, Action goTo) : ObservableObject
 {
-    public LeftItem(string says, string at, IReadOnlyList<SpokenLine> around, Action goTo)
-    {
-        Says = says;
-        At = at;
-        Around = around;
-        Open = new RelayCommand(() =>
-        {
-            goTo();
-            IsUnfolded = !IsUnfolded;
-        });
-    }
+    public string Says { get; } = says;
 
-    public string Says { get; }
+    public string At { get; } = at;
 
-    public string At { get; }
-
-    public IReadOnlyList<SpokenLine> Around { get; }
-
-    public IRelayCommand Open { get; }
+    public IReadOnlyList<SpokenLine> Around { get; } = around;
 
     [ObservableProperty]
     public partial bool IsUnfolded { get; private set; }
+
+    [RelayCommand]
+    private void Open()
+    {
+        goTo();
+        IsUnfolded = !IsUnfolded;
+    }
 }
 
 public sealed record TranscriptLine(
@@ -56,7 +49,7 @@ public sealed record CorrectionRow(string Before, string After, string? Times);
 public sealed partial class MeetingDetailViewModel : ObservableObject, INavigationAware
 {
     private readonly AppSession _session;
-    private readonly MeetingDetailService _meetings;
+    private readonly IMeetingDetailService _meetings;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
     private readonly DispatcherQueueTimer _workWatch;
@@ -65,7 +58,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     private string _name = string.Empty;
     private bool _askingTheWork;
 
-    public MeetingDetailViewModel(AppSession session, MeetingDetailService meetings, INavigationService navigation, IDialogService dialogs, PlayerViewModel player)
+    public MeetingDetailViewModel(AppSession session, IMeetingDetailService meetings, INavigationService navigation, IDialogService dialogs, PlayerViewModel player)
     {
         _session = session;
         _meetings = meetings;
@@ -78,8 +71,6 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     }
 
     public PlayerViewModel Player { get; }
-
-    public bool IsOpen => _meeting is not null;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DataLine))]
@@ -114,7 +105,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         get
         {
             var when = _detail is { } detail ? DisplayFormatter.When(detail.Read.Meeting) : string.Empty;
-            var status = Status ?? (_detail is { } read ? (MeetingStatusFormatter.Status(read.Read.Progress.Status)) : string.Empty);
+            var status = Status ?? (_detail is { } read ? MeetingStatusFormatter.Status(read.Read.Progress.Status) : string.Empty);
             return when.Length == 0 ? status : status.Length == 0 ? when : DisplayFormatter.Beside(when, status);
         }
     }
@@ -242,7 +233,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         Draw(theRecordingToo: true);
     }
 
-    public void Refresh() => Draw(theRecordingToo: false);
+    private void Refresh() => Draw(theRecordingToo: false);
 
     private void Close()
     {
@@ -297,6 +288,8 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     [RelayCommand]
     private void Ignore() => Write((root, meeting) => _meetings.Decline(root, meeting));
 
+    // Queues the next stage; a transcription sends the audio to Deepgram and spends credits, and this
+    // press is the approval.
     [RelayCommand]
     private void Take() => Write((root, meeting) => _meetings.Take(root, meeting));
 
@@ -331,6 +324,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     [RelayCommand]
     private Task DeleteMeeting() => DeleteAsync(MeetingPart.Whole, "Meeting_DeleteTheMeeting".GetLocalized(), "Meeting_DeletingTheMeetingLoses".GetLocalized());
 
+    // Deleting asks first and cannot be undone; a transcript was paid for and the audio is not recorded twice.
     private async Task DeleteAsync(MeetingPart part, string title, string loses)
     {
         if (_meeting is not { } meeting || _session.Corpus?.Folder is not { } folder)
@@ -361,12 +355,12 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
 
             if (refused is { } because)
             {
-                Status = (because switch
+                Status = because switch
                 {
                     RemovalRefusal.WorkIsUnderWay => "Meeting_NotWhileWorkIsUnderWay".GetLocalized(),
                     RemovalRefusal.ARecordingOfItIsWaiting => "Meeting_NotWhileItsRecordingWaits".GetLocalized(),
                     _ => "Common_ThatIsNoLongerHowItWas".GetLocalized(),
-                });
+                };
             }
         }
         catch (MeetingStageException stale)
@@ -612,7 +606,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         {
             (false, { } refusal, _) => Refused(refusal, "Meeting_SummaryNotAcceptedOn".GetLocalized(), "Meeting_SummaryNotAccepted".GetLocalized()),
             (_, { } refusal, JobFailure.ExtractionRefused) => Refused(refusal, "Meeting_TheLastSummaryWasNotAcceptedOn".GetLocalized(), "Meeting_TheLastSummaryWasNotAccepted".GetLocalized()),
-            (_, _, { } failure) => (MeetingStatusFormatter.Failed(failure)),
+            (_, _, { } failure) => MeetingStatusFormatter.Failed(failure),
             _ => null,
         };
 
@@ -630,7 +624,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             .Select(kind => (Kind: kind, Things: left.Of(kind)))
             .Where(section => section.Things.Count > 0)
             .Select(section => new LeftSection(
-                (SectionTitle(section.Kind)),
+                SectionTitle(section.Kind),
                 section.Things.Count.ToString(CultureInfo.CurrentCulture),
                 [.. section.Things.Select(thing => new LeftItem(
                     thing.Says, DisplayFormatter.Long(thing.At), Around(detail, thing.TurnOrdinal), () => Player.GoTo(thing.At)))]))];
@@ -646,9 +640,9 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         IsWorkUnderWay = underWay;
         IsWorkRunning = owed.Standing is StageStanding.Running;
         IsWorkWaiting = underWay && !IsWorkRunning;
-        WorkStatus = (MeetingStatusFormatter.Status(owed.Status));
+        WorkStatus = MeetingStatusFormatter.Status(owed.Status);
         MayBeIgnored = !underWay && owed.CanDecline && owed.Next is not null;
-        ActLabel = !underWay && owed.CanStart && owed.Next is { } next ? (MeetingStatusFormatter.Action(next)) : null;
+        ActLabel = !underWay && owed.CanStart && owed.Next is { } next ? MeetingStatusFormatter.Action(next) : null;
         CanStop = owed.CanStop;
         MayBeSummarisedAgain = owed.CanRerun;
 
@@ -668,7 +662,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             .Select(seen => new CorrectionRow(seen.Before, seen.After, seen.Times > 1 ? "×" + seen.Times : null))];
 
         IsLoaded = true;
-        ArchiveLabel = (read.Meeting.ArchivedAt is null ? "Meeting_Archive".GetLocalized() : "Meeting_Unarchive".GetLocalized());
+        ArchiveLabel = read.Meeting.ArchivedAt is null ? "Meeting_Archive".GetLocalized() : "Meeting_Unarchive".GetLocalized();
         MayDeleteAudio = detail.Removable.Contains(MeetingPart.Audio);
         MayDeleteTranscript = detail.Removable.Contains(MeetingPart.Transcript);
         MayDeleteMeeting = detail.Removable.Contains(MeetingPart.Whole);
@@ -711,7 +705,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
 
     private string Refused(ExtractionRefusal refusal, string on, string plain)
     {
-        var condition = (refusal.Condition switch
+        var condition = refusal.Condition switch
         {
             ExtractionCondition.NotTheSchema => "Meeting_RefusedNotTheSchema".GetLocalized(),
             ExtractionCondition.InputNotAsPrepared => "Meeting_RefusedInputNotAsPrepared".GetLocalized(),
@@ -722,7 +716,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             ExtractionCondition.NotTheTurnCited => "Meeting_RefusedNotTheTurnCited".GetLocalized(),
             ExtractionCondition.QuoteNotInTheTurn => "Meeting_RefusedQuoteNotInTheTurn".GetLocalized(),
             _ => "Meeting_RefusedCitedAgainElsewhere".GetLocalized(),
-        });
+        };
 
         return refusal.Statement is { } statement ? string.Format(CultureInfo.CurrentCulture, on, condition, statement) : string.Format(CultureInfo.CurrentCulture, plain, condition);
     }

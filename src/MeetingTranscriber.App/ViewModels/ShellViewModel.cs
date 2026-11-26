@@ -9,12 +9,12 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     private readonly AppSession _session;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
-    private readonly SettingsService _settings;
+    private readonly ISettingsService _settings;
     private readonly IMessenger _messenger;
     private readonly List<string> _report = [];
     private bool _listExpanded;
 
-    public ShellViewModel(AppSession session, INavigationService navigation, IDialogService dialogs, SettingsService settings, IMessenger messenger)
+    public ShellViewModel(AppSession session, INavigationService navigation, IDialogService dialogs, ISettingsService settings, IMessenger messenger)
     {
         _session = session;
         _navigation = navigation;

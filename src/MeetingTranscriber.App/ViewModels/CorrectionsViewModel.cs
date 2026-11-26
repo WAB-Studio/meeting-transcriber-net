@@ -12,26 +12,16 @@ using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.ViewModels;
 
-public sealed partial class WrittenFormItem : ObservableObject
+public sealed partial class WrittenFormItem(string text, string count, bool ticked, Action<WrittenFormItem> onTicked) : ObservableObject
 {
-    private readonly Action<WrittenFormItem> _ticked;
+    public string Text { get; } = text;
 
-    public WrittenFormItem(string text, string count, bool ticked, Action<WrittenFormItem> onTicked)
-    {
-        Text = text;
-        Count = count;
-        IsTicked = ticked;
-        _ticked = onTicked;
-    }
-
-    public string Text { get; }
-
-    public string Count { get; }
+    public string Count { get; } = count;
 
     [ObservableProperty]
-    public partial bool IsTicked { get; set; }
+    public partial bool IsTicked { get; set; } = ticked;
 
-    partial void OnIsTickedChanged(bool value) => _ticked?.Invoke(this);
+    partial void OnIsTickedChanged(bool value) => onTicked(this);
 }
 
 public sealed record SuspectItem(string Word, string Data, IAsyncRelayCommand ItIsRight, IAsyncRelayCommand ItIsThatOne);
@@ -110,7 +100,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectionS
 
     private bool CanSave => !IsSaving && Typed.Trim() is { Length: > 0 } right && right == _searched && FormsToSave(right).Length > 0;
 
-    public async void OnNavigatedTo(object? parameter)
+    public void OnNavigatedTo(object? parameter)
     {
         var (meeting, asWritten) = (CorrectionTarget)parameter!;
         Reset();
@@ -123,7 +113,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectionS
         }
 
         Render();
-        await LoadAsync(_generation, asked);
+        _ = LoadAsync(_generation, asked);
     }
 
     public bool CanNavigateFrom() => !IsSaving;
@@ -136,13 +126,6 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectionS
         Render();
     }
 
-    public void Refresh()
-    {
-        if (_meeting is not null)
-        {
-            Render();
-        }
-    }
 
     partial void OnTypedChanged(string value)
     {
@@ -383,6 +366,8 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectionS
     private Guid? ChosenScope() =>
         ScopeIndex > 0 && _held is { } held && ScopeIndex - 1 < held.Places.Count ? held.Places[ScopeIndex - 1].Node : null;
 
+    // Corrections are stored apart and the meetings they touch are rendered again; the paid
+    // deepgram.json is never written to.
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {

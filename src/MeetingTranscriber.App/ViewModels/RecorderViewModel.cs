@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -24,6 +22,7 @@ public sealed record SavingStep(string Text, bool IsDone, bool IsUnderway)
 
 public sealed partial class RecorderViewModel : ObservableObject, IDisposable
 {
+    // What the meeting is spoken in, which is the tag Deepgram is asked for; not the language the app is read in.
     private static readonly (string Name, string Tag)[] Languages =
     [
         ("Common_SpanishName".GetLocalized(), "es"),
@@ -31,7 +30,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     ];
 
     private readonly AppSession _session;
-    private readonly RecordingService _recorder;
+    private readonly IRecordingService _recorder;
     private readonly IMessenger _messenger;
     private readonly DispatcherQueue _dispatcher;
     private readonly DispatcherQueueTimer _watch;
@@ -66,7 +65,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     private string _lastRefusedToListen = string.Empty;
     private IReadOnlyList<ChannelReading> _channels = [];
 
-    public RecorderViewModel(AppSession session, RecordingService recorder, IMessenger messenger)
+    public RecorderViewModel(AppSession session, IRecordingService recorder, IMessenger messenger)
     {
         _session = session;
         _recorder = recorder;
@@ -239,7 +238,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
 
         if (microphones is { Count: 0 })
         {
-            Say("Recorder_NoMicrophoneOnThisMachine".GetLocalized());
+            Report("Recorder_NoMicrophoneOnThisMachine".GetLocalized());
         }
 
         _devices = Ask(_recorder.WatchDevices, "Recorder_WindowsWillNotSayWhenTheDevicesChange".GetLocalized());
@@ -295,7 +294,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         CanRecord = IsChoosing && IsSettled;
         CanPause = IsRecording;
         CanStop = IsRecording;
-        PauseLabel = (paused ? "Recorder_Resume".GetLocalized() : "Common_Pause".GetLocalized());
+        PauseLabel = paused ? "Recorder_Resume".GetLocalized() : "Common_Pause".GetLocalized();
         PauseGlyph = paused ? "" : "";
 
         ShowsWholeMachine = CanRecordTheWholeMachine;
@@ -323,10 +322,10 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
             return;
         }
 
-        StripSays = (_starting ? "Recorder_TheDevicesAreOpening".GetLocalized()
+        StripSays = _starting ? "Recorder_TheDevicesAreOpening".GetLocalized()
             : _finishing ? "Recorder_TheMeetingIsBeingSaved".GetLocalized()
             : IsPaused ? "Recorder_TheMeetingIsPaused".GetLocalized()
-            : "Recorder_TheMeetingIsBeingRecorded".GetLocalized());
+            : "Recorder_TheMeetingIsBeingRecorded".GetLocalized();
 
         var following = DisplayFormatter.Beside(Capturing(_source?.Follow?.Name), _microphone?.Name ?? string.Empty);
         StripLine = clock is { } shown ? DisplayFormatter.Beside(DisplayFormatter.Long(shown), following) : following;
@@ -352,17 +351,17 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         Mine.Show(mine, noSignal: false);
 
         OthersSentNothing = notice
-            ? string.Format(CultureInfo.CurrentCulture, _wentAway ? "Recorder_ThatProgramWentAway".GetLocalized() : "Recorder_NothingCameFromThatProgram".GetLocalized(), Capturing(Recording?.FollowingNow?.Name))
+            ? (_wentAway ? "Recorder_ThatProgramWentAway" : "Recorder_NothingCameFromThatProgram").GetLocalized(Capturing(Recording?.FollowingNow?.Name))
             : string.Empty;
-        OthersStopped = Stopped(others, "Recorder_TheOthersChannelStoppedOnItsOwn".GetLocalized());
-        MineStopped = Stopped(mine, "Recorder_TheMicrophoneChannelStoppedOnItsOwn".GetLocalized());
+        OthersStopped = Stopped(others, "Recorder_TheOthersChannelStoppedOnItsOwn");
+        MineStopped = Stopped(mine, "Recorder_TheMicrophoneChannelStoppedOnItsOwn");
         OthersMoved = Moved(others);
         MineMoved = Moved(mine);
         ShowsTryAgain = CanTryTheMicrophoneAgain;
     }
 
-    private string Stopped(ChannelReading? reading, string says) => reading?.StoppedAt is { } cut
-        ? string.Format(CultureInfo.CurrentCulture, says, Capturing(reading.Capturing), DisplayFormatter.TimeOfDay(cut))
+    private string Stopped(ChannelReading? reading, string key) => reading?.StoppedAt is { } cut
+        ? key.GetLocalized(Capturing(reading.Capturing), DisplayFormatter.TimeOfDay(cut))
         : string.Empty;
 
     private string Moved(ChannelReading? reading) => reading is { Moved: true }
@@ -385,7 +384,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     private void ShowTheSteps() => SavingSteps = _saving is not { } underway
         ? []
         : [.. Enum.GetValues<SavingWork>().Select(step => new SavingStep(
-            (step == SavingWork.LettingTheSourcesGo ? "Recorder_LettingBothSourcesGo".GetLocalized() : "Recorder_SavingTheAudioOfBothChannels".GetLocalized()),
+            step == SavingWork.LettingTheSourcesGo ? "Recorder_LettingBothSourcesGo".GetLocalized() : "Recorder_SavingTheAudioOfBothChannels".GetLocalized(),
             step < underway,
             step == underway))];
 
@@ -455,8 +454,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         }
         catch (AudioCaptureException wouldNotSay)
         {
-            Say(unanswered);
-            Dump(wouldNotSay.Message);
+            Report(unanswered);
+            Report(wouldNotSay.Message);
             return null;
         }
     }
@@ -493,7 +492,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         }
         else if (CanChangeTheMicrophone)
         {
-            ChangeTheMicrophoneTo(_microphones[chosen]);
+            _ = ChangeTheMicrophoneToAsync(_microphones[chosen]);
         }
     }
 
@@ -512,7 +511,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         }
         else if (CanChangeTheSource)
         {
-            ChangeTheSourceTo(_sources[chosen]);
+            _ = ChangeTheSourceToAsync(_sources[chosen]);
         }
     }
 
@@ -556,6 +555,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         Refresh();
     }
 
+    // Windows fires several notifications for one headset going in; they collapse into one look.
     private void OnTheDevicesChanged(object? sender, EventArgs e)
     {
         if (Interlocked.Exchange(ref _lookQueued, 1) == 0)
@@ -599,13 +599,15 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
 
             if (_microphone is null)
             {
-                Say("Recorder_TheMicrophoneChosenIsNoLongerThere".GetLocalized());
+                Report("Recorder_TheMicrophoneChosenIsNoLongerThere".GetLocalized());
             }
         }
 
         WithTheDefaults();
     }
 
+    // Starts a meeting: channel 0 records the loopback (the whole machine or the program followed),
+    // channel 1 the microphone. The preview lets both devices go before the recording opens them.
     [RelayCommand]
     private async Task RecordAsync()
     {
@@ -624,7 +626,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
                 _source = null;
                 WithTheDefaults();
                 FillThePickers();
-                Say("Recorder_ThatProgramIsNoLongerRunning".GetLocalized());
+                Report("Recorder_ThatProgramIsNoLongerRunning".GetLocalized());
                 Refresh();
                 return;
             }
@@ -655,8 +657,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Say("Recorder_TheRecordingCouldNotStart".GetLocalized());
-            Dump(refused.Message);
+            Report("Recorder_TheRecordingCouldNotStart".GetLocalized());
+            Report(refused.Message);
         }
         finally
         {
@@ -690,13 +692,15 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Say("Recorder_ThePauseCouldNotBeChanged".GetLocalized());
-            Dump(refused.Message);
+            Report("Recorder_ThePauseCouldNotBeChanged".GetLocalized());
+            Report(refused.Message);
         }
 
         Refresh();
     }
 
+    // Stops and saves both channels into the meeting, minutes of work for a long one; the list shows
+    // the meeting as being saved until it is done.
     [RelayCommand]
     private async Task StopAsync()
     {
@@ -717,8 +721,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         }
         catch (Exception broke) when (ScreenFailures.Reportable(broke))
         {
-            Say("Recorder_TheMeetingCouldNotBeMade".GetLocalized());
-            Dump(broke.Message);
+            Report("Recorder_TheMeetingCouldNotBeMade".GetLocalized());
+            Report(broke.Message);
         }
         finally
         {
@@ -761,8 +765,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Say("Recorder_TheWholeMachineCouldNotBeRecorded".GetLocalized());
-            Dump(refused.Message);
+            Report("Recorder_TheWholeMachineCouldNotBeRecorded".GetLocalized());
+            Report(refused.Message);
         }
         finally
         {
@@ -785,7 +789,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async void ChangeTheSourceTo(RecorderSource source)
+    private async Task ChangeTheSourceToAsync(RecorderSource source)
     {
         if (Recording is not { } recording)
         {
@@ -803,7 +807,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
 
                 if (!running.Contains(program))
                 {
-                    Say("Recorder_ThatProgramStoppedBeforeTheOthersMoved".GetLocalized(), program.Name);
+                    Report("Recorder_ThatProgramStoppedBeforeTheOthersMoved".GetLocalized(program.Name));
                     return;
                 }
             }
@@ -837,14 +841,14 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
             {
                 if (source.Follow is { } program)
                 {
-                    Say("Recorder_AnotherProgramCouldNotBeFollowed".GetLocalized(), program.Name);
+                    Report("Recorder_AnotherProgramCouldNotBeFollowed".GetLocalized(program.Name));
                 }
                 else
                 {
-                    Say("Recorder_TheWholeMachineCouldNotBeRecorded".GetLocalized());
+                    Report("Recorder_TheWholeMachineCouldNotBeRecorded".GetLocalized());
                 }
 
-                Dump(refused.Message);
+                Report(refused.Message);
             }
         }
         finally
@@ -859,7 +863,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async void ChangeTheMicrophoneTo(AudioDevice microphone)
+    private async Task ChangeTheMicrophoneToAsync(AudioDevice microphone)
     {
         if (Recording is not { } recording)
         {
@@ -879,8 +883,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         {
             if (!_closed)
             {
-                Say("Recorder_TheMicrophoneCouldNotBeChanged".GetLocalized());
-                Dump(refused.Message);
+                Report("Recorder_TheMicrophoneCouldNotBeChanged".GetLocalized());
+                Report(refused.Message);
             }
         }
         finally
@@ -912,15 +916,15 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
 
             if (!_closed)
             {
-                Say("Recorder_TheMicrophoneIsRecordingAgain".GetLocalized());
+                Report("Recorder_TheMicrophoneIsRecordingAgain".GetLocalized());
             }
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
             if (!_closed)
             {
-                Say("Recorder_TheMicrophoneCouldNotBeOpenedAgain".GetLocalized());
-                Dump(refused.Message);
+                Report("Recorder_TheMicrophoneCouldNotBeOpenedAgain".GetLocalized());
+                Report(refused.Message);
             }
         }
         finally
@@ -988,6 +992,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         }
     }
 
+    // The meters listen before a meeting only while the window is in front: one left behind another
+    // does not hold two devices open for nobody.
     private void ListenAsAsked()
     {
         var wanted = !_closed && IsWindowActive && IsChoosing && HasTheRoom && (_microphone is not null || _source is not null);
@@ -1015,6 +1021,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         _listeningWork = OpenWhatIsAskedAsync(_listeningWork, before, pair, asked);
     }
 
+    // One after another: two process loopbacks at once are not assumed to work, so the one let go of
+    // is gone before the next opens.
     private async Task OpenWhatIsAskedAsync(
         Task previous, SourcePreview? letGo, (AudioDevice? Microphone, RecorderSource? Source)? pair, int asked)
     {
@@ -1054,8 +1062,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
 
             if (refused.Length > 0 && refused != _lastRefusedToListen)
             {
-                Say("Recorder_TheSourcesCouldNotBeListenedTo".GetLocalized());
-                Dump(refused);
+                Report("Recorder_TheSourcesCouldNotBeListenedTo".GetLocalized());
+                Report(refused);
             }
 
             _lastRefusedToListen = refused;
@@ -1064,8 +1072,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         {
             if (!_closed)
             {
-                Say("Recorder_TheSourcesCouldNotBeListenedTo".GetLocalized());
-                Dump(refused.Message);
+                Report("Recorder_TheSourcesCouldNotBeListenedTo".GetLocalized());
+                Report(refused.Message);
             }
         }
     }
@@ -1081,14 +1089,12 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
             if (!_toldTheSourcesWereNotKept)
             {
                 _toldTheSourcesWereNotKept = true;
-                Say("Recorder_TheSourcesWereNotKept".GetLocalized());
+                Report("Recorder_TheSourcesWereNotKept".GetLocalized());
             }
         }
     }
 
-    private void Say(string text, params object?[] values) => _messenger.Send(new ReportRequest(string.Format(CultureInfo.CurrentCulture, text, values)));
-
-    private void Dump(string line) => _messenger.Send(new ReportRequest(line));
+    private void Report(string line) => _messenger.Send(new ReportRequest(line));
 
     public void Dispose()
     {

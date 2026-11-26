@@ -55,7 +55,7 @@ public sealed partial class NodeDetailViewModel(AppSession session, NodeReposito
         Clear();
     }
 
-    public void Refresh()
+    private void Refresh()
     {
         Clear();
 

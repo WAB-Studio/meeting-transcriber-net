@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -35,45 +33,31 @@ public sealed record PersonPlace(string Label, Picker Picker, IReadOnlyList<Pers
 
 public sealed record PersonBadge(string Text, bool IsOn, IRelayCommand Flip);
 
-public sealed partial class Picker : ObservableObject
+public sealed partial class Picker(IReadOnlyList<string> options, int selected, string placeholder, string name, string id, IRelayCommand? correct, Action<int> picked)
+    : ObservableObject
 {
-    private readonly int _initial;
-    private readonly Action<int> _picked;
+    public IReadOnlyList<string> Options { get; } = options;
 
-    public Picker(IReadOnlyList<string> options, int selected, string placeholder, string name, string id, IRelayCommand? correct, Action<int> picked)
-    {
-        Options = options;
-        Placeholder = placeholder;
-        Name = name;
-        Id = id;
-        Correct = correct;
-        _initial = selected;
-        _picked = picked;
-        SelectedIndex = selected;
-    }
+    public string Placeholder { get; } = placeholder;
 
-    public IReadOnlyList<string> Options { get; }
+    public string Name { get; } = name;
 
-    public string Placeholder { get; }
-
-    public string Name { get; }
-
-    public string Id { get; }
+    public string Id { get; } = id;
 
     public string CorrectId => $"{Id}-correct";
 
-    public IRelayCommand? Correct { get; }
+    public IRelayCommand? Correct { get; } = correct;
 
     public bool CanCorrect => Correct is not null;
 
     [ObservableProperty]
-    public partial int SelectedIndex { get; set; }
+    public partial int SelectedIndex { get; set; } = selected;
 
     partial void OnSelectedIndexChanged(int value)
     {
-        if (value >= 0 && value != _initial)
+        if (value >= 0 && value != selected)
         {
-            _picked(value);
+            picked(value);
         }
     }
 }
@@ -115,7 +99,7 @@ public sealed partial class NameField(
 }
 
 public sealed partial class MeetingClassificationViewModel(
-    AppSession session, MeetingClassificationService classification, INavigationService navigation, IDialogService dialogs) : ObservableObject, INavigationAware
+    AppSession session, IMeetingClassificationService classification, INavigationService navigation, IDialogService dialogs) : ObservableObject, INavigationAware
 {
     private readonly HashSet<(MeetingNodeRole Role, int Row)> _deeper = [];
     private Guid? _meeting;
@@ -186,7 +170,7 @@ public sealed partial class MeetingClassificationViewModel(
         Refresh();
     }
 
-    public void Refresh()
+    private void Refresh()
     {
         if (_read is not { } read)
         {
@@ -212,7 +196,7 @@ public sealed partial class MeetingClassificationViewModel(
         Chips =
         [
             .. Enum.GetValues<MeetingShape>().Select(shape => new ShapeChip(
-                Say(Named(shape)), Say(Described(shape)), _chosen.Shape == shape, shape is MeetingShape.FilledByHand, new RelayCommand(() => ChooseTheShape(shape)))),
+                Named(shape), Described(shape), _chosen.Shape == shape, shape is MeetingShape.FilledByHand, new RelayCommand(() => ChooseTheShape(shape)))),
             .. read.Kept.Select(kept => new ShapeChip(
                 kept.Template.Name, null, _keptChosen == kept.Template.Id, false, new RelayCommand(() => ChooseTheKept(kept)))),
         ];
@@ -458,7 +442,7 @@ public sealed partial class MeetingClassificationViewModel(
     {
         if (session.Corpus?.Folder is not { } root)
         {
-            Status = Say("Common_TheCorpusCouldNotBeOpened".GetLocalized(), session.Corpus?.Path);
+            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
             return false;
         }
 
@@ -469,21 +453,19 @@ public sealed partial class MeetingClassificationViewModel(
                 return true;
             }
 
-            Status = Say("Common_ThatIsNoLongerHowItWas".GetLocalized(), gone);
+            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(gone);
         }
         catch (MeetingStageException stale)
         {
-            Status = Say("Common_ThatIsNoLongerHowItWas".GetLocalized(), stale.Message);
+            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(stale.Message);
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = Say("Common_ThatDidNotGoThrough".GetLocalized(), refused.Message);
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
         }
 
         return false;
     }
-
-    private string Say(string text, params object?[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
 
     private IReadOnlyList<ClassificationColumn> TheColumns(MeetingClassification read)
     {
@@ -504,7 +486,7 @@ public sealed partial class MeetingClassificationViewModel(
 
             columns.Add(new ClassificationColumn(
                 !opened,
-                Say(opened ? Heading(role) : OpenColumn(role)),
+                opened ? Heading(role) : OpenColumn(role),
                 $"{role}-open",
                 opened ? [.. paths.Select((path, row) => APath(read, role, row, path))] : [],
                 new RelayCommand(() => AddAPath(role))));
@@ -518,7 +500,7 @@ public sealed partial class MeetingClassificationViewModel(
         var count = Math.Max(1, path.Nodes.Count + (_deeper.Contains((role, row)) ? 1 : 0));
         var deepest = path.Deepest is { } node ? read.Tree.FirstOrDefault(found => found.Id == node) : null;
         var deeper = count == path.Nodes.Count && deepest is not null && Node.Holds(deepest.Kind) is not null
-            ? Say(Named(NameAt(role, count)))
+            ? Named(NameAt(role, count))
             : null;
 
         return new ClassificationPath(
@@ -569,7 +551,7 @@ public sealed partial class MeetingClassificationViewModel(
                 standing,
                 extras,
                 Named(name),
-                Say(Named(name)),
+                Named(name),
                 $"{role}-{row}-{level}",
                 chosen => PutAt(role, row, level, chosen),
                 here is null ? null : () => StartNaming(role, row, level, null, here)),
@@ -589,9 +571,9 @@ public sealed partial class MeetingClassificationViewModel(
         var at = offered.ToList().FindIndex(one => one.Id == standing);
 
         return new Picker(
-            [Say("Common_NoneOfThese".GetLocalized()), .. offered.Select(one => one.Name), .. extras.Select(one => Say(one.Words))],
+            ["Common_NoneOfThese".GetLocalized(), .. offered.Select(one => one.Name), .. extras.Select(one => one.Words)],
             at < 0 ? -1 : at + 1,
-            Say(placeholder),
+            placeholder,
             at < 0 ? nameWhenEmpty : offered[at].Name,
             id,
             correct is null ? null : new RelayCommand(correct),
@@ -630,7 +612,7 @@ public sealed partial class MeetingClassificationViewModel(
     private void StartNaming(MeetingNodeRole role, int row, int level, NodeKind? placed, Node? correcting)
     {
         _naming = new NameField(
-            role, row, level, placed, correcting, Say(correcting is null ? "Common_NameANewOne".GetLocalized() : "Common_CorrectThisName".GetLocalized()), SaveTheName, NeverMind);
+            role, row, level, placed, correcting, correcting is null ? "Common_NameANewOne".GetLocalized() : "Common_CorrectThisName".GetLocalized(), SaveTheName, NeverMind);
         Changed();
     }
 
@@ -725,18 +707,18 @@ public sealed partial class MeetingClassificationViewModel(
         var named = MeetingShapes.Names(_chosen.Shape).Somebody;
 
         return new PersonPlace(
-            Say(Named(slot < named.Count ? named[slot] : PlaceName.Person)),
+            Named(slot < named.Count ? named[slot] : PlaceName.Person),
             APicker(
                 [.. offered.Select(found => (found.Id, found.DisplayName))],
                 person.PersonId,
-                [("Common_NameANewOne".GetLocalized(), () => _ = AskWhoTheyAre(read, slot, null))],
+                [("Common_NameANewOne".GetLocalized(), () => _ = AskWhoTheyAreAsync(read, slot, null))],
                 "Common_ChooseSomebody".GetLocalized(),
-                Say("Classify_Who".GetLocalized()),
+                "Classify_Who".GetLocalized(),
                 $"who-{slot}",
                 chosen => PutSomebodyIn(slot, chosen),
-                correctable is null ? null : () => _ = AskWhoTheyAre(read, slot, correctable)),
+                correctable is null ? null : () => _ = AskWhoTheyAreAsync(read, slot, correctable)),
             [.. Enum.GetValues<MeetingPersonRole>().Select(role => new PersonBadge(
-                Say(Badge(role)), person.Carries(role), new RelayCommand(() => Flip(slot, role))))],
+                Badge(role), person.Carries(role), new RelayCommand(() => Flip(slot, role))))],
             person.PersonId is { } who ? WhereTheyBelonged(read, who) : string.Empty);
     }
 
@@ -749,7 +731,7 @@ public sealed partial class MeetingClassificationViewModel(
     ]);
 
     private string Spelt((Node Organization, UtcTimestamp? Since) spell) => spell.Since is { } since
-        ? DisplayFormatter.Beside(spell.Organization.Name, Say("Classify_SinceTheYear".GetLocalized(), DisplayFormatter.Year(since)))
+        ? DisplayFormatter.Beside(spell.Organization.Name, "Classify_SinceTheYear".GetLocalized(DisplayFormatter.Year(since)))
         : spell.Organization.Name;
 
     private void PutSomebodyIn(int slot, Guid? person)
@@ -768,7 +750,7 @@ public sealed partial class MeetingClassificationViewModel(
         Changed();
     }
 
-    private async Task AskWhoTheyAre(MeetingClassification read, int slot, Person? correcting)
+    private async Task AskWhoTheyAreAsync(MeetingClassification read, int slot, Person? correcting)
     {
         var organizations = read.Tree.Where(node => node.ParentId is null && node.Kind is NodeKind.Organization).ToArray();
         var notOffered = read.Everybody
@@ -797,7 +779,7 @@ public sealed partial class MeetingClassificationViewModel(
         var opens = MeetingShapes.Opens(shape);
         var names = MeetingShapes.Names(shape);
         var generic = MeetingShapes.Names(null).Levels;
-        var parts = new List<string> { Say(Described(shape)) };
+        var parts = new List<string> { Described(shape) };
 
         foreach (var role in Enum.GetValues<MeetingNodeRole>())
         {
@@ -805,11 +787,11 @@ public sealed partial class MeetingClassificationViewModel(
 
             for (var path = 0; path < opens.Paths(role); path++)
             {
-                parts.Add(string.Join(" › ", levels.Select(level => Say(Named(level)))));
+                parts.Add(string.Join(" › ", levels.Select(level => Named(level))));
             }
         }
 
-        parts.AddRange(names.Somebody.Select(place => Say(Named(place))));
+        parts.AddRange(names.Somebody.Select(place => Named(place)));
         return string.Join(" · ", parts);
     }
 

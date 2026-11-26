@@ -12,7 +12,7 @@ using Duration = MeetingTranscriber.Domain.Time.Duration;
 
 namespace MeetingTranscriber.App.ViewModels;
 
-public sealed partial class PlayerViewModel : ObservableObject, IDisposable
+public sealed partial class PlayerViewModel : ObservableObject
 {
     private readonly DispatcherQueueTimer _timer;
     private AudioPlayer? _playing;
@@ -55,11 +55,11 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial IReadOnlyList<double> Marks { get; private set; } = [];
 
-    public string PlayLabel => (IsPlaying ? "Common_Pause".GetLocalized() : "Common_Play".GetLocalized());
+    public string PlayLabel => IsPlaying ? "Common_Pause".GetLocalized() : "Common_Play".GetLocalized();
 
     public string PlayGlyph => IsPlaying ? "" : "";
 
-    public string MuteLabel => (Volume > 0 ? "Meeting_Mute".GetLocalized() : "Meeting_Unmute".GetLocalized());
+    public string MuteLabel => Volume > 0 ? "Meeting_Mute".GetLocalized() : "Meeting_Unmute".GetLocalized();
 
     public string VolumeGlyph => Volume switch
     {
@@ -75,12 +75,12 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
         if (recorded is not AudioAvailability.Playable || file is null)
         {
-            WillNotPlay((recorded switch
+            WillNotPlay(recorded switch
             {
                 AudioAvailability.NoneYet => "Meeting_ThereIsNoRecordingUnderThisMeetingYet".GetLocalized(),
                 AudioAvailability.Removed => "Meeting_TheAudioWasDeleted".GetLocalized(),
                 _ => "Meeting_TheRecordingFileIsMissing".GetLocalized(),
-            }));
+            });
             return;
         }
 
@@ -129,8 +129,6 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         WhyNot = null;
         Marks = [];
     }
-
-    public void Dispose() => Stop();
 
     public void GoTo(Duration at)
     {

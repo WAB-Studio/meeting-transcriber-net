@@ -64,7 +64,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonD
         _notOffered = openedOver.NotOffered;
         _around = correcting is null ? ReadWhoIsAround(openedOver) : new([], []);
 
-        Title = (correcting is null ? "Classify_AddSomebody".GetLocalized() : "Classify_AboutThisPerson".GetLocalized());
+        Title = correcting is null ? "Classify_AddSomebody".GetLocalized() : "Classify_AboutThisPerson".GetLocalized();
         IsNewPerson = correcting is null;
         Year = null;
         OrganizationNames = ["Classify_NoOrganization".GetLocalized(), .. organizations.Select(node => node.Name)];
@@ -160,6 +160,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonD
         }
         catch (RenderException)
         {
+            // The rename landed; only some meetings still owe a render, which the next launch catches up.
             return correcting.Id;
         }
 
