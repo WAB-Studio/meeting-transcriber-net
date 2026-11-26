@@ -1,5 +1,3 @@
-using CommunityToolkit.Mvvm.Messaging;
-
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -20,10 +18,8 @@ public sealed partial class MainWindow : Window
 
         Title = "Common_TheApplicationsName".GetLocalized();
         AppWindow.SetIcon(App.IconPath);
-        ThemeHelper.Apply(this, App.GetService<ThemeChoice>().Read());
+        App.GetService<IThemeService>().Apply(this);
         ExtendTheBarIntoTheTitleBar();
-
-        App.GetService<IMessenger>().Register<MainWindow, ThemeChosen>(this, (window, chosen) => ThemeHelper.Apply(window, chosen.Theme));
 
         _navigation.Frame = ContentFrame;
         ViewModel.Start();
@@ -39,6 +35,8 @@ public sealed partial class MainWindow : Window
 
     public static int FrameRowSpan(bool onTheList, bool stripShown, bool hasReport) => onTheList || stripShown || hasReport ? 1 : 3;
 
+    // The app's bar is the title bar: the window is dragged by the whole strip down to the bar's bottom,
+    // except the back button and the caption buttons, whose width is reserved in the last column.
     private void ExtendTheBarIntoTheTitleBar()
     {
         ExtendsContentIntoTitleBar = true;
@@ -112,7 +110,6 @@ public sealed partial class MainWindow : Window
         _closed = true;
         Recorder.ViewModel.Dispose();
         ViewModel.Dispose();
-        App.GetService<IMessenger>().UnregisterAll(this);
 
         if (ReferenceEquals(_navigation.Frame, ContentFrame))
         {

@@ -15,7 +15,7 @@ public sealed partial class PackagingChecksWindow : Window
     private const string ProbeFileName = "meeting-transcriber-probe.txt";
     private const string ReportFileName = "packaging-checks.txt";
 
-    private readonly LanguageService _languages = App.GetService<LanguageService>();
+    private readonly ILanguageService _languages = App.GetService<ILanguageService>();
     private readonly List<string> _report = [];
     private string? _status;
 
@@ -23,7 +23,7 @@ public sealed partial class PackagingChecksWindow : Window
     {
         InitializeComponent();
         AppWindow.SetIcon(App.IconPath);
-        ThemeHelper.Apply(this, App.GetService<ThemeChoice>().Read());
+        App.GetService<IThemeService>().Apply(this);
 
         Say("PackagingChecks_Package".GetLocalized(), Package.Current.Id.FamilyName);
         Say("PackagingChecks_InstalledAt".GetLocalized(), Package.Current.InstalledLocation.Path);

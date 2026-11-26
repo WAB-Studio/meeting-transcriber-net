@@ -122,13 +122,22 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     public ObservableCollection<FoundRow> Found { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ExpandLabel), nameof(ExpandGlyph))]
     public partial bool IsExpanded { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNotSearching))]
+    [NotifyPropertyChangedFor(nameof(IsNotSearching), nameof(SearchLabel), nameof(SearchGlyph))]
     public partial bool IsSearching { get; private set; }
 
     public bool IsNotSearching => !IsSearching;
+
+    public string SearchLabel => IsSearching ? "Meetings_CloseTheSearch".GetLocalized() : "Meetings_SearchTheMeetings".GetLocalized();
+
+    public string SearchGlyph => IsSearching ? "" : "";
+
+    public string ExpandLabel => IsExpanded ? "Meetings_BringTheMeetingsBackDown".GetLocalized() : "Meetings_OpenTheMeetingsWhole".GetLocalized();
+
+    public string ExpandGlyph => IsExpanded ? "" : "";
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = string.Empty;

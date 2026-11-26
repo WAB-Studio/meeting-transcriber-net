@@ -25,14 +25,6 @@ public sealed partial class MeetingListView : Page
         _ => "Card",
     }];
 
-    public string SearchLabel(bool searching) => (searching ? "Meetings_CloseTheSearch".GetLocalized() : "Meetings_SearchTheMeetings".GetLocalized());
-
-    public string SearchGlyph(bool searching) => searching ? "" : "";
-
-    public string ExpandLabel(bool expanded) => (expanded ? "Meetings_BringTheMeetingsBackDown".GetLocalized() : "Meetings_OpenTheMeetingsWhole".GetLocalized());
-
-    public string ExpandGlyph(bool expanded) => expanded ? "" : "";
-
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MeetingListViewModel.IsSearching) && ViewModel.IsSearching)

@@ -157,18 +157,18 @@
                 Grid.Column="1"
                 Style="{StaticResource IconButton}"
                 Command="{x:Bind ViewModel.ToggleSearchCommand}"
-                AutomationProperties.Name="{x:Bind SearchLabel(ViewModel.IsSearching), Mode=OneWay}"
-                ToolTipService.ToolTip="{x:Bind SearchLabel(ViewModel.IsSearching), Mode=OneWay}">
-                <FontIcon Glyph="{x:Bind SearchGlyph(ViewModel.IsSearching), Mode=OneWay}" FontSize="{StaticResource BodySize}" />
+                AutomationProperties.Name="{x:Bind ViewModel.SearchLabel, Mode=OneWay}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.SearchLabel, Mode=OneWay}">
+                <FontIcon Glyph="{x:Bind ViewModel.SearchGlyph, Mode=OneWay}" FontSize="{StaticResource BodySize}" />
             </Button>
 
             <Button
                 Grid.Column="2"
                 Style="{StaticResource IconButton}"
                 Command="{x:Bind ViewModel.ToggleExpandedCommand}"
-                AutomationProperties.Name="{x:Bind ExpandLabel(ViewModel.IsExpanded), Mode=OneWay}"
-                ToolTipService.ToolTip="{x:Bind ExpandLabel(ViewModel.IsExpanded), Mode=OneWay}">
-                <FontIcon Glyph="{x:Bind ExpandGlyph(ViewModel.IsExpanded), Mode=OneWay}" FontSize="{StaticResource BodySize}" />
+                AutomationProperties.Name="{x:Bind ViewModel.ExpandLabel, Mode=OneWay}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.ExpandLabel, Mode=OneWay}">
+                <FontIcon Glyph="{x:Bind ViewModel.ExpandGlyph, Mode=OneWay}" FontSize="{StaticResource BodySize}" />
             </Button>
         </Grid>
 
