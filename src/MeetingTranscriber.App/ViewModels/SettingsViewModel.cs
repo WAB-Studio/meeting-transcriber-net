@@ -393,7 +393,7 @@ public sealed partial class SettingsViewModel(
 
         if (inspected.Refusal is { } refusal)
         {
-            if (refusal == CorpusRefusal.NoCorpusInTheFolder && MayMoveInto(folder))
+            if (refusal == CorpusRefusal.NoCorpus && MayMoveInto(folder))
             {
                 _moveTo = folder;
                 RemoveTheOldCopy = false;
@@ -626,17 +626,17 @@ public sealed partial class SettingsViewModel(
 
     private static string Refused(CorpusRefusal refusal) => refusal switch
     {
-        CorpusRefusal.SettingSaysNothingUsable => "Settings_TheSettingSaysNothingUsable",
-        CorpusRefusal.FolderDoesNotAnswer => "Settings_TheCorpusFolderDidNotAnswer",
-        CorpusRefusal.NoCorpusInTheFolder => "Settings_ThereIsNoCorpusInThatFolder",
+        CorpusRefusal.InvalidSetting => "Settings_TheSettingSaysNothingUsable",
+        CorpusRefusal.FolderUnreachable => "Settings_TheCorpusFolderDidNotAnswer",
+        CorpusRefusal.NoCorpus => "Settings_ThereIsNoCorpusInThatFolder",
         _ => "Settings_TheCorpusFolderGoesWhenThePackageDoes",
     };
 
     private static string Refused(CorpusMoveRefusal refusal) => refusal switch
     {
         CorpusMoveRefusal.NotEmpty => "Settings_TheFolderIsNotEmpty".GetLocalized(),
-        CorpusMoveRefusal.GoesWhenThePackageDoes => "Settings_ThatFolderGoesOnUninstall".GetLocalized(),
-        CorpusMoveRefusal.InsideTheOther => "Settings_OneFolderIsInsideTheOther".GetLocalized(),
+        CorpusMoveRefusal.InsidePackageData => "Settings_ThatFolderGoesOnUninstall".GetLocalized(),
+        CorpusMoveRefusal.Nested => "Settings_OneFolderIsInsideTheOther".GetLocalized(),
         CorpusMoveRefusal.WorkPending => "Settings_WorkMustFinishFirst".GetLocalized(),
         _ => "Settings_ARecordingIsWaitingToBeDecided".GetLocalized(),
     };

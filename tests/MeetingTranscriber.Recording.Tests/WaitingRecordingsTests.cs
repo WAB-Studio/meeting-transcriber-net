@@ -229,9 +229,9 @@ public sealed class WaitingRecordingsTests : IDisposable
         // The reason and the facts it turns on come back together, which is what keeps a screen
         // from fetching the values itself and pairing them with the wrong sentence.
         var reason = waiting.Unrecoverable.ShouldNotBeNull();
-        reason.Why.ShouldBe(WhyNotAMeeting.ThisCorpusHasNoSuchMeeting);
+        reason.Why.ShouldBe(NotAMeetingReason.UnknownMeeting);
         reason.Says.ShouldBe([recorded]);
-        reason.ToString().ShouldBe($"{WhyNotAMeeting.ThisCorpusHasNoSuchMeeting}: {recorded}");
+        reason.ToString().ShouldBe($"{NotAMeetingReason.UnknownMeeting}: {recorded}");
 
         // A recording nothing is writing is one to decide about, whatever is shut to it. This is
         // the other side of the property the meeting still happening answers.
@@ -448,7 +448,7 @@ public sealed class WaitingRecordingsTests : IDisposable
     /// </summary>
     /// <remarks>
     /// One of the two reasons that carry two values — the other is
-    /// <see cref="WhyNotAMeeting.NotAllOfItsSourcesAreHere"/>, pinned below — and the reason this
+    /// <see cref="NotAMeetingReason.MissingSources"/>, pinned below — and the reason this
     /// test exists rather than the arm's coverage being taken as enough: a screen builds one
     /// sentence out of both, and two values in the wrong order reads as a recording sitting in a
     /// folder named after the meeting it is already named after. Nothing downstream can tell that
@@ -471,7 +471,7 @@ public sealed class WaitingRecordingsTests : IDisposable
         waiting.MeetingId.ShouldBe(recorded);
 
         var reason = waiting.Unrecoverable.ShouldNotBeNull();
-        reason.Why.ShouldBe(WhyNotAMeeting.ItIsInAnotherMeetingsFolder);
+        reason.Why.ShouldBe(NotAMeetingReason.InAnotherMeetingsFolder);
         reason.Says.ShouldBeEmpty("the card names neither a folder nor an id.");
 
         Should.Throw<RecordingException>(
@@ -506,7 +506,7 @@ public sealed class WaitingRecordingsTests : IDisposable
         waiting.MeetingId.ShouldBe(recorded);
 
         var reason = waiting.Unrecoverable.ShouldNotBeNull();
-        reason.Why.ShouldBe(WhyNotAMeeting.NotAllOfItsSourcesAreHere);
+        reason.Why.ShouldBe(NotAMeetingReason.MissingSources);
         reason.Says.ShouldBe(
             [1, CapturedAudio.ChannelCount],
             "how many are here first and how many a meeting is made of second, which is the order "
@@ -533,11 +533,11 @@ public sealed class WaitingRecordingsTests : IDisposable
     public void A_reason_handed_the_wrong_number_of_values_is_refused_where_it_is_built()
     {
         Should.Throw<ArgumentException>(
-                () => new NotAMeeting(WhyNotAMeeting.ThisCorpusHasNoSuchMeeting, []))
+                () => new NotAMeeting(NotAMeetingReason.UnknownMeeting, []))
             .Message.ShouldContain("leaves room for 1");
 
         Should.Throw<ArgumentException>(
-                () => new NotAMeeting(WhyNotAMeeting.NothingSaysWhichMeetingItIs, [Guid.NewGuid()]))
+                () => new NotAMeeting(NotAMeetingReason.NoMeetingId, [Guid.NewGuid()]))
             .Message.ShouldContain("leaves room for 0");
     }
 
@@ -562,7 +562,7 @@ public sealed class WaitingRecordingsTests : IDisposable
         // in English, so a row carrying it would be a translated frame around an untranslated
         // clause — the defect the reasons exist to end. It is on the throw below instead.
         var reason = waiting.Unrecoverable.ShouldNotBeNull();
-        reason.Why.ShouldBe(WhyNotAMeeting.WhatItSaysAboutItselfCannotBeRead);
+        reason.Why.ShouldBe(NotAMeetingReason.UnreadableCard);
         reason.Says.ShouldBeEmpty();
         Should.Throw<RecordingException>(() => WaitingRecordings.Recover(context, waiting, openedAgainAt));
 

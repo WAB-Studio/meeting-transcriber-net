@@ -8,20 +8,20 @@ using MeetingTranscriber.Recording.Recorder;
 
 namespace MeetingTranscriber.Recording.Recovery;
 
-public enum WhyNotAMeeting
+public enum NotAMeetingReason
 {
-    NothingSaysWhichMeetingItIs,
+    NoMeetingId,
 
-    WhatItSaysAboutItselfCannotBeRead,
+    UnreadableCard,
 
-    ItIsInAnotherMeetingsFolder,
+    InAnotherMeetingsFolder,
 
-    ThisCorpusHasNoSuchMeeting,
+    UnknownMeeting,
 
-    NotAllOfItsSourcesAreHere,
+    MissingSources,
 }
 
-public sealed record NotAMeeting(WhyNotAMeeting Why, IReadOnlyList<object?> Says)
+public sealed record NotAMeeting(NotAMeetingReason Why, IReadOnlyList<object?> Says)
 {
     public override string ToString() =>
         Says.Count == 0 ? Why.ToString() : $"{Why}: {string.Join(", ", Says)}";
@@ -48,43 +48,43 @@ public sealed record WaitingRecording(UnfinishedRecording Spooled, Guid? Meeting
         {
             if (MeetingId is not Guid meeting)
             {
-                return new NotAMeeting(WhyNotAMeeting.NothingSaysWhichMeetingItIs, []);
+                return new NotAMeeting(NotAMeetingReason.NoMeetingId, []);
             }
 
             if (Spooled.Unreadable is not null)
             {
-                return new NotAMeeting(WhyNotAMeeting.WhatItSaysAboutItselfCannotBeRead, []);
+                return new NotAMeeting(NotAMeetingReason.UnreadableCard, []);
             }
 
             if (!string.Equals(Folder.Name, meeting.ToString(), StringComparison.OrdinalIgnoreCase))
             {
-                return new NotAMeeting(WhyNotAMeeting.ItIsInAnotherMeetingsFolder, []);
+                return new NotAMeeting(NotAMeetingReason.InAnotherMeetingsFolder, []);
             }
 
             if (Meeting is null)
             {
-                return new NotAMeeting(WhyNotAMeeting.ThisCorpusHasNoSuchMeeting, [meeting]);
+                return new NotAMeeting(NotAMeetingReason.UnknownMeeting, [meeting]);
             }
 
             return Spooled.Sources.Count == CapturedAudio.ChannelCount
                 ? null
                 : new NotAMeeting(
-                    WhyNotAMeeting.NotAllOfItsSourcesAreHere,
+                    NotAMeetingReason.MissingSources,
                     [Spooled.Sources.Count, CapturedAudio.ChannelCount]);
         }
     }
 
-    public WhatSurvived Read()
+    public SurvivingRecording Read()
     {
         var sources = Spooled.Keep();
 
-        return new WhatSurvived(
+        return new SurvivingRecording(
             sources.Count == 0 ? Duration.Zero : sources.Max(source => source.Covers),
             sources);
     }
 }
 
-public sealed record WhatSurvived(Duration Length, IReadOnlyList<SurvivingSource> Sources);
+public sealed record SurvivingRecording(Duration Length, IReadOnlyList<SurvivingSource> Sources);
 
 public static class WaitingRecordings
 {

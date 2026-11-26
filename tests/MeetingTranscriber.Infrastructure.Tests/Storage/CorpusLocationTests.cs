@@ -53,7 +53,7 @@ public class CorpusLocationTests
             new FileInfo(Path.Combine(elsewhere.Root.FullName, CorpusLocation.SettingName)),
             virtualized).Resolve();
 
-        resolved.Refusal.ShouldBe(CorpusRefusal.GoesWhenThePackageDoes);
+        resolved.Refusal.ShouldBe(CorpusRefusal.InsidePackageData);
         resolved.Path.ShouldBe(virtualized.FullName);
         resolved.Folder.ShouldBeNull();
     }
@@ -78,7 +78,7 @@ public class CorpusLocationTests
             Path.Combine(applicationData, "Local", "Temp", "corpus"),
         })
         {
-            CorpusLocation.GoesWhenThePackageDoes(doomed)
+            CorpusLocation.IsInsidePackageData(doomed)
                 .ShouldBeTrue($"'{doomed}' is under '{applicationData}'.");
         }
     }
@@ -98,7 +98,7 @@ public class CorpusLocationTests
             @"D:\Corpus",
         })
         {
-            CorpusLocation.GoesWhenThePackageDoes(outside)
+            CorpusLocation.IsInsidePackageData(outside)
                 .ShouldBeFalse($"'{outside}' is somebody's own folder.");
         }
     }
@@ -115,8 +115,8 @@ public class CorpusLocationTests
 
         Junction(link, inside);
 
-        CorpusLocation.GoesWhenThePackageDoes(link).ShouldBeTrue();
-        Naming(elsewhere, link).Resolve().Refusal.ShouldBe(CorpusRefusal.GoesWhenThePackageDoes);
+        CorpusLocation.IsInsidePackageData(link).ShouldBeTrue();
+        Naming(elsewhere, link).Resolve().Refusal.ShouldBe(CorpusRefusal.InsidePackageData);
     }
 
     [Fact]
@@ -133,8 +133,8 @@ public class CorpusLocationTests
         Junction(second, inside);
         Junction(first, second);
 
-        CorpusLocation.GoesWhenThePackageDoes(first).ShouldBeTrue();
-        Naming(elsewhere, first).Resolve().Refusal.ShouldBe(CorpusRefusal.GoesWhenThePackageDoes);
+        CorpusLocation.IsInsidePackageData(first).ShouldBeTrue();
+        Naming(elsewhere, first).Resolve().Refusal.ShouldBe(CorpusRefusal.InsidePackageData);
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class CorpusLocationTests
         Junction(here, there);
         Junction(there, here);
 
-        CorpusLocation.GoesWhenThePackageDoes(here).ShouldBeFalse();
+        CorpusLocation.IsInsidePackageData(here).ShouldBeFalse();
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public class CorpusLocationTests
 
         var resolved = location.Resolve();
 
-        resolved.Refusal.ShouldBe(CorpusRefusal.FolderDoesNotAnswer);
+        resolved.Refusal.ShouldBe(CorpusRefusal.FolderUnreachable);
         resolved.Path.ShouldBe(gone);
         resolved.Folder.ShouldBeNull();
     }
@@ -213,7 +213,7 @@ public class CorpusLocationTests
 
         var resolved = Naming(elsewhere, empty.Root.FullName).Resolve();
 
-        resolved.Refusal.ShouldBe(CorpusRefusal.NoCorpusInTheFolder);
+        resolved.Refusal.ShouldBe(CorpusRefusal.NoCorpus);
         resolved.Path.ShouldBe(empty.Root.FullName);
         File.Exists(Path.Combine(empty.Root.FullName, CorpusDatabase.DatabaseName)).ShouldBeFalse();
     }
@@ -233,9 +233,9 @@ public class CorpusLocationTests
 
         foreach (var (folder, expected) in new (DirectoryInfo Folder, CorpusRefusal Refusal)[]
         {
-            (gone, CorpusRefusal.FolderDoesNotAnswer),
-            (noCorpus, CorpusRefusal.NoCorpusInTheFolder),
-            (underAppData, CorpusRefusal.GoesWhenThePackageDoes),
+            (gone, CorpusRefusal.FolderUnreachable),
+            (noCorpus, CorpusRefusal.NoCorpus),
+            (underAppData, CorpusRefusal.InsidePackageData),
         })
         {
             var picked = CorpusLocation.Inspect(folder);
@@ -281,7 +281,7 @@ public class CorpusLocationTests
         File.WriteAllBytes(Path.Combine(halfMade.Root.FullName, CorpusDatabase.DatabaseName), []);
 
         Naming(elsewhere, halfMade.Root.FullName).Resolve().Refusal
-            .ShouldBe(CorpusRefusal.NoCorpusInTheFolder);
+            .ShouldBe(CorpusRefusal.NoCorpus);
     }
 
     [Fact]
@@ -303,7 +303,7 @@ public class CorpusLocationTests
 
             var resolved = Naming(elsewhere, doomed.FullName).Resolve();
 
-            resolved.Refusal.ShouldBe(CorpusRefusal.GoesWhenThePackageDoes);
+            resolved.Refusal.ShouldBe(CorpusRefusal.InsidePackageData);
             resolved.Path.ShouldBe(doomed.FullName);
             resolved.Folder.ShouldBeNull();
         }
@@ -335,7 +335,7 @@ public class CorpusLocationTests
 
         var resolved = location.Resolve();
 
-        resolved.Refusal.ShouldBe(CorpusRefusal.SettingSaysNothingUsable);
+        resolved.Refusal.ShouldBe(CorpusRefusal.InvalidSetting);
         resolved.Path.ShouldBe(location.Setting.FullName);
         CorpusDatabase.HoldsACorpus(location.Fallback).ShouldBeFalse();
     }

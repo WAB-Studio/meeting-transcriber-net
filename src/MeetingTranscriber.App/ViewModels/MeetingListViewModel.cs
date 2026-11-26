@@ -86,7 +86,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     private readonly IClaudeCodeService _claude;
     private readonly INavigationService _navigation;
     private readonly IMessenger _messenger;
-    private readonly Dictionary<string, WhatSurvived> _survived = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, SurvivingRecording> _survived = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _asked = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _unreadable = new(StringComparer.OrdinalIgnoreCase);
     private MeetingList _list = MeetingList.Empty;
@@ -477,12 +477,12 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     private string? Because(WaitingRecording recording) =>
         recording.Unrecoverable is { } reason ? string.Format(CultureInfo.CurrentCulture, ReasonText(reason.Why), [.. reason.Says]) : null;
 
-    private static string ReasonText(WhyNotAMeeting why) => why switch
+    private static string ReasonText(NotAMeetingReason why) => why switch
     {
-        WhyNotAMeeting.NothingSaysWhichMeetingItIs => "Meetings_NothingHereSaysWhichMeetingItIs".GetLocalized(),
-        WhyNotAMeeting.WhatItSaysAboutItselfCannotBeRead => "Meetings_WhatItSaysAboutItselfCannotBeRead".GetLocalized(),
-        WhyNotAMeeting.ItIsInAnotherMeetingsFolder => "Meetings_ItIsInAnotherMeetingsFolder".GetLocalized(),
-        WhyNotAMeeting.ThisCorpusHasNoSuchMeeting => "Meetings_ThisCorpusHasNoSuchMeeting".GetLocalized(),
+        NotAMeetingReason.NoMeetingId => "Meetings_NothingHereSaysWhichMeetingItIs".GetLocalized(),
+        NotAMeetingReason.UnreadableCard => "Meetings_WhatItSaysAboutItselfCannotBeRead".GetLocalized(),
+        NotAMeetingReason.InAnotherMeetingsFolder => "Meetings_ItIsInAnotherMeetingsFolder".GetLocalized(),
+        NotAMeetingReason.UnknownMeeting => "Meetings_ThisCorpusHasNoSuchMeeting".GetLocalized(),
         _ => "Meetings_NotAllOfItsSourcesAreHere".GetLocalized(),
     };
 

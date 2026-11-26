@@ -2,13 +2,13 @@ namespace MeetingTranscriber.Infrastructure.Storage;
 
 public enum CorpusRefusal
 {
-    SettingSaysNothingUsable = 1,
+    InvalidSetting = 1,
 
-    FolderDoesNotAnswer = 2,
+    FolderUnreachable = 2,
 
-    NoCorpusInTheFolder = 3,
+    NoCorpus = 3,
 
-    GoesWhenThePackageDoes = 4,
+    InsidePackageData = 4,
 }
 
 public sealed record CorpusFolder
@@ -74,7 +74,7 @@ public sealed class CorpusLocation
     }
 
     // An MSIX virtualises AppData into its package data folder, which an uninstall deletes.
-    public static bool GoesWhenThePackageDoes(string path) =>
+    public static bool IsInsidePackageData(string path) =>
         LeadsIntoApplicationData(
             Path.GetFullPath(path),
             [
@@ -89,26 +89,26 @@ public sealed class CorpusLocation
 
     public static CorpusFolder Inspect(DirectoryInfo folder)
     {
-        if (GoesWhenThePackageDoes(folder.FullName))
+        if (IsInsidePackageData(folder.FullName))
         {
-            return CorpusFolder.Refused(CorpusRefusal.GoesWhenThePackageDoes, folder.FullName);
+            return CorpusFolder.Refused(CorpusRefusal.InsidePackageData, folder.FullName);
         }
 
         try
         {
             if (!Directory.Exists(folder.FullName))
             {
-                return CorpusFolder.Refused(CorpusRefusal.FolderDoesNotAnswer, folder.FullName);
+                return CorpusFolder.Refused(CorpusRefusal.FolderUnreachable, folder.FullName);
             }
 
             return CorpusDatabase.HoldsACorpus(folder)
                 ? CorpusFolder.Opens(folder, holdsACorpus: true)
-                : CorpusFolder.Refused(CorpusRefusal.NoCorpusInTheFolder, folder.FullName);
+                : CorpusFolder.Refused(CorpusRefusal.NoCorpus, folder.FullName);
         }
         catch (Exception unanswered) when (
             unanswered is IOException or UnauthorizedAccessException)
         {
-            return CorpusFolder.Refused(CorpusRefusal.FolderDoesNotAnswer, folder.FullName);
+            return CorpusFolder.Refused(CorpusRefusal.FolderUnreachable, folder.FullName);
         }
     }
 
@@ -194,12 +194,12 @@ public sealed class CorpusLocation
         catch (Exception unreadable) when (
             unreadable is IOException or UnauthorizedAccessException)
         {
-            return CorpusFolder.Refused(CorpusRefusal.SettingSaysNothingUsable, Setting.FullName);
+            return CorpusFolder.Refused(CorpusRefusal.InvalidSetting, Setting.FullName);
         }
 
         if (!Path.IsPathFullyQualified(written))
         {
-            return CorpusFolder.Refused(CorpusRefusal.SettingSaysNothingUsable, Setting.FullName);
+            return CorpusFolder.Refused(CorpusRefusal.InvalidSetting, Setting.FullName);
         }
 
         try
@@ -208,15 +208,15 @@ public sealed class CorpusLocation
         }
         catch (ArgumentException)
         {
-            return CorpusFolder.Refused(CorpusRefusal.SettingSaysNothingUsable, Setting.FullName);
+            return CorpusFolder.Refused(CorpusRefusal.InvalidSetting, Setting.FullName);
         }
     }
 
     private CorpusFolder WhereTheFirstCorpusGoes()
     {
-        if (GoesWhenThePackageDoes(Fallback.FullName))
+        if (IsInsidePackageData(Fallback.FullName))
         {
-            return CorpusFolder.Refused(CorpusRefusal.GoesWhenThePackageDoes, Fallback.FullName);
+            return CorpusFolder.Refused(CorpusRefusal.InsidePackageData, Fallback.FullName);
         }
 
         try
@@ -226,7 +226,7 @@ public sealed class CorpusLocation
         catch (Exception unanswered) when (
             unanswered is IOException or UnauthorizedAccessException)
         {
-            return CorpusFolder.Refused(CorpusRefusal.FolderDoesNotAnswer, Fallback.FullName);
+            return CorpusFolder.Refused(CorpusRefusal.FolderUnreachable, Fallback.FullName);
         }
     }
 }

@@ -63,19 +63,19 @@ internal static class ReadOnlyCorpus
 
     private static string Describe(CorpusRefusal refusal, string path) => refusal switch
     {
-        CorpusRefusal.SettingSaysNothingUsable =>
+        CorpusRefusal.InvalidSetting =>
             $"'{path}' is supposed to say where the corpus is and says nothing usable. Open the "
             + "application and say where the meetings are kept.",
 
-        CorpusRefusal.FolderDoesNotAnswer =>
+        CorpusRefusal.FolderUnreachable =>
             $"'{path}' does not answer: it is not there, or this user may not read it. A corpus on "
             + "a disk that is not plugged in reads exactly like this.",
 
-        CorpusRefusal.NoCorpusInTheFolder =>
+        CorpusRefusal.NoCorpus =>
             $"'{path}' is where the corpus is supposed to be and holds none. The usual cause is a "
             + "path that no longer reaches the corpus it used to.",
 
-        CorpusRefusal.GoesWhenThePackageDoes =>
+        CorpusRefusal.InsidePackageData =>
             $"'{path}' would go when the application is uninstalled, so nothing may keep a corpus "
             + "there. Say where the meetings are kept, somewhere outside application data.",
 

@@ -9,7 +9,7 @@ public sealed class CorpusOutsideApplicationData : IDisposable
         Root = new DirectoryInfo(Path.Combine(
             AppContext.BaseDirectory, named, Guid.NewGuid().ToString("n")[..8]));
 
-        if (CorpusLocation.GoesWhenThePackageDoes(Root.FullName))
+        if (CorpusLocation.IsInsidePackageData(Root.FullName))
         {
             throw new InvalidOperationException(
                 $"'{Root.FullName}' is where this suite puts a corpus, and a corpus there is "

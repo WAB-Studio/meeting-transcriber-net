@@ -162,7 +162,7 @@ public class CorpusMoveTests
         FillIn(old, meetings: 1);
         var inside = old.Root.CreateSubdirectory("inside");
 
-        Refusal(old.Root, inside).ShouldBe(CorpusMoveRefusal.InsideTheOther);
+        Refusal(old.Root, inside).ShouldBe(CorpusMoveRefusal.Nested);
         Directory.EnumerateFileSystemEntries(inside.FullName).ShouldBeEmpty();
     }
 
@@ -221,7 +221,7 @@ public class CorpusMoveTests
         FillIn(old, meetings: 1);
         Directory.CreateDirectory(Path.Combine(CorpusFiles.SpoolRootIn(old.Root).FullName, Guid.NewGuid().ToString()));
 
-        Refusal(old.Root, arrived.Root).ShouldBe(CorpusMoveRefusal.ARecordingWaits);
+        Refusal(old.Root, arrived.Root).ShouldBe(CorpusMoveRefusal.RecordingWaiting);
         Directory.EnumerateFileSystemEntries(arrived.Root.FullName).ShouldBeEmpty();
     }
 

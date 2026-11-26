@@ -11,13 +11,13 @@ public enum CorpusMoveRefusal
 {
     NotEmpty = 1,
 
-    GoesWhenThePackageDoes,
+    InsidePackageData,
 
-    InsideTheOther,
+    Nested,
 
     WorkPending,
 
-    ARecordingWaits,
+    RecordingWaiting,
 }
 
 public sealed class CorpusMoveException(CorpusMoveRefusal refusal)
@@ -80,9 +80,9 @@ public static class CorpusMove
 
     private static void EnsureItMayBeCopied(DirectoryInfo from, DirectoryInfo to)
     {
-        if (CorpusLocation.GoesWhenThePackageDoes(to.FullName))
+        if (CorpusLocation.IsInsidePackageData(to.FullName))
         {
-            throw new CorpusMoveException(CorpusMoveRefusal.GoesWhenThePackageDoes);
+            throw new CorpusMoveException(CorpusMoveRefusal.InsidePackageData);
         }
 
         if (!Directory.Exists(to.FullName) || Directory.EnumerateFileSystemEntries(to.FullName).Any())
@@ -93,7 +93,7 @@ public static class CorpusMove
         // The old folder inside the new is already refused as not empty; only the reverse is left.
         if (CorpusLocation.IsAtOrUnder(to.FullName, from.FullName))
         {
-            throw new CorpusMoveException(CorpusMoveRefusal.InsideTheOther);
+            throw new CorpusMoveException(CorpusMoveRefusal.Nested);
         }
 
         if (WorkIsInFlightIn(from))
@@ -101,9 +101,9 @@ public static class CorpusMove
             throw new CorpusMoveException(CorpusMoveRefusal.WorkPending);
         }
 
-        if (ARecordingWaitsIn(from))
+        if (HasWaitingRecording(from))
         {
-            throw new CorpusMoveException(CorpusMoveRefusal.ARecordingWaits);
+            throw new CorpusMoveException(CorpusMoveRefusal.RecordingWaiting);
         }
     }
 
@@ -122,7 +122,7 @@ public static class CorpusMove
         }
     }
 
-    private static bool ARecordingWaitsIn(DirectoryInfo corpus)
+    private static bool HasWaitingRecording(DirectoryInfo corpus)
     {
         var spool = CorpusFiles.SpoolRootIn(corpus);
 
