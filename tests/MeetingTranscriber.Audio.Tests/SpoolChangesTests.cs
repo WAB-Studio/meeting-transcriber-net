@@ -293,7 +293,7 @@ public sealed class SpoolChangesTests : IDisposable
     {
         SpoolChanges.Append(folder, Moving());
 
-        using (var reading = SpoolChanges.Reading(SpoolChanges.In(folder)))
+        using (var reading = new FileStream(SpoolChanges.In(folder).FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
         {
             SpoolChanges.Append(folder, Replaced() with { At = Moved + Duration.FromSeconds(90) });
         }

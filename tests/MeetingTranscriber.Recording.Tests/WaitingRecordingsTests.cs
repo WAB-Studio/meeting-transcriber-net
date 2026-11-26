@@ -1,4 +1,8 @@
 ﻿using MeetingTranscriber.Audio;
+using MeetingTranscriber.Recording.Recorder;
+using MeetingTranscriber.Recording.Recovery;
+using MeetingTranscriber.Audio.Spool;
+using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
@@ -381,7 +385,6 @@ public sealed class WaitingRecordingsTests : IDisposable
 
         var finished = WaitingRecordings.Recover(started, waiting, openedAgainAt);
 
-        finished.SpoolLeft.ShouldBeNull();
         spool.Refresh();
         spool.Exists.ShouldBeFalse();
     }

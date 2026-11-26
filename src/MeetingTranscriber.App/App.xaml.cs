@@ -2,6 +2,8 @@ using System.Globalization;
 
 using CommunityToolkit.Mvvm.Messaging;
 
+using MeetingTranscriber.Recording.Recorder;
+using MeetingTranscriber.Recording.Editing;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Recording;
 
@@ -78,7 +80,7 @@ public partial class App : Application
         services.AddSingleton(_ => ApplicationHome.FromLaunch(LaunchLine()));
         services.AddSingleton(_ => CrashRecord.OfThisUser());
         services.AddSingleton(_ => ThemeChoice.OfThisUser());
-        services.AddSingleton(_ => SourcesChosenLastTime.OfThisUser());
+        services.AddSingleton(_ => SourceChoiceStore.OfThisUser());
         services.AddSingleton(_ => DeepgramKey.OfThisInstall());
 
         return builder.Build();

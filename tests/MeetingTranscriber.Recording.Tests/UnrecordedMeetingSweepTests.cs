@@ -1,5 +1,9 @@
 using System.Diagnostics;
 
+using MeetingTranscriber.Recording.Recorder;
+using MeetingTranscriber.Recording.Recovery;
+using MeetingTranscriber.Audio.Spool;
+using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
@@ -73,10 +77,9 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
             recording.Meetings.Single(meeting => meeting.Id == pressed).Duration.ShouldBeNull();
         }
 
-        var swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+        var swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
-        swept.Swept.ShouldBe([pressed]);
-        swept.Left.ShouldBeEmpty();
+        swept.ShouldBeEmpty();
 
         // Read back through a connection that never watched any of it happen, which is what a start
         // after the fact really has.
@@ -124,7 +127,7 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
             WaitingRecordings.In(started).ShouldBeEmpty();
         }
 
-        MeetingsNobodyRecorded.SweepIn(corpus.Root).Swept.ShouldBe([pressed]);
+        UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
         using var reopened = corpus.Open();
         reopened.Meetings.Any(meeting => meeting.Id == pressed).ShouldBeFalse();
@@ -160,10 +163,9 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
         var before = OnDisk(folder);
         before.ShouldNotBeEmpty();
 
-        var swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+        var swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
-        swept.Swept.ShouldBeEmpty();
-        swept.Left.ShouldBeEmpty("a folder that holds a recording is not a folder the sweep looked at.");
+        swept.ShouldBeEmpty("a folder that holds a recording is not a folder the sweep looked at.");
 
         using var started = corpus.Open();
         started.Meetings.Any(meeting => meeting.Id == recorded).ShouldBeTrue();
@@ -200,10 +202,9 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
 
         using (CaptureMark.Take(folder))
         {
-            var swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+            var swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
-            swept.Swept.ShouldBeEmpty();
-            swept.Left.ShouldHaveSingleItem().ShouldContain(folder.Name);
+            swept.ShouldHaveSingleItem().ShouldContain(folder.Name);
         }
 
         using var started = corpus.Open();
@@ -237,9 +238,8 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
         File.Exists(Path.Combine(folder.FullName, CaptureMark.FileName)).ShouldBeTrue(
             "the stranded mark is what this test is about, and it has to be on disk");
 
-        var swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+        var swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
-        swept.Swept.ShouldBe([pressed]);
 
         using var started = corpus.Open();
         started.Meetings.Any(meeting => meeting.Id == pressed).ShouldBeFalse();
@@ -273,10 +273,9 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
             recording.SaveChanges();
         }
 
-        var swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+        var swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
-        swept.Swept.ShouldBeEmpty();
-        swept.Left.ShouldHaveSingleItem().ShouldContain("recorded and saved");
+        swept.ShouldHaveSingleItem().ShouldContain("recorded and saved");
 
         using var started = corpus.Open();
         started.Meetings.Any(meeting => meeting.Id == saved).ShouldBeTrue();
@@ -345,10 +344,9 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
             recording.SaveChanges();
         }
 
-        var swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+        var swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
-        swept.Swept.ShouldBeEmpty();
-        swept.Left.ShouldHaveSingleItem();
+        swept.ShouldHaveSingleItem();
 
         using var started = corpus.Open();
         started.Meetings.Any(meeting => meeting.Id == pressed).ShouldBeTrue();
@@ -452,10 +450,9 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
 
         var before = OnDisk(folder);
 
-        var swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+        var swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
-        swept.Swept.ShouldBeEmpty();
-        swept.Left.ShouldHaveSingleItem().ShouldContain(folder.Name);
+        swept.ShouldHaveSingleItem().ShouldContain(folder.Name);
 
         Directory.Exists(folder.FullName).ShouldBeTrue();
         OnDisk(folder).ShouldBe(before);
@@ -502,7 +499,7 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
         typing.Meetings.Single(row => row.Id == pressed).Title = Typed;
         typing.SaveChanges();
 
-        MeetingsSwept? swept = null;
+        IReadOnlyList<string>? swept = null;
         Exception? sweepFailed = null;
 
         // Guarded because this thread is the process's and not xunit's: an exception out of it is
@@ -512,7 +509,7 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
         {
             try
             {
-                swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+                swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
             }
             catch (Exception failed)
             {
@@ -539,8 +536,7 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
         sweepFailed.ShouldBeNull();
 
         var reported = swept.ShouldNotBeNull();
-        reported.Swept.ShouldBeEmpty();
-        reported.Left.ShouldHaveSingleItem().ShouldContain("while the sweep was running");
+        reported.ShouldHaveSingleItem().ShouldContain("while the sweep was running");
 
         using var started = corpus.Open();
         started.Meetings.Single(row => row.Id == pressed).Title.ShouldBe(Typed);
@@ -558,7 +554,7 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
     /// delete that failed stays pending on the context and the next folder's save re-sends it —
     /// inside the next folder's transaction, where no reload and no re-ask guard it. That is this
     /// class's own defect committed one folder later, and it is the thing the detach in
-    /// <c>RemoveTheRowUnlessSomethingCameOfIt</c> exists to stop. Without the detach the second
+    /// <c>RemoveUnusedRow</c> exists to stop. Without the detach the second
     /// folder here loses its folder and keeps its row, which is the assertion at the end.
     /// </para>
     /// <para>
@@ -598,14 +594,14 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
         using var takingItOut = taking.Database.BeginTransaction();
         taking.Meetings.Where(row => row.Id == fails.Id).ExecuteDelete();
 
-        MeetingsSwept? swept = null;
+        IReadOnlyList<string>? swept = null;
         Exception? sweepFailed = null;
 
         var sweeping = new Thread(() =>
         {
             try
             {
-                swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+                swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
             }
             catch (Exception failed)
             {
@@ -634,8 +630,7 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
 
         // One line for the folder whose row had gone, and the folder behind it swept on its own
         // answer. A second line here is the failed delete having been re-sent.
-        reported.Left.ShouldHaveSingleItem().ShouldContain(fails.Spool.Name);
-        reported.Swept.ShouldBe([follows.Id]);
+        reported.ShouldHaveSingleItem().ShouldContain(fails.Spool.Name);
 
         using var started = corpus.Open();
         started.Meetings.ShouldBeEmpty();
@@ -672,10 +667,9 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
         var somebodys = new DirectoryInfo(Path.Combine(spool.FullName, "old recordings"));
         somebodys.Create();
 
-        var swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+        var swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
-        swept.Swept.ShouldHaveSingleItem().ShouldBe(Guid.Parse(orphaned.Name));
-        swept.Left.ShouldHaveSingleItem().ShouldContain("not named after a meeting");
+        swept.ShouldHaveSingleItem().ShouldContain("not named after a meeting");
 
         Directory.Exists(orphaned.FullName).ShouldBeFalse();
         Directory.Exists(somebodys.FullName).ShouldBeTrue();
@@ -689,10 +683,9 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
     [Fact]
     public void A_machine_that_has_never_recorded_is_swept_without_a_corpus_being_made()
     {
-        var swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+        var swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
-        swept.Swept.ShouldBeEmpty();
-        swept.Left.ShouldBeEmpty();
+        swept.ShouldBeEmpty();
         File.Exists(corpus.DatabasePath).ShouldBeFalse();
         corpus.Root.GetDirectories().ShouldBeEmpty();
     }
@@ -720,12 +713,11 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
 
         using (pressed)
         {
-            var swept = MeetingsNobodyRecorded.SweepIn(corpus.Root);
+            var swept = UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
             // The delete reaches `capture.mark` and Windows refuses it, so the folder stands and
             // the sweep says which one it did not take.
-            swept.Swept.ShouldBeEmpty();
-            swept.Left.ShouldHaveSingleItem().ShouldContain(pressed.Spool.Name);
+            swept.ShouldHaveSingleItem().ShouldContain(pressed.Spool.Name);
 
             using var started = corpus.Open();
             started.Meetings.Any(meeting => meeting.Id == pressed.MeetingId).ShouldBeTrue();
@@ -754,7 +746,7 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
 
         pressed.Dispose();
 
-        MeetingsNobodyRecorded.SweepIn(corpus.Root).Swept.ShouldBe([pressed.MeetingId]);
+        UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
         using var started = corpus.Open();
         started.Meetings.ShouldBeEmpty();
@@ -781,8 +773,8 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
             Fabricated.Spools(kept.Spool, seconds: 0.05);
         }
 
-        MeetingsNobodyRecorded.SweepIn(corpus.Root).Swept.ShouldBe([pressed]);
-        MeetingsNobodyRecorded.SweepIn(corpus.Root).Swept.ShouldBeEmpty();
+        UnrecordedMeetingSweep.SweepIn(corpus.Root);
+        UnrecordedMeetingSweep.SweepIn(corpus.Root);
 
         using var started = corpus.Open();
         started.Meetings.Select(meeting => meeting.Id).ToList().ShouldBe([recorded]);

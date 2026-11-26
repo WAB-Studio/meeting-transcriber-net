@@ -2,68 +2,42 @@ using System.Text;
 
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Recording.Recovery;
 
 namespace MeetingTranscriber.Recording;
 
-public sealed class MeetingsWatch : IDisposable
+// Tells a meetings list on screen that the corpus or the spool folder now says something else:
+// the CLI, a second window or the job runner change stages nobody announces. It polls rather
+// than watching files, because SQLite in WAL raises writes rather than commits and a running
+// recording writes constantly. What it compares is every fact a row shows, never a spool's size.
+public sealed class MeetingsWatch(DirectoryInfo corpus, TimeProvider clock) : IDisposable
 {
-    public static readonly TimeSpan HowOften = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan Every = TimeSpan.FromSeconds(2);
 
     private const char Between = '\u001f';
 
     private readonly Lock gate = new();
 
-    private readonly DirectoryInfo corpus;
-    private readonly TimeProvider clock;
-    private readonly TimeSpan every;
-
     private string? told;
-
     private ITimer? timer;
     private bool letGo;
-
-    public MeetingsWatch(DirectoryInfo corpus, TimeProvider clock)
-        : this(corpus, clock, HowOften)
-    {
-    }
-
-    public MeetingsWatch(DirectoryInfo corpus, TimeProvider clock, TimeSpan every)
-    {
-        ArgumentNullException.ThrowIfNull(corpus);
-        ArgumentNullException.ThrowIfNull(clock);
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(every, TimeSpan.Zero);
-
-        this.corpus = corpus;
-        this.clock = clock;
-        this.every = every;
-    }
 
     public event EventHandler? Changed;
 
     public void Start()
     {
-        ObjectDisposedException.ThrowIf(letGo, this);
-
-        if (timer is not null)
-        {
-            throw new InvalidOperationException("This watch over the meetings is already keeping.");
-        }
-
         lock (gate)
         {
-            told = WhatTheCorpusSaysIfItWill();
+            told = Snapshot();
         }
 
-        timer = clock.CreateTimer(_ => Look(), state: null, every, every);
+        timer = clock.CreateTimer(_ => Look(), state: null, Every, Every);
     }
 
-    public void TheListHasRead(
-        IReadOnlyList<MeetingWithProgress> meetings, IReadOnlyList<WaitingRecording> waiting)
+    // What the list just drew, so a look only reports what differs from what is on screen.
+    public void Seen(IReadOnlyList<MeetingWithProgress> meetings, IReadOnlyList<WaitingRecording> waiting)
     {
-        ArgumentNullException.ThrowIfNull(meetings);
-        ArgumentNullException.ThrowIfNull(waiting);
-
-        var said = WhatThatSays(meetings, waiting);
+        var said = Describe(meetings, waiting);
 
         lock (gate)
         {
@@ -71,7 +45,7 @@ public sealed class MeetingsWatch : IDisposable
         }
     }
 
-    public void TheListCouldNotRead()
+    public void Forget()
     {
         lock (gate)
         {
@@ -79,6 +53,7 @@ public sealed class MeetingsWatch : IDisposable
         }
     }
 
+    // Waits out a look already running, so nothing is raised after this returns.
     public void Dispose()
     {
         letGo = true;
@@ -89,6 +64,7 @@ public sealed class MeetingsWatch : IDisposable
         }
     }
 
+    // A look still running skips the next tick rather than queueing behind it.
     private void Look()
     {
         if (!gate.TryEnter())
@@ -103,7 +79,7 @@ public sealed class MeetingsWatch : IDisposable
                 return;
             }
 
-            var says = WhatTheCorpusSaysIfItWill();
+            var says = Snapshot();
             if (says is null || says == told)
             {
                 return;
@@ -112,10 +88,8 @@ public sealed class MeetingsWatch : IDisposable
             told = says;
             Changed?.Invoke(this, EventArgs.Empty);
         }
-        catch (Exception thrown) when (Absorbable(thrown))
+        catch (Exception thrown) when (thrown is not OutOfMemoryException)
         {
-            _ = thrown;
-
             told = null;
         }
         finally
@@ -124,36 +98,25 @@ public sealed class MeetingsWatch : IDisposable
         }
     }
 
-    private static bool Absorbable(Exception thrown) => thrown is not OutOfMemoryException;
-
-    private string? WhatTheCorpusSaysIfItWill()
+    private string? Snapshot()
     {
         try
         {
-            return WhatTheCorpusSays();
+            if (!CorpusDatabase.HoldsACorpus(corpus))
+            {
+                return string.Empty;
+            }
+
+            using var context = CorpusDatabase.OpenReadOnly(corpus);
+            return Describe(new MeetingJobs(context, clock).Listed(), WaitingRecordings.In(context));
         }
         catch (Exception thrown) when (ScreenFailures.Reportable(thrown))
         {
-            _ = thrown;
             return null;
         }
     }
 
-    private string WhatTheCorpusSays()
-    {
-        if (!CorpusDatabase.HoldsACorpus(corpus))
-        {
-            return string.Empty;
-        }
-
-        using var context = CorpusDatabase.OpenReadOnly(corpus);
-
-        return WhatThatSays(
-            new MeetingJobs(context, clock).Listed(), WaitingRecordings.In(context));
-    }
-
-    private static string WhatThatSays(
-        IReadOnlyList<MeetingWithProgress> meetings, IReadOnlyList<WaitingRecording> waiting)
+    private static string Describe(IReadOnlyList<MeetingWithProgress> meetings, IReadOnlyList<WaitingRecording> waiting)
     {
         var said = new StringBuilder();
 
@@ -180,4 +143,3 @@ public sealed class MeetingsWatch : IDisposable
         return said.ToString();
     }
 }
-

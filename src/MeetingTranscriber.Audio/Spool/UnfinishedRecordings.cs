@@ -49,7 +49,7 @@ public sealed record UnfinishedRecording(
         : Running ? "it is still being recorded"
         : null;
 
-    public void EnsureThereIsSomethingToDecide()
+    public void EnsureDecidable()
     {
         if (NothingToDecideYet is null)
         {
@@ -66,7 +66,7 @@ public sealed record UnfinishedRecording(
 
     public IReadOnlyList<SurvivingSource> Keep()
     {
-        EnsureThereIsSomethingToDecide();
+        EnsureDecidable();
         using var reading = ReadingMark.Take(Folder);
 
         return [.. Sources.Select(Survived)];
@@ -74,7 +74,7 @@ public sealed record UnfinishedRecording(
 
     public TakenOut Export(DirectoryInfo into)
     {
-        EnsureThereIsSomethingToDecide();
+        EnsureDecidable();
 
         using var reading = ReadingMark.Take(Folder);
         into.Create();
@@ -121,7 +121,7 @@ public sealed record UnfinishedRecording(
 
     public void Discard()
     {
-        EnsureThereIsSomethingToDecide();
+        EnsureDecidable();
         UnfinishedRecordings.EnsureRemovable(this);
         UnfinishedRecordings.Remove(this);
     }
@@ -260,7 +260,7 @@ public static class UnfinishedRecordings
 
         try
         {
-            if (WaitingOutWhoeverIsStillReading(() => Directory.Move(folder.FullName, Path.Combine(aside.FullName, folder.Name)))
+            if (RetryWhileHeld(() => Directory.Move(folder.FullName, Path.Combine(aside.FullName, folder.Name)))
                 is { } refused)
             {
                 throw new AudioCaptureException(
@@ -285,7 +285,7 @@ public static class UnfinishedRecordings
         Exception? left;
         try
         {
-            left = WaitingOutWhoeverIsStillReading(() => Directory.Delete(aside.FullName, recursive: true));
+            left = RetryWhileHeld(() => Directory.Delete(aside.FullName, recursive: true));
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
         {
@@ -302,7 +302,7 @@ public static class UnfinishedRecordings
         }
     }
 
-    public static void RemoveNowTheCorpusHoldsIt(UnfinishedRecording recording)
+    public static void RemoveFiled(UnfinishedRecording recording)
     {
         EnsureRemovable(recording);
         Remove(recording);
@@ -310,9 +310,9 @@ public static class UnfinishedRecordings
 
     // Anything beyond what a press leaves (the card, the marks, header-only spools) says a
     // recording happened, and a folder that holds one is never swept.
-    public static string? WhatSaysARecordingHappenedIn(DirectoryInfo folder)
+    public static string? FindRecordingEvidence(DirectoryInfo folder)
     {
-        var left = NamesAPressLeaves(folder);
+        var left = PressLeftovers(folder);
         var spools = SpoolsIn(folder).Select(spool => spool.Name).ToArray();
 
         foreach (var file in folder.EnumerateFiles())
@@ -333,9 +333,9 @@ public static class UnfinishedRecordings
             : null;
     }
 
-    public static void EraseWhereNothingWasRecorded(DirectoryInfo folder)
+    public static void EraseUnrecorded(DirectoryInfo folder)
     {
-        if (WhatSaysARecordingHappenedIn(folder) is { } said)
+        if (FindRecordingEvidence(folder) is { } said)
         {
             throw new AudioCaptureException(
                 $"Nothing is taken away from '{folder.FullName}': {said}, and a folder holding "
@@ -344,7 +344,7 @@ public static class UnfinishedRecordings
 
         // A capture's mark is held without delete sharing, so a press that claimed this folder
         // meanwhile makes this throw rather than lose its folder.
-        foreach (var file in NamesAPressLeaves(folder))
+        foreach (var file in PressLeftovers(folder))
         {
             File.Delete(file.FullName);
         }
@@ -352,7 +352,7 @@ public static class UnfinishedRecordings
         Directory.Delete(folder.FullName);
     }
 
-    private static IOException? WaitingOutWhoeverIsStillReading(Action attempt)
+    private static IOException? RetryWhileHeld(Action attempt)
     {
         var clock = Stopwatch.StartNew();
 
@@ -386,7 +386,7 @@ public static class UnfinishedRecordings
         }
     }
 
-    private static FileInfo[] NamesAPressLeaves(DirectoryInfo folder) =>
+    private static FileInfo[] PressLeftovers(DirectoryInfo folder) =>
     [
         .. SpoolsIn(folder),
         SpoolManifest.In(folder),

@@ -1,3 +1,6 @@
+using MeetingTranscriber.Recording.Recorder;
+using MeetingTranscriber.Recording.Import;
+using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;

@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using MeetingTranscriber.Recording.Editing;
 using MeetingTranscriber.Audio.Playback;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Meetings;

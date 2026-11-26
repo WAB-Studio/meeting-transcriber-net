@@ -1,3 +1,4 @@
+using MeetingTranscriber.Recording.Recorder;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Audio.Devices;
@@ -19,13 +20,13 @@ public class SourcesChosenLastTimeTests : IDisposable
     {
         var microphone = new AudioDevice("{mic}", "A microphone", IsDefault: true);
 
-        Kept().KeepTheMicrophone(microphone);
-        Kept().KeepTheSource(RecorderSource.TheWholeMachine);
+        Kept().KeepMicrophone(microphone);
+        Kept().KeepSource(RecorderSource.TheWholeMachine);
 
         // A second reader, because the point is what is on disk and not what is in memory.
         Kept().Read().ShouldBe(new LastSources("{mic}", TheWholeMachine: true, ProgramName: null));
 
-        Kept().KeepTheSource(RecorderSource.Following(new AudioProcess(99, "teams.exe", StartedBy: 1)));
+        Kept().KeepSource(RecorderSource.Following(new AudioProcess(99, "teams.exe", StartedBy: 1)));
 
         Kept().Read().ShouldBe(new LastSources("{mic}", TheWholeMachine: false, ProgramName: "teams.exe"));
     }
@@ -35,16 +36,16 @@ public class SourcesChosenLastTimeTests : IDisposable
     {
         var file = new FileInfo(Path.Combine(_folder.FullName, "never", "made", "recorder-sources.json"));
 
-        new SourcesChosenLastTime(file).KeepTheSource(RecorderSource.TheWholeMachine);
+        new SourceChoiceStore(file).KeepSource(RecorderSource.TheWholeMachine);
 
-        new SourcesChosenLastTime(file).Read()!.TheWholeMachine.ShouldBeTrue();
+        new SourceChoiceStore(file).Read()!.TheWholeMachine.ShouldBeTrue();
     }
 
     [Fact]
     public void Choosing_one_thing_leaves_the_other_as_it_was_kept()
     {
-        Kept().KeepTheSource(RecorderSource.Following(new AudioProcess(1, "teams.exe", StartedBy: 1)));
-        Kept().KeepTheMicrophone(new AudioDevice("{mic}", "A microphone", IsDefault: false));
+        Kept().KeepSource(RecorderSource.Following(new AudioProcess(1, "teams.exe", StartedBy: 1)));
+        Kept().KeepMicrophone(new AudioDevice("{mic}", "A microphone", IsDefault: false));
 
         Kept().Read().ShouldBe(new LastSources("{mic}", TheWholeMachine: false, ProgramName: "teams.exe"));
     }
@@ -57,7 +58,7 @@ public class SourcesChosenLastTimeTests : IDisposable
     public void Something_unreadable_reads_as_nothing_chosen(string written)
     {
         var kept = Kept();
-        File.WriteAllText(kept.Location.FullName, written);
+        File.WriteAllText(Path.Combine(_folder.FullName, "recorder-sources.json"), written);
 
         kept.Read().ShouldBeNull();
     }
@@ -68,6 +69,6 @@ public class SourcesChosenLastTimeTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    private SourcesChosenLastTime Kept() =>
+    private SourceChoiceStore Kept() =>
         new(new FileInfo(Path.Combine(_folder.FullName, "recorder-sources.json")));
 }

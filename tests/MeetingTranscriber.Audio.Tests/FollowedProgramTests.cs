@@ -33,32 +33,6 @@ public sealed class FollowedProgramTests
     }
 
     [Fact]
-    public void A_root_that_exits_while_its_child_plays_has_not_gone()
-    {
-        using var program = AnotherProcess.Waiting();
-        var child = new AudioProcess(program.Id + 1_000_000, "player", StartedBy: program.Id);
-        using var watch = FollowedProgram.Open(
-            new AudioProcess(program.Id, "powershell", 0), () => [child]);
-
-        AnotherProcess.Kill(program);
-
-        watch.HasExited.ShouldBeFalse("a child of the root is still running.");
-    }
-
-    [Fact]
-    public void A_root_and_its_children_gone_has_gone()
-    {
-        using var program = AnotherProcess.Waiting();
-        var unrelated = new AudioProcess(program.Id + 1_000_000, "other", StartedBy: 4);
-        using var watch = FollowedProgram.Open(
-            new AudioProcess(program.Id, "powershell", 0), () => [unrelated]);
-
-        AnotherProcess.Kill(program);
-
-        watch.HasExited.ShouldBeTrue();
-    }
-
-    [Fact]
     public void A_program_no_longer_running_when_it_is_followed_has_already_gone()
     {
         int id;

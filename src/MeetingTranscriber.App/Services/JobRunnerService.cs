@@ -1,3 +1,4 @@
+using MeetingTranscriber.Recording.Recovery;
 using MeetingTranscriber.Processing.Jobs;
 using MeetingTranscriber.Recording;
 

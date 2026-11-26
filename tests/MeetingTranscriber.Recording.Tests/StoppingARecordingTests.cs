@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 
+using MeetingTranscriber.Recording.Recorder;
+
 namespace MeetingTranscriber.Recording.Tests;
 
 /// <summary>

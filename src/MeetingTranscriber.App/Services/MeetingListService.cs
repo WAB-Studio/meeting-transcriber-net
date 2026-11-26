@@ -1,3 +1,4 @@
+using MeetingTranscriber.Recording.Recovery;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;

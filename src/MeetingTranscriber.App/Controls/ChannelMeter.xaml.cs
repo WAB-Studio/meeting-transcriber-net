@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 
+using MeetingTranscriber.Recording.Recorder;
 using MeetingTranscriber.Recording;
 
 using Microsoft.UI.Xaml;

@@ -1,3 +1,7 @@
+using MeetingTranscriber.Recording.Recorder;
+using MeetingTranscriber.Recording.Recovery;
+using MeetingTranscriber.Audio.Spool;
+using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
@@ -46,9 +50,9 @@ public sealed class MeetingRecordingsTests : IDisposable
         using var context = corpus.OpenMigrated();
         using var prepared = MeetingRecordings.Open(context, "es", now);
 
-        using var claim = prepared.HandTheClaimOn();
+        using var claim = prepared.HandOverClaim();
 
-        Should.Throw<InvalidOperationException>(() => prepared.HandTheClaimOn());
+        Should.Throw<InvalidOperationException>(() => prepared.HandOverClaim());
     }
 
     [Fact]
@@ -809,7 +813,6 @@ public sealed class MeetingRecordingsTests : IDisposable
 
         var finished = MeetingRecordings.Finish(context, meetingId, now + Duration.FromSeconds(2));
 
-        finished.SpoolLeft.ShouldBeNull();
         spool.Refresh();
         spool.Exists.ShouldBeFalse();
 
@@ -834,8 +837,6 @@ public sealed class MeetingRecordingsTests : IDisposable
 
         var finished = MeetingRecordings.Finish(context, meetingId, now + Duration.FromSeconds(2));
 
-        finished.SpoolLeft.ShouldNotBeNull();
-        finished.SpoolLeft.ShouldContain("not on disk");
 
         spool.Refresh();
         spool.Exists.ShouldBeTrue();
@@ -857,8 +858,6 @@ public sealed class MeetingRecordingsTests : IDisposable
 
         var finished = MeetingRecordings.Finish(context, meetingId, now + Duration.FromSeconds(2));
 
-        finished.SpoolLeft.ShouldNotBeNull();
-        finished.SpoolLeft.ShouldContain("reading");
 
         spool.Refresh();
         spool.Exists.ShouldBeTrue();

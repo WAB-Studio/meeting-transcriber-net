@@ -1,3 +1,4 @@
+using MeetingTranscriber.Recording.Editing;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;

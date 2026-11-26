@@ -1,3 +1,5 @@
+using MeetingTranscriber.Recording.Recorder;
+
 namespace MeetingTranscriber.Recording.Tests;
 
 /// <summary>

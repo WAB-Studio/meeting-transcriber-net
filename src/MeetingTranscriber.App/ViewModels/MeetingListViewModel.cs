@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 
+using MeetingTranscriber.Recording.Recovery;
 using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Infrastructure.Meetings;
@@ -199,11 +200,11 @@ public sealed partial class MeetingListViewModel(
 
         if (_read)
         {
-            _watch?.TheListHasRead(_list.Meetings, _list.Waiting);
+            _watch?.Seen(_list.Meetings, _list.Waiting);
         }
         else
         {
-            _watch?.TheListCouldNotRead();
+            _watch?.Forget();
         }
     }
 

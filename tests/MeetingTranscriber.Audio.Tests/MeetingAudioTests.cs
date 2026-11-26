@@ -93,10 +93,10 @@ public sealed class MeetingAudioTests : IDisposable
         var recording = MeetingAudio.Materialise(folder);
 
         recording.Frames.ShouldBe(whole.Frames);
-        recording.Timeline.On(AudioChannel.Microphone).Missing.Milliseconds
-            .ShouldBeGreaterThan(whole.Timeline.On(AudioChannel.Microphone).Missing.Milliseconds);
-        recording.Timeline.On(AudioChannel.Loopback).Missing.ShouldBe(
-            whole.Timeline.On(AudioChannel.Loopback).Missing);
+        recording.Timeline.Sources.Single(source => source.Channel == AudioChannel.Microphone).Missing.Milliseconds
+            .ShouldBeGreaterThan(whole.Timeline.Sources.Single(source => source.Channel == AudioChannel.Microphone).Missing.Milliseconds);
+        recording.Timeline.Sources.Single(source => source.Channel == AudioChannel.Loopback).Missing.ShouldBe(
+            whole.Timeline.Sources.Single(source => source.Channel == AudioChannel.Loopback).Missing);
     }
 
     [Fact]
@@ -157,8 +157,8 @@ public sealed class MeetingAudioTests : IDisposable
 
         recording.File.Name.ShouldBe("audio.wav");
         recording.Length.Milliseconds.ShouldBeInRange(3_900, 4_100);
-        recording.Timeline.On(AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse();
-        recording.Timeline.On(AudioChannel.Loopback).CounterGivenUp.ShouldBeFalse();
+        recording.Timeline.Sources.Single(source => source.Channel == AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse();
+        recording.Timeline.Sources.Single(source => source.Channel == AudioChannel.Loopback).CounterGivenUp.ShouldBeFalse();
 
         Peak(Read(recording.File), CapturedAudio.IndexOf(AudioChannel.Microphone)).ShouldBeGreaterThan(0.5f);
     }

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 
+using MeetingTranscriber.Recording.Recorder;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Audio.Devices;
@@ -59,7 +60,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     private bool _toldTheSourcesWereNotKept;
 
     private (AudioDevice? Microphone, RecorderSource? Source)? _listeningTo;
-    private ListeningBeforeAMeeting? _listening;
+    private SourcePreview? _listening;
     private Task _listeningWork = Task.CompletedTask;
     private int _listeningAsked;
     private string _lastRefusedToListen = string.Empty;
@@ -1015,13 +1016,13 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     }
 
     private async Task OpenWhatIsAskedAsync(
-        Task previous, ListeningBeforeAMeeting? letGo, (AudioDevice? Microphone, RecorderSource? Source)? pair, int asked)
+        Task previous, SourcePreview? letGo, (AudioDevice? Microphone, RecorderSource? Source)? pair, int asked)
     {
         try
         {
             await previous;
 
-            ListeningBeforeAMeeting? opened = null;
+            SourcePreview? opened = null;
 
             await Task.Run(() =>
             {

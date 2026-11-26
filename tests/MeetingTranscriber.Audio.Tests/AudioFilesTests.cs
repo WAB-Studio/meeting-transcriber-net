@@ -23,7 +23,7 @@ public sealed class AudioFilesTests : IDisposable
         var read = AudioFiles.Read(file);
         read.Frames.ShouldBe(44_100);
         read.Length.Milliseconds.ShouldBe(1_000);
-        AudioFiles.IsOneTrack(read.Format).ShouldBeTrue();
+        (read.Format.Channels == AudioFiles.OneTrack).ShouldBeTrue();
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public sealed class AudioFilesTests : IDisposable
         var read = AudioFiles.Read(file);
 
         read.Format.ShouldBe(new StreamFormat(48_000, 2, 16, SampleEncoding.Pcm));
-        AudioFiles.IsOneTrack(read.Format).ShouldBeFalse();
+        (read.Format.Channels == AudioFiles.OneTrack).ShouldBeFalse();
         read.Frames.ShouldBe(24_000);
         read.Length.Milliseconds.ShouldBe(500);
     }
@@ -125,7 +125,7 @@ public sealed class AudioFilesTests : IDisposable
         var levels = Enumerable.Repeat(0.4f, channels).ToArray();
         var file = Steady("maybe-ours.wav", rate, frames: 160, levels);
 
-        AudioFiles.IsWhatThisApplicationRecords(AudioFiles.FormatOf(file)).ShouldBe(ours);
+        (AudioFiles.FormatOf(file) == MeetingAudio.Interchange).ShouldBe(ours);
     }
 
     [Theory]

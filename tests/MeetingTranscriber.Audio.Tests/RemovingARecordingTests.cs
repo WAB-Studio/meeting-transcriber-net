@@ -20,9 +20,9 @@ public sealed class RemovingARecordingTests : IDisposable
         var actual = UnfinishedRecordings.At(Folder("daily"));
         var claimsStillRecording = actual with { Running = true };
 
-        Should.Throw<AudioCaptureException>(claimsStillRecording.EnsureThereIsSomethingToDecide);
+        Should.Throw<AudioCaptureException>(claimsStillRecording.EnsureDecidable);
 
-        UnfinishedRecordings.RemoveNowTheCorpusHoldsIt(claimsStillRecording);
+        UnfinishedRecordings.RemoveFiled(claimsStillRecording);
 
         Folder("daily").Exists.ShouldBeFalse();
     }
@@ -36,7 +36,7 @@ public sealed class RemovingARecordingTests : IDisposable
         using (SavingMark.Take(Folder("daily")))
         {
             var refused = Should.Throw<AudioCaptureException>(
-                () => UnfinishedRecordings.RemoveNowTheCorpusHoldsIt(recording));
+                () => UnfinishedRecordings.RemoveFiled(recording));
             refused.Message.ShouldContain("A save of the recording");
         }
 
@@ -45,7 +45,7 @@ public sealed class RemovingARecordingTests : IDisposable
         using (ReadingMark.Take(Folder("daily")))
         {
             var refused = Should.Throw<AudioCaptureException>(
-                () => UnfinishedRecordings.RemoveNowTheCorpusHoldsIt(recording));
+                () => UnfinishedRecordings.RemoveFiled(recording));
             refused.Message.ShouldContain("is reading the recording");
         }
 

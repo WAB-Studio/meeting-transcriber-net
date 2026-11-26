@@ -68,8 +68,8 @@ public class SharedTimelineTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).Waited.Milliseconds.ShouldBeInRange(97, 103);
-        summary.On(AudioChannel.Loopback).Waited.Milliseconds.ShouldBe(0);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Waited.Milliseconds.ShouldBeInRange(97, 103);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).Waited.Milliseconds.ShouldBe(0);
         collected.Loudest(AudioChannel.Microphone, 0, 0.09).ShouldBe(0);
         collected.Loudest(AudioChannel.Microphone, 0.15, 0.2).ShouldBeGreaterThan(0.5f);
     }
@@ -118,7 +118,7 @@ public class SharedTimelineTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Loopback).Missing.Milliseconds.ShouldBeInRange(480, 520);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).Missing.Milliseconds.ShouldBeInRange(480, 520);
         summary.Length.Milliseconds.ShouldBeInRange(2_940, 3_060);
         collected.Loudest(AudioChannel.Loopback, 0.35, 0.75).ShouldBe(0);
         collected.Loudest(AudioChannel.Loopback, 0.9, 1.0).ShouldBeGreaterThan(0.5f);
@@ -156,8 +156,8 @@ public class SharedTimelineTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).MeasuredRate.ShouldBe(Fast, tolerance: 20);
-        summary.On(AudioChannel.Loopback).MeasuredRate.ShouldBe(48_000, tolerance: 20);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).MeasuredRate.ShouldBe(Fast, tolerance: 20);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).MeasuredRate.ShouldBe(48_000, tolerance: 20);
 
         for (var marker = 10; marker <= 50; marker += 10)
         {
@@ -185,7 +185,7 @@ public class SharedTimelineTests
 
         timeline.Take(packets[4] with { DevicePosition = packets[1].DevicePosition });
 
-        var summary = timeline.Close().On(AudioChannel.Loopback);
+        var summary = timeline.Close().Sources.Single(source => source.Channel == AudioChannel.Loopback);
 
         summary.CounterUndecided.ShouldBeTrue();
         summary.CounterGivenUp.ShouldBeFalse();
@@ -206,9 +206,9 @@ public class SharedTimelineTests
         var summary = timeline.Close();
 
         summary.Length.Milliseconds.ShouldBeInRange(7_900, 8_100);
-        summary.On(AudioChannel.Microphone).Missing.Milliseconds.ShouldBeLessThan(100);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Missing.Milliseconds.ShouldBeLessThan(100);
 
-        summary.On(AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse();
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse();
 
         foreach (var second in new[] { 1, 3, 6 })
         {
@@ -236,7 +236,7 @@ public class SharedTimelineTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse();
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse();
 
         foreach (var second in new[] { 1, 3, 6 })
         {
@@ -257,8 +257,8 @@ public class SharedTimelineTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse();
-        summary.On(AudioChannel.Microphone).Missing.Milliseconds.ShouldBeLessThan(100);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse();
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Missing.Milliseconds.ShouldBeLessThan(100);
         summary.Length.Milliseconds.ShouldBeInRange(29_900, 30_100);
     }
 
@@ -280,7 +280,7 @@ public class SharedTimelineTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).CounterGivenUp.ShouldBeTrue();
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).CounterGivenUp.ShouldBeTrue();
         summary.Length.Milliseconds.ShouldBeInRange(7_900, 8_100);
     }
 
@@ -297,7 +297,7 @@ public class SharedTimelineTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).CounterGivenUp.ShouldBeTrue();
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).CounterGivenUp.ShouldBeTrue();
         summary.Length.Milliseconds.ShouldBeInRange(7_900, 8_100);
     }
 
@@ -319,7 +319,7 @@ public class SharedTimelineTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).CounterGivenUp.ShouldBeTrue();
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).CounterGivenUp.ShouldBeTrue();
         summary.Length.Milliseconds.ShouldBeInRange(7_900, 8_100);
     }
 
@@ -334,7 +334,7 @@ public class SharedTimelineTests
             Fabricated.Packets(
                 AudioChannel.Microphone, MonoFloat, 48_000, 0, 0.5, Fabricated.Quiet, countsAtRate: 16_000));
 
-        var summary = timeline.Close().On(AudioChannel.Microphone);
+        var summary = timeline.Close().Sources.Single(source => source.Channel == AudioChannel.Microphone);
 
         summary.CounterUndecided.ShouldBeTrue();
         summary.CounterGivenUp.ShouldBeFalse();
@@ -361,8 +361,8 @@ public class SharedTimelineTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).CounterUndecided.ShouldBeTrue();
-        summary.On(AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse();
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).CounterUndecided.ShouldBeTrue();
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse();
         summary.Length.Milliseconds.ShouldBeInRange(5_900, 6_100);
     }
 
@@ -379,9 +379,9 @@ public class SharedTimelineTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).CounterGivenUp.ShouldBeTrue();
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).CounterGivenUp.ShouldBeTrue();
 
-        summary.On(AudioChannel.Loopback).CounterGivenUp.ShouldBeFalse();
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).CounterGivenUp.ShouldBeFalse();
     }
 
     [Fact]
@@ -430,8 +430,8 @@ public class SharedTimelineTests
         var summary = timeline.Close();
 
         summary.Length.Milliseconds.ShouldBeInRange(44_900, 45_100);
-        summary.On(AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(42_900, 43_100);
-        summary.On(AudioChannel.Loopback).Missing.Milliseconds.ShouldBe(0);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(42_900, 43_100);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).Missing.Milliseconds.ShouldBe(0);
         collected.Loudest(AudioChannel.Microphone, 1, 2).ShouldBeGreaterThan(0.5f);
         collected.Loudest(AudioChannel.Microphone, 40, 44).ShouldBe(0);
         collected.Loudest(AudioChannel.Loopback, 40, 44).ShouldBeGreaterThan(0.5f);
@@ -469,8 +469,8 @@ public class SharedTimelineTests
         var summary = timeline.Close();
 
         summary.Length.Milliseconds.ShouldBeInRange(19_940, 20_060);
-        summary.On(AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(4_940, 5_060);
-        summary.On(AudioChannel.Loopback).Missing.Milliseconds.ShouldBe(0);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(4_940, 5_060);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).Missing.Milliseconds.ShouldBe(0);
 
         collected.OnsetAfter(AudioChannel.Microphone, 13.9).ShouldNotBeNull().ShouldBe(14, tolerance: 0.005);
         collected.Loudest(AudioChannel.Microphone, 14.5, 20).ShouldBe(0);
@@ -489,8 +489,8 @@ public class SharedTimelineTests
         jittery.Recording.Frames.ShouldBe(smooth.Recording.Frames);
         jittery.Recording.FirstDifferenceFrom(smooth.Recording).ShouldBeNull();
         jittery.Summary.Length.ShouldBe(smooth.Summary.Length);
-        jittery.Summary.On(AudioChannel.Microphone).Waited
-            .ShouldBe(smooth.Summary.On(AudioChannel.Microphone).Waited);
+        jittery.Summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Waited
+            .ShouldBe(smooth.Summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Waited);
     }
 
     [Fact]
@@ -603,7 +603,7 @@ public class SharedTimelineTests
         var summary = timeline.Close();
 
         summary.Length.Milliseconds.ShouldBeInRange(2_940, 3_060);
-        summary.On(AudioChannel.Loopback).Missing.Milliseconds.ShouldBe(0);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).Missing.Milliseconds.ShouldBe(0);
         collected.Loudest(AudioChannel.Loopback, 1, 1.05).ShouldBeGreaterThan(0.5f);
     }
 

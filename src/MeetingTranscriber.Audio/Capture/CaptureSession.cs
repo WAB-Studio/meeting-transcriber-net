@@ -279,7 +279,7 @@ public sealed class CaptureSession : IDisposable
         {
             try
             {
-                FollowWhateverReplacedIt();
+                FollowReplacement();
             }
             catch (Exception)
             {
@@ -291,7 +291,7 @@ public sealed class CaptureSession : IDisposable
     // A microphone Windows took away is followed onto its new default at once: the person is
     // mid-sentence. Channel 0 is never moved on its own. The same endpoint is not reopened again
     // and again once reopening it brought nothing.
-    private void FollowWhateverReplacedIt()
+    private void FollowReplacement()
     {
         CaptureSource? waiting;
         lock (gate)

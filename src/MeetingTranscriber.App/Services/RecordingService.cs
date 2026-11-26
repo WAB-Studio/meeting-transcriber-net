@@ -1,3 +1,4 @@
+using MeetingTranscriber.Recording.Recorder;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Audio.Devices;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.App.Services;
 
-public sealed class RecordingService(AppSession session, SourcesChosenLastTime kept, TimeProvider clock) : IDisposable
+public sealed class RecordingService(AppSession session, SourceChoiceStore kept, TimeProvider clock) : IDisposable
 {
     private CorpusDbContext? _context;
 
@@ -34,14 +35,14 @@ public sealed class RecordingService(AppSession session, SourcesChosenLastTime k
             .ThenBy(program => program.Process.Id),
     ];
 
-    public ListeningBeforeAMeeting Listen(AudioDevice? microphone, RecorderSource? source) =>
-        ListeningBeforeAMeeting.Open(microphone, source);
+    public SourcePreview Listen(AudioDevice? microphone, RecorderSource? source) =>
+        SourcePreview.Open(microphone, source);
 
     public LastSources? LastChosen() => kept.Read();
 
-    public void Keep(AudioDevice microphone) => kept.KeepTheMicrophone(microphone);
+    public void Keep(AudioDevice microphone) => kept.KeepMicrophone(microphone);
 
-    public void Keep(RecorderSource source) => kept.KeepTheSource(source);
+    public void Keep(RecorderSource source) => kept.KeepSource(source);
 
     public string? SpokenLastTime()
     {

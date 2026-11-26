@@ -637,9 +637,9 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
 
         ReadingMark.Take(folder).Dispose();
 
-        UnfinishedRecordings.WhatSaysARecordingHappenedIn(folder).ShouldBeNull();
+        UnfinishedRecordings.FindRecordingEvidence(folder).ShouldBeNull();
 
-        UnfinishedRecordings.EraseWhereNothingWasRecorded(folder);
+        UnfinishedRecordings.EraseUnrecorded(folder);
 
         folder.Refresh();
         folder.Exists.ShouldBeFalse();
@@ -652,12 +652,12 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
         var inside = leftOver.CreateSubdirectory("daily");
         Spool(inside, AudioChannel.Loopback, StereoFloat);
 
-        UnfinishedRecordings.WhatSaysARecordingHappenedIn(leftOver)
+        UnfinishedRecordings.FindRecordingEvidence(leftOver)
             .ShouldNotBeNull()
             .ShouldContain("daily");
 
         Should.Throw<AudioCaptureException>(
-            () => UnfinishedRecordings.EraseWhereNothingWasRecorded(leftOver));
+            () => UnfinishedRecordings.EraseUnrecorded(leftOver));
 
         leftOver.EnumerateDirectories().ShouldHaveSingleItem();
         inside.EnumerateFiles().ShouldHaveSingleItem();
@@ -798,10 +798,10 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
     {
         (string File, string[] Ways)[] allowed =
         [
-            (Path.Combine("MeetingTranscriber.Audio", "UnfinishedRecordings.cs"),
+            (Path.Combine("MeetingTranscriber.Audio", "Spool", "UnfinishedRecordings.cs"),
                 [DirectoryDelete, DirectoryMove]),
 
-            (Path.Combine("MeetingTranscriber.Recording", "AudioIntake.cs"),
+            (Path.Combine("MeetingTranscriber.Recording", "Import", "AudioIntake.cs"),
                 [DirectoryDelete]),
 
             (Path.Combine("MeetingTranscriber.Processing", "Export", "CorpusExport.cs"),

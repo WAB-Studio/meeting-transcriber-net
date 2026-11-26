@@ -39,8 +39,8 @@ public class TimelineDriftTests
         var summary = timeline.Close();
 
         summary.Length.Milliseconds.ShouldBeInRange((long)((Seconds * 1_000) - 100), (long)(Seconds * 1_000) + 100);
-        summary.On(AudioChannel.Loopback).MeasuredRate.ShouldBe(LoopbackCrystal, tolerance: 1);
-        summary.On(AudioChannel.Microphone).MeasuredRate.ShouldBe(MicrophoneCrystal, tolerance: 1);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).MeasuredRate.ShouldBe(LoopbackCrystal, tolerance: 1);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).MeasuredRate.ShouldBe(MicrophoneCrystal, tolerance: 1);
 
         var loopback = onsets.On(AudioChannel.Loopback);
         var microphone = onsets.On(AudioChannel.Microphone);
@@ -80,7 +80,7 @@ public class TimelineDriftTests
         }
 
         var summary = timeline.Close();
-        var microphoneSummary = summary.On(AudioChannel.Microphone);
+        var microphoneSummary = summary.Sources.Single(source => source.Channel == AudioChannel.Microphone);
 
         microphoneSummary.CounterGivenUp.ShouldBeFalse();
         microphoneSummary.MeasuredRate.ShouldBe(Slow, tolerance: 1);
@@ -122,10 +122,10 @@ public class TimelineDriftTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).Waited.Milliseconds.ShouldBeInRange(246, 254);
-        summary.On(AudioChannel.Microphone).MeasuredRate.ShouldBe(Fast, tolerance: 20);
-        summary.On(AudioChannel.Loopback).Waited.Milliseconds.ShouldBe(0);
-        summary.On(AudioChannel.Loopback).MeasuredRate.ShouldBe(48_000, tolerance: 20);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Waited.Milliseconds.ShouldBeInRange(246, 254);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).MeasuredRate.ShouldBe(Fast, tolerance: 20);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).Waited.Milliseconds.ShouldBe(0);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).MeasuredRate.ShouldBe(48_000, tolerance: 20);
 
         var loopback = onsets.On(AudioChannel.Loopback);
         var microphone = onsets.On(AudioChannel.Microphone);

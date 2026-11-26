@@ -344,7 +344,7 @@ public static class AudioCommands
         // Said before any of the three is reached. Keeping one goes through the file the two
         // sources become before it goes through `Keep`, so a meeting still being recorded would
         // otherwise fail there — on a block file, and under advice to run this again.
-        recording.EnsureThereIsSomethingToDecide();
+        recording.EnsureDecidable();
 
         if (discard)
         {

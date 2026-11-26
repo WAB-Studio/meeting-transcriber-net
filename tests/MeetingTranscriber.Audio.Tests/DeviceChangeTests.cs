@@ -21,7 +21,7 @@ public class DeviceChangeTests
         var summary = timeline.Close();
 
         summary.Length.Milliseconds.ShouldBeInRange(19_900, 20_100);
-        summary.On(AudioChannel.Microphone).Stretches.ShouldBe(2);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Stretches.ShouldBe(2);
 
         collected.OnsetAfter(AudioChannel.Microphone, 4.9).ShouldNotBeNull().ShouldBe(5.0, tolerance: 0.02);
         collected.OnsetAfter(AudioChannel.Microphone, 14.9).ShouldNotBeNull().ShouldBe(15.0, tolerance: 0.02);
@@ -40,8 +40,8 @@ public class DeviceChangeTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).Stretches.ShouldBe(2);
-        summary.On(AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse(
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Stretches.ShouldBe(2);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).CounterGivenUp.ShouldBeFalse(
             "a counter starting again is a different device and not a device numbering its frames "
             + "in a unit of its own, and the two are told apart by the recording saying which "
             + "happened rather than by the timeline guessing");
@@ -58,11 +58,11 @@ public class DeviceChangeTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(2_900, 3_100);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(2_900, 3_100);
         collected.Loudest(AudioChannel.Microphone, 9.2, 11.8).ShouldBe(0);
 
         collected.Loudest(AudioChannel.Loopback, 10, 10.1).ShouldBeGreaterThan(0.5f);
-        summary.On(AudioChannel.Loopback).Missing.Milliseconds.ShouldBeLessThan(100);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).Missing.Milliseconds.ShouldBeLessThan(100);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class DeviceChangeTests
         var summary = timeline.Close();
 
         summary.Length.Milliseconds.ShouldBeInRange(19_900, 20_100);
-        summary.On(AudioChannel.Microphone).Stretches.ShouldBe(2);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Stretches.ShouldBe(2);
 
         collected.OnsetAfter(AudioChannel.Microphone, 14.9).ShouldNotBeNull().ShouldBe(15.0, tolerance: 0.02);
         collected.OnsetAfter(AudioChannel.Microphone, 18.9).ShouldNotBeNull().ShouldBe(19.0, tolerance: 0.02);
@@ -105,7 +105,7 @@ public class DeviceChangeTests
         var summary = timeline.Close();
 
         summary.Length.Milliseconds.ShouldBeInRange(79_800, 80_200);
-        summary.On(AudioChannel.Microphone).Stretches.ShouldBe(2);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Stretches.ShouldBe(2);
 
         collected.OnsetAfter(AudioChannel.Microphone, 69.9).ShouldNotBeNull().ShouldBe(70.0, tolerance: 0.1);
         collected.Loudest(AudioChannel.Microphone, 10, 55).ShouldBe(0);
@@ -131,9 +131,9 @@ public class DeviceChangeTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).Stretches.ShouldBe(1);
-        summary.On(AudioChannel.Loopback).Stretches.ShouldBe(1);
-        summary.On(AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(950, 1_050);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Stretches.ShouldBe(1);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Loopback).Stretches.ShouldBe(1);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(950, 1_050);
     }
 
     [Fact]
@@ -154,8 +154,8 @@ public class DeviceChangeTests
 
         var summary = timeline.Close();
 
-        summary.On(AudioChannel.Microphone).Stretches.ShouldBe(2);
-        summary.On(AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(2_900, 3_150);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Stretches.ShouldBe(2);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(2_900, 3_150);
         collected.OnsetAfter(AudioChannel.Microphone, 14.9).ShouldNotBeNull().ShouldBe(15.0, tolerance: 0.02);
         collected.Loudest(AudioChannel.Microphone, 9.2, 11.8).ShouldBe(0);
     }
@@ -179,7 +179,7 @@ public class DeviceChangeTests
         var summary = timeline.Close();
 
         summary.Length.Milliseconds.ShouldBeInRange(79_800, 80_200);
-        summary.On(AudioChannel.Microphone).Stretches.ShouldBe(2);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Stretches.ShouldBe(2);
         collected.OnsetAfter(AudioChannel.Microphone, 69.9).ShouldNotBeNull().ShouldBe(70.0, tolerance: 0.1);
     }
 
@@ -200,7 +200,7 @@ public class DeviceChangeTests
         var summary = timeline.Close();
 
         summary.Length.Milliseconds.ShouldBeInRange(59_800, 60_200);
-        summary.On(AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(39_000, 41_500);
+        summary.Sources.Single(source => source.Channel == AudioChannel.Microphone).Missing.Milliseconds.ShouldBeInRange(39_000, 41_500);
         collected.OnsetAfter(AudioChannel.Microphone, 44.9).ShouldNotBeNull().ShouldBe(45.0, tolerance: 0.1);
         collected.Loudest(AudioChannel.Microphone, 5, 35).ShouldBe(0);
     }

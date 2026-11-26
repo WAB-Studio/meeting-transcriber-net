@@ -2,6 +2,7 @@ using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
+using MeetingTranscriber.Recording.Recorder;
 using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.ViewModels;
