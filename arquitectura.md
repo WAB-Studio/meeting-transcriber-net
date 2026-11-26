@@ -153,7 +153,6 @@ MeetingTranscriber.slnx
     MeetingTranscriber.Domain/          entities, states and pure rules
     MeetingTranscriber.Audio/           WASAPI, timeline, spool and levels
     MeetingTranscriber.Infrastructure/  SQLite, filesystem and credentials
-    MeetingTranscriber.Presentation/    what the application says, and in which language
     MeetingTranscriber.Processing/      Deepgram, transcript and summaries
     MeetingTranscriber.Recording/       recording a meeting into the corpus
     MeetingTranscriber.Mcp/             local MCP server over stdio
@@ -164,7 +163,6 @@ MeetingTranscriber.slnx
     MeetingTranscriber.Audio.Tests/
     MeetingTranscriber.Infrastructure.Tests/
     MeetingTranscriber.Processing.Tests/
-    MeetingTranscriber.Presentation.Tests/
     MeetingTranscriber.App.Tests/
     MeetingTranscriber.Recording.Tests/
     MeetingTranscriber.Cli.Tests/
@@ -188,15 +186,11 @@ Infrastructure and no further — the domain's tests reference it, and a path fr
 Processing would let a domain rule be tested against the parser's output instead of against a
 response.
 
-Every text a person reads lives in `MeetingTranscriber.Presentation` and nowhere else. The
-catalogue carries both versions of each text on the same line, so a text that exists in only one
-language is not something that can be written; a screen names an entry and never carries the
-words. It sits outside `App` for a hard reason, not a matter of taste: the Windows App SDK
-compiles a module initializer into every assembly that references it, and that initializer starts
-the runtime as soon as a type of the assembly is touched — so a catalogue living there could not
-be read from any test. For the same reason `MeetingTranscriber.App.Tests` does not reference
-`App`: what it can demand of it is its source code, and what it demands is that no screen carries
-words of its own.
+Every text a person reads lives in `App/Strings/<language>/Resources.resw`, Spanish and English. XAML
+reaches it through `x:Uid`; code that formats or chooses a text calls `"Screen_Key".GetLocalized()`.
+The language picker sets `ApplicationLanguages.PrimaryLanguageOverride` and reopens the window.
+`MeetingTranscriber.App.Tests` does not reference `App`, because the Windows App SDK module
+initializer starts the runtime as soon as a type of it is touched; it links the few plain files it tests.
 
 The command line shares the application's services with WinUI. It does not implement a second
 pipeline. It serves diagnosis, import, rebuild and recovery, and it allows tests of the whole flow

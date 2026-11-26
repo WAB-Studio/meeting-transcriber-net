@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Audio;
@@ -7,22 +7,8 @@ using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.Cli;
 
-/// <summary>
-/// Recording a meeting into a corpus from a prompt: the whole cycle — record, pause, resume, stop
-/// — without a window to automate.
-/// </summary>
-/// <remarks>
-/// This is the same service a record button presses, and the CLI adds what it always adds: the
-/// arguments, a report and an exit code. It is where the ordering that needs two real devices to
-/// go wrong actually gets exercised, since nothing on a build agent can open one.
-/// </remarks>
 public static class RecordingCommands
 {
-    /// <summary>
-    /// Records a meeting into the corpus, optionally pausing partway, and stops. The command itself
-    /// starts nothing. What the stop queues, when the corpus's settings ask for it, is sent by the
-    /// application the next time it is running on this corpus.
-    /// </summary>
     public static int Record(Arguments arguments, TextWriter output)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -42,8 +28,6 @@ public static class RecordingCommands
             throw new UsageException("--seconds is needed, and it takes a whole number above zero.");
         }
 
-        // Either both or neither, and both inside the recording. A pause the run never reaches, or
-        // one it never comes out of, is a probe that reports a clean cycle it did not perform.
         if ((pauseAt > 0) != (resumeAt > 0))
         {
             throw new UsageException("--pause-at and --resume-at are given together or not at all.");
@@ -85,9 +69,6 @@ public static class RecordingCommands
             "size",
             string.Create(CultureInfo.InvariantCulture, $"{finished.Audio.ByteSize / 1024d / 1024d:0.0} MB"));
 
-        // Said out loud, every time, because it is the promise and not an omission: stopping
-        // finished the recording and queued only what the settings asked for; this command sends
-        // none of it — the application's runner does, the next time it holds this corpus.
         Report.Line(
             output,
             "queued",
@@ -98,23 +79,6 @@ public static class RecordingCommands
         return Cli.Ok;
     }
 
-    /// <summary>
-    /// What a start after a crash finds waiting in the corpus, and — when somebody names one and
-    /// says which of the three — what happens to it.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// This is the start the application performs, with no window over it: the same list and the
-    /// same three choices, so what a person can do by hand and what a screen will do are one path.
-    /// Named after the corpus rather than after a folder, which is what makes recovering here mean
-    /// the meeting rather than a file beside the blocks.
-    /// </para>
-    /// <para>
-    /// With no <c>--meeting</c> it lists and does nothing, which is what a start is: the listing
-    /// never blocks anything and never removes anything, and <c>record</c> works with every one of
-    /// these still sitting there undecided.
-    /// </para>
-    /// </remarks>
     public static int Recovery(Arguments arguments, TextWriter output)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -188,8 +152,6 @@ public static class RecordingCommands
                     output, $"{Name(damaged.Channel)} taken out", $"not read: {damaged.Why}");
             }
 
-            // One judgement, answered by the export and asked here, so this command and
-            // `audio --recover` cannot come to different answers about the same folder.
             return taken.Whole ? Cli.Ok : Cli.Refused;
         }
 
@@ -207,24 +169,6 @@ public static class RecordingCommands
         return Cli.Ok;
     }
 
-    /// <summary>
-    /// What is waiting, one recording at a time: which meeting it is, how long it is, what
-    /// survived in each of its sources, and which of the three choices is open to it.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// The blocks are read through, once per recording, which is what the length and what survived
-    /// are read off. That is a pass over every byte and it is the right cost here: somebody typed
-    /// this and is waiting for the answer, and the answer is what they decide on — a recording
-    /// whose microphone caught nothing is one to be told about before it is kept, not after.
-    /// </para>
-    /// <para>
-    /// A recording nothing may be decided about yet is the exception, because its blocks are not
-    /// this command's to read: a capture is still writing them, or a save somewhere is already
-    /// pouring them into the meeting. It says which of the two it is instead, in the same words
-    /// the choices line uses, so one sentence is decided in one place.
-    /// </para>
-    /// </remarks>
     private static int List(IReadOnlyList<WaitingRecording> waiting, TextWriter output)
     {
         if (waiting.Count == 0)
@@ -246,10 +190,6 @@ public static class RecordingCommands
                     ?? recording.Spooled.Card?.StartedAt.ToStorage()
                     ?? "unknown");
 
-            // Asked as the one question and not as the capture's: a save is reading these blocks
-            // into a meeting right now, so a length read off them here would be this command
-            // pouring a recording somebody else is pouring — and it is the same "not yet" a person
-            // is being told, in the sentence that says which wait it is.
             if (recording.NothingToDecideYet is { } yet)
             {
                 Report.Line(output, "length", $"{yet}, so its blocks cannot be read yet");
@@ -271,28 +211,16 @@ public static class RecordingCommands
         return Cli.Ok;
     }
 
-    /// <summary>What one source turned out to be worth, on the line a person reads it off.</summary>
     private static string Says(SurvivingSource survivor) => string.Create(
         CultureInfo.InvariantCulture,
         $"{survivor.Blocks} blocks, {Report.Offset(survivor.Covers)}, {survivor.Lost.Milliseconds} ms lost{CutOff(survivor.Discarded)}");
 
-    /// <summary>What the last write cost, said only when it cost something.</summary>
     private static string CutOff(long discarded) => discarded > 0
         ? string.Create(CultureInfo.InvariantCulture, $", {discarded} bytes cut off the end")
         : string.Empty;
 
-    /// <summary>
-    /// Which of the three this recording is open to — none of them while it is still being
-    /// recorded — and where a folder this command cannot address is decided about instead.
-    /// </summary>
-    /// <remarks>
-    /// A recording is named here by its meeting, so a folder nothing says the meeting of is one
-    /// this command cannot be pointed at. Saying so beside it is the difference between an
-    /// instruction and a listing that offers two choices and then refuses both.
-    /// </remarks>
     private static string Choices(WaitingRecording recording)
     {
-        // First, because it is the one case where naming a choice at all would be wrong.
         if (recording.NothingToDecideYet is { } yet)
         {
             return $"nothing yet — {yet}";
@@ -303,19 +231,12 @@ public static class RecordingCommands
             return "keep, export or discard";
         }
 
-        // The reason named, with its facts after it — `NotAMeeting.ToString`'s, for the reason
-        // `WaitingRecordings.Recover`'s throw gives. This listing is read while debugging, and the
-        // sentence somebody reads on a screen is `UiTexts`' and is written in one place.
         return recording.MeetingId is null
             ? $"'recover --in {recording.Folder.FullName}' — this command names a recording by its "
                 + $"meeting, and {why}"
             : $"export or discard — it cannot become a meeting: {why}";
     }
 
-    /// <summary>
-    /// Runs the meeting, showing what each source is hearing, and presses pause and resume at the
-    /// seconds they were asked for.
-    /// </summary>
     private static void Meter(
         MeetingRecording recording, int seconds, int pauseAt, int resumeAt, TextWriter output)
     {
@@ -325,9 +246,6 @@ public static class RecordingCommands
         {
             recording.RecordTheWholeMachine();
 
-            // Read off what the channel is really listening to now, the way the capture command
-            // reads it. Spelled here as well it would be one phrase in two places, and the day
-            // they differed a prompt would name something no folder holds.
             Report.Line(
                 said,
                 "channel 0",
@@ -337,8 +255,6 @@ public static class RecordingCommands
 
         void Interrupt(object? sender, ConsoleCancelEventArgs pressed)
         {
-            // Ctrl+C is somebody stopping the meeting early, not the process dying: cancelled here
-            // so that the recording is still finished and still reported.
             pressed.Cancel = true;
             interrupted.Set();
         }
@@ -388,7 +304,6 @@ public static class RecordingCommands
         }
     }
 
-    /// <summary>What a channel is called in a report, which is what it is rather than its number.</summary>
     private static string Name(AudioChannel channel) =>
         channel == AudioChannel.Loopback ? "others" : "me";
 }

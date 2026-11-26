@@ -66,14 +66,13 @@ public class ThemeChoiceTests : IDisposable
     }
 
     [Fact]
-    public void This_users_choice_is_kept_beside_the_language_and_outside_the_corpus()
+    public void This_users_choice_is_kept_outside_the_corpus()
     {
         var location = ThemeChoice.OfThisUser().Location;
 
         location.FullName.ShouldStartWith(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         location.Name.ShouldBe("ui-theme");
-        location.Directory!.FullName.ShouldBe(LanguageChoice.OfThisUser().Location.Directory!.FullName);
     }
 
     public void Dispose()
