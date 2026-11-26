@@ -22,6 +22,7 @@
             <SolidColorBrush x:Key="UnansweredBrush" Color="#C3BFB6" />
             <SolidColorBrush x:Key="ControlRuleBrush" Color="#E1DED7" />
             <SolidColorBrush x:Key="EmptyControlRingBrush" Color="#DEDBD4" />
+            <!-- The platform accent at olivo's value: a slider's fill and thumb and a text selection draw from it. -->
             <Color x:Key="SystemAccentColor">#4F7561</Color>
             <Color x:Key="SystemAccentColorLight1">#4F7561</Color>
             <Color x:Key="SystemAccentColorLight2">#4F7561</Color>
@@ -155,6 +156,8 @@
 
     <Thickness x:Key="PastTheGap">0,0,20,0</Thickness>
 
+    <!-- A press is veiled in its own ink the moment the state changes; the platform template faded
+         over 83 ms, which read as a flicker on a screen where nothing else moves. -->
     <ControlTemplate x:Key="OlivoButtonTemplate" TargetType="Button">
         <Grid>
             <VisualStateManager.VisualStateGroups>
