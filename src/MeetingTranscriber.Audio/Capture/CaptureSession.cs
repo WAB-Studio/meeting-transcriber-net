@@ -53,9 +53,6 @@ public sealed class CaptureSession : IDisposable
         AudioDevice microphone,
         AudioProcess? follow = null)
     {
-        ArgumentNullException.ThrowIfNull(folder);
-        ArgumentNullException.ThrowIfNull(microphone);
-
         folder.Create();
 
         BlockSpool.EnsureNothingRecordedIn(folder);
@@ -69,12 +66,8 @@ public sealed class CaptureSession : IDisposable
         AudioDevice microphone,
         AudioProcess? follow = null)
     {
-        ArgumentNullException.ThrowIfNull(claimed);
-
         try
         {
-            ArgumentNullException.ThrowIfNull(microphone);
-
             BlockSpool.EnsureNothingRecordedIn(claimed.Folder);
 
             return Opening(claimed.Folder, meetingId, microphone, follow, claimed);
@@ -164,8 +157,6 @@ public sealed class CaptureSession : IDisposable
 
     public void RecordFrom(AudioDevice microphone)
     {
-        ArgumentNullException.ThrowIfNull(microphone);
-
         lock (gate)
         {
             EnsureRunning(AudioChannel.Microphone);
@@ -213,8 +204,6 @@ public sealed class CaptureSession : IDisposable
 
     public void FollowProgram(AudioProcess program)
     {
-        ArgumentNullException.ThrowIfNull(program);
-
         lock (gate)
         {
             EnsureRunning(AudioChannel.Loopback);

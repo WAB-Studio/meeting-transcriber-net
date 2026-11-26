@@ -14,9 +14,6 @@ public sealed class DeviceRelease : IDisposable
 
     public static DeviceRelease Start(string name, Action release)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentNullException.ThrowIfNull(release);
-
         var releasing = new DeviceRelease(name, release);
         releasing.thread.Start();
         return releasing;

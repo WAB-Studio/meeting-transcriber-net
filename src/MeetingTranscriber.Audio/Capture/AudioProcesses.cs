@@ -56,8 +56,6 @@ public static class AudioProcesses
 
     public static AudioProcess Choose(IReadOnlyList<AudioProcess> processes, string wanted)
     {
-        ArgumentNullException.ThrowIfNull(processes);
-
         if (string.IsNullOrWhiteSpace(wanted))
         {
             throw new AudioCaptureException("Say which program to follow, by name or by process id.");

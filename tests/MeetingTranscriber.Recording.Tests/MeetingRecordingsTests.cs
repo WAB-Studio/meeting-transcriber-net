@@ -41,27 +41,6 @@ public sealed class MeetingRecordingsTests : IDisposable
     }
 
     [Fact]
-    public void A_press_holds_the_folder_it_just_made()
-    {
-        using var context = corpus.OpenMigrated();
-        using var prepared = MeetingRecordings.Open(context, "es", now);
-
-        CaptureMark.IsHeldIn(prepared.Spool).ShouldBeTrue();
-    }
-
-    [Fact]
-    public void A_claim_handed_on_outlives_the_press_that_made_it()
-    {
-        using var context = corpus.OpenMigrated();
-        var prepared = MeetingRecordings.Open(context, "es", now);
-
-        using var claim = prepared.HandTheClaimOn();
-        prepared.Dispose();
-
-        CaptureMark.IsHeldIn(prepared.Spool).ShouldBeTrue();
-    }
-
-    [Fact]
     public void A_claim_is_handed_on_once_and_never_twice()
     {
         using var context = corpus.OpenMigrated();

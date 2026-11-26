@@ -11,8 +11,6 @@ public static class SilentProgram
         LevelReading delivered,
         Duration listeningFor)
     {
-        ArgumentNullException.ThrowIfNull(listening);
-
         return listening is CaptureTarget.Program && delivered.IsSilent && listeningFor >= Waits;
     }
 }

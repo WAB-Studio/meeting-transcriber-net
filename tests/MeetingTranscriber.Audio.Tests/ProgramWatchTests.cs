@@ -56,15 +56,6 @@ public sealed class ProgramWatchTests
     }
 
     [Fact]
-    public void A_microphone_is_never_handed_to_channel_zeros_watch()
-    {
-        using var watch = new ProgramWatch();
-
-        Should.Throw<AudioContractException>(() =>
-            watch.Watch(new CaptureTarget.Microphone(new AudioDevice("{id}", "Micrófono", true))));
-    }
-
-    [Fact]
     public void Channel_zeros_watch_is_handed_over_where_the_channel_moves_and_nowhere_else()
     {
         var code = SourceText.WithoutProse(

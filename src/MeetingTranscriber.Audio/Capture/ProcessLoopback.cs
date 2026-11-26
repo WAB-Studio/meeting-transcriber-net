@@ -11,7 +11,7 @@ internal static class ProcessLoopback
 {
     private const int MinimumBuild = 20348;
 
-    private const string VirtualDevice = "VAD\Process_Loopback";
+    private const string VirtualDevice = @"VAD\Process_Loopback";
 
     private const int ProcessLoopbackActivation = 1;
     private const int IncludeTargetProcessTree = 0;

@@ -36,8 +36,6 @@ public sealed class FollowedProgram : IDisposable
         AudioProcess program,
         Func<IReadOnlyList<AudioProcess>>? running = null)
     {
-        ArgumentNullException.ThrowIfNull(program);
-
         running ??= AudioProcesses.Running;
 
         var opened = OpenProcess(Synchronize, false, program.Id);

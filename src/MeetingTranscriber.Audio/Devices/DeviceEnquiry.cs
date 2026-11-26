@@ -6,9 +6,6 @@ public static class DeviceEnquiry
 
     public static T Answering<T>(DeviceQuestion question, Func<T> ask)
     {
-        ArgumentNullException.ThrowIfNull(question);
-        ArgumentNullException.ThrowIfNull(ask);
-
         if (StillOutThere(question))
         {
             throw AudioDeviceWedgedException.NoAnswerAbout(question.Asked);

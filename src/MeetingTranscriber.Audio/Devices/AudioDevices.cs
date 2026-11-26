@@ -28,8 +28,6 @@ public static class AudioDevices
 
     public static AudioDevice Choose(IReadOnlyList<AudioDevice> devices, string? wanted)
     {
-        ArgumentNullException.ThrowIfNull(devices);
-
         if (devices.Count == 0)
         {
             throw new AudioCaptureException("This machine has no active microphone.");
@@ -79,8 +77,6 @@ public static class AudioDevices
 
     internal static MMDevice Open(AudioDevice device)
     {
-        ArgumentNullException.ThrowIfNull(device);
-
         return Ask(() =>
         {
             using var enumerator = new MMDeviceEnumerator();

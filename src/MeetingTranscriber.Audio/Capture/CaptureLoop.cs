@@ -25,9 +25,6 @@ public sealed class CaptureLoop : IDisposable
 
     public static CaptureLoop Start(string name, Action<CaptureLoop> drain)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentNullException.ThrowIfNull(drain);
-
         var loop = new CaptureLoop(name, drain);
         loop.thread.Start();
         loop.WaitToGetUnderway();

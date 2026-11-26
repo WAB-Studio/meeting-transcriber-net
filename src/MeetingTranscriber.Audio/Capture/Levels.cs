@@ -4,8 +4,6 @@ public static class Levels
 {
     public static LevelReading Peak(ReadOnlySpan<byte> block, StreamFormat format)
     {
-        ArgumentNullException.ThrowIfNull(format);
-
         var width = format.BytesPerSample;
         if (width <= 0 || (block.Length % width) != 0)
         {
@@ -30,8 +28,6 @@ public static class Levels
 
     public static LevelReading Peak(ReadOnlySpan<byte> block, StreamFormat format, int channel)
     {
-        ArgumentNullException.ThrowIfNull(format);
-
         if (channel < 0 || channel >= format.Channels)
         {
             throw new AudioCaptureException($"{format} has no channel {channel} to meter.");

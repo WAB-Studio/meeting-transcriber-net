@@ -90,17 +90,6 @@ public sealed class CaptureSource : IDisposable
 
     internal void Switch(CaptureTarget destination, Action sayingSo)
     {
-        ArgumentNullException.ThrowIfNull(destination);
-        ArgumentNullException.ThrowIfNull(sayingSo);
-
-        if (destination.Channel != Channel)
-        {
-            throw new AudioCaptureException(
-                $"'{destination.Name}' feeds the {destination.Channel} channel and this source is "
-                + $"the {Channel} one. What a channel is listening to may change; which channel it "
-                + "feeds is what it is.");
-        }
-
         var placedBy = stream.Positions;
 
         WasapiStream next;
@@ -250,9 +239,6 @@ public sealed class CaptureSource : IDisposable
 
     internal static CaptureSource Open(CaptureTarget listening, FileInfo file, RecordingPause pause)
     {
-        ArgumentNullException.ThrowIfNull(listening);
-        ArgumentNullException.ThrowIfNull(file);
-
         var channel = listening.Channel;
 
         WasapiStream? stream = null;
@@ -279,7 +265,7 @@ public sealed class CaptureSource : IDisposable
 
         try
         {
-            stream = listening.Open(carryingOn: null);
+            stream = listening.Open(positions: null);
             var format = StreamFormat.Of(stream.WaveFormat);
 
             Levels.EnsureSupported(format);

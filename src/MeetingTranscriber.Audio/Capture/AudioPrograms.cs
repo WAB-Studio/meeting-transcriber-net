@@ -29,10 +29,6 @@ public static class AudioPrograms
         int self,
         int shell)
     {
-        ArgumentNullException.ThrowIfNull(running);
-        ArgumentNullException.ThrowIfNull(windows);
-        ArgumentNullException.ThrowIfNull(playing);
-
         var byId = running.ToLookup(process => process.Id);
 
         bool NeverOffered(AudioProcess process) => process.Id == self || process.Id == shell;

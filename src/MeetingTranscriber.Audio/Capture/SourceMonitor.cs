@@ -21,9 +21,7 @@ public sealed class SourceMonitor : IDisposable
 
     public static SourceMonitor Open(CaptureTarget target)
     {
-        ArgumentNullException.ThrowIfNull(target);
-
-        var stream = target.Open(carryingOn: null);
+        var stream = target.Open(positions: null);
         try
         {
             var format = StreamFormat.Of(stream.WaveFormat);
