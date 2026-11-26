@@ -72,6 +72,7 @@ public partial class App : Application
         services.AddSingleton<ClaudeCodeService>();
         services.AddSingleton<DeepgramTranscriptionService>();
         services.AddSingleton<PickerService>();
+        services.AddTransient<RecordingService>();
         services.AddTransient<ViewModels.SettingsViewModel>();
         services.AddTransient<ViewModels.MeetingListViewModel>();
         services.AddTransient<ViewModels.MeetingDetailViewModel>();
@@ -81,6 +82,7 @@ public partial class App : Application
         services.AddTransient<ViewModels.NodeDetailViewModel>();
         services.AddTransient<ViewModels.CorrectionsViewModel>();
         services.AddTransient<ViewModels.SpeakerNamesViewModel>();
+        services.AddTransient<ViewModels.RecorderViewModel>();
         services.AddSingleton(_ => ApplicationHome.FromLaunch(LaunchLine()));
         services.AddSingleton(_ => CrashRecord.OfThisUser());
         services.AddSingleton(_ => LanguageChoice.OfThisUser());

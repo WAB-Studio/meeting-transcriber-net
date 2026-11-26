@@ -610,6 +610,10 @@
         </Setter>
     </Style>
 
+    <Style x:Key="DropDownWantingAnAnswer" TargetType="controls:DropDown" BasedOn="{StaticResource DropDown}">
+        <Setter Property="BorderBrush" Value="{ThemeResource PeakBrush}" />
+    </Style>
+
     <Style x:Key="Option" TargetType="RadioButton" BasedOn="{StaticResource DefaultRadioButtonStyle}">
         <Setter Property="FontFamily" Value="{StaticResource TextFace}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />

@@ -4,7 +4,6 @@ using System.Globalization;
 using MeetingTranscriber.Recording;
 
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
@@ -16,28 +15,34 @@ namespace MeetingTranscriber.App.Controls;
 public sealed partial class ChannelMeter : UserControl
 {
     private const double BarHeight = 20;
-
     private const double PeakStandsProud = 4;
-
     private const double SegmentWidth = 3;
-
     private const double SegmentGap = 3;
 
+    public static readonly DependencyProperty ReadingProperty = DependencyProperty.Register(
+        nameof(Reading), typeof(object), typeof(ChannelMeter), new PropertyMetadata(null, (d, _) => ((ChannelMeter)d).OnReadingChanged()));
+
+    public static readonly DependencyProperty PeakProperty = DependencyProperty.Register(
+        nameof(Peak), typeof(double), typeof(ChannelMeter), new PropertyMetadata(double.NaN, (d, _) => ((ChannelMeter)d).Draw()));
+
+    public static readonly DependencyProperty IsAlarmingProperty = DependencyProperty.Register(
+        nameof(IsAlarming), typeof(bool), typeof(ChannelMeter), new PropertyMetadata(false));
+
+    public static readonly DependencyProperty LoudnessTextProperty = DependencyProperty.Register(
+        nameof(LoudnessText), typeof(string), typeof(ChannelMeter), new PropertyMetadata(string.Empty));
+
+    public static readonly DependencyProperty LoudestTextProperty = DependencyProperty.Register(
+        nameof(LoudestText), typeof(string), typeof(ChannelMeter), new PropertyMetadata(string.Empty));
+
+    public static readonly DependencyProperty ChannelNameProperty = DependencyProperty.Register(
+        nameof(ChannelName), typeof(string), typeof(ChannelMeter), new PropertyMetadata(string.Empty));
+
     private readonly (Canvas Layer, string Segment)[] _layers;
-
-    private float? _loudestSoFar;
-
     private double? _shown;
-
     private double _read = MeterScale.Quietest;
-
     private long _lastFrame;
-
     private bool _falling;
-
     private bool _died;
-
-    private bool _noSignal;
 
     public ChannelMeter()
     {
@@ -55,43 +60,47 @@ public sealed partial class ChannelMeter : UserControl
         Unloaded += (_, _) => StopFalling();
     }
 
+    public ChannelReading? Reading
+    {
+        get => (ChannelReading?)GetValue(ReadingProperty);
+        set => SetValue(ReadingProperty, value);
+    }
+
+    public double Peak
+    {
+        get => (double)GetValue(PeakProperty);
+        set => SetValue(PeakProperty, value);
+    }
+
+    public bool IsAlarming
+    {
+        get => (bool)GetValue(IsAlarmingProperty);
+        set => SetValue(IsAlarmingProperty, value);
+    }
+
+    public string LoudnessText
+    {
+        get => (string)GetValue(LoudnessTextProperty);
+        set => SetValue(LoudnessTextProperty, value);
+    }
+
+    public string LoudestText
+    {
+        get => (string)GetValue(LoudestTextProperty);
+        set => SetValue(LoudestTextProperty, value);
+    }
+
     public string ChannelName
     {
-        get => AutomationProperties.GetName(Bar);
-        set => AutomationProperties.SetName(Bar, value);
+        get => (string)GetValue(ChannelNameProperty);
+        set => SetValue(ChannelNameProperty, value);
     }
 
-    public float? LoudestSoFar => _died || _noSignal ? null : _loudestSoFar;
+    public Style LevelStyle(bool alarming) => Chrome(alarming ? "PeakText" : "InkText");
 
-    public string LoudestSoFarSaid
+    private void OnReadingChanged()
     {
-        get => Peak.Text;
-        set => Peak.Text = value;
-    }
-
-    public string LoudnessSaid
-    {
-        get => Level.Text;
-        set => Level.Text = value;
-    }
-
-    public void ForgetTheLoudestMoment()
-    {
-        _loudestSoFar = null;
-        Show(null, noSignal: false);
-    }
-
-    public void Show(ChannelReading? reading, bool noSignal)
-    {
-        _noSignal = noSignal;
-
-        if (reading is { IsSilent: false })
-        {
-            _loudestSoFar = _loudestSoFar is { } loudest
-                ? Math.Max(loudest, reading.Level.Decibels)
-                : reading.Level.Decibels;
-        }
-
+        var reading = Reading;
         var died = reading is { Stopped: true };
         var moved = died != _died;
         _died = died;
@@ -114,13 +123,6 @@ public sealed partial class ChannelMeter : UserControl
         Draw();
         KeepFalling();
 
-        var levelInk = Chrome(died || noSignal ? "PeakText" : "InkText");
-
-        if (!ReferenceEquals(Level.Style, levelInk))
-        {
-            Level.Style = levelInk;
-        }
-
         if (moved)
         {
             PaintTheScale(ScaleUnderTheBar.ActualWidth);
@@ -140,19 +142,18 @@ public sealed partial class ChannelMeter : UserControl
         var to = (asFullAs ?? 0) * width;
 
         ShowOnly(TrackLayer, 0, width);
-
         ShowOnly(HotZoneLayer, hotFrom, _died ? hotFrom : width);
-
         ShowOnly(LevelLayer, 0, asFullAs is null ? 0 : to);
         ShowOnly(ClippedLayer, hotFrom, asFullAs is null ? hotFrom : Math.Max(hotFrom, to));
 
-        RetainedPeak.Visibility = LoudestSoFar is null ? Visibility.Collapsed : Visibility.Visible;
+        var peak = Peak;
+        RetainedPeak.Visibility = double.IsNaN(peak) ? Visibility.Collapsed : Visibility.Visible;
 
-        if (LoudestSoFar is { } loudest)
+        if (!double.IsNaN(peak))
         {
             RetainedPeak.Height = BarHeight + (PeakStandsProud * 2);
             RetainedPeak.Margin = new Thickness(
-                Math.Clamp(MeterScale.Along(loudest) * width, 0, Math.Max(0, width - RetainedPeak.Width)),
+                Math.Clamp(MeterScale.Along((float)peak) * width, 0, Math.Max(0, width - RetainedPeak.Width)),
                 -PeakStandsProud,
                 0,
                 -PeakStandsProud);
@@ -161,8 +162,7 @@ public sealed partial class ChannelMeter : UserControl
 
     private void KeepFalling()
     {
-        var anythingToFall = IsLoaded && _shown is { } shown
-            && shown > MeterScale.Quietest && shown > _read;
+        var anythingToFall = IsLoaded && _shown is { } shown && shown > MeterScale.Quietest && shown > _read;
 
         if (anythingToFall && !_falling)
         {
@@ -233,8 +233,7 @@ public sealed partial class ChannelMeter : UserControl
         Draw();
     }
 
-    private void OnScaleResized(object sender, SizeChangedEventArgs e) =>
-        PaintTheScale(e.NewSize.Width);
+    private void OnScaleResized(object sender, SizeChangedEventArgs e) => PaintTheScale(e.NewSize.Width);
 
     private void PaintTheScale(double width)
     {
@@ -261,8 +260,7 @@ public sealed partial class ChannelMeter : UserControl
 
         foreach (var number in ScaleUnderTheBar.Children.OfType<TextBlock>())
         {
-            Canvas.SetLeft(number, Math.Max(
-                0, Math.Min(Canvas.GetLeft(number), width - number.ActualWidth)));
+            Canvas.SetLeft(number, Math.Max(0, Math.Min(Canvas.GetLeft(number), width - number.ActualWidth)));
         }
     }
 

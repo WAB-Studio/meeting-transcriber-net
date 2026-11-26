@@ -4,11 +4,9 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:MeetingTranscriber.App.Controls"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    xmlns:helpers="using:MeetingTranscriber.App.Helpers">
 
-    <Grid RowSpacing="10">
+    <Grid RowSpacing="10" Opacity="{x:Bind Channel.Opacity, Mode=OneWay}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -21,22 +19,35 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock
-                x:Name="Role"
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 Style="{StaticResource BodyText}"
-                FontWeight="SemiBold" />
+                FontWeight="SemiBold"
+                Text="{x:Bind Channel.Role, Mode=OneWay}"
+                AutomationProperties.AutomationId="{x:Bind Channel.RoleId, Mode=OneWay}" />
 
             <controls:DropDown
-                x:Name="Picker"
                 Grid.Column="1"
                 MinWidth="260"
                 HorizontalAlignment="Left"
-                Style="{StaticResource DropDown}"
-                DropDownOpened="OnOpened"
-                SelectionChanged="OnChosen" />
+                ItemsSource="{x:Bind Channel.Options, Mode=OneWay}"
+                SelectedIndex="{x:Bind Channel.SelectedIndex, Mode=TwoWay}"
+                IsDropDownOpen="{x:Bind Channel.IsOpen, Mode=TwoWay}"
+                IsEnabled="{x:Bind Channel.IsEnabled, Mode=OneWay}"
+                Style="{x:Bind helpers:Ui.PickerStyle(Channel.WantsAnAnswer), Mode=OneWay}"
+                PlaceholderText="{x:Bind Channel.PickerName, Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind Channel.PickerName, Mode=OneWay}"
+                AutomationProperties.AutomationId="{x:Bind Channel.Id, Mode=OneWay}"
+                DropDownOpened="OnOpened" />
         </Grid>
 
-        <controls:ChannelMeter x:Name="Meter" Grid.Row="1" />
+        <controls:ChannelMeter
+            Grid.Row="1"
+            Reading="{x:Bind Channel.Reading, Mode=OneWay}"
+            Peak="{x:Bind Channel.Peak, Mode=OneWay}"
+            IsAlarming="{x:Bind Channel.IsAlarming, Mode=OneWay}"
+            LoudnessText="{x:Bind Channel.Loudness, Mode=OneWay}"
+            LoudestText="{x:Bind Channel.LoudestText, Mode=OneWay}"
+            ChannelName="{x:Bind Channel.Role, Mode=OneWay}" />
     </Grid>
 </UserControl>
