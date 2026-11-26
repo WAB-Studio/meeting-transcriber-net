@@ -6,29 +6,9 @@ using ModelContextProtocol.Server;
 
 namespace MeetingTranscriber.UiProbe;
 
-/// <summary>
-/// One host over <see cref="Session"/>: one application, held open, driven a turn at a time.
-/// </summary>
-/// <remarks>
-/// <para>
-/// The other is <see cref="CommandLine"/>, and <see cref="Program"/> says why both. The difference
-/// this one makes is where the deciding happens: a script has to be written whole before the
-/// application exists, so an agent that wants to press what it just read has to start again and
-/// replay everything up to there — which is not slowness, it is guessing, because between the two
-/// runs the screen it read is gone. Here the application stays where it was and every answer is
-/// what the screen became, so the next step is chosen from the last one.
-/// </para>
-/// <para>
-/// Every verb answers with a tree for that reason: a press whose answer is an exit code has said
-/// nothing an agent can act on. <c>see</c> is the only one that also carries the picture, because
-/// a picture is tens of thousands of tokens and the tree is what the questions about a screen are
-/// actually made of.
-/// </para>
-/// <para>
-/// The whole of every tool runs on <see cref="UiThread"/>, which is what makes the field below
-/// safe without a lock: it is the only thread that reads or writes it.
-/// </para>
-/// </remarks>
+// The server host: one application held open across turns, every answer the tree of what the
+// screen became, so an agent chooses its next step from the last one. Every tool runs on the
+// UiThread, which is what makes _open safe without a lock.
 internal sealed class McpHost : IDisposable
 {
     private const string About = """
@@ -77,19 +57,15 @@ internal sealed class McpHost : IDisposable
         Resumir, Resumir de nuevo or Reintentar.
         """;
 
-    /// <summary>Lent by <see cref="Program"/>, which owns it, and not disposed here.</summary>
     private readonly UiThread _ui;
 
-    /// <summary>Touched only on <see cref="_ui"/>, by every tool below and by nothing else.</summary>
     private Session? _open;
 
     private McpHost(UiThread ui) => _ui = ui;
 
     internal static async Task<int> RunAsync(UiThread ui)
     {
-        // Stdout is the protocol and nothing else may reach it. Redirected rather than merely
-        // avoided: the core prints, the runtime prints, and one stray line makes an agent's
-        // session fail as a parse error a long way from whatever wrote it.
+        // Stdout is the protocol: anything else printed to it breaks the client's parse.
         Console.SetOut(Console.Error);
 
         using var host = new McpHost(ui);
@@ -109,12 +85,9 @@ internal sealed class McpHost : IDisposable
 
     public void Dispose()
     {
-        // On the windows thread, because that is where it was opened and where the elements it
-        // holds are valid — and bounded, because this runs while the process is shutting down and
-        // an unbounded wait on a wedged thread is how the application ends up outliving everything
-        // that was supposed to close it. Past the budget the leash is what is left, and the leash
-        // can only fire once this process is gone.
-        if (!_ui.RunWithin(UiThread.ToStop, LetGo))
+        // On the UI thread, where the elements are valid, and bounded: past the budget the leash
+        // closes the application once this process is gone.
+        if (!_ui.RunWithin(UiThread.ToStop, CloseApp))
         {
             Console.Error.WriteLine(
                 $"The application would not close within {UiThread.ToStop.TotalSeconds:0} seconds. "
@@ -130,27 +103,18 @@ internal sealed class McpHost : IDisposable
             + "already open, so it is also how you pick up a rebuild — after `close` and a build.",
             () => Answer(() =>
             {
-                // Everything that refuses a start without an application, before the home is made
-                // at all. A checkout with nothing registered and a published copy owed a publish
-                // are the two commonest answers this verb gives, and neither should have made a
-                // folder to say so.
-                var bearings = Bearings.Taken();
+                var preflight = Preflight.Check();
+                var corpus = ProbeCorpus.Create();
 
-                // Every start and not only the first: the home is the probe's own and has to hold
-                // a corpus before the application opens it, and making it is cheap when it does.
-                var corpus = ProbeCorpus.PointedAtItsOwn();
-
-                // The new one before the old one is let go, and that ordering is the whole point:
-                // the commonest reason this is called is to pick up a change, the commonest reason
-                // it fails is that the change was not built, and closing first would charge an
-                // agent the screen it had walked to for asking.
-                var opened = Session.Open(bearings, corpus);
+                // The new one before the old one closes: a start that fails on an unbuilt change
+                // should not cost the agent the screen it had walked to.
+                var opened = Session.Open(preflight, corpus);
 
                 _open?.Dispose();
                 _open = opened;
 
                 return Text(
-                    $"{opened.StartedAs}{Environment.NewLine}{corpus.Arrangement}"
+                    $"{opened.Description}{Environment.NewLine}{corpus.Description}"
                     + $"{Break}{opened.Tree()}");
             })),
 
@@ -164,14 +128,9 @@ internal sealed class McpHost : IDisposable
                 Screen screen;
                 try
                 {
-                    screen = Live().See();
+                    screen = OpenSession().See();
                 }
-
-                // Still an error, and still says so — a `see` that answered with half of what it
-                // promises and no mark on it would be read as a screen with nothing on it. What it
-                // stops being is a turn that comes back with a sentence about a photograph and
-                // nothing about the screen, which is the half the call was for.
-                catch (ScreenWouldNotBePhotographed noPicture)
+                catch (ScreenshotException noPicture)
                 {
                     return Failure($"{noPicture.Message}{Break}{noPicture.Tree}");
                 }
@@ -296,11 +255,7 @@ internal sealed class McpHost : IDisposable
                     return session.Size(width, height);
                 })),
 
-        // There is no `kill` here, and the omission is a decision. `Session` has one, and reaching
-        // what a start finds after a crash is what it is for — but every walk that needs it is a
-        // script, because a crash is the end of a session and what comes after it is a second run
-        // reading what the first left. Nothing has yet wanted it a turn at a time, and the one
-        // destructive verb in this tool is not the one to offer a caller that does not exist.
+        // No `kill`: a crash ends a session, so every walk needing one is a script.
         Tool(
             "close",
             "Closes the application. Nothing but `start` works afterwards, and a build of the "
@@ -312,19 +267,13 @@ internal sealed class McpHost : IDisposable
                     return Text("Nothing was open.");
                 }
 
-                LetGo();
+                CloseApp();
 
                 return Text("Closed.");
             })),
     ];
 
-    /// <summary>Lets go of the application and forgets it.</summary>
-    /// <remarks>
-    /// One method because the endings are four — <c>close</c>, the crash branch of
-    /// <see cref="Live"/> and <see cref="Dispose"/> — and the one that forgets to clear
-    /// <see cref="_open"/> leaves a session every later verb would answer from.
-    /// </remarks>
-    private void LetGo()
+    private void CloseApp()
     {
         _open?.Dispose();
         _open = null;
@@ -338,63 +287,44 @@ internal sealed class McpHost : IDisposable
     private static CallToolResult Text(string said) =>
         new() { Content = [new TextContentBlock { Text = said }] };
 
-    /// <summary>
-    /// Every verb but <c>start</c> and <c>close</c>: refuse a session that cannot be trusted, do
-    /// the thing, and answer with what the screen became rather than with whether it worked.
-    /// </summary>
+    // Every verb but start and close: answers with what the screen became.
     private Task<CallToolResult> Turn(Func<Session, string> act) => Answer(() =>
     {
-        var session = Live();
+        var session = OpenSession();
         var did = act(session);
 
-        return Text($"{did}{Break}{Became(session)}");
+        return Text($"{did}{Break}{TreeOrReason(session)}");
     });
 
-    /// <summary>
-    /// The tree, or the reason there is not one. Not a failure: a press that opened a second
-    /// window worked, and what an agent needs back is that there are now two of them and which
-    /// verb says so. Reporting it as an error would say the press did not happen — which is also
-    /// why the element going away mid-read is caught here and not left to the general handler,
-    /// since that is the very race a press causes.
-    /// </summary>
-    private static string Became(Session session)
+    // Not an error when the tree cannot be read: the act worked (a second window opening, an
+    // element vanishing mid-read), and the reason is what the agent needs.
+    private static string TreeOrReason(Session session)
     {
         try
         {
             return session.Tree();
         }
-        catch (Exception cannot) when (cannot is ProbeFailed or ElementNotAvailableException)
+        catch (Exception cannot) when (cannot is ProbeException or ElementNotAvailableException)
         {
             return cannot.Message;
         }
     }
 
-    /// <summary>
-    /// The open session, once it has been asked whether it is still worth answering from. A
-    /// session whose application has gone is dropped here rather than left to fail the same way on
-    /// every call after it: <c>start</c> is the way out and an agent should be told so once.
-    /// </summary>
-    private Session Live()
+    // Checked every turn, since a session outlives a build. A crashed application is dropped at
+    // once; a stale one stays open, because its window still has to be closed.
+    private Session OpenSession()
     {
-        var session = _open
-            ?? throw new ProbeFailed("No application is open. Call start first.");
+        var session = _open ?? throw new ProbeException("No application is open. Call start first.");
 
         try
         {
-            // Every turn and not only at launch: a session outlives a build, and a window of the
-            // wrong build is the one wrong answer nothing about the answer would reveal.
-            session.MustStillBeUsable();
+            session.EnsureUsable();
         }
         catch
         {
-            // An application that has gone will never come back, so the session is let go here
-            // rather than left to say the same thing on every call after this one. A stale build
-            // is not the same refusal: that window is still open and still has to be closed.
             if (session.HasGone)
             {
-                // A crash is an ending this tool can see, so the session goes at the first verb
-                // after it rather than waiting for a `close` nobody is going to call.
-                LetGo();
+                CloseApp();
             }
 
             throw;
@@ -403,19 +333,14 @@ internal sealed class McpHost : IDisposable
         return session;
     }
 
-    /// <summary>
-    /// Runs the whole of a tool on the windows thread, and turns anything it throws into an answer
-    /// rather than into a dead server. That is the difference this host lives on: a command line
-    /// that stops has cost a re-run, and a server that stops has cost the open application and
-    /// every screen the agent had walked to.
-    /// </summary>
+    // On the UI thread, and never lets an exception kill the server and the open application.
     private Task<CallToolResult> Answer(Func<CallToolResult> work) => _ui.RunAsync(() =>
     {
         try
         {
             return work();
         }
-        catch (ProbeFailed failure)
+        catch (ProbeException failure)
         {
             return Failure(failure.Message);
         }

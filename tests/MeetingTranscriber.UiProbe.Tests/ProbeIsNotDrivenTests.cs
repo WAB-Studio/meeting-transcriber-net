@@ -34,8 +34,8 @@ public class ProbeIsNotDrivenTests
     /// a guard that finds itself and can never be green.
     /// </remarks>
     private const string Drives =
-        @"\b(Sess" + "ion|Launched" + "App|Mcp" + "Host|Command" + "Line|Ui" + "Thread|Bear"
-        + "ings|Probe" + @"Corpus|Fore" + "ground|Poin" + @"ter)\b";
+        @"\b(Sess" + "ion|Launched" + "App|Mcp" + "Host|Command" + "Line|Ui" + "Thread|Pre"
+        + "flight|Probe" + @"Corpus|Fore" + "ground|Poin" + @"ter)\b";
 
     /// <summary>
     /// Nothing here names anything that opens or presses a window.

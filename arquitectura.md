@@ -737,7 +737,7 @@ the call.
 
 **Not built yet.** Showing the minutes that would be sent and asking for approval (ISC-85), except
 at the prompt: `deepgram-live` and `transcribe-again` send only after a person types the minutes
-back (`TypedBack`).
+back (`CostConfirmation`).
 
 No screen shows money: no provider quotes a price before a call, and a figure written without
 that quote would be invented. When the approval of ISC-85 is built, the dialogue for a transcription will say how many
