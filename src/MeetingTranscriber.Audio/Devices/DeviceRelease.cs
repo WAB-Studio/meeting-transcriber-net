@@ -1,24 +1,37 @@
-using System.Runtime.InteropServices;
 using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Devices;
 
+// Releasing a WASAPI client is a synchronous driver call that can wedge like any other, so it
+// runs on its own thread and is waited on once, within the deadline.
 public sealed class DeviceRelease : IDisposable
 {
     private readonly Thread thread;
+    private bool abandoned;
 
-    private DeviceRelease(string name, Action release) =>
-        thread = new Thread(() => Run(release)) { IsBackground = true, Name = name };
-
-    public bool Abandoned { get; private set; }
+    private DeviceRelease(Action release) => thread = new Thread(() =>
+    {
+        try
+        {
+            release();
+        }
+        catch
+        {
+        }
+    })
+    {
+        IsBackground = true,
+    };
 
     public static DeviceRelease Start(string name, Action release)
     {
-        var releasing = new DeviceRelease(name, release);
+        var releasing = new DeviceRelease(release);
+        releasing.thread.Name = name;
         releasing.thread.Start();
         return releasing;
     }
 
+    // For handles let go of on the way out of a failure, whose own exception is the one to report.
     public static void DisposeQuietly(IDisposable? handle)
     {
         try
@@ -30,19 +43,5 @@ public sealed class DeviceRelease : IDisposable
         }
     }
 
-    public void Dispose()
-    {
-        Abandoned = !thread.Join(Abandoned ? TimeSpan.Zero : CaptureLoop.StopsWithin);
-    }
-
-    private static void Run(Action release)
-    {
-        try
-        {
-            release();
-        }
-        catch
-        {
-        }
-    }
+    public void Dispose() => abandoned = !thread.Join(abandoned ? TimeSpan.Zero : CaptureLoop.StopsWithin);
 }

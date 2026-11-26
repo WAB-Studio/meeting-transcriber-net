@@ -5,27 +5,34 @@ using NAudio.Wave;
 
 namespace MeetingTranscriber.Audio.Devices;
 
+// Questions about endpoints go through DeviceEnquiry, because walking them is the audio service's
+// and can sit inside a stuck service for as long as it likes.
 public static class AudioDevices
 {
+    // EndpointFormFactor values Windows defines; anything else is a driver that has not said.
+    private const int Speakers = 1;
+    private const int Headphones = 3;
+    private const int Headset = 5;
+    private const int DigitalAudioDisplayDevice = 9;
+
     public static IReadOnlyList<AudioDevice> Microphones() =>
         DeviceEnquiry.Answering(DeviceQuestion.Microphones, () => Endpoints(DataFlow.Capture));
 
     public static AudioDevice DefaultPlayback() =>
-        DeviceEnquiry.Answering(DeviceQuestion.PlaybackDevice, DefaultRenderDevice);
-
-    private static AudioDevice DefaultRenderDevice() => Ask(() =>
-    {
-        using var enumerator = new MMDeviceEnumerator();
-        if (!enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Console))
+        DeviceEnquiry.Answering(DeviceQuestion.PlaybackDevice, () => Ask(() =>
         {
-            throw new AudioCaptureException(
-                "Windows names no playback device, so there is nothing for channel 0 to listen to.");
-        }
+            using var enumerator = new MMDeviceEnumerator();
+            if (!enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Console))
+            {
+                throw new AudioCaptureException(
+                    "Windows names no playback device, so there is nothing for channel 0 to listen to.");
+            }
 
-        using var endpoint = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Console);
-        return Described(endpoint, isDefault: true);
-    });
+            using var endpoint = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Console);
+            return Described(endpoint, isDefault: true);
+        }));
 
+    // No name means the default; a name matches an id or a name exactly, then a part of a name.
     public static AudioDevice Choose(IReadOnlyList<AudioDevice> devices, string? wanted)
     {
         if (devices.Count == 0)
@@ -35,7 +42,15 @@ public static class AudioDevices
 
         if (string.IsNullOrWhiteSpace(wanted))
         {
-            return Only(devices.Where(device => device.IsDefault).ToArray(), devices);
+            var standard = devices.Where(device => device.IsDefault).ToArray();
+            return standard.Length switch
+            {
+                1 => standard[0],
+                0 => throw new AudioCaptureException(
+                    $"Windows names no default microphone. Name one of {Names(devices)}."),
+                _ => throw new AudioCaptureException(
+                    $"{standard.Length} microphones call themselves the default: {Names(standard)}. Name one."),
+            };
         }
 
         var named = devices
@@ -46,9 +61,7 @@ public static class AudioDevices
 
         if (named.Length == 0)
         {
-            named = devices
-                .Where(device => device.Name.Contains(wanted, StringComparison.OrdinalIgnoreCase))
-                .ToArray();
+            named = [.. devices.Where(device => device.Name.Contains(wanted, StringComparison.OrdinalIgnoreCase))];
         }
 
         return named.Length switch
@@ -61,6 +74,7 @@ public static class AudioDevices
         };
     }
 
+    // What the machine mixes at, which a process loopback client cannot say about itself.
     internal static WaveFormat EngineFormat() => Ask(() =>
     {
         using var enumerator = new MMDeviceEnumerator();
@@ -75,24 +89,11 @@ public static class AudioDevices
         return client.MixFormat;
     });
 
-    internal static MMDevice Open(AudioDevice device)
+    internal static MMDevice Open(AudioDevice device) => Ask(() =>
     {
-        return Ask(() =>
-        {
-            using var enumerator = new MMDeviceEnumerator();
-            return enumerator.GetDevice(device.Id);
-        });
-    }
-
-    private static AudioDevice Only(AudioDevice[] standard, IReadOnlyList<AudioDevice> devices) =>
-        standard.Length switch
-        {
-            1 => standard[0],
-            0 => throw new AudioCaptureException(
-                $"Windows names no default microphone. Name one of {Names(devices)}."),
-            _ => throw new AudioCaptureException(
-                $"{standard.Length} microphones call themselves the default: {Names(standard)}. Name one."),
-        };
+        using var enumerator = new MMDeviceEnumerator();
+        return enumerator.GetDevice(device.Id);
+    });
 
     private static IReadOnlyList<AudioDevice> Endpoints(DataFlow flow) => Ask<IReadOnlyList<AudioDevice>>(() =>
     {
@@ -119,6 +120,7 @@ public static class AudioDevices
     private static AudioDevice Described(MMDevice endpoint, bool isDefault) =>
         new(endpoint.ID, endpoint.FriendlyName, isDefault) { Kind = KindOf(endpoint) };
 
+    // The property is optional and holds whatever type the driver wrote (Windows writes a uint).
     private static EndpointKind KindOf(MMDevice endpoint)
     {
         try
@@ -131,8 +133,8 @@ public static class AudioDevices
 
             return properties[PropertyKeys.PKEY_AudioEndpoint_FormFactor].Value switch
             {
-                uint declared => EndpointKinds.Of(unchecked((int)declared)),
-                int declared => EndpointKinds.Of(declared),
+                uint declared => KindOf(unchecked((int)declared)),
+                int declared => KindOf(declared),
                 _ => EndpointKind.Unsaid,
             };
         }
@@ -141,6 +143,15 @@ public static class AudioDevices
             return EndpointKind.Unsaid;
         }
     }
+
+    private static EndpointKind KindOf(int formFactor) => formFactor switch
+    {
+        Speakers => EndpointKind.Speakers,
+        Headphones => EndpointKind.Headphones,
+        Headset => EndpointKind.Headset,
+        >= 0 and <= DigitalAudioDisplayDevice => EndpointKind.SomethingElse,
+        _ => EndpointKind.Unsaid,
+    };
 
     private static T Ask<T>(Func<T> question)
     {

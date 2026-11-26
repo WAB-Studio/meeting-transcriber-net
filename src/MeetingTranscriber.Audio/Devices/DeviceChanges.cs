@@ -5,13 +5,16 @@ using NAudio.CoreAudioApi.Interfaces;
 
 namespace MeetingTranscriber.Audio.Devices;
 
+// Says only that the machine's endpoints changed, never what: one headset plugged in arrives as
+// an add, a state change and a default move, and the picker reads the devices again either way.
+// Raised on Windows' notification thread; marshalling it is the caller's.
 public sealed class DeviceChanges : IMMNotificationClient, IDisposable
 {
-    private readonly MMDeviceEnumerator _enumerator;
+    private readonly MMDeviceEnumerator enumerator;
 
-    private volatile bool _closed;
+    private volatile bool closed;
 
-    private DeviceChanges(MMDeviceEnumerator enumerator) => _enumerator = enumerator;
+    private DeviceChanges(MMDeviceEnumerator enumerator) => this.enumerator = enumerator;
 
     public event EventHandler? Changed;
 
@@ -21,36 +24,33 @@ public sealed class DeviceChanges : IMMNotificationClient, IDisposable
             var enumerator = new MMDeviceEnumerator();
             var listening = new DeviceChanges(enumerator);
 
-            try
-            {
-                Refused(enumerator.RegisterEndpointNotificationCallback(listening));
-            }
-            catch
+            var hresult = enumerator.RegisterEndpointNotificationCallback(listening);
+            if (hresult < 0)
             {
                 enumerator.Dispose();
-                throw;
+                var said = Marshal.GetExceptionForHR(hresult) ?? new COMException(null, hresult);
+                throw new AudioCaptureException(
+                    $"Windows would not say when this machine's devices change: {said.Message}", said);
             }
 
             return listening;
         });
 
+    // Unregistering can block inside a stuck audio service, so it is left to a thread nobody waits on.
     public void Dispose()
     {
-        if (_closed)
+        if (closed)
         {
             return;
         }
 
-        _closed = true;
-
-        var enumerator = _enumerator;
-        var listening = this;
+        closed = true;
 
         new Thread(() =>
         {
             try
             {
-                enumerator.UnregisterEndpointNotificationCallback(listening);
+                enumerator.UnregisterEndpointNotificationCallback(this);
                 enumerator.Dispose();
             }
             catch (COMException)
@@ -71,27 +71,14 @@ public sealed class DeviceChanges : IMMNotificationClient, IDisposable
 
     public void OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId) => Say();
 
+    // Volumes, icons and drivers writing their own property stores: nothing a picker shows.
     public void OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key)
     {
     }
 
-    private static void Refused(int hresult)
-    {
-        if (hresult >= 0)
-        {
-            return;
-        }
-
-        var said = Marshal.GetExceptionForHR(hresult);
-
-        throw new AudioCaptureException(
-            $"Windows would not say when this machine's devices change: {said?.Message ?? $"0x{hresult:X8}"}",
-            said ?? new COMException(null, hresult));
-    }
-
     private void Say()
     {
-        if (!_closed)
+        if (!closed)
         {
             Changed?.Invoke(this, EventArgs.Empty);
         }

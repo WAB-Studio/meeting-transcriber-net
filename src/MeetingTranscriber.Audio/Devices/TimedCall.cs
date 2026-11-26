@@ -1,14 +1,15 @@
 using System.Runtime.ExceptionServices;
+
 using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Devices;
 
+// Runs a synchronous driver call on a thread of its own and stops waiting at the deadline. A
+// dedicated thread rather than the pool: one that never comes back must not starve anything.
 internal static class TimedCall
 {
     internal static T Answering<T>(string named, Func<T> ask, Func<AudioDeviceWedgedException> gaveUp)
     {
-        var gate = new object();
-        var answered = false;
         T? asked = default;
         Exception? refused = null;
 
@@ -22,13 +23,6 @@ internal static class TimedCall
             {
                 refused = no;
             }
-
-            Volatile.Write(ref answered, true);
-
-            lock (gate)
-            {
-                Monitor.PulseAll(gate);
-            }
         })
         {
             IsBackground = true,
@@ -37,17 +31,9 @@ internal static class TimedCall
 
         thread.Start();
 
-        lock (gate)
+        if (!thread.Join(CaptureLoop.StopsWithin))
         {
-            if (!Volatile.Read(ref answered))
-            {
-                Monitor.Wait(gate, CaptureLoop.StopsWithin);
-            }
-
-            if (!Volatile.Read(ref answered))
-            {
-                throw gaveUp();
-            }
+            throw gaveUp();
         }
 
         if (refused is not null)

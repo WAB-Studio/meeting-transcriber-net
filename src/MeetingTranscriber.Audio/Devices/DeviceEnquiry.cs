@@ -1,14 +1,21 @@
 namespace MeetingTranscriber.Audio.Devices;
 
+// Asks the audio stack a question within the deadline. A question given up on is refused at once
+// until its abandoned thread comes back: a fresh ask would only wedge beside it, and a burst of
+// device events would otherwise pile threads into a stuck audio service.
 public static class DeviceEnquiry
 {
     private static readonly List<Outstanding> GivenUpOn = [];
 
     public static T Answering<T>(DeviceQuestion question, Func<T> ask)
     {
-        if (StillOutThere(question))
+        lock (GivenUpOn)
         {
-            throw AudioDeviceWedgedException.NoAnswerAbout(question.Asked);
+            GivenUpOn.RemoveAll(outstanding => outstanding.Answered);
+            if (GivenUpOn.Exists(outstanding => outstanding.About == question))
+            {
+                throw AudioDeviceWedgedException.NoAnswerAbout(question.Asked);
+            }
         }
 
         var mine = new Outstanding(question);
@@ -32,38 +39,19 @@ public static class DeviceEnquiry
         }
         catch (AudioDeviceWedgedException)
         {
-            Remember(mine);
+            lock (GivenUpOn)
+            {
+                GivenUpOn.Add(mine);
+            }
+
             throw;
-        }
-    }
-
-    private static bool StillOutThere(DeviceQuestion question)
-    {
-        lock (GivenUpOn)
-        {
-            GivenUpOn.RemoveAll(outstanding => outstanding.Answered);
-            return GivenUpOn.Exists(outstanding => outstanding.About == question);
-        }
-    }
-
-    private static void Remember(Outstanding outstanding)
-    {
-        lock (GivenUpOn)
-        {
-            GivenUpOn.Add(outstanding);
         }
     }
 
     private sealed class Outstanding(DeviceQuestion about)
     {
-        private volatile bool answered;
+        internal volatile bool Answered;
 
         internal DeviceQuestion About => about;
-
-        internal bool Answered
-        {
-            get => answered;
-            set => answered = value;
-        }
     }
 }
