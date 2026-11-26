@@ -6,27 +6,23 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Processing.Deepgram;
 
+// Reads a paid response from disk: everything in it is checked, since it came from outside.
 public static class DeepgramTranscriptParser
 {
     public static DeepgramTranscript ParseFile(string path, SourceProfile profile)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
         using var response = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         return Parse(response, profile);
     }
 
     public static IReadOnlyList<WordAsHeard> ParseWordsFile(string path)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
         using var response = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         return ParseWords(response);
     }
 
     public static IReadOnlyList<WordAsHeard> ParseWords(Stream response)
     {
-
         using var document = Read(() => JsonDocument.Parse(response));
         var root = document.RootElement;
         if (root.ValueKind is not JsonValueKind.Object)
@@ -80,14 +76,12 @@ public static class DeepgramTranscriptParser
 
     public static DeepgramTranscript Parse(Stream response, SourceProfile profile)
     {
-
         using var document = Read(() => JsonDocument.Parse(response));
         return Parse(document.RootElement, profile);
     }
 
     public static DeepgramTranscript Parse(string response, SourceProfile profile)
     {
-
         using var document = Read(() => JsonDocument.Parse(response));
         return Parse(document.RootElement, profile);
     }
@@ -103,6 +97,8 @@ public static class DeepgramTranscriptParser
         var results = Property(root, "results", JsonValueKind.Object);
 
         var channelCount = Integer(metadata, "channels");
+        // Checked against what Deepgram says it transcribed: two channels read as one track would
+        // put both sides of a call on one nameless speaker.
         profile.EnsureChannelCount(channelCount);
 
         var transcripts = TranscriptPerChannel(results, channelCount);
@@ -132,6 +128,7 @@ public static class DeepgramTranscriptParser
             var speaker = Integer(utterance, "speaker");
             var text = Text(utterance, "transcript");
 
+            // A blank utterance is not being heard: a channel of only those carried nobody.
             if (!string.IsNullOrWhiteSpace(text))
             {
                 speakers[index].Add(speaker);
@@ -151,6 +148,8 @@ public static class DeepgramTranscriptParser
         for (var index = 0; index < channelCount; index++)
         {
             var silent = string.IsNullOrWhiteSpace(transcripts[index]);
+            // The response says twice whether a channel carried speech; the halves disagreeing means
+            // one of them is being read wrong.
             if (silent != (speakers[index].Count == 0))
             {
                 throw Malformed(silent

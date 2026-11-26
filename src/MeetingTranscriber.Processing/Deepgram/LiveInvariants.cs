@@ -12,13 +12,13 @@ public sealed record LiveVerdict(
     public bool Held => Broken.Count == 0;
 }
 
+// What the opt-in live check (the only test that spends Deepgram credits) holds a real answer to.
 public static class LiveInvariants
 {
     private static readonly Duration Slack = Duration.FromSeconds(1);
 
     public static LiveVerdict Of(DeepgramTranscript answered, LiveAudio sent)
     {
-
         var broken = new List<string>();
         var turns = Turns.Group(answered.Segments);
 

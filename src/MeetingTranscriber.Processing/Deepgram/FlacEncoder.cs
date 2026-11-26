@@ -3,6 +3,10 @@ using System.Security.Cryptography;
 
 namespace MeetingTranscriber.Processing.Deepgram;
 
+// Deepgram ends a prerecorded request at ten minutes and the upload counts: a 1h42m WAV (395 MB)
+// came back 504, the same audio as FLAC is ~100 MB. Lossless, each channel coded on its own so no
+// loopback leaks into the microphone channel. Written here because Media Foundation's FLAC encoder
+// resamples to 44.1 kHz.
 public static class FlacEncoder
 {
     public const string MediaType = "audio/flac";
@@ -23,7 +27,6 @@ public static class FlacEncoder
 
     public static bool TryEncode(Stream wav, Stream into, CancellationToken stopping = default)
     {
-
         if (Pcm16(wav) is not { } format)
         {
             return false;
@@ -130,16 +133,13 @@ public static class FlacEncoder
                     tag = BinaryPrimitives.ReadUInt16LittleEndian(fmt.AsSpan(24));
                 }
 
-                format = tag == WaveFormatPcm && bits == BitsPerSample && channels is >= 1 and <= 8 && rate is > 0 and < (1 << 20)
-                    ? new WavFormat(rate, channels, 0)
-                    : null;
-
-                if (format is null)
+                if (tag != WaveFormatPcm || bits != BitsPerSample || channels is < 1 or > 8 || rate is <= 0 or >= (1 << 20))
                 {
                     return null;
                 }
 
-                SkipPad(wav, size);
+                format = new WavFormat(rate, channels, 0);
+                wav.Seek(size & 1, SeekOrigin.Current);
                 continue;
             }
 
@@ -147,14 +147,6 @@ public static class FlacEncoder
         }
 
         return null;
-    }
-
-    private static void SkipPad(Stream wav, uint size)
-    {
-        if ((size & 1) == 1)
-        {
-            wav.Seek(1, SeekOrigin.Current);
-        }
     }
 
     private static int ReadUpTo(Stream from, Span<byte> into)

@@ -2,21 +2,10 @@ using MeetingTranscriber.Domain.Jobs;
 
 namespace MeetingTranscriber.Processing.Deepgram;
 
-public sealed class DeepgramCallException : Exception
+// WhyNothingWasCharged is null when the call may already have been paid for: such a job is
+// never sent again on its own.
+public sealed class DeepgramCallException(string message, JobFailure? whyNothingWasCharged, Exception? cause = null)
+    : Exception(message, cause)
 {
-    public JobFailure? WhyNothingWasCharged { get; }
-
-    public bool MayHaveBeenCharged => WhyNothingWasCharged is null;
-
-    public DeepgramCallException(string message, JobFailure? whyNothingWasCharged)
-        : base(message)
-    {
-        WhyNothingWasCharged = whyNothingWasCharged;
-    }
-
-    public DeepgramCallException(string message, JobFailure? whyNothingWasCharged, Exception cause)
-        : base(message, cause)
-    {
-        WhyNothingWasCharged = whyNothingWasCharged;
-    }
+    public JobFailure? WhyNothingWasCharged { get; } = whyNothingWasCharged;
 }

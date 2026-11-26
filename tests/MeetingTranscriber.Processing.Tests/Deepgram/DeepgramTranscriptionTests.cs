@@ -128,7 +128,7 @@ public sealed class DeepgramTranscriptionTests : IDisposable
         refused.Message.ShouldContain("401");
         refused.Message.ShouldContain("Token is invalid or expired");
         refused.Message.ShouldNotContain(Key);
-        refused.MayHaveBeenCharged.ShouldBeFalse();
+        refused.WhyNothingWasCharged.ShouldNotBeNull();
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class DeepgramTranscriptionTests : IDisposable
         refused.InnerException.ShouldBeOfType<HttpRequestException>();
         refused.Message.ShouldContain("is not something this end can tell");
         refused.Message.ShouldNotContain("nothing was charged");
-        refused.MayHaveBeenCharged.ShouldBeTrue();
+        refused.WhyNothingWasCharged.ShouldBeNull();
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class DeepgramTranscriptionTests : IDisposable
         var refused = await ShouldRefuseAsync(fake, SourceProfile.Multichannel);
 
         refused.Message.ShouldContain("nothing was sent and nothing was charged");
-        refused.MayHaveBeenCharged.ShouldBeFalse();
+        refused.WhyNothingWasCharged.ShouldNotBeNull();
         refused.WhyNothingWasCharged.ShouldBe(JobFailure.ProviderNotReached);
     }
 
@@ -167,7 +167,7 @@ public sealed class DeepgramTranscriptionTests : IDisposable
         var refused = await ShouldRefuseAsync(fake, SourceProfile.Multichannel);
 
         refused.Message.ShouldContain("nothing was sent and nothing was charged");
-        refused.MayHaveBeenCharged.ShouldBeFalse();
+        refused.WhyNothingWasCharged.ShouldNotBeNull();
         refused.WhyNothingWasCharged.ShouldBe(JobFailure.ProviderNotReached);
     }
 
@@ -181,7 +181,7 @@ public sealed class DeepgramTranscriptionTests : IDisposable
 
         refused.Message.ShouldContain("did not answer within the time this call was given");
         refused.Message.ShouldContain("is not something this end can tell");
-        refused.MayHaveBeenCharged.ShouldBeTrue();
+        refused.WhyNothingWasCharged.ShouldBeNull();
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public sealed class DeepgramTranscriptionTests : IDisposable
 
         refused.Message.ShouldContain("500");
         refused.Message.ShouldContain("is not something this end can tell");
-        refused.MayHaveBeenCharged.ShouldBeTrue();
+        refused.WhyNothingWasCharged.ShouldBeNull();
     }
 
     [Theory]
@@ -222,7 +222,7 @@ public sealed class DeepgramTranscriptionTests : IDisposable
         var refused = await ShouldRefuseAsync(fake, SourceProfile.Multichannel);
 
         refused.WhyNothingWasCharged.ShouldBe(kind);
-        refused.MayHaveBeenCharged.ShouldBe(kind is null);
+        (refused.WhyNothingWasCharged is null).ShouldBe(kind is null);
     }
 
     [Fact]
@@ -236,7 +236,7 @@ public sealed class DeepgramTranscriptionTests : IDisposable
 
         refused.Message.ShouldContain("did not arrive whole");
         refused.Message.ShouldContain("charged");
-        refused.MayHaveBeenCharged.ShouldBeTrue();
+        refused.WhyNothingWasCharged.ShouldBeNull();
 
         refused.InnerException.ShouldBeAssignableTo<IOException>();
 

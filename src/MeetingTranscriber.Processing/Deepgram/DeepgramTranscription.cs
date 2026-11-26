@@ -6,22 +6,21 @@ using MeetingTranscriber.Domain.Jobs;
 
 namespace MeetingTranscriber.Processing.Deepgram;
 
-public sealed class DeepgramTranscription
+// One paid call to Deepgram. It writes every byte that comes back before anything parses it,
+// so a response today's parser cannot read is still kept. Nothing here retries.
+public sealed class DeepgramTranscription(HttpClient http)
 {
     private const int ChunkBytes = 81_920;
 
+    // A 502 from a proxy is often a page of HTML; a person gets the first sentence, not the page.
     private const int MostOfARefusalWorthQuoting = 400;
 
+    // HttpClient.Timeout covers the upload too and defaults to 100 s, which kills every real
+    // meeting. It stops applying once headers arrive; the token bounds the body read.
     public static readonly TimeSpan LongEnoughForAWholeMeeting = TimeSpan.FromMinutes(30);
 
-    private readonly HttpClient http;
-
-    public DeepgramTranscription(HttpClient http)
-    {
-
-        this.http = http;
-    }
-
+    // On failure after the first byte `response` holds a prefix of a paid response: the caller
+    // writes somewhere it can abandon and moves it into place only on success.
     public async Task<long> SendAsync(
         FileInfo audio,
         DeepgramRequest request,
@@ -29,8 +28,6 @@ public sealed class DeepgramTranscription
         Stream response,
         CancellationToken cancellation = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(key);
-
         await using var wav = audio.OpenRead();
         var (content, mediaType) = Encoded(wav, cancellation);
         await using var flac = content == wav ? null : content;
@@ -43,17 +40,21 @@ public sealed class DeepgramTranscription
             },
         };
 
+        // The key goes in this header only, never in the URL where proxies and logs would keep it.
         message.Headers.Authorization = new AuthenticationHeaderValue("Token", key);
 
         HttpResponseMessage answered;
         try
         {
+            // ResponseHeadersRead so a response of several megabytes streams to disk.
             answered = await http
                 .SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellation)
                 .ConfigureAwait(false);
         }
         catch (HttpRequestException noAnswer)
         {
+            // Only these three mean no byte reached Deepgram. A connection that died mid-upload or
+            // while waiting for headers may already have a complete file at the provider.
             if (noAnswer.HttpRequestError is HttpRequestError.NameResolutionError
                 or HttpRequestError.ConnectionError
                 or HttpRequestError.SecureConnectionError)
@@ -74,6 +75,7 @@ public sealed class DeepgramTranscription
         }
         catch (OperationCanceledException ranOut) when (ranOut.InnerException is TimeoutException)
         {
+            // HttpClient's own timeout arrives as a cancellation carrying a TimeoutException.
             throw new DeepgramCallException(
                 "Deepgram did not answer within the time this call was given. Whether it charged "
                 + "for the request is not something this end can tell, so nothing is sent again on "
@@ -99,13 +101,19 @@ public sealed class DeepgramTranscription
         }
     }
 
-    private static (Stream Content, string MediaType) Encoded(
-        FileStream wav, CancellationToken cancellation)
+    // Before the request exists, so a failure here cannot have been charged for.
+    private static (Stream Content, string MediaType) Encoded(FileStream wav, CancellationToken cancellation)
     {
         FileStream? flac = null;
         try
         {
-            flac = Scratch();
+            flac = new FileStream(
+                Path.Combine(Path.GetTempPath(), $"meeting-transcriber-{Guid.NewGuid():N}.flac"),
+                FileMode.CreateNew,
+                FileAccess.ReadWrite,
+                FileShare.None,
+                bufferSize: 1 << 16,
+                FileOptions.DeleteOnClose);
             if (FlacEncoder.TryEncode(wav, flac, cancellation))
             {
                 flac.Position = 0;
@@ -116,29 +124,21 @@ public sealed class DeepgramTranscription
             wav.Position = 0;
             return (wav, "audio/wav");
         }
-        catch (Exception failed) when (failed is not OperationCanceledException)
+        catch (Exception failed)
         {
             flac?.Dispose();
+            if (failed is OperationCanceledException)
+            {
+                throw;
+            }
+
             throw new DeepgramCallException(
                 "The meeting's audio could not be prepared for sending, so nothing was sent and "
                 + $"nothing was charged: {failed.Message}",
                 JobFailure.CorpusRefused,
                 failed);
         }
-        catch
-        {
-            flac?.Dispose();
-            throw;
-        }
     }
-
-    private static FileStream Scratch() => new(
-        Path.Combine(Path.GetTempPath(), $"meeting-transcriber-{Guid.NewGuid():N}.flac"),
-        FileMode.CreateNew,
-        FileAccess.ReadWrite,
-        FileShare.None,
-        bufferSize: 1 << 16,
-        FileOptions.DeleteOnClose);
 
     private static async Task<long> CopyAsync(Stream from, Stream to, CancellationToken cancellation)
     {
@@ -152,7 +152,7 @@ public sealed class DeepgramTranscription
             {
                 read = await from.ReadAsync(chunk, cancellation).ConfigureAwait(false);
             }
-            catch (Exception cutOff) when (EndedTheBody(cutOff))
+            catch (Exception cutOff) when (cutOff is HttpRequestException or IOException)
             {
                 throw new DeepgramCallException(
                     "Deepgram answered and the response did not arrive whole. It transcribed the "
@@ -171,8 +171,6 @@ public sealed class DeepgramTranscription
             written += read;
         }
     }
-
-    private static bool EndedTheBody(Exception cutOff) => cutOff is HttpRequestException or IOException;
 
     private static async Task<DeepgramCallException> RefusedAsync(
         HttpResponseMessage answered, CancellationToken cancellation)
@@ -215,7 +213,7 @@ public sealed class DeepgramTranscription
         {
             body = await answered.Content.ReadAsStringAsync(cancellation).ConfigureAwait(false);
         }
-        catch (Exception unreadable) when (EndedTheBody(unreadable))
+        catch (Exception unreadable) when (unreadable is HttpRequestException or IOException)
         {
             return null;
         }
@@ -225,26 +223,22 @@ public sealed class DeepgramTranscription
             return null;
         }
 
+        string? text;
         try
         {
             using var document = JsonDocument.Parse(body);
-            return Shortened(
-                document.RootElement.ValueKind == JsonValueKind.Object
+            text = document.RootElement.ValueKind == JsonValueKind.Object
                 && document.RootElement.TryGetProperty("err_msg", out var said)
                 && said.ValueKind == JsonValueKind.String
                     ? said.GetString()
-                    : body);
+                    : body;
         }
         catch (JsonException)
         {
-            return Shortened(body);
+            text = body;
         }
-    }
 
-    private static string? Shortened(string? said)
-    {
-        var trimmed = said?.Trim();
-
+        var trimmed = text?.Trim();
         return trimmed is null || trimmed.Length <= MostOfARefusalWorthQuoting
             ? trimmed
             : trimmed[..MostOfARefusalWorthQuoting] + "…";

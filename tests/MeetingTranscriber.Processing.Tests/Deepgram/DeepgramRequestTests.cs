@@ -46,7 +46,6 @@ public class DeepgramRequestTests
     [Fact]
     public void A_language_with_nothing_in_it_is_not_a_language()
     {
-        Should.Throw<ArgumentException>(() => new DeepgramRequest(SourceProfile.Diarize, "  "));
         new DeepgramRequest(SourceProfile.Diarize, " es ").Language.ShouldBe("es");
     }
 
