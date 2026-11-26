@@ -5,79 +5,116 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:MeetingTranscriber.App.Controls"
     xmlns:loc="using:MeetingTranscriber.Presentation"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    xmlns:views="using:MeetingTranscriber.App.Views"
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels">
 
-    <Grid x:Name="Root" RowSpacing="12">
-        <Grid.Resources>
-            <Style x:Key="NodeCard" TargetType="Border" BasedOn="{StaticResource Card}" />
-
-            <Style x:Key="MeetingHeadingText" TargetType="TextBlock" BasedOn="{StaticResource SectionText}" />
-
-            <Style x:Key="MeetingDateText" TargetType="TextBlock" BasedOn="{StaticResource DataText}" />
-
-            <Style x:Key="MeetingHeadingButton" TargetType="Button" BasedOn="{StaticResource TheRowItself}" />
-
-            <Style x:Key="Said" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-                <Setter Property="TextWrapping" Value="Wrap" />
-            </Style>
-
-            <Style x:Key="SaidAt" TargetType="TextBlock" BasedOn="{StaticResource DataText}" />
-
-            <Style x:Key="BulletDecision" TargetType="Ellipse">
-                <Setter Property="Width" Value="6" />
-                <Setter Property="Height" Value="6" />
-                <Setter Property="Fill" Value="{ThemeResource OliveBrush}" />
-            </Style>
-
-            <Style x:Key="BulletQuestion" TargetType="Ellipse" BasedOn="{StaticResource BulletDecision}">
-                <Setter Property="Fill" Value="{ThemeResource PeakBrush}" />
-            </Style>
-
-            <Style x:Key="BulletAction" TargetType="Ellipse" BasedOn="{StaticResource BulletDecision}">
-                <Setter Property="Fill" Value="{ThemeResource LineBrush}" />
-            </Style>
-
-            <Style x:Key="LastNode" TargetType="Border" BasedOn="{StaticResource Pill}" />
-
-            <Style x:Key="PathNode" TargetType="Button" BasedOn="{StaticResource PillButton}" />
-
-            <Style x:Key="PathPillSays" TargetType="TextBlock" BasedOn="{StaticResource BodyText}" />
-
-            <Style x:Key="NothingSaidYet" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-                <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
-            </Style>
-
-            <Style x:Key="ThereIsMore" TargetType="TextBlock" BasedOn="{StaticResource DataText}">
-                <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
-            </Style>
-        </Grid.Resources>
-
+    <Grid RowSpacing="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Spacing="10">
-            <controls:WrappingRow x:Name="ThePath" HorizontalGap="6" VerticalGap="6" />
+        <StackPanel Spacing="10">
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Path}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <controls:WrappingRow HorizontalGap="6" VerticalGap="6" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:NodeStep">
+                        <Grid>
+                            <Border Style="{StaticResource Pill}" Visibility="{x:Bind IsLast}">
+                                <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Name}" />
+                            </Border>
+                            <Button
+                                Style="{StaticResource PillButton}"
+                                Visibility="{x:Bind IsLink}"
+                                Tag="{x:Bind Id}"
+                                Click="OnStepClick">
+                                <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Name}" />
+                            </Button>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <StackPanel Orientation="Horizontal" Spacing="10">
-                <TextBlock
-                    Style="{StaticResource DataText}"
-                    Text="{x:Bind In(loc:UiTexts.WhatWasSaidAboutThis)}" />
-                <TextBlock x:Name="CountText" Style="{StaticResource DataText}" />
+                <TextBlock Style="{StaticResource DataText}" Text="{x:Bind In(loc:UiTexts.WhatWasSaidAboutThis)}" />
+                <TextBlock Style="{StaticResource DataText}" Text="{x:Bind ViewModel.Count, Mode=OneWay}" />
             </StackPanel>
 
             <TextBlock
-                x:Name="StatusText"
                 Style="{StaticResource BodyText}"
                 Foreground="{ThemeResource SecondaryTextBrush}"
-                TextWrapping="Wrap" />
+                TextWrapping="Wrap"
+                Text="{x:Bind ViewModel.Status, Mode=OneWay}" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="1">
-            <StackPanel x:Name="TheStory" Spacing="12" />
+            <StackPanel Spacing="12">
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Meetings}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:NodeMeeting">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel Spacing="12">
+                                    <Button Style="{StaticResource TheRowItself}" Tag="{x:Bind Id}" Click="OnMeetingClick">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Style="{StaticResource SectionText}" Text="{x:Bind Heading}" />
+                                            <TextBlock Style="{StaticResource DataText}" Text="{x:Bind StartedAt}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <ItemsControl ItemsSource="{x:Bind Statements}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="12" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:NodeStatement">
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Ellipse
+                                                        Width="6"
+                                                        Height="6"
+                                                        VerticalAlignment="Center"
+                                                        Fill="{x:Bind views:NodeDetailView.BulletFill(Kind)}" />
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        Style="{StaticResource BodyText}"
+                                                        TextWrapping="Wrap"
+                                                        Text="{x:Bind Says}" />
+                                                    <TextBlock Grid.Column="2" Style="{StaticResource DataText}" Text="{x:Bind At}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock
+                    Style="{StaticResource BodyText}"
+                    Foreground="{ThemeResource TertiaryTextBrush}"
+                    Text="{x:Bind In(loc:UiTexts.NothingHasBeenSaidAboutThisYet)}"
+                    Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+                <TextBlock
+                    Style="{StaticResource DataText}"
+                    Foreground="{ThemeResource TertiaryTextBrush}"
+                    Text="{x:Bind In(loc:UiTexts.ThereIsMoreThanThisScreenShows)}"
+                    Visibility="{x:Bind ViewModel.HasMore, Mode=OneWay}" />
+            </StackPanel>
         </ScrollViewer>
     </Grid>
 </UserControl>

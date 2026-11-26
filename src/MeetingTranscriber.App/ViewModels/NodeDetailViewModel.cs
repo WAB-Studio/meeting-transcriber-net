@@ -1,0 +1,131 @@
+using System.Collections.ObjectModel;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+
+using MeetingTranscriber.Domain.Knowledge;
+using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Infrastructure.Meetings;
+using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Presentation;
+using MeetingTranscriber.Recording;
+
+namespace MeetingTranscriber.App.ViewModels;
+
+public sealed record NodeStep(Guid Id, string Name, bool IsLast)
+{
+    public bool IsLink => !IsLast;
+}
+
+public sealed record NodeStatement(LeftKind Kind, string Says, string At);
+
+public sealed record NodeMeeting(Guid Id, string Heading, string StartedAt, IReadOnlyList<NodeStatement> Statements);
+
+public sealed partial class NodeDetailViewModel(AppSession session, TimeProvider clock) : ObservableObject
+{
+    private const int MostStatementsRead = 500;
+
+    private Guid? _node;
+
+    public ObservableCollection<NodeStep> Path { get; } = [];
+
+    public ObservableCollection<NodeMeeting> Meetings { get; } = [];
+
+    [ObservableProperty]
+    public partial string? Count { get; private set; }
+
+    [ObservableProperty]
+    public partial string? Status { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsEmpty { get; private set; }
+
+    [ObservableProperty]
+    public partial bool HasMore { get; private set; }
+
+    public bool IsOpen => _node is not null;
+
+    public void Show(Guid node)
+    {
+        _node = node;
+        Refresh();
+    }
+
+    public void Close()
+    {
+        _node = null;
+        Clear();
+    }
+
+    public void Refresh()
+    {
+        Clear();
+
+        if (_node is not { } node)
+        {
+            return;
+        }
+
+        if (session.Corpus?.Folder is not { } folder)
+        {
+            Status = session.Text(UiTexts.TheCorpusCouldNotBeOpened, session.Corpus?.Path);
+            return;
+        }
+
+        try
+        {
+            using var context = CorpusDatabase.Open(folder);
+            var path = new MeetingClassifying(context, clock).PathTo(node).Nodes;
+            var said = CorpusStatements.Under(context, node, MostStatementsRead + 1);
+            var meetings = said.Take(MostStatementsRead).GroupBy(statement => statement.MeetingId).ToList();
+
+            HasMore = said.Count > MostStatementsRead;
+
+            if (HasMore && meetings.Count > 0 && said[MostStatementsRead].MeetingId == meetings[^1].Key)
+            {
+                meetings.RemoveAt(meetings.Count - 1);
+            }
+
+            for (var index = 0; index < path.Count; index++)
+            {
+                Path.Add(new NodeStep(path[index].Id, path[index].Name, index == path.Count - 1));
+            }
+
+            foreach (var meeting in meetings)
+            {
+                Meetings.Add(Card([.. meeting]));
+            }
+
+            Count = meetings.Count.ToString(UiLanguages.Culture(session.Language));
+            IsEmpty = meetings.Count == 0 && !HasMore;
+        }
+        catch (ClassificationException gone)
+        {
+            Status = session.Text(UiTexts.ThatIsNoLongerHowItWas, gone.Message);
+        }
+        catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
+        {
+            Status = session.Text(UiTexts.ThatDidNotGoThrough, unreadable.Message);
+        }
+    }
+
+    private NodeMeeting Card(IReadOnlyList<Statement> meeting)
+    {
+        var first = meeting[0];
+
+        return new NodeMeeting(
+            first.MeetingId,
+            string.IsNullOrWhiteSpace(first.Title) ? session.Text(UiTexts.AMeetingNobodyHasNamed) : first.Title,
+            DisplayFormatter.At(first.StartedAt),
+            [.. meeting.Select(statement => new NodeStatement(statement.Kind, statement.Says, DisplayFormatter.Long(statement.At)))]);
+    }
+
+    private void Clear()
+    {
+        Path.Clear();
+        Meetings.Clear();
+        Status = null;
+        Count = null;
+        IsEmpty = false;
+        HasMore = false;
+    }
+}

@@ -1,0 +1,57 @@
+using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Time;
+using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Processing.Rendering;
+
+namespace MeetingTranscriber.Recording;
+
+public sealed class PersonRenamer(TimeProvider clock)
+{
+    public Person? Rename(DirectoryInfo root, Person person, string displayName)
+    {
+        Person? renamed;
+        Guid[] ordered;
+
+        // The rename commits on its own so the renders after it do not hold the corpus write lock.
+        using (var context = CorpusDatabase.Open(root))
+        using (var renaming = context.Database.BeginTransaction())
+        {
+            renamed = new HumanLayer(context, clock).Rename(person, displayName);
+            if (renamed is null)
+            {
+                return null;
+            }
+
+            var namedOn = context.SpeakerAssignments
+                .Where(row => row.PersonId == person.Id)
+                .Select(row => row.MeetingId)
+                .Distinct()
+                .ToArray();
+
+            ordered = context.Meetings
+                .Where(meeting => namedOn.Contains(meeting.Id)
+                    && context.Utterances.Any(turn => turn.MeetingId == meeting.Id))
+                .OrderBy(meeting => meeting.StartedAt)
+                .ThenBy(meeting => meeting.Id)
+                .Select(meeting => meeting.Id)
+                .ToArray();
+
+            renaming.Commit();
+        }
+
+        var again = RenderingAgain.Each(root, ordered, UtcTimestamp.From(clock.GetUtcNow()));
+
+        if (again.NotRendered.Count > 0)
+        {
+            var stillTheOldName = again.NotRendered.Select(refused => refused.Meeting).ToArray();
+
+            throw new RenderException(
+                $"{person.Id} was renamed to \"{displayName}\", but could not be rendered again for "
+                + $"{stillTheOldName.Length} meeting(s): {string.Join(", ", stillTheOldName)}. "
+                + "The next launch renders each one again.",
+                stillTheOldName);
+        }
+
+        return renamed;
+    }
+}

@@ -20,7 +20,7 @@ public sealed record CorrectedWords(IReadOnlyList<TerminologyCorrection> Saved, 
 /// rendered again. <see cref="OwedRenders.TouchedBy"/> decides which, by the render's own rules.
 /// </para>
 /// <para>
-/// The corrections are not held open across the renders, for <see cref="RenamingSomebody"/>'s
+/// The corrections are not held open across the renders, for <see cref="PersonRenamer"/>'s
 /// reason: a word that appears in dozens of meetings would otherwise keep the corpus's write lock
 /// for as long as all of those renders take, past <see cref="CorpusDatabase.BusyTimeoutMilliseconds"/>
 /// for the job runner and every other save waiting behind it, for corrections that have by then

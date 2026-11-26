@@ -19,8 +19,6 @@ public partial class App : Application
 
     private MainWindow? _main;
     private PackagingChecksWindow? _checks;
-    private UiLanguage _language = UiLanguages.WhenWindowsSpeaksNeither;
-    private CorpusFolder? _corpus;
     private CancellationTokenSource? _work;
     private Task? _pump;
 
@@ -48,6 +46,8 @@ public partial class App : Application
 
     public static ApplicationHome Home => GetService<ApplicationHome>();
 
+    private static AppSession Session => GetService<AppSession>();
+
     private static IHost CreateHost()
     {
         var builder = Host.CreateApplicationBuilder();
@@ -55,6 +55,10 @@ public partial class App : Application
 
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<AppSession>();
+        services.AddSingleton<PersonRenamer>();
+        services.AddTransient<ViewModels.AddPersonDialogViewModel>();
+        services.AddTransient<ViewModels.NodeDetailViewModel>();
         services.AddSingleton(_ => ApplicationHome.FromLaunch(LaunchLine()));
         services.AddSingleton(_ => CrashRecord.OfThisUser());
         services.AddSingleton(_ => LanguageChoice.OfThisUser());
@@ -74,19 +78,19 @@ public partial class App : Application
     protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
         Home.ReportIfAsked();
-        _language = UiLanguages.Resolve(GetService<LanguageChoice>().Read(), WindowsLanguages());
-        _corpus = Home.Corpus.Resolve();
+        Session.Language = UiLanguages.Resolve(GetService<LanguageChoice>().Read(), WindowsLanguages());
+        var corpus = Session.Corpus = Home.Corpus.Resolve();
 
-        var said = BringUp(_corpus);
+        var said = BringUp(corpus);
 
-        OpenMainWindow(_corpus);
+        OpenMainWindow(corpus);
 
         if (said is not null)
         {
             _main?.Report(UiTexts.ThatDidNotGoThrough, said);
         }
 
-        StartWhatThisLaunchOwesTheCorpus(_corpus);
+        StartWhatThisLaunchOwesTheCorpus(corpus);
     }
 
     private static readonly string TheMark =
@@ -112,7 +116,7 @@ public partial class App : Application
 
     private void OpenMainWindow(CorpusFolder corpus)
     {
-        var window = ActivatorUtilities.CreateInstance<MainWindow>(Services, _language, corpus);
+        var window = ActivatorUtilities.CreateInstance<MainWindow>(Services, Session.Language, corpus);
 
         ThemeHelper.Apply(window, ChosenTheme());
         window.AppWindow.SetIcon(TheMark);
@@ -136,13 +140,13 @@ public partial class App : Application
 
     private void OnCorpusChosen(object? sender, EventArgs e)
     {
-        _corpus = Home.Corpus.Resolve();
+        var corpus = Session.Corpus = Home.Corpus.Resolve();
 
         var closing = _main;
 
-        var said = BringUp(_corpus);
+        var said = BringUp(corpus);
 
-        OpenMainWindow(_corpus);
+        OpenMainWindow(corpus);
 
         if (said is not null)
         {
@@ -151,12 +155,12 @@ public partial class App : Application
 
         closing?.Close();
 
-        StartWhatThisLaunchOwesTheCorpus(_corpus);
+        StartWhatThisLaunchOwesTheCorpus(corpus);
     }
 
     private async Task<Action> StopTheRunner()
     {
-        var corpus = _corpus;
+        var corpus = Session.Corpus;
         _work?.Cancel();
 
         if (_pump is { } pump)
@@ -227,7 +231,7 @@ public partial class App : Application
             return;
         }
 
-        var window = ActivatorUtilities.CreateInstance<PackagingChecksWindow>(Services, _language);
+        var window = ActivatorUtilities.CreateInstance<PackagingChecksWindow>(Services, Session.Language);
         ThemeHelper.Apply(window, ChosenTheme());
         window.AppWindow.SetIcon(TheMark);
         window.LanguageChosen += OnLanguageChosen;
@@ -239,7 +243,7 @@ public partial class App : Application
 
     private void OnLanguageChosen(object? sender, UiLanguage language)
     {
-        _language = language;
+        Session.Language = language;
 
         _main?.ReadIn(language);
         _checks?.ReadIn(language);

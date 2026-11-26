@@ -136,7 +136,6 @@ public sealed partial class MainWindow : Window
         Reading.CorrectWords += OnCorrectWords;
         Reading.NodeChosen += OnNodeChosen;
 
-        NodeStory.Open(corpus);
         NodeStory.Left += OnLeftTheNode;
         NodeStory.MeetingChosen += OnMeetingChosenFromANode;
 
@@ -293,7 +292,7 @@ public sealed partial class MainWindow : Window
 
         Meetings.ReadIn(language);
         Reading.ReadIn(language);
-        NodeStory.ReadIn(language);
+        NodeStory.ReadIn();
         Classifying.ReadIn(language);
         Voices.ReadIn(language);
         Corrections.ReadIn(language);
@@ -343,7 +342,7 @@ public sealed partial class MainWindow : Window
         new(Classifying, Classifying.IsOpen, Classifying.GoBack),
         new(Corrections, Corrections.IsOpen, Corrections.GoBack, Corrections.MayGoBack),
         new(Voices, Voices.IsOpen, Voices.GoBack),
-        new(NodeStory, NodeStory.IsShowingANode, NodeStory.GoBack),
+        new(NodeStory, NodeStory.ViewModel.IsOpen, NodeStory.GoBack),
         new(Reading, Reading.IsShowingAMeeting, Reading.GoBack),
     ];
 
@@ -1118,19 +1117,19 @@ public sealed partial class MainWindow : Window
     private void OnNodeChosen(object? sender, Guid node)
     {
         Reading.Pause();
-        NodeStory.Show(node);
+        NodeStory.ViewModel.Show(node);
         Refresh();
     }
 
     private void OnLeftTheNode(object? sender, EventArgs e)
     {
-        NodeStory.Close();
+        NodeStory.ViewModel.Close();
         Refresh();
     }
 
     private void OnMeetingChosenFromANode(object? sender, Guid meeting)
     {
-        NodeStory.Close();
+        NodeStory.ViewModel.Close();
         Reading.Show(meeting);
         Refresh();
     }

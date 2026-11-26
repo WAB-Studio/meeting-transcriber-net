@@ -29,9 +29,6 @@ internal static class DisplayFormatter
     public static string Year(UtcTimestamp moment) =>
         moment.Value.ToLocalTime().ToString("yyyy", CultureInfo.InvariantCulture);
 
-    public static UtcTimestamp TheStartOfTheYear(int year) =>
-        UtcTimestamp.From(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Local));
-
     public static string Long(Duration length) =>
         length.ToTimeSpan().ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture);
 

@@ -1273,8 +1273,7 @@ public sealed partial class MeetingClassificationView : UserControl
             [.. _chosen.Links.Select(link => link.Node)],
             notOffered);
 
-        var made = await AskingWhoTheyAre.AskAsync(
-            Corpus(), openedOver, _language, Root.XamlRoot, organizations, correcting);
+        var made = await AskingWhoTheyAre.AskAsync(Root.XamlRoot, openedOver, organizations, correcting);
 
         if (made is { } id)
         {

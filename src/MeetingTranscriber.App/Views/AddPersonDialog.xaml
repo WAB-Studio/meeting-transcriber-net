@@ -5,51 +5,66 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:MeetingTranscriber.App.Controls"
     xmlns:loc="using:MeetingTranscriber.Presentation"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d"
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels"
     Style="{StaticResource Notice}"
-    PrimaryButtonClick="OnSomebodyNamed"
+    Title="{x:Bind ViewModel.Title, Mode=OneWay}"
+    IsPrimaryButtonEnabled="{x:Bind ViewModel.CanSave, Mode=OneWay}"
+    PrimaryButtonClick="OnSaveClick"
     PrimaryButtonText="{x:Bind In(loc:UiTexts.Save)}"
     CloseButtonText="{x:Bind In(loc:UiTexts.Cancel)}">
 
     <StackPanel Spacing="12" MinWidth="320">
         <TextBox
-            x:Name="TheirNameBox"
             Style="{StaticResource TypedField}"
-            TextChanged="OnTheirNameTyped"
-            KeyDown="OnTheirNameKey"
+            Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            KeyDown="OnNameKeyDown"
             Header="{x:Bind In(loc:UiTexts.NameOfAPerson)}" />
 
-        <StackPanel x:Name="SomebodyAlreadyHereLine" Spacing="6" Visibility="Collapsed">
+        <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasSuggestions, Mode=OneWay}">
             <TextBlock
                 Style="{StaticResource BodyText}"
                 Text="{x:Bind In(loc:UiTexts.IsItSomebodyAlreadyHere)}" />
-            <StackPanel x:Name="SomebodyAlreadyHereList" Spacing="6" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Suggestions}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="6" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PersonSuggestion">
+                        <Button
+                            Style="{StaticResource PillButton}"
+                            Content="{x:Bind Label}"
+                            Tag="{x:Bind Id}"
+                            Click="OnSuggestionClick" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
 
-        <StackPanel x:Name="TheirOrganizationLine" Spacing="6">
+        <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.IsNewPerson, Mode=OneWay}">
             <TextBlock
                 Style="{StaticResource BodyText}"
                 Text="{x:Bind In(loc:UiTexts.Organization)}" />
             <controls:DropDown
-                x:Name="TheirOrganization"
                 Style="{StaticResource DropDown}"
-                SelectionChanged="OnTheirOrganizationChosen" />
+                ItemsSource="{x:Bind ViewModel.OrganizationNames, Mode=OneWay}"
+                SelectedIndex="{x:Bind ViewModel.OrganizationIndex, Mode=TwoWay}" />
         </StackPanel>
 
         <TextBox
-            x:Name="TheirYearBox"
             Style="{StaticResource TypedField}"
+            Visibility="{x:Bind ViewModel.IsNewPerson, Mode=OneWay}"
+            Text="{x:Bind ViewModel.Year, Mode=TwoWay}"
             MaxLength="4"
             Header="{x:Bind In(loc:UiTexts.SinceYear)}"
             PlaceholderText="{x:Bind In(loc:UiTexts.Year)}" />
 
         <TextBlock
-            x:Name="DialogueStatusText"
             Style="{StaticResource BodyText}"
             Foreground="{ThemeResource PeakBrush}"
             TextWrapping="Wrap"
-            Visibility="Collapsed" />
+            Text="{x:Bind ViewModel.Status, Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.HasStatus, Mode=OneWay}" />
     </StackPanel>
 </ContentDialog>

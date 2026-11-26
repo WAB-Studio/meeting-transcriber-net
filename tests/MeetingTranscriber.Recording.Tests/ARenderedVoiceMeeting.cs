@@ -9,7 +9,7 @@ namespace MeetingTranscriber.Recording.Tests;
 
 /// <summary>
 /// A meeting rendered once from <see cref="DeepgramFixtures.TwoChannelOneVoiceMe"/>, for
-/// <c>NamingTheVoicesTests</c> and <c>RenamingSomebodyTests</c>: both need a meeting whose voices
+/// <c>NamingTheVoicesTests</c> and <c>PersonRenamerTests</c>: both need a meeting whose voices
 /// are already there to name or to rename, and neither is the one that renders it for the first
 /// time.
 /// </summary>

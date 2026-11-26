@@ -13,7 +13,7 @@ namespace MeetingTranscriber.Recording.Tests;
 /// name them, one meeting and one transaction at a time, so the transcripts say what the screens
 /// say.
 /// </summary>
-public class RenamingSomebodyTests
+public class PersonRenamerTests
 {
     private static readonly UtcTimestamp When = UtcTimestamp.Parse("2026-09-25T09:00:00.000Z");
 
@@ -60,7 +60,7 @@ public class RenamingSomebodyTests
             person = context.People.Single(row => row.Id == somebody);
         }
 
-        var renamed = RenamingSomebody.Rename(corpus.Root, person, "Renata Corregida", TimeProvider.System);
+        var renamed = new PersonRenamer(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida");
         renamed.ShouldNotBeNull();
 
         using var reading = corpus.OpenMigrated();
@@ -111,7 +111,7 @@ public class RenamingSomebodyTests
         }
 
         var thrown = Should.Throw<RenderException>(
-            () => RenamingSomebody.Rename(corpus.Root, person, "Renata Corregida", TimeProvider.System));
+            () => new PersonRenamer(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida"));
         thrown.Message.ShouldContain(meeting.ToString());
         thrown.Meetings.ShouldBe([meeting]);
 
@@ -157,7 +157,7 @@ public class RenamingSomebodyTests
         }
 
         var thrown = Should.Throw<RenderException>(
-            () => RenamingSomebody.Rename(corpus.Root, person, "Renata Corregida", TimeProvider.System));
+            () => new PersonRenamer(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida"));
         thrown.Message.ShouldContain(failing.ToString());
         thrown.Message.ShouldNotContain(succeeding.ToString());
 
@@ -188,14 +188,14 @@ public class RenamingSomebodyTests
 
         var gone = new Person { Id = somebodyId, DisplayName = "Renata" };
 
-        RenamingSomebody.Rename(corpus.Root, gone, "Renata Corregida", TimeProvider.System)
+        new PersonRenamer(TimeProvider.System).Rename(corpus.Root, gone, "Renata Corregida")
             .ShouldBeNull();
     }
 
     /// <summary>
     /// A person may delete a meeting's transcript and keep the names they gave its voices. Renaming
     /// the person then has no transcript to say the new name on, and must not report one it could not
-    /// render. Goes red with the turn filter taken out of <see cref="RenamingSomebody.Rename"/>: the
+    /// render. Goes red with the turn filter taken out of <see cref="PersonRenamer.Rename"/>: the
     /// render of a meeting with no response is refused.
     /// </summary>
     [Fact]
@@ -237,7 +237,7 @@ public class RenamingSomebodyTests
             person = context.People.Single(row => row.Id == somebodyId);
         }
 
-        RenamingSomebody.Rename(corpus.Root, person, "Renata Corregida", TimeProvider.System)
+        new PersonRenamer(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida")
             .ShouldNotBeNull();
 
         using var reading = corpus.OpenMigrated();

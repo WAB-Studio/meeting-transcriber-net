@@ -448,8 +448,7 @@ public sealed partial class SpeakerNamesView : UserControl
             [],
             new HashSet<Guid>());
 
-        var made = await AskingWhoTheyAre.AskAsync(
-            Corpus(), openedOver, _language, Root.XamlRoot, read.Organizations, correcting);
+        var made = await AskingWhoTheyAre.AskAsync(Root.XamlRoot, openedOver, read.Organizations, correcting);
 
         if (_meeting != read.Meeting.Id)
         {
