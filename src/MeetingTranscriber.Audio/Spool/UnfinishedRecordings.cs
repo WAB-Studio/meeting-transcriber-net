@@ -1,10 +1,11 @@
 using System.Diagnostics;
 
+using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Spool;
 
 public sealed record UnfinishedSource(AudioChannel Channel, FileInfo Blocks, long Bytes);
 
@@ -30,6 +31,10 @@ public sealed record TakenOut(
     public bool Whole => WouldNotRead.Count == 0;
 }
 
+// A spool folder a capture left with blocks in it and no finished meeting: what a crash leaves.
+// It is offered three answers (keep it into its meeting, export it, discard it), and none of them
+// while a capture is still writing it or a save is reading it. The card and changes may be torn;
+// the blocks carry their own format, so a folder is never dropped for want of a readable card.
 public sealed record UnfinishedRecording(
     DirectoryInfo Folder,
     SpoolCard? Card,
@@ -52,14 +57,11 @@ public sealed record UnfinishedRecording(
         }
 
         throw new AudioCaptureException(BeingSaved
-            ? $"A save of the recording in '{Folder.FullName}' is running, and it is reading these "
-                + "blocks into the meeting right now. A recording being written down is not one to "
-                + "decide about yet. Once the save is over — or once whatever is running it is "
-                + "gone — keeping it, taking it out and throwing it away are all open again."
+            ? $"A save of the recording in '{Folder.FullName}' is running. Once it is over, keeping "
+                + "it, taking it out and throwing it away are all open again."
             : $"Something is holding the blocks in '{Folder.FullName}' open, which on this machine "
-                + $"is a capture writing them: {NothingToDecideYet}, and a meeting that is still "
-                + "happening is not one to decide about yet. Once nothing is holding them, keeping "
-                + "it, taking it out and throwing it away are all open.");
+                + "is a capture still writing them. Once nothing is holding them, keeping it, taking "
+                + "it out and throwing it away are all open.");
     }
 
     public IReadOnlyList<SurvivingSource> Keep()
@@ -72,68 +74,38 @@ public sealed record UnfinishedRecording(
 
     public TakenOut Export(DirectoryInfo into)
     {
-        ArgumentNullException.ThrowIfNull(into);
         EnsureThereIsSomethingToDecide();
 
         using var reading = ReadingMark.Take(Folder);
+        into.Create();
 
-        var made = UnfinishedRecordings.MakeTheDestination(into);
-        var claimed = new List<FileInfo>();
+        // Every name is claimed before any is written, so an export never stops half way over
+        // somebody else's file.
+        var claimed = Sources
+            .Select(source => new FileInfo(Path.Combine(into.FullName, BlockSpool.PlaybackFor(source.Blocks).Name)))
+            .ToList();
         try
         {
+            claimed.ForEach(Claim);
+
             var exported = new List<ExportedSource>();
             var notMade = new List<SourceWithNoPlayback>();
             var wouldNotRead = new List<SourceThatWouldNotRead>();
-
-            foreach (var source in Sources)
-            {
-                var wav = new FileInfo(Path.Combine(
-                    into.FullName, BlockSpool.PlaybackFor(source.Blocks).Name));
-
-                Claim(wav);
-                claimed.Add(wav);
-            }
 
             foreach (var (source, wav) in Sources.Zip(claimed))
             {
                 try
                 {
                     var replayed = BlockSpool.ToWav(source.Blocks, wav);
-
                     wav.Refresh();
-                    exported.Add(
-                        new ExportedSource(source.Channel, wav, replayed.Blocks, replayed.Discarded));
+                    exported.Add(new ExportedSource(source.Channel, wav, replayed.Blocks, replayed.Discarded));
                 }
                 catch (NoSinglePlaybackException cannot)
                 {
-                    wav.Refresh();
-                    if (wav.Exists)
-                    {
-                        throw new AudioCaptureException(
-                            $"The pour into '{wav.FullName}' stopped where the source changed "
-                            + "format, and what it had written is still there. A part of a source "
-                            + "under the name of the whole one is worse than no file at all, so "
-                            + "nothing of this export is left standing.",
-                            cannot);
-                    }
-
                     notMade.Add(new SourceWithNoPlayback(source.Channel, cannot.Message));
                 }
                 catch (AudioCaptureException unreadable) when (unreadable is not SpoolInUseException)
                 {
-                    BlockSpool.Erase(wav);
-                    wav.Refresh();
-                    if (wav.Exists)
-                    {
-                        throw new AudioCaptureException(
-                            $"'{source.Blocks.FullName}' could not be read through and "
-                            + $"'{wav.FullName}' could not be taken back, so what stands under that "
-                            + "name is not this source's audio. A file under the name of a source "
-                            + "is worse than no file at all, so nothing of this export is left "
-                            + "standing.",
-                            unreadable);
-                    }
-
                     wouldNotRead.Add(new SourceThatWouldNotRead(source.Channel, unreadable.Message));
                 }
             }
@@ -142,16 +114,8 @@ public sealed record UnfinishedRecording(
         }
         catch
         {
-            foreach (var wav in claimed)
-            {
-                BlockSpool.Erase(wav);
-            }
-
+            claimed.ForEach(BlockSpool.Erase);
             throw;
-        }
-        finally
-        {
-            UnfinishedRecordings.TakeBackWhatWasMade(made);
         }
     }
 
@@ -166,8 +130,7 @@ public sealed record UnfinishedRecording(
     {
         try
         {
-            using var claim = new FileStream(
-                wav.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            using var claim = new FileStream(wav.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         }
         catch (IOException taken) when (File.Exists(wav.FullName))
         {
@@ -196,6 +159,8 @@ public sealed record UnfinishedRecording(
 
 public static class UnfinishedRecordings
 {
+    // Past a quarter of a second the holder is likelier somebody (another window, a prompt) than a
+    // scanner that opened a file the instant it was closed, and saying so beats a longer wait.
     internal const int RemovalPatienceMilliseconds = 250;
 
     private const int AccessDenied = unchecked((int)0x80070005);
@@ -203,8 +168,6 @@ public static class UnfinishedRecordings
 
     public static IReadOnlyList<UnfinishedRecording> In(DirectoryInfo root)
     {
-        ArgumentNullException.ThrowIfNull(root);
-
         root.Refresh();
         if (!root.Exists)
         {
@@ -222,8 +185,6 @@ public static class UnfinishedRecordings
 
     public static UnfinishedRecording At(DirectoryInfo folder)
     {
-        ArgumentNullException.ThrowIfNull(folder);
-
         folder.Refresh();
         if (!folder.Exists)
         {
@@ -241,9 +202,7 @@ public static class UnfinishedRecordings
         {
             throw new AudioCaptureException(
                 $"A save of the recording in '{recording.Folder.FullName}' is running, and the "
-                + "blocks it is reading are not something to throw away while it does. Once the "
-                + "save is over — or once the process running it is gone — throwing it away is "
-                + "open again.");
+                + "blocks it is reading are not thrown away while it does.");
         }
 
         if (ReadingMark.IsHeldIn(recording.Folder))
@@ -251,10 +210,10 @@ public static class UnfinishedRecordings
             throw new AudioCaptureException(
                 $"Something on this machine is reading the recording in '{recording.Folder.FullName}' "
                 + "right now — a list of what is waiting, a keep, or an export — and blocks somebody is "
-                + "reading are not something to throw away underneath them. Once the read is over — or "
-                + "once whatever is running it is gone — throwing it away is open again.");
+                + "reading are not thrown away underneath them.");
         }
 
+        // Opening each spool again refuses one a capture started writing since it was listed.
         foreach (var source in recording.Sources)
         {
             try
@@ -265,51 +224,94 @@ public static class UnfinishedRecordings
             {
                 throw new AudioCaptureException(
                     $"Nothing was removed: there is no longer a recording in "
-                    + $"'{recording.Folder.FullName}'. Something else threw it away while this was "
-                    + "being decided about — another window, or an answer typed at a prompt.",
+                    + $"'{recording.Folder.FullName}'. Something else threw it away meanwhile.",
                     gone);
             }
         }
     }
 
+    // The folder is first renamed aside and only then deleted, so a refusal half way leaves the
+    // recording whole where it was, and a delete cut short leaves a folder nothing offers any more.
     internal static void Remove(UnfinishedRecording recording)
     {
         var folder = recording.Folder;
-        var above = folder.Parent
-            ?? throw new AudioCaptureException(
-                $"Nothing was removed: there is nothing above '{folder.FullName}', so there is "
-                + "nowhere to move it aside to.");
-
-        var aside = new DirectoryInfo(Path.Combine(above.FullName, RecordingFiles.BeingRemovedPrefix + folder.Name));
-
-        MakeTheAsideReady(aside, folder);
+        var aside = new DirectoryInfo(Path.Combine(folder.Parent!.FullName, RecordingFiles.BeingRemovedPrefix + folder.Name));
 
         try
         {
-            MoveWaitingOutWhoeverHasIt(
-                folder, new DirectoryInfo(Path.Combine(aside.FullName, folder.Name)));
+            aside.Refresh();
+            if (aside.Exists && aside.EnumerateFileSystemInfos().Any())
+            {
+                throw new AudioCaptureException(
+                    $"Nothing was removed and '{folder.FullName}' was not touched. '{aside.FullName}' "
+                    + "is left from an earlier attempt to throw this recording away and still holds "
+                    + "something; look at what is in it and remove it by hand.");
+            }
+
+            aside.Create();
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            throw new AudioCaptureException(
+                $"Nothing was removed and '{folder.FullName}' was not touched: '{aside.FullName}' "
+                + $"could not be made ready — {refused.Message}",
+                refused);
+        }
+
+        try
+        {
+            if (WaitingOutWhoeverIsStillReading(() => Directory.Move(folder.FullName, Path.Combine(aside.FullName, folder.Name)))
+                is { } refused)
+            {
+                throw new AudioCaptureException(
+                    $"Nothing was removed from '{folder.FullName}': something on this machine still "
+                    + $"has a file in it open {RemovalPatienceMilliseconds} ms later. Once it lets go, "
+                    + "throwing it away is open again.",
+                    refused);
+            }
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            TryDeleteEmpty(aside);
+            throw new AudioCaptureException(
+                $"'{folder.FullName}' was not moved aside and nothing was removed: {refused.Message}", refused);
         }
         catch
         {
-            EraseIfItIsStillEmpty(aside);
+            TryDeleteEmpty(aside);
             throw;
         }
 
-        ThrowAwayTheCopy(aside, folder);
+        Exception? left;
+        try
+        {
+            left = WaitingOutWhoeverIsStillReading(() => Directory.Delete(aside.FullName, recursive: true));
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            left = refused;
+        }
+
+        if (left is not null)
+        {
+            throw new AudioCaptureException(
+                $"The recording that was in '{folder.FullName}' is out of the way and nothing offers "
+                + $"it any more, but some of its files are still in '{aside.FullName}': "
+                + $"{left.Message} Removing that folder by hand is safe.",
+                left);
+        }
     }
 
     public static void RemoveNowTheCorpusHoldsIt(UnfinishedRecording recording)
     {
-        ArgumentNullException.ThrowIfNull(recording);
-
         EnsureRemovable(recording);
         Remove(recording);
     }
 
+    // Anything beyond what a press leaves (the card, the marks, header-only spools) says a
+    // recording happened, and a folder that holds one is never swept.
     public static string? WhatSaysARecordingHappenedIn(DirectoryInfo folder)
     {
-        ArgumentNullException.ThrowIfNull(folder);
-
         var left = NamesAPressLeaves(folder);
         var spools = SpoolsIn(folder).Select(spool => spool.Name).ToArray();
 
@@ -320,8 +322,7 @@ public static class UnfinishedRecordings
                 return $"'{file.Name}' is in it";
             }
 
-            if (Array.Exists(spools, spool => Named(spool, file.Name))
-                && file.Length > BlockSpool.HeaderBytes)
+            if (Array.Exists(spools, spool => Named(spool, file.Name)) && file.Length > BlockSpool.HeaderBytes)
             {
                 return $"'{file.Name}' holds what a device handed over";
             }
@@ -334,8 +335,6 @@ public static class UnfinishedRecordings
 
     public static void EraseWhereNothingWasRecorded(DirectoryInfo folder)
     {
-        ArgumentNullException.ThrowIfNull(folder);
-
         if (WhatSaysARecordingHappenedIn(folder) is { } said)
         {
             throw new AudioCaptureException(
@@ -343,40 +342,14 @@ public static class UnfinishedRecordings
                 + "anything a recording left is a recording somebody still has to decide about.");
         }
 
+        // A capture's mark is held without delete sharing, so a press that claimed this folder
+        // meanwhile makes this throw rather than lose its folder.
         foreach (var file in NamesAPressLeaves(folder))
         {
             File.Delete(file.FullName);
         }
 
         Directory.Delete(folder.FullName);
-    }
-
-    private static void MakeTheAsideReady(DirectoryInfo aside, DirectoryInfo folder)
-    {
-        try
-        {
-            aside.Refresh();
-
-            if (aside.Exists && aside.EnumerateFileSystemInfos().Any())
-            {
-                throw new AudioCaptureException(
-                    $"Nothing was removed and '{folder.FullName}' was not touched. There is already "
-                    + $"a folder at '{aside.FullName}' from an earlier attempt to throw this "
-                    + "recording away and it still has something in it. Nothing here takes that "
-                    + "away on its own — what is under that name is a recording somebody already "
-                    + "said to throw away, so look at what is in it and remove it by hand.");
-            }
-
-            aside.Create();
-        }
-        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
-        {
-            throw new AudioCaptureException(
-                $"Nothing was removed and '{folder.FullName}' was not touched: '{aside.FullName}', "
-                + "which is where a removal moves a recording before it takes it away, could not be "
-                + $"made ready — {refused.Message}",
-                refused);
-        }
     }
 
     private static IOException? WaitingOutWhoeverIsStillReading(Action attempt)
@@ -390,7 +363,7 @@ public static class UnfinishedRecordings
                 attempt();
                 return null;
             }
-            catch (IOException refused) when (SomebodyIsStillReading(refused))
+            catch (IOException refused) when (refused.HResult is AccessDenied or SharingViolation)
             {
                 if (clock.ElapsedMilliseconds >= RemovalPatienceMilliseconds)
                 {
@@ -402,33 +375,7 @@ public static class UnfinishedRecordings
         }
     }
 
-    private static void MoveWaitingOutWhoeverHasIt(DirectoryInfo from, DirectoryInfo to)
-    {
-        try
-        {
-            if (WaitingOutWhoeverIsStillReading(() => Directory.Move(from.FullName, to.FullName))
-                is { } refused)
-            {
-                throw new AudioCaptureException(
-                    $"Nothing was removed from '{from.FullName}': something on this machine still "
-                    + "has a file in it open, and it was still refusing "
-                    + $"{RemovalPatienceMilliseconds} ms later. A recording is thrown away by "
-                    + "moving its folder aside first, so a refusal leaves it exactly as it was — "
-                    + "every block, the card and the changes beside them are still where they "
-                    + "were. Once whatever is reading it lets go, throwing it away is open again.",
-                    refused);
-            }
-        }
-        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
-        {
-            throw new AudioCaptureException(
-                $"'{from.FullName}' was not moved aside and nothing here removed anything: "
-                + refused.Message,
-                refused);
-        }
-    }
-
-    private static void EraseIfItIsStillEmpty(DirectoryInfo folder)
+    private static void TryDeleteEmpty(DirectoryInfo folder)
     {
         try
         {
@@ -439,75 +386,14 @@ public static class UnfinishedRecordings
         }
     }
 
-    internal static IReadOnlyList<DirectoryInfo> MakeTheDestination(DirectoryInfo into)
-    {
-        var missing = new List<DirectoryInfo>();
-
-        for (var level = into; level is not null; level = level.Parent)
-        {
-            level.Refresh();
-            if (level.Exists)
-            {
-                break;
-            }
-
-            missing.Add(level);
-        }
-
-        try
-        {
-            into.Create();
-        }
-        catch
-        {
-            TakeBackWhatWasMade(missing);
-            throw;
-        }
-
-        return missing;
-    }
-
-    internal static void TakeBackWhatWasMade(IReadOnlyList<DirectoryInfo> made)
-    {
-        foreach (var folder in made)
-        {
-            EraseIfItIsStillEmpty(folder);
-        }
-    }
-
-    private static void ThrowAwayTheCopy(DirectoryInfo aside, DirectoryInfo folder)
-    {
-        try
-        {
-            if (WaitingOutWhoeverIsStillReading(
-                () => Directory.Delete(aside.FullName, recursive: true)) is { } refused)
-            {
-                throw SomeOfItIsStillThere(refused);
-            }
-        }
-        catch (Exception left) when (left is IOException or UnauthorizedAccessException)
-        {
-            throw SomeOfItIsStillThere(left);
-        }
-
-        AudioCaptureException SomeOfItIsStillThere(Exception left) => new(
-            $"The recording that was in '{folder.FullName}' is out of the way and nothing offers "
-            + $"it any more, but some of its files are still on disk in '{aside.FullName}': "
-            + $"{left.Message} Removing that folder by hand is safe.",
-            left);
-    }
-
-    private static bool SomebodyIsStillReading(IOException refused) =>
-        refused.HResult is AccessDenied or SharingViolation;
-
     private static FileInfo[] NamesAPressLeaves(DirectoryInfo folder) =>
     [
         .. SpoolsIn(folder),
         SpoolManifest.In(folder),
         SpoolChanges.In(folder),
-        new FileInfo(Path.Combine(folder.FullName, CaptureMark.FileName)),
-        new FileInfo(Path.Combine(folder.FullName, ReadingMark.FileName)),
-        new FileInfo(Path.Combine(folder.FullName, SavingMark.FileName)),
+        HeldMark.In(folder, CaptureMark.FileName),
+        HeldMark.In(folder, ReadingMark.FileName),
+        HeldMark.In(folder, SavingMark.FileName),
     ];
 
     private static FileInfo[] SpoolsIn(DirectoryInfo folder) =>
@@ -521,10 +407,10 @@ public static class UnfinishedRecordings
 
     private static UnfinishedRecording? Found(DirectoryInfo folder)
     {
-        var sources = new[] { AudioChannel.Loopback, AudioChannel.Microphone }
-            .Select(channel => (Channel: channel, Blocks: BlockSpool.FileFor(folder, channel)))
-            .Where(source => source.Blocks.Exists)
-            .Select(source => new UnfinishedSource(source.Channel, source.Blocks, source.Blocks.Length))
+        var sources = SpoolsIn(folder)
+            .Zip([AudioChannel.Loopback, AudioChannel.Microphone])
+            .Where(spool => spool.First.Exists)
+            .Select(spool => new UnfinishedSource(spool.Second, spool.First, spool.First.Length))
             .ToArray();
 
         if (Array.TrueForAll(sources, source => source.Bytes <= BlockSpool.HeaderBytes))

@@ -1,38 +1,27 @@
 using System.Buffers.Binary;
 
-using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Domain.Audio;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Spool;
 
 public sealed class SpoolWriter : IDisposable
 {
     private readonly FileStream file;
-    private readonly AudioChannel channel;
 
-    private int frameBytes;
-    private byte[] block;
+    private byte[] block = new byte[BlockSpool.BlockHeaderBytes + 8192 + BlockSpool.ChecksumBytes];
     private long bytes;
 
-    private SpoolWriter(FileStream file, AudioChannel channel, int frameBytes)
-    {
-        this.file = file;
-        this.channel = channel;
-        this.frameBytes = frameBytes;
-        block = new byte[BlockSpool.BlockHeaderBytes + 8192 + BlockSpool.ChecksumBytes];
-    }
+    private SpoolWriter(FileStream file) => this.file = file;
 
     public long Bytes => Interlocked.Read(ref bytes);
 
     public static SpoolWriter Create(FileInfo file, AudioChannel channel, StreamFormat format)
     {
-        ArgumentNullException.ThrowIfNull(file);
-        ArgumentNullException.ThrowIfNull(format);
-        CapturedAudio.IndexOf(channel);
-
         FileStream stream;
         try
         {
+            // Unbuffered, so every block is on its way to the disk the moment the device hands it over.
             stream = new FileStream(
                 file.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.Read, bufferSize: 1);
         }
@@ -58,52 +47,19 @@ public sealed class SpoolWriter : IDisposable
                 BlockSpool.Checksum(header.AsSpan(8, BlockSpool.HeaderBytes - BlockSpool.ChecksumBytes - 8), []));
             stream.Write(header);
 
-            return new SpoolWriter(stream, channel, format.Channels * format.BytesPerSample);
+            return new SpoolWriter(stream);
         }
         catch
         {
-            try
-            {
-                stream.Dispose();
-            }
-            finally
-            {
-                BlockSpool.Erase(file);
-            }
-
+            stream.Dispose();
+            BlockSpool.Erase(file);
             throw;
         }
     }
 
     public void Write(CapturePacket packet)
     {
-        ArgumentNullException.ThrowIfNull(packet);
-
-        if (packet.Channel != channel)
-        {
-            throw new AudioContractException(
-                $"A {packet.Channel} packet reached the {channel} spool. A block file holds one "
-                + "source, and the two would be read back as each other's.");
-        }
-
         var samples = packet.Samples.Span;
-        if (samples.IsEmpty)
-        {
-            throw new AudioContractException(
-                $"A {channel} packet carried no samples. A block with nothing in it says a device "
-                + "produced a stretch of no audio, which is not something that happens.");
-        }
-
-        var frame = packet.Opening is { } declared
-            ? declared.Channels * declared.BytesPerSample
-            : frameBytes;
-
-        if (frame <= 0 || (samples.Length % frame) != 0)
-        {
-            throw new AudioContractException(
-                $"A {channel} packet of {samples.Length} bytes is not whole frames of {frame} "
-                + "bytes, so it is not what this source's device hands over.");
-        }
 
         if (packet.Opening is { } opening)
         {
@@ -134,14 +90,6 @@ public sealed class SpoolWriter : IDisposable
 
     private void Stretch(StreamFormat opening)
     {
-        var frame = opening.Channels * opening.BytesPerSample;
-        if (frame <= 0)
-        {
-            throw new AudioContractException(
-                $"The {channel} source was handed over to a device at {opening}, whose frames are "
-                + $"{frame} bytes. Nothing a device produces is whole frames of that.");
-        }
-
         var record = new byte[BlockSpool.StretchBytes];
         BlockSpool.StretchMagic.CopyTo(record);
 
@@ -155,7 +103,6 @@ public sealed class SpoolWriter : IDisposable
             BlockSpool.Checksum(said, []));
 
         file.Write(record);
-        frameBytes = frame;
     }
 
     public void Flush() => file.Flush();

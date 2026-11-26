@@ -6,7 +6,7 @@ using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Spool;
 
 public sealed record SpooledSource(AudioChannel Channel, string Heard, string? DeviceId);
 
@@ -18,11 +18,12 @@ public sealed record SpoolCard(
     CaptureMode Mode,
     IReadOnlyList<SpooledSource> Sources)
 {
-    public SpooledSource On(AudioChannel channel) =>
-        Sources.FirstOrDefault(source => source.Channel == channel)
-        ?? throw new AudioContractException($"This card says nothing about the {channel} channel.");
+    public SpooledSource On(AudioChannel channel) => Sources.First(source => source.Channel == channel);
 }
 
+// The card a capture writes once, beside its spools, when the devices open: what was recorded,
+// for which meeting and run. After a crash it is what lets the corpus rows be written again, so
+// reading it treats every field as untrusted.
 public static class SpoolManifest
 {
     public const string FileName = RecordingFiles.Manifest;
@@ -33,17 +34,10 @@ public static class SpoolManifest
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static FileInfo In(DirectoryInfo folder)
-    {
-        ArgumentNullException.ThrowIfNull(folder);
-
-        return new FileInfo(Path.Combine(folder.FullName, FileName));
-    }
+    public static FileInfo In(DirectoryInfo folder) => new(Path.Combine(folder.FullName, FileName));
 
     public static void Write(DirectoryInfo folder, SpoolCard card)
     {
-        ArgumentNullException.ThrowIfNull(card);
-
         var file = In(folder);
         var written = JsonSerializer.SerializeToUtf8Bytes(Stored(card), Readable);
 
@@ -81,8 +75,6 @@ public static class SpoolManifest
 
     public static SpoolCard Read(FileInfo file)
     {
-        ArgumentNullException.ThrowIfNull(file);
-
         Card? card;
         try
         {
@@ -121,8 +113,7 @@ public static class SpoolManifest
 
     private static SpooledSource[] Sources(FileInfo file, Card card, SourceProfile profile)
     {
-        var listed = card.Sources ?? [];
-        var sources = listed
+        var sources = (card.Sources ?? [])
             .Select(source => new SpooledSource(
                 Parsed(
                     file,
@@ -147,13 +138,12 @@ public static class SpoolManifest
                 + "the other one.");
         }
 
-        var others = Array.Find(sources, source => source.Channel == AudioChannel.Loopback);
-        if (others?.DeviceId is not null)
+        // Channel 0 is a program's audio or the whole machine's, never an endpoint.
+        if (Array.Find(sources, source => source.Channel == AudioChannel.Loopback)?.DeviceId is { } device)
         {
             throw new AudioCaptureException(
                 $"'{file.FullName}' says the {AudioChannel.Loopback} channel was fed by device "
-                + $"'{others.DeviceId}', and no device ever feeds it: what it holds is one "
-                + "program's audio or everything the machine plays, and neither is an endpoint.");
+                + $"'{device}', and no device ever feeds it.");
         }
 
         return sources;

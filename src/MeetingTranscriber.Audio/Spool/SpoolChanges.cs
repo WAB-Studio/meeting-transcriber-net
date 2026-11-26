@@ -7,7 +7,7 @@ using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Spool;
 
 public sealed record SourceChanged(
     UtcTimestamp At,
@@ -17,6 +17,8 @@ public sealed record SourceChanged(
     string? DeviceId = null,
     CaptureMode? Mode = null);
 
+// One JSON line per channel move, appended before the move happens and never rewritten. A line
+// a crash tore in half is cut off before the next append, and ignored when it is the last one read.
 public static class SpoolChanges
 {
     public const string FileName = RecordingFiles.Changes;
@@ -28,27 +30,11 @@ public static class SpoolChanges
 
     private static readonly Lock Appending = new();
 
-    public static FileInfo In(DirectoryInfo folder)
-    {
-        ArgumentNullException.ThrowIfNull(folder);
-
-        return new FileInfo(Path.Combine(folder.FullName, FileName));
-    }
-
-    public static FileStream Reading(FileInfo file)
-    {
-        ArgumentNullException.ThrowIfNull(file);
-
-        return new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-    }
+    public static FileInfo In(DirectoryInfo folder) => new(Path.Combine(folder.FullName, FileName));
 
     public static void Append(DirectoryInfo folder, SourceChanged change)
     {
-        ArgumentNullException.ThrowIfNull(change);
-
         var file = In(folder);
-        Sound(file, change);
-
         var line = Encoding.UTF8.GetBytes(
             JsonSerializer.Serialize(Stored(change), OneLine) + Environment.NewLine);
 
@@ -59,35 +45,30 @@ public static class SpoolChanges
                 using var stream = new FileStream(
                     file.FullName, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
 
-                Settle(stream);
+                CutTornLine(stream);
                 stream.Write(line);
             }
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
         {
+            // Nothing moves before its folder says so: a line naming a move that never happened
+            // would send whoever recovers the folder looking for audio in a file that never held it.
             throw new AudioCaptureException(
                 $"The {change.Channel} channel is still recording '{change.WasHearing}': "
                 + $"'{file.FullName}' could not be written, and nothing moves before its folder "
-                + $"has said so, because a folder naming a move that did not happen would tell "
-                + $"whoever found it that '{change.Heard}' is in a file that never held it: "
-                + $"{refused.Message}",
+                + $"has said so: {refused.Message}",
                 refused);
         }
     }
 
-    private static void Settle(FileStream stream)
+    internal static void CutTornLine(FileStream stream)
     {
         var written = new byte[stream.Length];
         stream.ReadExactly(written);
 
-        var lastBreak = Array.LastIndexOf(written, (byte)'\n');
-        if (lastBreak + 1 == written.Length)
-        {
-            return;
-        }
-
-        stream.SetLength(lastBreak + 1);
-        stream.Position = stream.Length;
+        var kept = Array.LastIndexOf(written, (byte)'\n') + 1;
+        stream.SetLength(kept);
+        stream.Position = kept;
     }
 
     public static IReadOnlyList<SourceChanged> Find(DirectoryInfo folder)
@@ -98,10 +79,18 @@ public static class SpoolChanges
             return [];
         }
 
+        var lines = ReadLines(file, $"what the recording in '{folder.FullName}' changed while it was running");
+
+        return [.. lines.Select(line => Read(file, line.Text, line.MayBeTorn)).OfType<SourceChanged>()];
+    }
+
+    internal static IReadOnlyList<(string Text, bool MayBeTorn)> ReadLines(FileInfo file, string whatIsNotKnown)
+    {
         string written;
         try
         {
-            using var stream = Reading(file);
+            // Shared for writing: the capture may be appending while a listing reads.
+            using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using var reading = new StreamReader(stream);
             written = reading.ReadToEnd();
         }
@@ -110,42 +99,25 @@ public static class SpoolChanges
                 && held is not FileNotFoundException and not DirectoryNotFoundException)
         {
             throw new AudioCaptureException(
-                $"'{file.FullName}' could not be read, so what the recording in "
-                + $"'{folder.FullName}' changed while it was running is not known: {held.Message}",
+                $"'{file.FullName}' could not be read, so {whatIsNotKnown} is not known: {held.Message}",
                 held);
         }
 
-        var lines = written
-            .Split('\n')
-            .Select(line => line.Trim('\r'))
-            .Where(line => line.Length > 0)
-            .ToArray();
+        var lines = written.Split('\n').Select(line => line.Trim('\r')).Where(line => line.Length > 0).ToArray();
+        var lastIsTorn = !written.EndsWith('\n');
 
-        var mayBeTorn = !written.EndsWith('\n');
-
-        var changes = new List<SourceChanged>(lines.Length);
-        for (var index = 0; index < lines.Length; index++)
-        {
-            var change = Read(file, lines[index], isLast: mayBeTorn && index == lines.Length - 1);
-            if (change is not null)
-            {
-                changes.Add(change);
-            }
-        }
-
-        return changes;
+        return [.. lines.Select((line, index) => (line, lastIsTorn && index == lines.Length - 1))];
     }
 
-    private static SourceChanged? Read(FileInfo file, string line, bool isLast)
+    private static SourceChanged? Read(FileInfo file, string line, bool mayBeTorn)
     {
         Change? change;
         try
         {
             change = JsonSerializer.Deserialize<Change>(line, OneLine);
         }
-        catch (JsonException torn) when (isLast)
+        catch (JsonException) when (mayBeTorn)
         {
-            _ = torn;
             return null;
         }
         catch (JsonException malformed)
@@ -181,29 +153,17 @@ public static class SpoolChanges
         }
     }
 
+    // A move of channel 0 says what it is obtained as and names no device; a move of channel 1 is
+    // the other way round.
     private static SourceChanged Sound(FileInfo file, SourceChanged change)
     {
-        if (change.Channel == AudioChannel.Loopback && change.DeviceId is not null)
+        var loopback = change.Channel == AudioChannel.Loopback;
+        if (loopback ? change.DeviceId is not null || change.Mode is null : change.Mode is not null)
         {
             throw new AudioCaptureException(
-                $"'{file.FullName}' says the {AudioChannel.Loopback} channel moved onto device "
-                + $"'{change.DeviceId}', and no device ever feeds it: what it holds is one "
-                + "program's audio or everything the machine plays, and neither is an endpoint.");
-        }
-
-        if (change.Channel == AudioChannel.Loopback && change.Mode is null)
-        {
-            throw new AudioCaptureException(
-                $"'{file.FullName}' says the {AudioChannel.Loopback} channel moved and not what it is "
-                + "obtained as from then on — one program, or everything the machine plays — which is "
-                + "the one thing a move of that channel has to say.");
-        }
-
-        if (change.Channel == AudioChannel.Microphone && change.Mode is { } mode)
-        {
-            throw new AudioCaptureException(
-                $"'{file.FullName}' gives the {AudioChannel.Microphone} channel '{mode.ToWireName()}', "
-                + "which is a way of obtaining channel 0, and a microphone is neither.");
+                $"'{file.FullName}' has a move of the {change.Channel} channel that says "
+                + (loopback ? "a device fed it, or not whether it is one program or the whole machine."
+                    : "how channel 0 is obtained, which a microphone is not."));
         }
 
         return change;

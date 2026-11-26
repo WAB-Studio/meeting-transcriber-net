@@ -1,16 +1,20 @@
-using System.Buffers.Binary;
-
+using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 
 using NAudio.Wave;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Spool;
 
+// One source's spool: a checksummed header with its format, then one self-contained block per
+// packet. A WAV's length lives in a header written on close, which a crash never reaches; here the
+// last whole block is the end of the file, so a recording cut off keeps every block that landed.
+// Layout (little endian):
+//   header  "MTBLOCKS" | version | channel | rate | channels | bits | encoding | fnv1a64
+//   block   "BLK1" | device position (i64) | QPC ticks (i64) | bytes (i32) | vouched (i32) | samples | fnv1a64
+//   stretch "STR1" | rate | channels | bits | encoding | fnv1a64   (the source changed device here)
 public static class BlockSpool
 {
-    public const string Extension = RecordingFiles.BlocksExtension;
-
     public const int Version = 2;
 
     public const int HeaderBytes = 40;
@@ -23,6 +27,7 @@ public static class BlockSpool
 
     public const int ChecksumBytes = 8;
 
+    // Far above any real packet: it stops a length read out of a torn tail from allocating garbage.
     internal const int MostBytesInABlock = 16 * 1024 * 1024;
 
     internal static ReadOnlySpan<byte> FileMagic => "MTBLOCKS"u8;
@@ -31,21 +36,11 @@ public static class BlockSpool
 
     internal static ReadOnlySpan<byte> StretchMagic => "STR1"u8;
 
-    public static FileInfo FileFor(DirectoryInfo folder, AudioChannel channel)
-    {
-        ArgumentNullException.ThrowIfNull(folder);
-        CapturedAudio.IndexOf(channel);
+    public static FileInfo FileFor(DirectoryInfo folder, AudioChannel channel) =>
+        new(Path.Combine(folder.FullName, $"{channel.ToString().ToLowerInvariant()}{RecordingFiles.BlocksExtension}"));
 
-        return new FileInfo(Path.Combine(
-            folder.FullName, $"{channel.ToString().ToLowerInvariant()}{Extension}"));
-    }
-
-    public static FileInfo PlaybackFor(FileInfo blocks)
-    {
-        ArgumentNullException.ThrowIfNull(blocks);
-
-        return new FileInfo(Path.ChangeExtension(blocks.FullName, RecordingFiles.PlaybackExtension));
-    }
+    public static FileInfo PlaybackFor(FileInfo blocks) =>
+        new(Path.ChangeExtension(blocks.FullName, RecordingFiles.PlaybackExtension));
 
     public static void EnsureNothingRecordedIn(DirectoryInfo folder)
     {
@@ -69,8 +64,6 @@ public static class BlockSpool
 
     public static Replayed ToWav(FileInfo blocks, FileInfo wav)
     {
-        ArgumentNullException.ThrowIfNull(wav);
-
         using var spool = SpoolReader.Open(blocks);
 
         try
@@ -80,16 +73,15 @@ public static class BlockSpool
             {
                 foreach (var packet in spool.Packets())
                 {
+                    // A WAV is one format; a source that changed device mid meeting is only whole in
+                    // the meeting's own audio, which the timeline resamples onto one rate.
                     if (packet.Opening is { } stretch && stretch != spool.Format)
                     {
                         throw new NoSinglePlaybackException(
                             $"'{blocks.Name}' hands over {spool.Format} and then {stretch}, because "
-                            + "the device feeding it changed while the meeting was running. One "
-                            + $"device's audio is one format all the way down, so '{wav.Name}' "
-                            + $"cannot hold both. Both stretches are in '{blocks.Name}' and stay "
-                            + $"there; what holds them as one recording is '{MeetingAudio.FileName}', "
-                            + "which is made from them when the meeting is finished or when a "
-                            + "recording waiting in the folder is kept.");
+                            + "the device feeding it changed while the meeting was running, so "
+                            + $"'{wav.Name}' cannot hold both. Both stretches stay in '{blocks.Name}', "
+                            + $"and '{MeetingAudio.FileName}' holds them as one recording.");
                     }
 
                     writer.Write(packet.Samples.Span);
@@ -106,10 +98,9 @@ public static class BlockSpool
         }
     }
 
+    // A capture holds its spool open for writing; nothing else does.
     public static bool IsStillBeingWritten(FileInfo blocks)
     {
-        ArgumentNullException.ThrowIfNull(blocks);
-
         try
         {
             using var reading = new FileStream(
@@ -126,17 +117,12 @@ public static class BlockSpool
         }
     }
 
+    // Best effort: runs on the way out of a failure whose own exception is the one worth reporting.
     public static void Erase(FileInfo file)
     {
-        ArgumentNullException.ThrowIfNull(file);
-
         try
         {
-            file.Refresh();
-            if (file.Exists)
-            {
-                File.Delete(file.FullName);
-            }
+            File.Delete(file.FullName);
         }
         catch (Exception left) when (left is IOException or UnauthorizedAccessException)
         {
@@ -162,14 +148,10 @@ public static class BlockSpool
         return hash;
     }
 
-    internal static WaveFormat WaveFormatOf(StreamFormat format)
-    {
-        ArgumentNullException.ThrowIfNull(format);
-
-        return format.Encoding is SampleEncoding.IeeeFloat
+    internal static WaveFormat WaveFormatOf(StreamFormat format) =>
+        format.Encoding is SampleEncoding.IeeeFloat
             ? WaveFormat.CreateIeeeFloatWaveFormat(format.SampleRate, format.Channels)
             : new WaveFormat(format.SampleRate, format.BitsPerSample, format.Channels);
-    }
 }
 
 public sealed record Replayed(StreamFormat Format, int Blocks, long Discarded);

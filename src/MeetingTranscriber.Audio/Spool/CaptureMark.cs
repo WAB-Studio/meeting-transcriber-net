@@ -1,7 +1,9 @@
 ﻿using MeetingTranscriber.Domain.Artifacts;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Spool;
 
+// Held for as long as a capture writes the folder, so two recordings never write one folder and
+// the launch sweep never takes a folder a press has just made.
 public sealed class CaptureMark : IDisposable
 {
     public const string FileName = RecordingFiles.CaptureMark;
@@ -18,11 +20,9 @@ public sealed class CaptureMark : IDisposable
 
     public static CaptureMark Take(DirectoryInfo folder)
     {
-        var mark = MarkIn(folder);
-
         try
         {
-            return new CaptureMark(HeldMark.Take(mark), folder);
+            return new CaptureMark(HeldMark.Take(HeldMark.In(folder, FileName)), folder);
         }
         catch (DirectoryNotFoundException gone)
         {
@@ -32,21 +32,11 @@ public sealed class CaptureMark : IDisposable
         catch (Exception taken) when (taken is IOException or UnauthorizedAccessException)
         {
             throw new AudioCaptureException(
-                $"'{folder.FullName}' could not be claimed to record into: {taken.Message} A "
-                + "capture holds a mark on the folder for as long as it lasts, because two "
-                + "recordings writing one folder would each be half a meeting. If something is "
-                + "already recording into it, let that one finish. This one is refused rather "
-                + "than started, and nothing was recorded.",
+                $"'{folder.FullName}' could not be claimed to record into: {taken.Message} If "
+                + "something is already recording into it, let that one finish. Nothing was recorded.",
                 taken);
         }
     }
 
     public void Dispose() => held.Dispose();
-
-    private static FileInfo MarkIn(DirectoryInfo folder)
-    {
-        ArgumentNullException.ThrowIfNull(folder);
-
-        return new FileInfo(Path.Combine(folder.FullName, FileName));
-    }
 }

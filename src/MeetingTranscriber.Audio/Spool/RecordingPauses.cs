@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Time;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Spool;
 
 public enum PauseMark
 {
@@ -14,25 +14,22 @@ public enum PauseMark
     Resumed = 2,
 }
 
+// At is on the QPC clock WASAPI stamps every packet with, which is what cuts the audio; When is
+// the same moment for a person and cuts nothing.
 public sealed record PauseLine(PauseMark Kind, long At, UtcTimestamp When);
 
+// A pause keeps spooling silent blocks, so the blocks cannot say which stretches were paused:
+// pauses.jsonl does, one line per change, under the same append rules as SpoolChanges.
 public static class RecordingPauses
 {
     public const string FileName = RecordingFiles.Pauses;
 
     private static readonly Lock Appending = new();
 
-    public static FileInfo In(DirectoryInfo folder)
-    {
-        ArgumentNullException.ThrowIfNull(folder);
-
-        return new FileInfo(Path.Combine(folder.FullName, FileName));
-    }
+    public static FileInfo In(DirectoryInfo folder) => new(Path.Combine(folder.FullName, FileName));
 
     public static void Append(DirectoryInfo folder, PauseLine line)
     {
-        ArgumentNullException.ThrowIfNull(line);
-
         var file = In(folder);
         var kind = line.Kind.ToString().ToLowerInvariant();
         var bytes = Encoding.UTF8.GetBytes(
@@ -45,23 +42,21 @@ public static class RecordingPauses
                 using var stream = new FileStream(
                     file.FullName, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
 
-                var written = new byte[stream.Length];
-                stream.ReadExactly(written);
-                var kept = Array.LastIndexOf(written, (byte)'\n') + 1;
-                stream.SetLength(kept);
-                stream.Position = kept;
-
+                SpoolChanges.CutTornLine(stream);
                 stream.Write(bytes);
             }
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
         {
+            // The pause has not happened: a meeting that went quiet with no line saying so keeps the silence.
             throw new AudioCaptureException(
                 $"'{file.FullName}' could not be written, so the meeting was not {kind}: {refused.Message}",
                 refused);
         }
     }
 
+    // From each pause to its resume, or to the end when it never resumed. A resume with nothing
+    // paused, or a second pause, is not what this application writes and is ignored.
     public static IReadOnlyList<(long From, long? To)> Stretches(DirectoryInfo folder)
     {
         var file = In(folder);
@@ -70,31 +65,12 @@ public static class RecordingPauses
             return [];
         }
 
-        string written;
-        try
-        {
-            using var stream = SpoolChanges.Reading(file);
-            using var reading = new StreamReader(stream);
-            written = reading.ReadToEnd();
-        }
-        catch (Exception held)
-            when (held is IOException or UnauthorizedAccessException
-                && held is not FileNotFoundException and not DirectoryNotFoundException)
-        {
-            throw new AudioCaptureException(
-                $"'{file.FullName}' could not be read, so which stretches of the recording in "
-                + $"'{folder.FullName}' were paused is not known: {held.Message}",
-                held);
-        }
-
-        var lines = written.Split('\n').Select(line => line.Trim('\r')).Where(line => line.Length > 0).ToArray();
-        var mayBeTorn = !written.EndsWith('\n');
-
         var stretches = new List<(long From, long? To)>();
         long? since = null;
-        for (var index = 0; index < lines.Length; index++)
+        foreach (var (text, mayBeTorn) in SpoolChanges.ReadLines(
+            file, $"which stretches of the recording in '{folder.FullName}' were paused"))
         {
-            var line = Read(file, lines[index], isLast: mayBeTorn && index == lines.Length - 1);
+            var line = Read(file, text, mayBeTorn);
             switch (line?.Kind)
             {
                 case PauseMark.Paused when since is null:
@@ -115,14 +91,14 @@ public static class RecordingPauses
         return stretches;
     }
 
-    private static PauseLine? Read(FileInfo file, string line, bool isLast)
+    private static PauseLine? Read(FileInfo file, string line, bool mayBeTorn)
     {
         Stored? stored;
         try
         {
             stored = JsonSerializer.Deserialize<Stored>(line);
         }
-        catch (JsonException) when (isLast)
+        catch (JsonException) when (mayBeTorn)
         {
             return null;
         }

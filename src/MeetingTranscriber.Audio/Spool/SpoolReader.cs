@@ -1,14 +1,15 @@
 using System.Buffers.Binary;
 
-using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Domain.Audio;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Spool;
 
+// Reads a spool back, possibly one a crash cut off: everything up to the first record that does
+// not check out is the recording, and whatever lies past it is counted as discarded.
 public sealed class SpoolReader : IDisposable
 {
     private readonly FileStream file;
-    private long discarded;
 
     private SpoolReader(FileStream file, AudioChannel channel, StreamFormat format)
     {
@@ -21,12 +22,10 @@ public sealed class SpoolReader : IDisposable
 
     public StreamFormat Format { get; }
 
-    public long Discarded => Interlocked.Read(ref discarded);
+    public long Discarded { get; private set; }
 
     public static SpoolReader Open(FileInfo file)
     {
-        ArgumentNullException.ThrowIfNull(file);
-
         FileStream stream;
         try
         {
@@ -93,7 +92,7 @@ public sealed class SpoolReader : IDisposable
     public IEnumerable<CapturePacket> Packets()
     {
         file.Position = BlockSpool.HeaderBytes;
-        Interlocked.Exchange(ref discarded, 0);
+        Discarded = 0;
 
         var magic = new byte[BlockSpool.MagicBytes];
         var header = new byte[BlockSpool.BlockHeaderBytes - BlockSpool.MagicBytes];
@@ -158,7 +157,7 @@ public sealed class SpoolReader : IDisposable
             opening = null;
         }
 
-        Interlocked.Exchange(ref discarded, file.Length - BlockSpool.HeaderBytes - whole);
+        Discarded = file.Length - BlockSpool.HeaderBytes - whole;
     }
 
     private StreamFormat? Opening(ReadOnlySpan<byte> stretch)
