@@ -1,6 +1,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Meetings.Templates;
 
