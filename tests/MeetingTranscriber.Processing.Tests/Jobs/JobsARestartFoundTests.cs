@@ -6,18 +6,10 @@ using MeetingTranscriber.Processing.Jobs;
 
 namespace MeetingTranscriber.Processing.Tests.Jobs;
 
-/// <summary>
-/// Settling what a restart found: a job left <see cref="JobState.Running"/> stops on a person,
-/// under the corpus's own lease and under nothing else.
-/// </summary>
 public sealed class JobsARestartFoundTests
 {
     private static readonly UtcTimestamp When = UtcTimestamp.Parse("2026-09-25T09:00:00.000Z");
 
-    /// <summary>
-    /// Goes red with the sweep narrowed to <see cref="JobState.Pending"/> instead of
-    /// <see cref="JobState.Running"/>.
-    /// </summary>
     [Fact]
     public void A_job_a_restart_found_running_stops_on_a_person()
     {
@@ -86,10 +78,6 @@ public sealed class JobsARestartFoundTests
         settled.Left.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The lease is what tells a job a live process is sending apart from one a dead process left.
-    /// Goes red with <see cref="JobsARestartFound.In"/> ignoring it.
-    /// </summary>
     [Fact]
     public void A_corpus_whose_queue_another_instance_is_running_is_not_stopped_under_it()
     {

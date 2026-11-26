@@ -9,11 +9,6 @@ using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Processing.Tests.Rendering;
 
-/// <summary>
-/// A transcription arriving turns into the two files a person reads, with nobody asking for them:
-/// the corpus is opened by path the way the application opens it, and what comes back is read off
-/// the disk afterwards rather than out of the context that wrote it.
-/// </summary>
 public class OwedRendersTests
 {
     private static readonly UtcTimestamp When =
@@ -40,11 +35,6 @@ public class OwedRendersTests
         }
     }
 
-    /// <summary>
-    /// The other half of the done condition: catching up is safe to run on every launch because a
-    /// meeting already holding its files is not owed a render at all, so the second pass writes
-    /// nothing rather than writing the same bytes again.
-    /// </summary>
     [Fact]
     public void Catching_up_again_renders_nothing_and_leaves_the_same_files()
     {
@@ -77,10 +67,6 @@ public class OwedRendersTests
         caught.CouldNotRender.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// A meeting somebody asked the application to get rid of is owed nothing, so nothing is
-    /// written into a folder on its way out.
-    /// </summary>
     [Fact]
     public void A_meeting_on_its_way_out_is_left_alone()
     {
@@ -99,19 +85,12 @@ public class OwedRendersTests
 
         caught.Rendered.ShouldBeEmpty();
 
-        // Left alone and not attempted: a refusal here would be the meeting being reached for.
         caught.CouldNotRender.ShouldBeEmpty();
 
         using var reopened = corpus.Open();
         Files(reopened, meeting).ShouldNotContain(ArtifactKind.Transcript);
     }
 
-    /// <summary>
-    /// The isolation the whole thing rests on. The sweep runs oldest first and remembers nothing
-    /// between launches, so a meeting whose files can never be written has to cost that meeting
-    /// and no other — otherwise one of them silently starves every meeting recorded after it, on
-    /// every launch, which is the failure this exists to prevent.
-    /// </summary>
     [Fact]
     public void A_meeting_whose_files_cannot_be_written_does_not_starve_a_newer_one()
     {
@@ -120,10 +99,6 @@ public class OwedRendersTests
         var newer = Transcribed(
             corpus, DeepgramFixtures.TwoChannelOneVoiceMe, When + Duration.FromMilliseconds(3_600_000));
 
-        // Something standing where the transcript goes, which is what a folder half-synced from
-        // elsewhere or a path another program is holding comes to. This one the disk says, and the
-        // two below are the ones a response says: together they are why the boundary is the
-        // meeting rather than a list of what a render is thought to throw.
         Directory.CreateDirectory(
             CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(blocked, "transcript.md")).FullName);
 
@@ -135,19 +110,10 @@ public class OwedRendersTests
         using var context = corpus.Open();
         Files(context, newer).ShouldBe([ArtifactKind.Transcript, ArtifactKind.Utterances], ignoreOrder: true);
 
-        // And the blocked meeting kept nothing of a render that did not happen: its turns went
-        // back with its files, so the next launch starts from where this one found it.
         Files(context, blocked).ShouldBeEmpty();
         context.Utterances.Count(turn => turn.MeetingId == blocked).ShouldBe(0);
     }
 
-    /// <summary>
-    /// A response that stops early, which the render path reaches through the parser and no list
-    /// of what a render throws had in it. Nothing files a response through the parser — the importer
-    /// that read the Python corpus copied a <c>deepgram.json</c> and hashed it — and the sweep runs
-    /// oldest first, which is exactly where an imported meeting sits, so the whole corpus parks
-    /// behind this one.
-    /// </summary>
     [Fact]
     public void A_response_the_parser_cannot_read_does_not_starve_a_newer_meeting()
     {
@@ -166,9 +132,6 @@ public class OwedRendersTests
 
         caught.Rendered.ShouldBe([newer]);
 
-        // The refusal and not only that one came back: the line has to be the parser saying it
-        // could not read the response, or the probe would still pass if this arrived as something
-        // a list of six would have carried anyway.
         var line = caught.CouldNotRender.ShouldHaveSingleItem();
         line.ShouldContain(truncated.ToString());
         line.ShouldContain("stops early");
@@ -178,11 +141,6 @@ public class OwedRendersTests
         Files(context, truncated).ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The other one the response says: a single track filed against a meeting recorded on two
-    /// channels. It is the audio contract refusing — thrown by the domain, reached through the
-    /// parser — and it costs its own meeting the files and the next meeting nothing.
-    /// </summary>
     [Fact]
     public void A_response_that_disagrees_with_its_profile_does_not_starve_a_newer_meeting()
     {
@@ -208,17 +166,6 @@ public class OwedRendersTests
         Files(context, mismatched).ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The rule itself, as against the two live paths above, which only pin the two refusals the
-    /// old list happened to miss.
-    /// </summary>
-    /// <remarks>
-    /// A catch-up absorbs what it was never going to be able to name in advance, so the probe has
-    /// to arrive as a type nothing in this system throws and no list would ever have carried. The
-    /// clock is the way in because it is the one collaborator a caller hands over, and it stands
-    /// for every refusal the render path has not learnt yet: narrow the boundary back to a list —
-    /// six entries or eight — and this goes red where the two above would stay green.
-    /// </remarks>
     [Fact]
     public void A_refusal_no_list_would_have_carried_comes_back_as_an_answer()
     {
@@ -231,10 +178,6 @@ public class OwedRendersTests
         caught.CouldNotRender.ShouldHaveSingleItem().ShouldContain("no clock here");
     }
 
-    /// <summary>
-    /// One meeting is one render. A response that has gone missing costs that meeting its files
-    /// and costs the others nothing, which is why each is rendered on its own.
-    /// </summary>
     [Fact]
     public void A_meeting_whose_response_is_gone_is_named_and_stops_nothing_else()
     {
@@ -255,11 +198,6 @@ public class OwedRendersTests
         caught.CouldNotRender.ShouldHaveSingleItem().ShouldContain(lost.ToString());
     }
 
-    /// <summary>
-    /// A rename that committed and was never followed by its renders — the application closed, or a
-    /// render failed and the dismissed message was the only record — leaves the transcript showing
-    /// the older name; the next launch finds that off the corpus and writes the new one.
-    /// </summary>
     [Fact]
     public void A_meeting_still_showing_a_name_somebody_corrected_is_rendered_again()
     {
@@ -304,11 +242,6 @@ public class OwedRendersTests
         again.CouldNotRender.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// A correction saved by something that never rendered what it touches — the application closed
-    /// first, or the render failed — leaves transcripts written before it. The next launch finds them
-    /// off the corpus: a correction made after the transcript, that reaches a word of the meeting.
-    /// </summary>
     [Fact]
     public void A_meeting_written_before_a_correction_that_reaches_it_is_rendered_again()
     {
@@ -365,10 +298,6 @@ public class OwedRendersTests
         OwedRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(1))).Rendered.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The render corrects the title and the context note as well as the turns, so a word only the
-    /// title says still owes the meeting a render. It goes red with the title left out of the rule.
-    /// </summary>
     [Fact]
     public void A_meeting_whose_title_alone_says_the_word_is_rendered_again()
     {
@@ -400,10 +329,6 @@ public class OwedRendersTests
             .ShouldContain("title: \"Reunion Corregida\"");
     }
 
-    /// <summary>
-    /// Time is compared before any text is read: a correction older than the transcript it would
-    /// reach was applied by that render, and owes nothing.
-    /// </summary>
     [Fact]
     public void A_corpus_with_no_correction_newer_than_its_transcripts_owes_nothing()
     {
@@ -431,10 +356,6 @@ public class OwedRendersTests
         OwedRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(2))).Rendered.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// Renders the meeting at <paramref name="start"/> and answers the first word of its first turn,
-    /// lower-cased.
-    /// </summary>
     private static string RenderedAt(TemporaryCorpus corpus, Guid meeting, DateTimeOffset start)
     {
         using var context = corpus.Open();
@@ -452,11 +373,6 @@ public class OwedRendersTests
         public override DateTimeOffset GetUtcNow() => now;
     }
 
-    /// <summary>
-    /// A folder holding no corpus is read and left as it was found. Making one here would put an
-    /// empty corpus where somebody's is supposed to be, which is the failure that looks like
-    /// nothing being wrong.
-    /// </summary>
     [Fact]
     public void A_folder_with_no_corpus_in_it_does_not_get_one()
     {
@@ -469,11 +385,6 @@ public class OwedRendersTests
         File.Exists(corpus.DatabasePath).ShouldBeFalse();
     }
 
-    /// <summary>
-    /// The bytes of both rendered files, read off the disk. Both, because the pair is what a
-    /// meeting is read from and a transcript naming turns the jsonl does not have is two different
-    /// meetings depending on which file was opened.
-    /// </summary>
     private static string[] Rendered(TemporaryCorpus corpus, Guid meeting)
     {
         using var context = corpus.Open();
@@ -493,11 +404,6 @@ public class OwedRendersTests
         .Select(artifact => artifact.Kind)
         .ToArray();
 
-    /// <summary>
-    /// A meeting whose transcription has arrived and which has nothing rendered from it — the
-    /// state the application finds at launch. The context is let go of before the catch-up runs,
-    /// so what it reads is what is on disk rather than what a live context is holding.
-    /// </summary>
     private static Guid Transcribed(
         TemporaryCorpus corpus,
         string fixture = DeepgramFixtures.TwoChannelOneVoiceMe,
@@ -508,17 +414,6 @@ public class OwedRendersTests
             response.CopyTo(stream);
         });
 
-    /// <summary>
-    /// A meeting with a response filed against it — whatever bytes the caller writes, under
-    /// whatever profile the meeting was recorded on.
-    /// </summary>
-    /// <remarks>
-    /// The two are separate arguments and not one fixture on purpose. Nothing checks that a filed
-    /// response can be read or that it agrees with the meeting it is filed against, so a real
-    /// corpus holds pairs that do not: a corpus imported from the Python system holds responses
-    /// filed on their sha256 and never opened. A fixture-only helper could not put the corpus into
-    /// the state the sweep actually meets.
-    /// </remarks>
     private static Guid Filed(
         TemporaryCorpus corpus,
         SourceProfile profile,
@@ -539,11 +434,6 @@ public class OwedRendersTests
         return meeting;
     }
 
-    /// <summary>
-    /// A clock that refuses, with a refusal of a type nothing on the render path throws. It is not
-    /// a scenario anybody meets — it is the only way in from outside to a boundary whose whole
-    /// point is that what crosses it cannot be listed.
-    /// </summary>
     private sealed class BrokenClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() =>

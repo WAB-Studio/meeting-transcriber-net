@@ -8,10 +8,6 @@ using static MeetingTranscriber.Processing.Tests.Summaries.JsonNodeMutations;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries;
 
-/// <summary>
-/// Reading an extraction's output against schema version <c>"1"</c>: every field, every way the
-/// shape can be broken, and nothing beyond the shape.
-/// </summary>
 public class ExtractionReaderTests
 {
     [Fact]
@@ -232,7 +228,6 @@ public class ExtractionReaderTests
         ]);
     }
 
-    /// <summary>One of everything the shape names, valid, so a theory can break one field at a time.</summary>
     private static JsonNode Valid(Guid meetingId) => JsonNode.Parse($$"""
         {
           "schema_version": "1",

@@ -1,30 +1,9 @@
 namespace MeetingTranscriber.Processing.Summaries;
 
-/// <summary>
-/// The words a provider is given to summarise a meeting: what is asked for, and the shape the
-/// answer has to take.
-/// </summary>
-/// <remarks>
-/// <para>
-/// A public static class and not a provider's own constant. What is asked for and how it is asked
-/// belong to nobody's adapter — a provider only writes what it is handed, and knows nothing of
-/// summaries, citations or corrections. Two providers asking the same question two different ways
-/// would be two contracts, and a corpus read back later could not tell which one an old run
-/// answered.
-/// </para>
-/// <para>
-/// <see cref="Schema"/>'s document is <see cref="ExtractionReader"/> read out loud rather than a
-/// second definition of the shape: the reader is written once, by hand, and this holds it to an
-/// example that has to read through it with no refusal — so the two cannot drift the way a document
-/// a person maintains and a validator that reads bytes eventually do.
-/// </para>
-/// </remarks>
 public static class ExtractionInstructions
 {
-    /// <summary>The only prompt version this build writes, stored as <c>extraction_runs.prompt_version</c>.</summary>
     public const string Version = "1";
 
-    /// <summary>What is asked for on a first attempt.</summary>
     public static string ToExtract { get; } = """
         You are given one meeting's transcript as meeting.json and the shape your answer must take as
         schema.md. Read nothing else: you have no tools.
@@ -41,10 +20,6 @@ public static class ExtractionInstructions
         - meeting_id is the meeting_id meeting.json carries, and schema_version is "1".
         """;
 
-    /// <summary>
-    /// What is asked for on a hand-back of a refused answer: <c>ExtractionCorrection.WhatWasWrong</c>
-    /// says what has to change, and this says how to use it.
-    /// </summary>
     public static string ToCorrect { get; } = """
         You are given one meeting's transcript as meeting.json, the shape your answer must take as schema.md,
         the answer you gave before as previous-output.json, and what was wrong with it as what-was-wrong.md.
@@ -59,15 +34,6 @@ public static class ExtractionInstructions
         - Keep every statement it does not mention exactly as it was, and add none.
         """;
 
-    /// <summary>
-    /// One extraction, whole, that reads through <see cref="ExtractionReader.Read"/> with no
-    /// refusal — the example a provider is shown, and what <c>ExtractionInstructionsTests</c> pins
-    /// the shape against.
-    /// </summary>
-    /// <remarks>
-    /// Declared ahead of <see cref="Schema"/>, which is not tidiness: a static property initialiser
-    /// runs in declaration order, and <see cref="Schema"/>'s reads this one to build its document.
-    /// </remarks>
     public static string Example { get; } = """
         {
           "schema_version": "1",
@@ -116,10 +82,6 @@ public static class ExtractionInstructions
         }
         """;
 
-    /// <summary>
-    /// The document a provider is shown so it can answer in the shape <see cref="ExtractionReader"/>
-    /// reads. The prose, a blank line, and then <see cref="Example"/>.
-    /// </summary>
     public static ExtractionSchema Schema { get; } = new(
         ExtractionReader.SchemaVersion,
         """

@@ -11,11 +11,6 @@ using MeetingTranscriber.Processing.Tests.Deepgram;
 
 namespace MeetingTranscriber.Processing.Tests.Intake;
 
-/// <summary>
-/// A meeting being transcribed: the call, what it came to, and what the corpus is left holding.
-/// Offline throughout — every send that touches a provider goes through <see cref="FakeDeepgram"/>
-/// or a lambda, and the file never spells the client type.
-/// </summary>
 public sealed class TranscribingAMeetingTests
 {
     private static readonly UtcTimestamp When = UtcTimestamp.Parse("2026-09-25T09:00:00.000Z");
@@ -51,7 +46,6 @@ public sealed class TranscribingAMeetingTests
         MeetingFolder(corpus, meeting).EnumerateFiles($"*{CorpusFiles.UnfinishedSuffix}").ShouldBeEmpty();
     }
 
-    /// <summary>Goes red with the row written after the send.</summary>
     [Fact]
     public async Task A_transcription_records_what_it_asked_for_before_it_asks()
     {
@@ -77,7 +71,6 @@ public sealed class TranscribingAMeetingTests
         ended.Outcome.ShouldBe(TranscriptionOutcome.Filed);
     }
 
-    /// <summary>Goes red with step 2 answered after the send instead of before it.</summary>
     [Fact]
     public async Task A_meeting_that_already_has_a_response_is_not_sent_again()
     {
@@ -168,7 +161,6 @@ public sealed class TranscribingAMeetingTests
         ended.Failure.ShouldBe(JobFailure.NoKeyOnThisMachine);
     }
 
-    /// <summary>Goes red with the catch removed, and red with the <c>TryDelete</c> removed.</summary>
     [Fact]
     public async Task A_run_the_corpus_would_not_record_is_never_sent_and_leaves_nothing_behind()
     {
@@ -221,7 +213,6 @@ public sealed class TranscribingAMeetingTests
         ended.Failure.ShouldBeNull();
     }
 
-    /// <summary>Goes red with the bytes written at <c>deepgram.json</c> instead of beside it.</summary>
     [Fact]
     public async Task A_send_that_failed_partway_leaves_no_half_written_file()
     {
@@ -248,7 +239,6 @@ public sealed class TranscribingAMeetingTests
         MeetingFolder(corpus, meeting).EnumerateFiles($"*{CorpusFiles.UnfinishedSuffix}").ShouldBeEmpty();
     }
 
-    /// <summary>Goes red with the temporary removed instead of kept on this arm.</summary>
     [Fact]
     public async Task A_whole_response_the_corpus_would_not_file_is_kept_under_its_run()
     {
@@ -281,7 +271,6 @@ public sealed class TranscribingAMeetingTests
         reopened.TranscriptionRuns.Single(row => row.JobId == job).LastError.ShouldNotBeNull();
     }
 
-    /// <summary>Goes red with the door-back sentence unconditional.</summary>
     [Fact]
     public async Task A_response_that_could_not_be_set_aside_is_not_offered_to_the_door_back()
     {
@@ -293,7 +282,6 @@ public sealed class TranscribingAMeetingTests
             using var checking = corpus.Open();
             var runId = checking.TranscriptionRuns.Single(row => row.JobId == job).Id;
 
-            // A directory where the refused response is to be kept, so the move is refused.
             Directory.CreateDirectory(CorpusFiles.Locate(
                 corpus.Root,
                 CorpusFiles.PathFor(meeting, TranscribingAMeeting.RefusedResponseFileName(runId))).FullName);
@@ -313,15 +301,12 @@ public sealed class TranscribingAMeetingTests
         ended.Said.ShouldNotContain("--as-next-version");
     }
 
-    /// <summary>Goes red when the outcome is decided by the throw alone.</summary>
     [Fact]
     public async Task A_response_filed_before_its_render_failed_is_filed_and_kept_once()
     {
         using var corpus = new TemporaryCorpus();
         var (meeting, job) = Queue(corpus);
 
-        // Something standing where the transcript goes, the same way OwedRendersTests forces a
-        // render to fail after its artifact is already committed.
         Directory.CreateDirectory(
             CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, "transcript.md")).FullName);
 
@@ -347,7 +332,6 @@ public sealed class TranscribingAMeetingTests
         folder.EnumerateFiles("deepgram.refused.*.json").ShouldBeEmpty();
     }
 
-    /// <summary>Goes red when the check accepts any response row rather than this one's own hash.</summary>
     [Fact]
     public async Task A_response_somebody_else_filed_while_the_call_was_out_is_not_taken_for_this_one()
     {
@@ -356,7 +340,6 @@ public sealed class TranscribingAMeetingTests
 
         SendingToTheProvider send = async (_, _, response, stopping) =>
         {
-            // Somebody else's response lands on this meeting while this call is still out.
             using var elsewhere = corpus.Open();
             MeetingIntake.ReceiveInto(
                 elsewhere,
@@ -435,7 +418,6 @@ public sealed class TranscribingAMeetingTests
         called.ShouldBeFalse();
     }
 
-    /// <summary>Goes red with the write handle opened with <c>FileShare.Delete</c>.</summary>
     [Fact]
     public async Task A_response_waiting_to_be_filed_cannot_be_swept()
     {
@@ -459,7 +441,6 @@ public sealed class TranscribingAMeetingTests
         ended.Outcome.ShouldBe(TranscriptionOutcome.Filed);
     }
 
-    /// <summary>Goes red with <c>stopping</c> handed to anything after the send.</summary>
     [Fact]
     public async Task A_token_cancelled_once_the_response_has_arrived_still_files_it()
     {
@@ -481,7 +462,6 @@ public sealed class TranscribingAMeetingTests
         ended.Outcome.ShouldBe(TranscriptionOutcome.Filed);
     }
 
-    /// <summary>The card's first Proof.</summary>
     [Fact]
     public async Task Transcribing_again_files_a_new_version_beside_the_first_and_leaves_it_untouched()
     {
@@ -524,8 +504,6 @@ public sealed class TranscribingAMeetingTests
         MeetingFolder(corpus, meeting).EnumerateFiles($"*{CorpusFiles.UnfinishedSuffix}").ShouldBeEmpty();
     }
 
-    /// <summary>Goes red when the two paths share the sentence, and red when the render-failed
-    /// branch stops marking the run finished.</summary>
     [Fact]
     public async Task A_render_that_fails_after_another_version_is_filed_does_not_promise_a_launch_will_fix_it()
     {
@@ -597,8 +575,6 @@ public sealed class TranscribingAMeetingTests
         new MeetingRepository(reopened, TimeProvider.System).TranscribedFrom(meeting).ShouldBe(secondSha);
     }
 
-    /// <summary>O-20260925-13. Goes red when the guard is removed: the exception escapes and the
-    /// test throws.</summary>
     [Fact]
     public async Task A_response_filed_whose_run_could_not_be_updated_is_still_filed_and_says_so()
     {
@@ -680,10 +656,6 @@ public sealed class TranscribingAMeetingTests
         return (meeting, job);
     }
 
-    /// <summary>
-    /// A job queued directly rather than through <c>MeetingJobs</c>, for a meeting that no longer
-    /// offers <c>Transcribe</c> as its next stage — <c>MeetingRows.Transcribed</c>'s own shape.
-    /// </summary>
     private static Guid QueueDirectly(CorpusDbContext context, Guid meeting)
     {
         var job = ProcessingJob.Queue(

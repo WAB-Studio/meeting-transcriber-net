@@ -13,10 +13,6 @@ using static MeetingTranscriber.Processing.Tests.Summaries.JsonNodeMutations;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries;
 
-/// <summary>
-/// <see cref="SummarisingAMeeting.SummariseAsync"/>: one call to a provider, turned into a
-/// <see cref="SummaryEnded"/>, and — on a correctable refusal — the one hand-back it is owed.
-/// </summary>
 public class SummarisingAMeetingTests
 {
     private static readonly UtcTimestamp Recorded =
@@ -172,7 +168,6 @@ public class SummarisingAMeetingTests
         reopened.Decisions.Single(row => row.MeetingId == meeting).Statement.ShouldBe("Lanzar el viernes.");
     }
 
-    /// <summary>ISC-115.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -244,7 +239,6 @@ public class SummarisingAMeetingTests
 
         await SummariseAsync(corpus, jobId, provider);
 
-        // Both rounds, so one job asks one model.
         provider.Requests.Count.ShouldBe(2);
         provider.Requests.ShouldAllBe(request => request.Model == "opus");
     }
@@ -277,12 +271,10 @@ public class SummarisingAMeetingTests
 
         await SummariseAsync(corpus, jobId, provider);
 
-        // Both rounds, so one job asks one effort.
         provider.Requests.Count.ShouldBe(2);
         provider.Requests.ShouldAllBe(request => request.Effort == "low");
     }
 
-    /// <summary>ISC-116.</summary>
     [Fact]
     public async Task A_statement_nothing_supports_comes_back_accepted_only_without_it()
     {
@@ -306,7 +298,6 @@ public class SummarisingAMeetingTests
         reopened.Decisions.Any(row => row.ExtractionRunId == ended.RunId).ShouldBeFalse();
     }
 
-    /// <summary>ISC-116, anti.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -419,13 +410,6 @@ public class SummarisingAMeetingTests
             .ShouldContain(ExtractionCondition.AnotherMeeting);
     }
 
-    /// <summary>
-    /// An adversarial review noted that the broad catch turning "anything else" into
-    /// <c>DidNotAnswer</c> was untested against the door's own refusal — as opposed to the
-    /// provider's — so nothing distinguished a real answering failure from an internal one before
-    /// this. Both still read the same to the runner (Decides 8), but the message differs and is
-    /// worth telling apart when diagnosing one.
-    /// </summary>
     [Fact]
     public async Task An_internal_refusal_the_door_raises_reads_as_the_provider_not_answering()
     {
@@ -459,10 +443,6 @@ public class SummarisingAMeetingTests
         reopened.ProcessingJobs.Single(row => row.Id == jobId).State.ShouldBe(JobState.Running);
     }
 
-    /// <summary>
-    /// A provider answering <paramref name="outputs"/> in order: the in-process fake, or the real
-    /// <see cref="ClaudeCodeSummaries"/> over a generated <c>claude.cmd</c> that answers the same.
-    /// </summary>
     private static Wired Providing(bool throughClaudeCode, TemporaryFolder temporary, params JsonNode[] outputs)
     {
         if (!throughClaudeCode)
@@ -482,10 +462,6 @@ public class SummarisingAMeetingTests
         return new Wired(provider, null, cli);
     }
 
-    /// <summary>
-    /// The second call that carried a prompt was the hand-back, with the refused answer and what
-    /// was wrong with it to read, and there was no third.
-    /// </summary>
     private static void AskedTwiceWithTheFirstAnswerHandedBack(Wired wired)
     {
         var asked = wired.Cli!.Calls.Where(call => call.Arguments.Contains("-p")).ToList();
@@ -510,10 +486,6 @@ public class SummarisingAMeetingTests
         return (meeting, job.Id);
     }
 
-    /// <summary>
-    /// A red run through the real adapter says, besides what failed, whether the fake CLI ever ran:
-    /// without it a machine nobody can sit at reports only that the summary was not filed.
-    /// </summary>
     private static async Task<SummaryEnded> SummariseAsync(TemporaryCorpus corpus, Guid jobId, Wired wired)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -593,11 +565,6 @@ public class SummarisingAMeetingTests
         }
         """)!;
 
-    /// <summary>
-    /// A provider whose one call renders the meeting again mid-flight, so what
-    /// <c>SummarisingAMeeting</c> already prepared and hashed no longer matches what the door reads
-    /// when it re-prepares inside its own transaction.
-    /// </summary>
     private sealed class ProviderThatRendersMidCall(DirectoryInfo root, Guid meetingId, byte[] output)
         : ISummaryProvider
     {
@@ -619,12 +586,6 @@ public class SummarisingAMeetingTests
         }
     }
 
-    /// <summary>
-    /// A provider whose one call cancels the job it was sent for before answering, so the door's
-    /// own re-read finds it no longer <c>Running</c> and refuses — an internal refusal, never a
-    /// provider one, for <see cref="An_internal_refusal_the_door_raises_reads_as_the_provider_not_answering"/>
-    /// to tell apart from the provider genuinely not answering.
-    /// </summary>
     private sealed class ProviderThatCancelsTheJobMidCall(DirectoryInfo root, Guid jobId, byte[] output)
         : ISummaryProvider
     {

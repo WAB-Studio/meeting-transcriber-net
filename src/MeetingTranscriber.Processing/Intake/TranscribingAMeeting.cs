@@ -8,116 +8,28 @@ using MeetingTranscriber.Processing.Deepgram;
 
 namespace MeetingTranscriber.Processing.Intake;
 
-/// <summary>
-/// One call to the provider, bound to a key and a channel this type never opens. What sends the
-/// audio and reads back the response is the caller's, so this can be driven from a test with no
-/// socket and from the application with the key this install keeps.
-/// </summary>
-/// <remarks>
-/// It throws <see cref="DeepgramCallException"/> when the provider refused, failed or could not be
-/// reached; <see cref="DeepgramKeyException"/> when there is no key to send with, before anything is
-/// sent; and <see cref="OperationCanceledException"/> when <paramref name="stopping"/> is the one
-/// that ended the call.
-/// </remarks>
-/// <param name="audio">The file to send.</param>
-/// <param name="asked">What is being asked for.</param>
-/// <param name="response">Where every byte that comes back is written.</param>
-/// <param name="stopping">What a caller with a deadline, or a person, cancels.</param>
 public delegate Task<long> SendingToTheProvider(
     FileInfo audio, DeepgramRequest asked, Stream response, CancellationToken stopping);
 
-/// <summary>What a call to the provider came to.</summary>
 public enum TranscriptionOutcome
 {
-    /// <summary>The response this call brought back is in the corpus, rendered or not.</summary>
     Filed = 1,
 
-    /// <summary>The meeting already had a response before anything was sent.</summary>
     AlreadyTranscribed = 2,
 
-    /// <summary>Nothing left the machine, or the provider refused before transcribing.</summary>
     NothingWasCharged = 3,
 
-    /// <summary>Everything else, including a whole response the corpus would not file.</summary>
     MayHaveBeenCharged = 4,
 }
 
-/// <summary>What one call came to, and why when it is worth saying.</summary>
-/// <param name="Said">
-/// Never blank for the two failures. Null for <see cref="TranscriptionOutcome.AlreadyTranscribed"/>,
-/// and null for <see cref="TranscriptionOutcome.Filed"/> unless the render after the filing failed.
-/// </param>
-/// <param name="Failure">
-/// What was observed, set exactly when <paramref name="Outcome"/> is
-/// <see cref="TranscriptionOutcome.NothingWasCharged"/>. No guard enforces that here: <c>Apply</c>'s
-/// own throw on a missing kind is loud enough, and every construction of this type is in the two
-/// files that own it.
-/// </param>
 public sealed record TranscriptionEnded(TranscriptionOutcome Outcome, string? Said, JobFailure? Failure = null);
 
-/// <summary>
-/// A meeting being transcribed: sending its audio, and turning what came back — or what stopped it —
-/// into a fact this corpus can hold.
-/// </summary>
-/// <remarks>
-/// <para>
-/// It takes a job id and not a meeting id, because what may run this is <c>JobRunner</c> alone, and
-/// what a job id proves is that something has already decided this attempt should happen — the
-/// job's own state, re-read here rather than trusted from whoever is calling.
-/// </para>
-/// <para>
-/// <b>This method holds no lease and re-reads the job exactly once.</b> That is deliberate and not
-/// a gap: <c>RunnerLease</c> is taken once, before a pump's first pass, and held for as long as the
-/// pump runs — never per call here — so what keeps two processes from both spending on the same job
-/// is the caller holding that lease for the whole of a pass, not anything this method checks. A
-/// caller that invokes this twice for one job without that discipline is not one this method can
-/// defend against, the same way <c>ProcessingJob</c>'s own moves trust the transaction the caller
-/// opened around them.
-/// </para>
-/// <para>
-/// <b>It answers an outcome rather than throwing.</b> A call to the provider is money that may have
-/// moved whether the call above this one gets to finish reading the answer, so every path below —
-/// a refusal, a connection that never opened, a response this build cannot render — ends in a
-/// <see cref="TranscriptionEnded"/> a caller can act on, and only a job that was never really started
-/// or a genuine cancellation ever leaves as an exception.
-/// </para>
-/// <para>
-/// <b>The run row goes first.</b> It is written, with the temporary already open beside it, before
-/// the call is made — so a process that dies mid-call leaves a row saying an attempt was made
-/// rather than nothing at all. <see cref="TranscriptionRun.ApprovedAt"/> is empty on a first
-/// transcription, whose press shows no price yet (ISC-85). It is the instant the minutes were
-/// typed back on a transcription asked for again.
-/// </para>
-/// <para>
-/// <b>Nothing after the send observes <paramref name="stopping"/>.</b> Once the provider has
-/// answered, its bytes are paid for whatever a caller's token says next, so every await from that
-/// line on is handed no token: filing a paid response is not a wait a deadline gets to end.
-/// </para>
-/// </remarks>
 public static class TranscribingAMeeting
 {
     private const string Provider = "deepgram";
 
-    /// <summary>Where a paid response the corpus refuses to file is kept, for one run.</summary>
     public static string RefusedResponseFileName(Guid run) => $"deepgram.refused.{run:N}.json";
 
-    /// <summary>
-    /// Sends a transcription job and turns what happens into a <see cref="TranscriptionEnded"/>.
-    /// </summary>
-    /// <param name="root">The corpus.</param>
-    /// <param name="jobId">The <see cref="JobKind.Transcribe"/> job this attempt is for.</param>
-    /// <param name="send">What actually reaches the provider.</param>
-    /// <param name="clock">Where every timestamp this writes comes from.</param>
-    /// <param name="stopping">
-    /// Cancels the send. Nothing after the send observes it — see the class remarks.
-    /// </param>
-    /// <exception cref="InvalidOperationException">
-    /// The job is missing, is not a transcription, or has not been started. Nothing is sent.
-    /// </exception>
-    /// <exception cref="OperationCanceledException">
-    /// <paramref name="stopping"/> ended the send itself. The run is left exactly as it was: the
-    /// next holder of this corpus's lease is what settles the job.
-    /// </exception>
     public static Task<TranscriptionEnded> TranscribeAsync(
         DirectoryInfo root,
         Guid jobId,
@@ -126,36 +38,6 @@ public static class TranscribingAMeeting
         CancellationToken stopping = default) =>
         TranscribeCoreAsync(root, jobId, again: false, approvedAt: null, send, clock, stopping);
 
-    /// <summary>
-    /// Sends a meeting's audio to the provider again, once its minutes have been typed back, and
-    /// turns what happens into a <see cref="TranscriptionEnded"/> exactly as <see cref="TranscribeAsync"/>
-    /// does for a first transcription.
-    /// </summary>
-    /// <remarks>
-    /// The four places this differs from <see cref="TranscribeAsync"/> are named on the shared
-    /// private core both call: whether the meeting already having a response answers
-    /// <see cref="TranscriptionOutcome.AlreadyTranscribed"/>, where the temporary sits, whether the
-    /// run carries <paramref name="approvedAt"/>, and which door of <see cref="MeetingIntake"/>
-    /// files the response.
-    /// </remarks>
-    /// <param name="root">The corpus.</param>
-    /// <param name="jobId">The <see cref="JobKind.Transcribe"/> job this attempt is for.</param>
-    /// <param name="approvedAt">
-    /// When somebody agreed to this call, having typed the meeting's minutes back. Written onto the
-    /// run whatever this attempt comes to.
-    /// </param>
-    /// <param name="send">What actually reaches the provider.</param>
-    /// <param name="clock">Where every timestamp this writes comes from.</param>
-    /// <param name="stopping">
-    /// Cancels the send. Nothing after the send observes it — see the class remarks.
-    /// </param>
-    /// <exception cref="InvalidOperationException">
-    /// The job is missing, is not a transcription, or has not been started. Nothing is sent.
-    /// </exception>
-    /// <exception cref="OperationCanceledException">
-    /// <paramref name="stopping"/> ended the send itself. The run is left exactly as it was: the
-    /// next holder of this corpus's lease is what settles the job.
-    /// </exception>
     public static Task<TranscriptionEnded> TranscribeAgainAsync(
         DirectoryInfo root,
         Guid jobId,
@@ -165,13 +47,6 @@ public static class TranscribingAMeeting
         CancellationToken stopping = default) =>
         TranscribeCoreAsync(root, jobId, again: true, approvedAt, send, clock, stopping);
 
-    /// <summary>
-    /// What <see cref="TranscribeAsync"/> and <see cref="TranscribeAgainAsync"/> both are, told
-    /// apart by <paramref name="again"/> and never by whether <paramref name="approvedAt"/> carries
-    /// a value — the two happen to agree today, because nothing asks for an approval on a first
-    /// transcription (ISC-85), but that is a fact about what is built so far and not a rule this
-    /// core is entitled to lean on.
-    /// </summary>
     private static async Task<TranscriptionEnded> TranscribeCoreAsync(
         DirectoryInfo root,
         Guid jobId,
@@ -205,9 +80,6 @@ public static class TranscribingAMeeting
 
             meetingId = job.MeetingId;
 
-            // Only a first transcription asks this: a re-transcription is sent precisely because
-            // the meeting already has a response, and MeetingJobs.EnsureCanTranscribeAgain —
-            // not this method — is what refuses one asked for out of turn.
             if (!again && context.Artifacts.Any(row =>
                     row.MeetingId == meetingId && row.Kind == ArtifactKind.DeepgramResponse))
             {
@@ -242,11 +114,6 @@ public static class TranscribingAMeeting
             var meeting = context.Meetings.First(row => row.Id == meetingId);
             asked = new DeepgramRequest(meeting.SourceProfile, meeting.Language);
 
-            // The highest placed version already filed, plus one — which is always 1 on a first
-            // transcription, because the AlreadyTranscribed check above already refused this path
-            // the moment the meeting had any response at all. A row this cannot place is not
-            // re-checked here: it is MeetingJobs's refusal ahead of this call, and the filing door
-            // below refuses it loudly if one slips through anyway.
             var next = ResponseVersions.Highest(context.Artifacts
                 .Where(row => row.MeetingId == meetingId && row.Kind == ArtifactKind.DeepgramResponse)
                 .ToList()).Next;
@@ -289,15 +156,8 @@ public static class TranscribingAMeeting
                 context.SaveChanges();
             }
 
-            // Every refusal but running out of memory is answered NothingWasCharged here, because
-            // nothing has been sent yet — the write below is what would have sent it, and it never
-            // ran.
             catch (Exception refused) when (refused is not OutOfMemoryException)
             {
-                // The write handle must close before the temporary can be removed: it was opened
-                // with FileShare.Read, which admits another reader but refuses a delete while it
-                // is open. Nothing has been sent yet, so nothing to undo but the file this attempt
-                // opened for itself.
                 await writing.DisposeAsync().ConfigureAwait(false);
                 TryDelete(temporary);
 
@@ -315,8 +175,6 @@ public static class TranscribingAMeeting
         }
         catch (Exception thrown) when (thrown is not OutOfMemoryException)
         {
-            // The write handle must close before the temporary can be removed: it was opened with
-            // FileShare.Read, which admits another reader but refuses a delete while it is open.
             await writing.DisposeAsync().ConfigureAwait(false);
             TryDelete(temporary);
 
@@ -330,16 +188,6 @@ public static class TranscribingAMeeting
             return new TranscriptionEnded(outcome, said, failure);
         }
 
-        // The read handle is opened before the write handle closes (Decides), so the temporary is
-        // never unheld between the two: a sweep run in that gap would read it as a dead write and
-        // take a response that was just paid for. It is `using` as a safety net against the handle
-        // itself leaking on a throw this method does not otherwise guard against. `filing.SaveChanges()`
-        // below, which can still fail after `ReceiveInto` or `ReceiveAgainInto` has already filed
-        // the response, is guarded (O-20260925-13): the response is on disk and in the corpus by
-        // that point, so `Filed` is the true answer there whatever the run's own bookkeeping does.
-        // Every explicit `Dispose()` below stays: the file has to be let go before it is deleted or
-        // moved, and a dispose the `using` runs after one of those is a no-op on a stream already
-        // closed.
         using var reading = new FileStream(
             temporary.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         await writing.DisposeAsync().ConfigureAwait(false);
@@ -357,17 +205,10 @@ public static class TranscribingAMeeting
         }
         catch (Exception unfiled) when (unfiled is not OutOfMemoryException)
         {
-            // `filing` is let go and never saved again: whatever it touched before throwing is not
-            // this corpus's to keep, and re-reading with a fresh context is the only way to ask
-            // what is really there.
             return AfterAFailedFiling(
                 root, meetingId, run.Id, hash, temporary, reading, now, unfiled.Message, again);
         }
 
-        // O-20260925-13: the response is already filed and safe on disk by this point, so a
-        // refusal here is answered Filed either way — what may still fail is only the record of
-        // which run bought it, and that is worth a second attempt in a fresh context before it is
-        // given up on.
         try
         {
             var tracked = filing.TranscriptionRuns.First(row => row.Id == run.Id);
@@ -395,10 +236,6 @@ public static class TranscribingAMeeting
         return new TranscriptionEnded(TranscriptionOutcome.Filed, null);
     }
 
-    /// <summary>
-    /// The run's own bookkeeping, written once more in a fresh context, after the first attempt
-    /// failed alongside a response that is already filed and safe.
-    /// </summary>
     private static bool WriteRunFinishedAgain(
         DirectoryInfo root, Guid runId, Guid responseId, UtcTimestamp now)
     {
@@ -423,18 +260,12 @@ public static class TranscribingAMeeting
         }
     }
 
-    /// <summary>
-    /// What the send's own exception says about whether this meeting may have been charged for.
-    /// </summary>
     private static (TranscriptionOutcome Outcome, string Said, JobFailure? Failure) Answered(
         Exception thrown, FileInfo audio, string audioMissingMessage) => thrown switch
         {
             DeepgramKeyException keyless =>
                 (TranscriptionOutcome.NothingWasCharged, keyless.Message, JobFailure.NoKeyOnThisMachine),
 
-            // SendAsync opens the audio before it sends anything, so a file that vanished after this
-            // method already confirmed it is the one case a missing file can still mean "nothing left
-            // the machine" this late.
             FileNotFoundException gone
                 when string.Equals(gone.FileName, audio.FullName, StringComparison.Ordinal) =>
                 (TranscriptionOutcome.NothingWasCharged, audioMissingMessage, JobFailure.AudioMissing),
@@ -451,10 +282,6 @@ public static class TranscribingAMeeting
                 null),
         };
 
-    /// <summary>
-    /// What a response the corpus refused to file becomes: the same response somebody else already
-    /// filed while this call was out, or a paid response kept under its run for a person to settle.
-    /// </summary>
     private static TranscriptionEnded AfterAFailedFiling(
         DirectoryInfo root,
         Guid meetingId,
@@ -486,13 +313,6 @@ public static class TranscribingAMeeting
             reading.Dispose();
             TryDelete(temporary);
 
-            // A render can fail on either side of the turns swap, and the swap commits on its own
-            // (Decides 11), so this branch is reached whether the failure was before or after it.
-            // The re-transcription path says which version was filed and that render alone is
-            // owed, rather than promising a launch will fix it or naming which version a reader
-            // is shown until then — that is `turn_sources`' own record, written when the owed
-            // render runs. The first-transcription path keeps its words, because there is only
-            // ever the one version for a launch to render again.
             var said = again
                 ? $"The response was filed as version {ResponseVersions.VersionOf(already)} and "
                   + $"paid for, and what is read out of it was not all written: {message} "
@@ -530,9 +350,6 @@ public static class TranscribingAMeeting
             + "where nothing files it on its own and check names it until somebody moves or "
             + "deletes it.";
 
-        // `ReceiveWhatWasRefused` finds the run by the bytes at the kept name, so a file left at
-        // its `.partial` name is not one that door can file, and naming the door would send the
-        // user to a refusal.
         return new TranscriptionEnded(
             TranscriptionOutcome.MayHaveBeenCharged,
             setAside
@@ -556,8 +373,6 @@ public static class TranscribingAMeeting
         }
         catch (Exception thrown) when (thrown is not OutOfMemoryException)
         {
-            // Absorbed. The caller already has the outcome to act on; losing the reason on the
-            // row is not worth turning a decided outcome into a throw.
         }
     }
 
@@ -569,8 +384,6 @@ public static class TranscribingAMeeting
         }
         catch (Exception thrown) when (thrown is IOException or UnauthorizedAccessException)
         {
-            // The corpus is left with a `.partial` a sweep will take on its own terms. Losing that
-            // race is not worth turning an already-decided outcome into a throw.
         }
     }
 }

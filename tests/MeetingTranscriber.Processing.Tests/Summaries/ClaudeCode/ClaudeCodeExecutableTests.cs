@@ -2,7 +2,6 @@ using MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries.ClaudeCode;
 
-/// <summary>Where Claude Code is, when somebody chose and when nobody did.</summary>
 public class ClaudeCodeExecutableTests : IDisposable
 {
     private readonly TemporaryFolder _temporary = new();

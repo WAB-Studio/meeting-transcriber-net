@@ -2,12 +2,6 @@ using MeetingTranscriber.Processing.Summaries;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries;
 
-/// <summary>
-/// A provider standing in for <see cref="ISummaryProvider"/> itself, so a caller of
-/// <c>SummarisingAMeeting.SummariseAsync</c> can be proven without a real process — and, in
-/// <c>SummarisingAMeetingTests.The_fake_and_Claude_Code_file_the_same_summary</c>, proven to answer
-/// exactly like the real adapter over the same request.
-/// </summary>
 public sealed class FakeSummaries : ISummaryProvider
 {
     private readonly Queue<SummaryProviderAnswer> _answers = new();
@@ -16,13 +10,8 @@ public sealed class FakeSummaries : ISummaryProvider
 
     public string Name => "fake";
 
-    /// <summary>Every request this was handed, in the order it was handed them.</summary>
     public IReadOnlyList<ExtractionRequest> Requests => _requests;
 
-    /// <summary>
-    /// Queues one answer per call, in order. A call once every queued answer is spent throws —
-    /// asking this for more than a test told it to expect is the test's own defect.
-    /// </summary>
     public FakeSummaries Answering(params SummaryProviderAnswer[] answers)
     {
         ArgumentNullException.ThrowIfNull(answers);
@@ -35,10 +24,6 @@ public sealed class FakeSummaries : ISummaryProvider
         return this;
     }
 
-    /// <summary>
-    /// Every call waits on the cancellation token alone, the way a real run that never comes back
-    /// would leave a caller waiting on the process instead of the queue above.
-    /// </summary>
     public FakeSummaries ThatNeverAnswers()
     {
         _neverAnswers = true;

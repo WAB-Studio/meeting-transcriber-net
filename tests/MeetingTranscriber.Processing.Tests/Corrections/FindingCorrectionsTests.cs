@@ -14,10 +14,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Tests.Corrections;
 
-/// <summary>
-/// Finding what a person may want to correct in a corpus that holds real responses, and finding it
-/// without anything that summarises.
-/// </summary>
 public class FindingCorrectionsTests
 {
     private static readonly UtcTimestamp When =
@@ -35,8 +31,6 @@ public class FindingCorrectionsTests
 
         var texts = context.Utterances.AsNoTracking().Select(turn => turn.Text).ToList();
 
-        // A word the turns write both capitalised and not: counting forms case-sensitively would
-        // split it in two.
         var word = texts
             .SelectMany(Spellings.WordsOf)
             .Where(candidate => candidate.Length >= 6 && candidate.All(char.IsAsciiLetter))
@@ -66,7 +60,6 @@ public class FindingCorrectionsTests
         var typed = word[..^1] + (word[^1] is 'z' ? 'q' : 'z');
         FindingCorrections.LikeTyped(context, typed).ShouldNotBeEmpty();
 
-        // Both, because a CHECK holds the state and the instant together.
         var onItsWayOut = context.Meetings.Single(meeting => meeting.Id == received.MeetingId);
         onItsWayOut.LifecycleState = LifecycleState.Deleting;
         onItsWayOut.DeletedAt = Later;
@@ -87,9 +80,6 @@ public class FindingCorrectionsTests
         MeetingIntake.ReceiveAgainInto(
             context, meeting, new FileInfo(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelLong)), Later);
 
-        // The second filing renders, which moves turn_sources to it. This stands for the turns
-        // rendered from version 1 while version 2 waits on its render: the row names the response
-        // the turns on disk came from, and that is the one that has to be read.
         context.TurnSources.Single().ResponseArtifactId = first.Response.Id;
         context.SaveChanges();
 
@@ -138,10 +128,6 @@ public class FindingCorrectionsTests
             .Message.ShouldContain(missing.ToString());
     }
 
-    /// <summary>
-    /// The answer <em>no</em> to a suspect is kept in the corpus, so the same word is not put in
-    /// front of the person again. It goes red with the settings' words left out of the union.
-    /// </summary>
     [Fact]
     public void A_word_somebody_said_is_right_is_not_offered_again()
     {
@@ -168,12 +154,6 @@ public class FindingCorrectionsTests
         FindingCorrections.AsMostOftenWritten(context, "nadie").ShouldBe("nadie");
     }
 
-    /// <summary>
-    /// A meeting whose paid response holds <paramref name="doubtful"/> a few times at low confidence
-    /// and <paramref name="commoner"/> far more often at high confidence — the shape of a word the
-    /// provider keeps getting wrong. Written by hand because the committed responses hold no such
-    /// word, and a fixture holding one would be a corpus invented to fit the test.
-    /// </summary>
     private static void HeardDoubtfully(
         TemporaryCorpus corpus, CorpusDbContext context, string doubtful, string commoner)
     {
@@ -216,7 +196,6 @@ public class FindingCorrectionsTests
         }
     }
 
-    /// <summary>How many pieces a fixture's words come to, counted straight from the JSON.</summary>
     private static int PiecesIn(string fixture)
     {
         using var document = JsonDocument.Parse(File.ReadAllText(DeepgramFixtures.PathOf(fixture)));

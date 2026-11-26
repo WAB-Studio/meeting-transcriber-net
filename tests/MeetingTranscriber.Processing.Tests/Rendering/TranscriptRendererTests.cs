@@ -8,11 +8,6 @@ using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Processing.Tests.Rendering;
 
-/// <summary>
-/// The shape of the two files. They are not the same content twice: one is for reading and one is
-/// for lining up against the response, and the difference between them is the whole reason there
-/// are two.
-/// </summary>
 public class TranscriptRendererTests
 {
     private static readonly UtcTimestamp When =
@@ -29,10 +24,6 @@ public class TranscriptRendererTests
         markdown.ShouldContain("started_at: 2026-03-04T14:00:00.000Z\n");
     }
 
-    /// <summary>
-    /// One heading per turn, so a chunker splits where the speaker changes rather than mid
-    /// sentence — which is what makes a retrieved chunk something a claim can be traced back to.
-    /// </summary>
     [Fact]
     public void Every_turn_is_its_own_heading()
     {
@@ -42,20 +33,12 @@ public class TranscriptRendererTests
         markdown.ShouldContain("## Renata — 0:00\n");
     }
 
-    /// <summary>
-    /// A name where somebody resolved one, and the provider's label where nobody has. An unresolved
-    /// label reads as one on purpose: that is what makes it worth resolving.
-    /// </summary>
     [Fact]
     public void A_label_nobody_resolved_is_rendered_as_the_label()
     {
         Render(Header()).Markdown.ShouldContain("## ch0:speaker_0 — 0:03\n");
     }
 
-    /// <summary>
-    /// The jsonl keeps the provider's labels. It is what a claim is lined up against, and a file
-    /// carrying a name instead would stop matching the response the moment somebody was renamed.
-    /// </summary>
     [Fact]
     public void The_jsonl_carries_the_labels_and_never_the_names()
     {
@@ -80,11 +63,6 @@ public class TranscriptRendererTests
         JsonDocument.Parse(lines[1]).RootElement.GetProperty("ordinal").GetInt32().ShouldBe(1);
     }
 
-    /// <summary>
-    /// Corrections reach both files, because they correct what the transcription heard rather than
-    /// how it is displayed — and the file a claim is checked against has to hold the words the
-    /// claim quotes.
-    /// </summary>
     [Fact]
     public void A_correction_reaches_both_files()
     {
@@ -99,10 +77,6 @@ public class TranscriptRendererTests
         rendered.Jsonl.ShouldNotContain("quati");
     }
 
-    /// <summary>
-    /// A title with a colon or a quote in it is a value and not a broken document, which is what
-    /// writing frontmatter as JSON buys over writing it by hand.
-    /// </summary>
     [Fact]
     public void A_title_that_would_break_the_frontmatter_does_not()
     {
@@ -111,21 +85,12 @@ public class TranscriptRendererTests
         markdown.ShouldContain("title: \"review: \\\"orchard\\\"\"\n");
     }
 
-    /// <summary>Nothing written is not an empty string, which reads as somebody having cleared it.</summary>
     [Fact]
     public void A_meeting_with_no_title_has_no_title_line()
     {
         Render(Header()).Markdown.ShouldNotContain("title:");
     }
 
-    /// <summary>
-    /// ISC-158.10 at the surface these two files are. Neither says how long the meeting was, and
-    /// this is what keeps that true: the frontmatter is the only place either file states a fact
-    /// about the meeting rather than about a turn, so its keys are asserted whole. A duration
-    /// added there would be a second answer to how long a meeting is, told before the corpus is
-    /// asked and never corrected when it is. The jsonl needs no assertion of its own — it has no
-    /// meeting-level object at all, which the one-object-per-turn test above holds.
-    /// </summary>
     [Fact]
     public void The_rendered_files_never_say_how_long_the_meeting_was()
     {
@@ -145,10 +110,6 @@ public class TranscriptRendererTests
             .Select(line => line[..line.IndexOf(':', StringComparison.Ordinal)])
             .ToList();
 
-    /// <summary>
-    /// The property the whole task rests on: same turns, same human layer, same bytes. Without it
-    /// a rerender is a write nobody can tell from a change.
-    /// </summary>
     [Fact]
     public void Rendering_the_same_meeting_twice_produces_the_same_bytes()
     {

@@ -5,56 +5,16 @@ using System.Text;
 
 namespace MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
-/// <summary>
-/// Runs Claude Code headless, over a workspace holding nothing but this call's own files, and reads
-/// back what it printed. The one file under <c>src/</c> that starts the Claude Code CLI.
-/// </summary>
-/// <remarks>
-/// <para>
-/// A run is always on the person's own Claude plan: the environment it is given is built from an
-/// allowlist and never from the parent minus a blocklist, so a name this machine's own environment
-/// carries and this class does not know about is simply absent rather than passed through
-/// unexamined. No API-key mode is built — that is #125's question, and every answer it could give
-/// fits on top of an account-only run.
-/// </para>
-/// <para>
-/// Every call asks <see cref="_whereItIs"/> fresh rather than keeping what it answered last: where
-/// Claude Code is can change between one call and the next — a person can pick a different file from
-/// the settings screen while a run is in flight — and this class has no business remembering an
-/// answer <c>ClaudeCodeLocation</c> already owns keeping current.
-/// </para>
-/// <para>
-/// A run refuses to start under a Claude Code memory file, and does not count the person's own
-/// user memory as one: <see cref="MemoryAbove"/> says why.
-/// </para>
-/// <para>
-/// One call at a time. The pump that drives a summary (Decides 8) stays serial the way it stays
-/// serial for a transcription, so nothing here is proven, or needs to be, against two
-/// <see cref="ExtractAsync"/> calls in flight on the same instance at once.
-/// </para>
-/// </remarks>
 public sealed class ClaudeCodeSummaries : ISummaryProvider
 {
-    /// <summary>Stored as <c>extraction_runs.provider</c>.</summary>
     public const string ProviderName = "claude-code";
 
-    /// <summary>The model a run is pinned to, and the name <see cref="ClaudeCodeEnvelope"/> looks
-    /// for among <c>"modelUsage"</c>'s entries.</summary>
     public const string Model = "sonnet";
 
-    /// <summary>After this, the whole process tree is killed and the run is <c>DidNotAnswer</c>.</summary>
     public static readonly TimeSpan LongestARunMayTake = TimeSpan.FromMinutes(10);
 
-    /// <summary>After this, asking <c>--version</c> is given up on.</summary>
     public static readonly TimeSpan LongestAVersionMayTake = TimeSpan.FromSeconds(30);
 
-    /// <summary>
-    /// The arguments a run is started with, always in this order. Nothing from the meeting and no
-    /// path from the corpus is ever among them — the prompt goes in on standard input — and an
-    /// argument the installed CLI does not know fails the run loudly rather than reaching further
-    /// than was asked. The model is the one the request asks for, or <see cref="Model"/> when it
-    /// asks for none.
-    /// </summary>
     private static IReadOnlyList<string> ArgumentsForARun(string model, string? effort) =>
     [
         "-p",
@@ -67,13 +27,6 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
         "--no-session-persistence",
     ];
 
-    /// <summary>
-    /// The only names a run's environment may carry, compared ignoring case. <c>CLAUDE_CONFIG_DIR</c>
-    /// is a path and not a key: without it, somebody who moved their Claude configuration would read
-    /// as signed out rather than signed in. Nothing that would let a run reach a proxy or a second
-    /// Git installation is here on purpose — a machine that needs one of those reads as <em>did not
-    /// answer</em> on every run, loud rather than silent, and widening this is #125's to weigh.
-    /// </summary>
     private static readonly string[] AllowedEnvironmentNames =
     [
         "SystemRoot", "windir", "SystemDrive", "ComSpec", "PATH", "PATHEXT", "TEMP", "TMP",
@@ -102,12 +55,6 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
         _longestRun = longestRun;
     }
 
-    /// <summary>
-    /// One built for this machine: the real environment, filtered through
-    /// <see cref="AllowedEnvironmentNames"/>, and <c>%TEMP%\meeting-transcriber-summaries</c> as the
-    /// folder every run's own workspace is made under, or <paramref name="workspaces"/> when one is
-    /// given — what <c>claude-live</c> uses, so the folders above a run are ones it planted.
-    /// </summary>
     public static ClaudeCodeSummaries OnThisMachine(Func<FileInfo?> whereItIs, DirectoryInfo? workspaces = null) => new(
         whereItIs,
         OnlyAllowed(Environment.GetEnvironmentVariables()),
@@ -130,10 +77,6 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
                 checkedOnce.Availability.Said ?? "Claude Code is not available.");
         }
 
-        // The very executable Check just proved answers, not asked for again: a second ask could
-        // legitimately come back different or null — a person can change the choice on the
-        // settings screen between one line and the next — and running a file nobody just checked,
-        // or throwing over one that changed, are both worse than trusting the one already proven.
         var executable = checkedOnce.Executable!;
 
         if (MemoryAbove(_workspaces, _environment) is { } memory)
@@ -183,29 +126,8 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
         }
     }
 
-    /// <summary>The memory file a run would be refused for right now, or nothing. Costs nothing and starts no run.</summary>
     public FileInfo? MemoryFileInTheWay() => MemoryAbove(_workspaces, _environment);
 
-    /// <summary>
-    /// The nearest Claude Code memory file in <paramref name="workspaces"/> or any folder above it,
-    /// or <c>null</c> when none is there.
-    /// </summary>
-    /// <remarks>
-    /// <c>--setting-sources project</c> does not keep Claude Code from reading a <c>CLAUDE.md</c>
-    /// out of an ancestor of its working directory: <c>claude-live</c> on 2.1.285 showed one planted
-    /// above the workspace reaching the answer. A run under a folder that has one would put
-    /// somebody's stray file into what a meeting's summary says, so it is refused before anything
-    /// is started, naming the file. The places looked at are the three Claude Code reads a project
-    /// memory from: <c>CLAUDE.md</c>, <c>CLAUDE.local.md</c> and <c>.claude\CLAUDE.md</c>.
-    /// <para>
-    /// The one file not counted is <c>CLAUDE.md</c> in the person's own Claude Code configuration
-    /// folder — <c>CLAUDE_CONFIG_DIR</c> when the run's environment carries it,
-    /// <c>%USERPROFILE%\.claude</c> otherwise. That is user-level memory, a setting source the
-    /// argument already leaves out, and refusing on it would stop every summary for anybody who
-    /// keeps a personal memory. <b>Whether the CLI really leaves it out is not measured:</b>
-    /// <c>claude-live</c> does not write under the person's profile.
-    /// </para>
-    /// </remarks>
     private static FileInfo? MemoryAbove(
         DirectoryInfo workspaces, IReadOnlyDictionary<string, string> environment)
     {
@@ -218,8 +140,6 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
                 ? Path.Combine(profile, ".claude")
                 : null;
 
-        // GetFullPath spells out any 8.3 short names, so the profile under one spelling and the
-        // workspaces under another still compare as the one file; a fact holds that.
         var own = configuration is null
             ? null
             : Path.GetFullPath(Path.Combine(configuration, "CLAUDE.md"));
@@ -243,12 +163,6 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
         return null;
     }
 
-    /// <summary>
-    /// What <see cref="IsAvailableAsync"/> answers, together with the exact <see cref="FileInfo"/>
-    /// that answer was proven against — <c>null</c> unless it answered <see cref="Availability.Answers"/> —
-    /// so <see cref="ExtractAsync"/> never has to ask <see cref="_whereItIs"/> a second time and risk
-    /// running a file its own version check never saw.
-    /// </summary>
     private readonly record struct Checked(SummaryAvailability Availability, FileInfo? Executable);
 
     private async Task<Checked> CheckAsync(CancellationToken stopping)
@@ -299,12 +213,6 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
         }
     }
 
-    /// <summary>
-    /// The parent's own environment, kept to the names <see cref="AllowedEnvironmentNames"/> lists,
-    /// compared ignoring case. <c>internal</c> and not exercised by name from outside this assembly —
-    /// what it does is proven through <see cref="OnThisMachine"/> and a real run, not by calling it
-    /// directly, since this repository carries no <c>InternalsVisibleTo</c>.
-    /// </summary>
     internal static IReadOnlyDictionary<string, string> OnlyAllowed(IDictionary parentEnvironment)
     {
         ArgumentNullException.ThrowIfNull(parentEnvironment);
@@ -382,10 +290,6 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
         return new ProcessResult(process.ExitCode, stdout.ToArray(), stderr.ToArray());
     }
 
-    /// <summary>
-    /// Writes the prompt through <see cref="ProcessStartInfo.StandardInputEncoding"/> — UTF-8 with
-    /// no byte-order mark — then closes standard input.
-    /// </summary>
     private static async Task WriteStandardInputAsync(Process process, string content)
     {
         try
@@ -395,9 +299,6 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
         }
         catch (IOException)
         {
-            // The process ended, killed or otherwise, before the whole prompt was written. What it
-            // read of a prompt it never finished receiving is its own answer to give, not this
-            // method's to raise.
         }
         catch (ObjectDisposedException)
         {
@@ -426,14 +327,9 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
         }
         catch (InvalidOperationException)
         {
-            // Exited between the check above and the call — the ordinary shape of this race.
         }
         catch (Win32Exception)
         {
-            // The same race, the other exception .NET can throw for it: a process that finished
-            // terminating on its own right as this reached for it. This runs off a cancellation
-            // callback with no synchronous caller to observe a throw, so both are swallowed the
-            // same way TryDelete swallows the losing side of its own race with Windows.
         }
     }
 
@@ -454,8 +350,6 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
         }
     }
 
-    /// <summary>The first line of <paramref name="bytes"/>, trimmed and cut to at most
-    /// <paramref name="maxLength"/> characters.</summary>
     private static string FirstLine(byte[] bytes, int maxLength)
     {
         var text = NoBom.GetString(bytes);

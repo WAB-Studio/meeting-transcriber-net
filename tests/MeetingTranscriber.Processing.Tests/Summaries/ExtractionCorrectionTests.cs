@@ -3,10 +3,6 @@ using MeetingTranscriber.Processing.Summaries;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries;
 
-/// <summary>
-/// Whether a refusal may be handed back once, what the correction is asked for, and whether it
-/// still brings back a statement it was asked to remove.
-/// </summary>
 public class ExtractionCorrectionTests
 {
     public static TheoryData<ExtractionCondition, bool> EveryConditionAloneAgainstWhetherItMayBeHandedBack()
@@ -83,8 +79,6 @@ public class ExtractionCorrectionTests
             new ExtractionRefusal(ExtractionCondition.NoEvidence, "decisions[0]", "Lanzar el viernes."),
         };
 
-        // Brought back as an action, with different whitespace and case, and a different ordinal
-        // than the refusal named — none of which is what "the same statement" means here.
         var corrected = Document(
             decisions: [],
             actions: ["  LANZAR   el viernes.  "],

@@ -17,10 +17,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Tests.Rendering;
 
-/// <summary>
-/// Everything derived from a meeting's paid response, end to end against a committed fixture: the
-/// turns a citation anchors on, and the two files on disk.
-/// </summary>
 public class MeetingRendererTests
 {
     private static readonly UtcTimestamp When =
@@ -44,15 +40,10 @@ public class MeetingRendererTests
         CorpusFiles.Locate(corpus.Root, rendered.Transcript.RelativePath).Exists.ShouldBeTrue();
         CorpusFiles.Locate(corpus.Root, rendered.Utterances.RelativePath).Exists.ShouldBeTrue();
 
-        // One line of jsonl per turn, and per stored row.
         File.ReadAllLines(CorpusFiles.Locate(corpus.Root, rendered.Utterances.RelativePath).FullName)
             .Length.ShouldBe(rendered.Turns);
     }
 
-    /// <summary>
-    /// The turns are numbered from zero with no gaps, because the number is what a citation points
-    /// at rather than a label on a list.
-    /// </summary>
     [Fact]
     public void The_stored_turns_are_the_positions_a_citation_anchors_on()
     {
@@ -71,11 +62,6 @@ public class MeetingRendererTests
         ordinals.ShouldBe([.. Enumerable.Range(0, ordinals.Length)]);
     }
 
-    /// <summary>
-    /// The whole done condition of the task: running it again touches no source and lands the same
-    /// bytes. The response is checked by its hash rather than its timestamp — a source is never
-    /// rewritten, and this is the test that would notice if it were.
-    /// </summary>
     [Fact]
     public void Rendering_again_leaves_the_sources_alone_and_produces_the_same_files()
     {
@@ -93,18 +79,12 @@ public class MeetingRendererTests
         second.Utterances.Sha256.ShouldBe(first.Utterances.Sha256);
         second.Turns.ShouldBe(first.Turns);
 
-        // A derivative is replaced and stays one row, and the source is exactly as it was.
         context.Artifacts.Count(artifact => artifact.Kind == ArtifactKind.Transcript).ShouldBe(1);
         context.Artifacts.Count(artifact => artifact.Kind == ArtifactKind.Utterances).ShouldBe(1);
         CorpusFiles.Sha256Of(CorpusFiles.Locate(corpus.Root, response.RelativePath)).ShouldBe(responseSha);
         context.Utterances.Count(turn => turn.MeetingId == meeting).ShouldBe(first.Turns);
     }
 
-    /// <summary>
-    /// The human layer reaches the rendered files and never the stored turns. A name resolved today
-    /// changes today's transcript of a meeting recorded last year, and the row a claim is checked
-    /// against still holds what the provider said.
-    /// </summary>
     [Fact]
     public void A_name_and_a_correction_reach_the_transcript_and_not_the_stored_turns()
     {
@@ -127,16 +107,10 @@ public class MeetingRendererTests
         markdown.ShouldContain("## Renata");
         markdown.ShouldContain("CORREGIDO");
 
-        // The evidence is untouched: the row still says what the provider returned.
         context.Utterances.First(turn => turn.MeetingId == meeting).Text.ShouldBe(spoken.Text);
         context.Utterances.ShouldAllBe(turn => !turn.Text.Contains("CORREGIDO"));
     }
 
-    /// <summary>
-    /// What a screen reads is what <c>utterances.jsonl</c> says, turn by turn: a correction
-    /// everywhere and one under a node both reach it, and the stored rows are left as the provider
-    /// returned them.
-    /// </summary>
     [Fact]
     public void What_a_screen_reads_carries_the_corrections_the_render_carries()
     {
@@ -166,7 +140,6 @@ public class MeetingRendererTests
         read[0].Text.ShouldContain("EN TODAS PARTES");
         read.ShouldContain(turn => turn.Text.Contains("BAJO UN NODO", StringComparison.Ordinal));
 
-        // Stored words untouched, labels unchanged.
         context.Utterances.Where(turn => turn.MeetingId == meeting).OrderBy(turn => turn.Ordinal)
             .Select(turn => turn.Text).ToList().ShouldBe([.. turns.Select(turn => turn.Text)]);
         read.Select(turn => turn.SpeakerLabel).ShouldBe([.. turns.Select(turn => turn.SpeakerLabel)]);
@@ -188,11 +161,6 @@ public class MeetingRendererTests
         marked.SelectMany(turn => turn.Marks).ShouldNotBeEmpty();
     }
 
-    /// <summary>
-    /// The list on the screen is what corrected this transcript. A correction whose scope reaches the
-    /// meeting and whose wrong text is nowhere in it is in <c>CorrectionsReaching</c> and is not
-    /// there.
-    /// </summary>
     [Fact]
     public void A_correction_that_reaches_the_meeting_and_changes_nothing_is_not_seen()
     {
@@ -235,10 +203,6 @@ public class MeetingRendererTests
         Should.Throw<MeetingStageException>(() => MeetingRenderer.AsRead(context, Guid.NewGuid()));
     }
 
-    /// <summary>
-    /// A correction written against an organization reaches a meeting hanging off a project inside
-    /// it. Upwards through the tree, which is the direction that needs saying out loud.
-    /// </summary>
     [Fact]
     public void A_correction_on_an_organization_reaches_a_meeting_under_it()
     {
@@ -260,12 +224,6 @@ public class MeetingRendererTests
             .ShouldContain("DESDE ARRIBA");
     }
 
-    /// <summary>
-    /// Of two corrections of one word the project's is the more specific inside the project, so it
-    /// wins over its organization's. Both are added as rows with fixed ids, the organization's the
-    /// smaller: <c>CorpusEditor.Correct</c> mints random ones, which would pass half the time without
-    /// the depth reaching the renderer.
-    /// </summary>
     [Fact]
     public void A_correction_under_a_project_wins_over_its_organizations_inside_it()
     {
@@ -300,10 +258,6 @@ public class MeetingRendererTests
         CreatedAt = UtcTimestamp.From(new DateTimeOffset(2026, 8, 7, 12, 0, 0, TimeSpan.Zero)),
     };
 
-    /// <summary>
-    /// A correction scoped to another meeting is another meeting's. Without the scope check every
-    /// correction anybody ever wrote would apply to everything.
-    /// </summary>
     [Fact]
     public void A_correction_scoped_to_another_meeting_does_not_reach_this_one()
     {
@@ -345,10 +299,6 @@ public class MeetingRendererTests
             () => MeetingRenderer.Render(context, Guid.NewGuid(), When));
     }
 
-    /// <summary>
-    /// The response's version, and not which row is newest by <c>ConfirmedAt</c>, decides which one
-    /// a meeting renders from. <c>ConfirmedAt</c> moves on every put-back and the name does not.
-    /// </summary>
     [Fact]
     public void The_transcript_is_rendered_from_the_newest_version()
     {
@@ -368,8 +318,6 @@ public class MeetingRendererTests
                 response.CopyTo(stream);
             });
 
-        // Confirmed well before the first version, so a pick that ranked on ConfirmedAt would
-        // choose the first — and this is what proves the version is what decides it instead.
         var confirmedEarlier = UtcTimestamp.From(new DateTimeOffset(2026, 3, 3, 9, 0, 0, TimeSpan.Zero));
 
         DurableArtifact.Write(
@@ -401,10 +349,6 @@ public class MeetingRendererTests
         stored.ShouldBe(expected);
     }
 
-    /// <summary>
-    /// A response row this corpus never named by <see cref="ResponseVersions"/>'s rule stops a
-    /// render cold, rather than being ranked around.
-    /// </summary>
     [Fact]
     public void A_response_whose_name_is_not_in_the_series_stops_the_render()
     {
@@ -430,34 +374,6 @@ public class MeetingRendererTests
         Turns(context, meeting).ShouldBe(had);
     }
 
-    /// <summary>
-    /// A render nobody wrapped in a transaction leaves a meeting the turns it already had when the
-    /// corpus refuses the new ones.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// This is <c>render</c> from the command line, and a filing through <c>MeetingIntake</c>: both
-    /// call in with no transaction open, so dropping the turns and saving the new ones are two
-    /// separately committed statements and a refusal in between is not something any caller can
-    /// undo. A rebuild is what somebody runs over a corpus and a single render is what they run
-    /// over one meeting, so the promise cannot hold only on the first.
-    /// </para>
-    /// <para>
-    /// Rendered once first, because a meeting with no turns has nothing to lose and the state worth
-    /// probing is the second render of a meeting that has them. The response is then swapped
-    /// underneath for one whose confidences <c>ck_utterances_confidence</c> refuses: the parser
-    /// carries that number exactly as sent, so it is the one refusal that arrives from inside the
-    /// save with the meeting's turns already staged.
-    /// </para>
-    /// <para>
-    /// Named down to that constraint rather than left at <c>Should.Throw&lt;Exception&gt;</c>, which
-    /// any refusal satisfies. The point of this probe is the window between the delete and the save,
-    /// and a refusal that started arriving earlier — the response file gone, the parser stopping —
-    /// would keep it green while never reaching that window at all, since a render refused before
-    /// the delete leaves the turns alone for free. So it is a <c>DbUpdateException</c> naming the
-    /// check the corpus refused on, which is the only way in.
-    /// </para>
-    /// </remarks>
     [Fact]
     public void A_render_outside_a_transaction_leaves_a_refused_meeting_the_turns_it_had()
     {
@@ -478,25 +394,6 @@ public class MeetingRendererTests
         Turns(context, meeting).ShouldBe(had);
     }
 
-    /// <summary>
-    /// Every kind of row the model hangs off a turn is one <c>MeetingRenderer.Cited</c> asks about
-    /// before it replaces that meeting's turns.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Read off the model rather than off the schema, for the reason
-    /// <c>ExtractionPositionTests</c> gives about its own closed set: what makes a row one of these
-    /// is a decision somebody takes in the domain, and the mapping is where it lands.
-    /// </para>
-    /// <para>
-    /// It is a test rather than a comment because drift here is silent and expensive. A fourth
-    /// projection carrying evidence, not added to <c>Cited</c>, compiles and passes everything: its
-    /// dangling citation is then found where it used to be found, at the rebuild's corpus-wide
-    /// commit, outside every per-meeting guard — taking every meeting the run had rebuilt and the
-    /// report naming the one it could not. A silent regression to the whole-run cost is the worst
-    /// shape drift could take, so the set is held rather than described.
-    /// </para>
-    /// </remarks>
     [Fact]
     public void Every_kind_of_claim_the_model_hangs_off_a_turn_is_one_the_renderer_asks_about()
     {
@@ -518,27 +415,6 @@ public class MeetingRendererTests
             + "outside every guard, taking the whole run and the report with it.");
     }
 
-    /// <summary>
-    /// A render that cannot write the second file leaves both of the meeting's files as they were,
-    /// with nobody holding a transaction over it.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// The caller with none of its own is <c>render</c> from the command line and the catch-up that
-    /// produces what a meeting is owed. Until the pair was staged whole this render opened a
-    /// transaction of its own here, and that never made the two files either-or: the transcript's
-    /// file had moved and its row had been saved before the jsonl was written anywhere, so a
-    /// refusal between them left one file of each generation whether or not a transaction was open.
-    /// Rolling it back would not have helped and is the one thing the corpus may not do, because the
-    /// row would go back under a file that has already moved.
-    /// </para>
-    /// <para>
-    /// A resolved speaker is what tells the two renders apart: it reaches <c>transcript.md</c>,
-    /// which is a person's file, and deliberately not the jsonl, which stays comparable to the raw
-    /// response. So the assertion is not that nothing happened — it is that the transcript is still
-    /// the one the jsonl beside it belongs to.
-    /// </para>
-    /// </remarks>
     [Fact]
     public void A_render_that_cannot_write_the_second_file_leaves_both_of_them_as_they_were()
     {
@@ -555,8 +431,6 @@ public class MeetingRendererTests
         context.Database.CurrentTransaction.ShouldBeNull();
         using (new FileStream(utterances, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            // The filesystem's own refusal, unwrapped: what asks whether the jsonl can be taken is
-            // the rename the replace would have done, so what comes back is what that rename said.
             Should.Throw<IOException>(() => MeetingRenderer.Render(context, meeting, When));
         }
 
@@ -564,8 +438,6 @@ public class MeetingRendererTests
         File.ReadAllText(utterances).ShouldBe(had.Utterances);
         ArtifactReconciler.Check(context, verifyContents: true).ShouldBeEmpty();
 
-        // And the name the refused render would have written is one that would have shown, so the
-        // two readings above are of two generations rather than of one twice.
         had.Transcript.ShouldNotContain("Renata");
         MeetingRenderer.Render(context, meeting, When);
         File.ReadAllText(transcript).ShouldContain("Renata");
@@ -601,8 +473,6 @@ public class MeetingRendererTests
         MeetingRenderer.Render(context, meeting, When);
         var firstSha = new MeetingRepository(context, TimeProvider.System).TranscribedFrom(meeting);
 
-        // Put a second response in place by hand — not through ReceiveAgainInto, whose own render
-        // would meet the trigger below first — the way MeetingRepositoryTests adds one.
         var second = CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, ResponseVersions.Named(2)));
         File.Copy(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelOneVoiceMe), second.FullName);
         context.Artifacts.Add(new Artifact
@@ -629,7 +499,6 @@ public class MeetingRendererTests
         new MeetingRepository(reopened, TimeProvider.System).TranscribedFrom(meeting).ShouldBe(firstSha);
     }
 
-    /// <summary>Every turn of one meeting as text, for comparing a render against the one before.</summary>
     private static List<string> Turns(CorpusDbContext context, Guid meeting) =>
     [
         .. context.Utterances
@@ -639,15 +508,6 @@ public class MeetingRendererTests
             .Select(turn => $"{turn.Ordinal}|{turn.SpeakerLabel}|{turn.Confidence}|{turn.Text}"),
     ];
 
-    /// <summary>
-    /// The meeting's filed response replaced by one carrying confidences the corpus will not store,
-    /// leaving the row that names it alone.
-    /// </summary>
-    /// <remarks>
-    /// The row is left alone on purpose: nothing on the render path checks a response against the
-    /// size and the hash its row carries, so the swap is invisible to a render, which is what a
-    /// folder half restored from somewhere else comes to.
-    /// </remarks>
     private static void OffTheScale(CorpusDbContext context, DirectoryInfo root, Guid meeting)
     {
         var filed = context.Artifacts.Single(artifact =>
@@ -658,15 +518,6 @@ public class MeetingRendererTests
             path, CorruptedResponses.WithConfidenceOffTheScale(File.ReadAllText(path)));
     }
 
-    /// <summary>
-    /// The one assignment a render makes without being asked: the microphone caught one voice, and
-    /// somebody has said whose microphone it is.
-    /// </summary>
-    /// <remarks>
-    /// The three on the loopback are the control. They come through the same render and stay as
-    /// the labels the provider wrote, because which of them is who is exactly what the recording
-    /// cannot know.
-    /// </remarks>
     [Fact]
     public void The_microphones_own_voice_reads_as_whoever_said_they_are_using_this()
     {
@@ -690,11 +541,6 @@ public class MeetingRendererTests
         transcript.ShouldContain("## ch0:speaker_0 — ");
     }
 
-    /// <summary>
-    /// The same meeting in a corpus nobody has answered in. There is nobody to settle a voice
-    /// onto, so every speaker reads as its label — which is the state the question on the opening
-    /// screen exists to end.
-    /// </summary>
     [Fact]
     public void A_meeting_rendered_before_anybody_said_who_is_using_this_names_nobody()
     {
@@ -709,16 +555,6 @@ public class MeetingRendererTests
             .ShouldContain("## ch1:speaker_0 — ");
     }
 
-    /// <summary>
-    /// The answer arriving after the meeting did. Every door that derives a meeting's turns comes
-    /// through here — filing a response, rendering one at a prompt, rebuilding, and the sweep the
-    /// application runs at launch — so which of them somebody happens to run next cannot decide
-    /// whether their own voice reads as a name.
-    /// </summary>
-    /// <remarks>
-    /// Three contexts, closed between: the corpus is what carries this from one to the next, and a
-    /// single warm one would let the change tracker answer where two commands on two days will not.
-    /// </remarks>
     [Fact]
     public void Rendering_again_after_the_answer_arrives_names_a_meeting_that_had_nobody()
     {
@@ -745,10 +581,6 @@ public class MeetingRendererTests
             .ShouldContain("## Ada — ");
     }
 
-    /// <summary>
-    /// A render derives what the response says and never overrules what somebody said. The label
-    /// the microphone would have settled is already somebody else's answer, so it stays theirs.
-    /// </summary>
     [Fact]
     public void What_the_microphone_would_settle_never_overrules_what_a_person_resolved()
     {
@@ -765,17 +597,6 @@ public class MeetingRendererTests
             .ShouldContain("## Jo — ");
     }
 
-    /// <summary>
-    /// A label is a place in the audio, and a meeting re-derived into another set of them leaves
-    /// rows saying somebody spoke where this corpus now reads nobody. The one somebody resolved on
-    /// a label the new turns still carry is the control: it is the row that must not go.
-    /// </summary>
-    /// <remarks>
-    /// Both labels come from <see cref="SpeakerLabels.For"/> and neither is spelled out, which is
-    /// the criterion <c>ISA.md</c> records against the importer. The stranded one is a speaker
-    /// number the fixture's loopback does not reach; that it is stranded is asserted off the turns
-    /// the render actually wrote rather than assumed.
-    /// </remarks>
     [Fact]
     public void Rendering_a_meeting_into_new_labels_leaves_no_assignment_pointing_at_a_label_that_is_gone()
     {
@@ -802,20 +623,6 @@ public class MeetingRendererTests
             .ShouldBe([carried]);
     }
 
-    /// <summary>
-    /// A render the corpus refuses costs a meeting nothing at all — including the rows somebody
-    /// made by listening, which are the most expensive kind to lose for a render that did not
-    /// happen. The delete lives inside the swap's savepoint so that stays true however the refusal
-    /// arrives.
-    /// </summary>
-    /// <remarks>
-    /// Driven through the same <c>ck_utterances_confidence</c> refusal
-    /// <see cref="A_render_outside_a_transaction_leaves_a_refused_meeting_the_turns_it_had"/> uses,
-    /// and for the same reason: it is the one refusal that arrives from inside the save with the
-    /// swap already under way. Red the day the delete is taken outside the swap's transaction —
-    /// which is what putting it in <c>Project</c>, beside <c>AssignMicrophone</c>, would do on
-    /// the path where the render holds no transaction of its own.
-    /// </remarks>
     [Fact]
     public void A_render_that_was_refused_leaves_every_assignment_where_it_was()
     {
@@ -834,7 +641,6 @@ public class MeetingRendererTests
         Voices(context).ShouldBe(had);
     }
 
-    /// <summary>Every assignment in the corpus as text, for comparing across a refused render.</summary>
     private static List<string> Voices(CorpusDbContext context) =>
     [
         .. context.SpeakerAssignments.AsNoTracking()
@@ -843,10 +649,6 @@ public class MeetingRendererTests
             .Select(row => $"{row.MeetingId}|{row.SpeakerLabel}|{row.PersonId}|{row.AssignedBy}"),
     ];
 
-    /// <summary>
-    /// Somebody saying who a speaker label is: the row a render reads to put a name in the
-    /// transcript, written here without the screen that will offer it.
-    /// </summary>
     private static void Resolved(CorpusDbContext context, Guid meeting, string label, string name)
     {
         var person = new Person
@@ -868,9 +670,6 @@ public class MeetingRendererTests
         context.SaveChanges();
     }
 
-    /// <summary>
-    /// The audio row <c>MeetingIntake</c>'s doors ask for before filing a response onto a meeting.
-    /// </summary>
     private static void WithAudio(CorpusDbContext context, Guid meeting)
     {
         context.Artifacts.Add(new Artifact
@@ -887,7 +686,6 @@ public class MeetingRendererTests
         context.SaveChanges();
     }
 
-    /// <summary>A meeting with its paid response in the corpus, ready to be rendered from.</summary>
     private static Guid Recorded(
         CorpusDbContext context,
         DirectoryInfo root,

@@ -3,10 +3,6 @@ using MeetingTranscriber.Processing.Summaries;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries;
 
-/// <summary>
-/// The bytes a provider is given to summarise a meeting: the same meeting prepares the same bytes,
-/// a changed word changes the hash, and a meeting with nothing to summarise refuses to prepare.
-/// </summary>
 public class MeetingInputTests
 {
     private static readonly UtcTimestamp When = UtcTimestamp.From(new DateTimeOffset(2026, 3, 4, 14, 0, 0, TimeSpan.Zero));

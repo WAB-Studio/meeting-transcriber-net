@@ -20,20 +20,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Tests.Jobs;
 
-/// <summary>
-/// Sending every due transcription, one corpus at a time, under the corpus's own lease.
-/// </summary>
-/// <remarks>
-/// Every job here is queued through <see cref="MeetingJobs.Take"/> or
-/// <see cref="RecordedMeetings.Started"/>, and every pass takes the lease through
-/// <see cref="RunnerLease.TryTake"/> — the same two doors a real launch and a real press go
-/// through, so nothing here proves a shortcut the application does not have.
-/// </remarks>
 public sealed class JobRunnerTests
 {
     private static readonly UtcTimestamp When = UtcTimestamp.Parse("2026-09-25T09:00:00.000Z");
 
-    /// <summary>Goes red with the query narrowed to <see cref="JobState.Running"/>.</summary>
     [Fact]
     public async Task A_queued_transcription_comes_back_transcribed_with_nothing_pressed()
     {
@@ -63,7 +53,6 @@ public sealed class JobRunnerTests
         reopened.Artifacts.Count(row => row.MeetingId == meeting).ShouldBeGreaterThan(0);
     }
 
-    /// <summary>Goes red with due-ness asked of the state alone, ignoring <c>NextAttemptAt</c>.</summary>
     [Fact]
     public async Task Nothing_waiting_on_a_person_is_ever_started_by_itself()
     {
@@ -82,9 +71,6 @@ public sealed class JobRunnerTests
             var retryingJob = new MeetingJobs(context, When).Take(retrying);
             retryingJob.Start(When);
 
-            // An hour past whenever this really runs, and not past `When`: the pass below is asked
-            // over `TimeProvider.System`, so a bound fixed to the fixture's own instant could have
-            // already passed by the time a real clock reads it.
             var notBefore = UtcTimestamp.From(TimeProvider.System.GetUtcNow()) + Duration.FromMilliseconds(3_600_000);
             retryingJob.FailRetryable("a transient failure", notBefore);
             context.SaveChanges();
@@ -143,7 +129,6 @@ public sealed class JobRunnerTests
         reopened.ProcessingJobs.Single(row => row.Id == jobId).State.ShouldBe(JobState.Pending);
     }
 
-    /// <summary>Goes red with <c>NothingWasCharged</c> answered with <c>FailRetryable</c>.</summary>
     [Fact]
     public async Task A_call_the_provider_refused_leaves_the_stage_offered_again()
     {
@@ -176,7 +161,6 @@ public sealed class JobRunnerTests
         job2.Failure.ShouldBe(JobFailure.KeyRefused);
     }
 
-    /// <summary>Goes red with <c>MayHaveBeenCharged</c> answered with <c>FailPermanently</c>.</summary>
     [Fact]
     public async Task A_call_that_may_already_have_been_charged_for_stops_on_a_person()
     {
@@ -208,7 +192,6 @@ public sealed class JobRunnerTests
         job2.AwaitingReason.ShouldNotBeNull();
     }
 
-    /// <summary>Goes red with the cancellation falling through to a written outcome.</summary>
     [Fact]
     public async Task A_send_the_application_walked_out_of_leaves_the_job_where_a_restart_will_find_it()
     {
@@ -243,7 +226,6 @@ public sealed class JobRunnerTests
         job2.Attempt.ShouldBe(1);
     }
 
-    /// <summary>Asserted on the queued job by its id, and never on <paramref name="called"/> being true.</summary>
     [Fact]
     public async Task A_meeting_transcribed_while_its_job_waited_is_not_sent_and_its_job_succeeds()
     {
@@ -254,8 +236,6 @@ public sealed class JobRunnerTests
         {
             var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
 
-            // Transcribed leaves the response filed and its own job Pending — the shape a meeting
-            // whose response was filed by a run this pass never made looks like from the outside.
             MeetingRows.Transcribed(context, meeting, When, responseSha256: new string('e', 64));
             context.SaveChanges();
             jobId = context.ProcessingJobs.Single(row => row.MeetingId == meeting).Id;
@@ -324,7 +304,6 @@ public sealed class JobRunnerTests
         job2.Attempt.ShouldBe(1);
     }
 
-    /// <summary>Goes red with the write guarded on <c>CanMoveTo</c> alone.</summary>
     [Fact]
     public async Task A_pass_whose_job_was_taken_again_under_it_writes_nothing()
     {
@@ -344,8 +323,6 @@ public sealed class JobRunnerTests
 
         SendingToTheProvider send = async (_, _, response, stopping) =>
         {
-            // A restart and a retry, both under a second connection, while this pass's own call is
-            // still out — the same shape a lease lost and regained under a live call would leave.
             using (var elsewhere = corpus.Open())
             {
                 var racing = elsewhere.ProcessingJobs.Single(row => row.Id == jobId);
@@ -371,7 +348,6 @@ public sealed class JobRunnerTests
         job2.Attempt.ShouldBe(2);
     }
 
-    /// <summary>A corpus.db of garbage bytes gives one line and no throw.</summary>
     [Fact]
     public async Task A_pass_over_a_corpus_that_will_not_open_says_so_and_does_nothing()
     {
@@ -397,7 +373,6 @@ public sealed class JobRunnerTests
         called.ShouldBeFalse();
     }
 
-    /// <summary>Goes red with the delay first: the job never succeeds.</summary>
     [Fact]
     public async Task The_pump_looks_once_before_it_waits()
     {
@@ -528,11 +503,6 @@ public sealed class JobRunnerTests
         reopened.ProcessingJobs.Single(row => row.Id == pendingJob).State.ShouldBe(JobState.Succeeded);
     }
 
-    /// <summary>
-    /// Goes red when <c>Start</c> is stamped with the pass's own <c>now</c> instead of a fresh
-    /// read at the moment it is taken, and red when <c>Apply</c> is stamped that same way instead
-    /// of a fresh read once the call has ended.
-    /// </summary>
     [Fact]
     public async Task Each_job_is_stamped_with_when_its_own_call_began_and_ended()
     {
@@ -559,8 +529,6 @@ public sealed class JobRunnerTests
         var clock = new MovingClock(When.Value);
         var calls = 0;
 
-        // Two different fixtures: the same response bytes filed for two different meetings is a
-        // conflict the corpus itself refuses, and that refusal is not what this test is about.
         SendingToTheProvider send = async (_, _, response, stopping) =>
         {
             clock.Advance(TimeSpan.FromSeconds(60));
@@ -587,7 +555,6 @@ public sealed class JobRunnerTests
         stamped2.FinishedAt.ShouldBe(When + Duration.FromSeconds(120));
     }
 
-    /// <summary>Goes red when <c>SendAgainAsync</c> runs a pass.</summary>
     [Fact]
     public async Task Sending_again_sends_the_job_it_was_handed_and_no_other_due_one()
     {
@@ -685,7 +652,6 @@ public sealed class JobRunnerTests
         called.ShouldBeFalse();
     }
 
-    /// <summary>Goes red with <c>Filed</c> not special-cased: the door already moved the job.</summary>
     [Fact]
     public async Task A_queued_summary_comes_back_summarised_with_nothing_pressed()
     {
@@ -708,7 +674,6 @@ public sealed class JobRunnerTests
         reopened.ProcessingJobs.Single(row => row.Id == jobId).State.ShouldBe(JobState.Succeeded);
     }
 
-    /// <summary>Goes red with the queueing in <c>Settle</c> dropped: nothing then asks for the summary.</summary>
     [Fact]
     public async Task A_transcription_filed_under_transcribe_and_summarise_queues_the_summary()
     {
@@ -740,7 +705,6 @@ public sealed class JobRunnerTests
         reopened.ProcessingJobs.Any(row => row.MeetingId == meeting && row.Kind == JobKind.Extract).ShouldBeFalse();
     }
 
-    /// <summary>Goes red with the queueing outside its own catch: the transcription would not be settled.</summary>
     [Fact]
     public async Task A_summary_that_cannot_be_queued_leaves_the_transcription_filed()
     {
@@ -749,7 +713,6 @@ public sealed class JobRunnerTests
 
         using (var context = corpus.Open())
         {
-            // A corpus that refuses exactly the row a summary needs, and nothing else.
             context.Database.ExecuteSqlRaw(
                 "CREATE TRIGGER refuse_summaries BEFORE INSERT ON processing_jobs WHEN NEW.kind = 'extract' "
                 + "BEGIN SELECT RAISE(ABORT, 'no summaries here'); END;");
@@ -765,7 +728,6 @@ public sealed class JobRunnerTests
         reopened.ProcessingJobs.Any(row => row.MeetingId == meeting && row.Kind == JobKind.Extract).ShouldBeFalse();
     }
 
-    /// <summary>Goes red with the naming dropped from <c>SettleSummary</c>'s filed arm.</summary>
     [Fact]
     public async Task An_accepted_summary_with_a_title_names_a_meeting_nobody_named()
     {
@@ -782,7 +744,6 @@ public sealed class JobRunnerTests
         reopened.Meetings.Single(row => row.Id == meeting).Title.ShouldBe("Lanzamiento de la campana");
     }
 
-    /// <summary>Goes red with the title written whatever the meeting already reads as.</summary>
     [Fact]
     public async Task A_meeting_somebody_named_keeps_its_name()
     {
@@ -822,7 +783,6 @@ public sealed class JobRunnerTests
         reopened.Meetings.Single(row => row.Id == meeting).Title.ShouldBeNull();
     }
 
-    /// <summary>Goes red with the runner or the door touching the earlier run's rows.</summary>
     [Fact]
     public async Task A_summary_asked_for_again_is_kept_beside_the_one_before()
     {
@@ -867,7 +827,6 @@ public sealed class JobRunnerTests
             .ShouldBe("Se movio la fecha de lanzamiento.");
     }
 
-    /// <summary>Goes red with the two kinds ordered by <c>CreatedAt</c> alone.</summary>
     [Fact]
     public async Task A_pass_sends_the_transcriptions_before_the_summaries()
     {
@@ -877,8 +836,6 @@ public sealed class JobRunnerTests
 
         using (var context = corpus.OpenMigrated())
         {
-            // The summary's own job is queued first, so an order taken from CreatedAt alone would
-            // run it ahead of the transcription.
             var (_, extract) = ArrangeSummarisable(corpus, When);
             extractJob = extract;
 
@@ -897,14 +854,10 @@ public sealed class JobRunnerTests
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
-        // The pass is one worker taking one job at a time (the class's own remarks), so `Ran`
-        // already reports call order — and the summary was asked exactly once, not ahead of the
-        // transcription and not skipped.
         run.Ran.ShouldBe([transcribeJob, extractJob]);
         provider.Requests.Count.ShouldBe(1);
     }
 
-    /// <summary>Goes red with the retry bound misread — a fourth attempt, or none at all.</summary>
     [Fact]
     public async Task A_summariser_that_does_not_answer_is_tried_again_later_and_then_not_at_all()
     {
@@ -957,7 +910,6 @@ public sealed class JobRunnerTests
         }
     }
 
-    /// <summary>Goes red with a summariser that is not there retried instead of failed at once.</summary>
     [Fact]
     public async Task Without_a_summariser_on_this_machine_the_summary_fails_for_good_at_once()
     {
@@ -982,10 +934,6 @@ public sealed class JobRunnerTests
         job.Failure.ShouldBe(JobFailure.NoSummariserOnThisMachine);
     }
 
-    /// <summary>
-    /// Goes red with a memory file mapped to <c>DidNotAnswer</c>: the job would then be tried again
-    /// twice, and each try would be refused for the same file.
-    /// </summary>
     [Fact]
     public async Task A_summary_refused_for_a_memory_file_fails_for_good_at_once_and_says_which()
     {
@@ -1009,7 +957,6 @@ public sealed class JobRunnerTests
         job.Failure.ShouldBe(JobFailure.MemoryFileInTheWay);
     }
 
-    /// <summary>Goes red with an Extract job taken even though no summariser was handed over.</summary>
     [Fact]
     public async Task A_pass_given_no_summariser_leaves_the_summaries_queued()
     {
@@ -1030,8 +977,6 @@ public sealed class JobRunnerTests
             reopened.ProcessingJobs.Single(row => row.Id == jobId).State.ShouldBe(JobState.Pending);
         }
 
-        // Given a summariser on the next pass, the very same job it left alone is the one it takes —
-        // "queued", not quietly dropped.
         var provider = new FakeSummaries().Answering(new SummaryProviderAnswer.Extracted(
             Utf8(Accepted(meeting)), "1.0", "opus", null));
 
@@ -1042,7 +987,6 @@ public sealed class JobRunnerTests
         later.Ran.ShouldBe([jobId]);
     }
 
-    /// <summary>Goes red with <c>Take</c> not told the kind — an Extract job sent as a transcription.</summary>
     [Fact]
     public async Task Sending_again_sends_only_a_transcription()
     {
@@ -1068,11 +1012,6 @@ public sealed class JobRunnerTests
         reopened.ProcessingJobs.Single(row => row.Id == extractJob).State.ShouldBe(JobState.Pending);
     }
 
-    /// <summary>
-    /// Goes red with the watcher's token not handed on to the provider: a pass stopped from the
-    /// screen would then either hang on a provider that never answers, or write a second move over
-    /// the one <c>MeetingJobs.StopSummary</c> already made.
-    /// </summary>
     [Fact]
     public async Task A_summary_somebody_stopped_is_let_go_within_a_look()
     {
@@ -1114,11 +1053,6 @@ public sealed class JobRunnerTests
         reopened.ProcessingJobs.Single(row => row.Id == jobId).State.ShouldBe(JobState.Cancelled);
     }
 
-    /// <summary>
-    /// The half of ISC-209 for a second summary that never ran: stopped while it waited, it is not
-    /// sent. Goes red with the runner treating <see cref="JobState.Cancelled"/> as due, or with the
-    /// stop not written.
-    /// </summary>
     [Fact]
     public async Task A_second_summary_stopped_before_it_ran_is_never_sent()
     {
@@ -1154,13 +1088,6 @@ public sealed class JobRunnerTests
         reopened.ProcessingJobs.Single(row => row.Id == second).State.ShouldBe(JobState.Cancelled);
     }
 
-    /// <summary>
-    /// The pump's own cancellation, mid-summary, still rethrows — the same fact
-    /// <see cref="A_send_the_application_walked_out_of_leaves_the_job_where_a_restart_will_find_it"/>
-    /// proves for a transcription. Goes red with the linked-token catch clauses in
-    /// <c>RunSummaryAsync</c> reordered, or with a pump shutdown read as a screen stop and so
-    /// swallowed instead of let out.
-    /// </summary>
     [Fact]
     public async Task A_summary_the_application_walked_out_of_leaves_the_job_where_a_restart_will_find_it()
     {
@@ -1188,10 +1115,6 @@ public sealed class JobRunnerTests
         job.Attempt.ShouldBe(1);
     }
 
-    /// <summary>
-    /// A transcription queued while a summary is in flight is sent before that summary answers.
-    /// Goes red with the summary lane awaited inline by the look, which is one serial pump again.
-    /// </summary>
     [Fact]
     public async Task A_transcription_queued_while_a_summary_runs_is_sent_before_the_summary_answers()
     {
@@ -1236,10 +1159,6 @@ public sealed class JobRunnerTests
         }
     }
 
-    /// <summary>
-    /// The restart sweep each look makes leaves alone the one summary this pump is running.
-    /// Goes red with the pump naming no job in flight, which stops it on a person a look later.
-    /// </summary>
     [Fact]
     public async Task A_look_while_a_summary_runs_does_not_stop_it()
     {
@@ -1276,7 +1195,6 @@ public sealed class JobRunnerTests
         }
     }
 
-    /// <summary>A provider that answers the meeting's accepted summary only once the test lets it.</summary>
     private static (LambdaProvider Provider, TaskCompletionSource Release) ASummaryThatWaits(Guid meeting)
     {
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1306,7 +1224,6 @@ public sealed class JobRunnerTests
         return false;
     }
 
-    /// <summary>A meeting with turns, and a queued <see cref="JobKind.Extract"/> job over it.</summary>
     private static (Guid Meeting, Guid JobId) ArrangeSummarisable(TemporaryCorpus corpus, UtcTimestamp createdAt)
     {
         using var context = corpus.OpenMigrated();
@@ -1315,10 +1232,6 @@ public sealed class JobRunnerTests
             ["Este es el primer turno de la reunion.", "Y este es el segundo."],
             responseSha256: new string('a', 64));
 
-        // MeetingRows.Recorded's own transcription job is left Pending — fine for the door tests
-        // it was built for, which never run a pass, but a real RunWhatIsDueAsync would pick it up
-        // beside the Extract job this test is actually about. Settled here so the meeting reads
-        // exactly like one a pass already finished transcribing.
         var transcribed = context.ProcessingJobs.Single(
             row => row.MeetingId == meeting && row.Kind == JobKind.Transcribe);
         transcribed.Start(createdAt);
@@ -1331,7 +1244,6 @@ public sealed class JobRunnerTests
         return (meeting, job.Id);
     }
 
-    /// <summary>A recorded meeting with a transcription queued over it, under the setting given.</summary>
     private static (Guid Meeting, Guid JobId) ArrangeTranscribable(TemporaryCorpus corpus, PostRecordingAction settled)
     {
         using var context = corpus.OpenMigrated();
@@ -1391,16 +1303,6 @@ public sealed class JobRunnerTests
 
     private static byte[] Utf8(JsonNode node) => Encoding.UTF8.GetBytes(node.ToJsonString());
 
-    /// <summary>
-    /// Wraps a provider and runs <paramref name="onExtract"/> beside every call to
-    /// <see cref="ISummaryProvider.ExtractAsync"/>, so a test can record when the summary side of a
-    /// pass actually ran without needing its own fake.
-    /// </summary>
-    /// <summary>
-    /// A provider whose one call is whatever the test hands it, for the one fact
-    /// <see cref="FakeSummaries"/> has no shape for: reacting to the token it is given rather than
-    /// answering from a fixed queue.
-    /// </summary>
     private sealed class LambdaProvider(
         Func<ExtractionRequest, CancellationToken, Task<SummaryProviderAnswer>> extract) : ISummaryProvider
     {
@@ -1413,7 +1315,6 @@ public sealed class JobRunnerTests
             extract(request, stopping);
     }
 
-    /// <summary>A job queued directly, left <see cref="JobState.Pending"/> for the caller to start.</summary>
     private static Guid QueueDirectly(CorpusDbContext context, Guid meeting)
     {
         var job = ProcessingJob.Queue(
@@ -1431,11 +1332,6 @@ public sealed class JobRunnerTests
             return body.Length;
         };
 
-    /// <summary>
-    /// A <see cref="TimeProvider"/> whose timer never calls back, for proving a pump looks before
-    /// it waits: <see cref="Task.Delay(TimeSpan, TimeProvider, CancellationToken)"/> still completes
-    /// on the caller's own token even when the provider's own timer would never fire it.
-    /// </summary>
     private sealed class TimersNeverFire : TimeProvider
     {
         public override ITimer CreateTimer(
@@ -1454,10 +1350,6 @@ public sealed class JobRunnerTests
         }
     }
 
-    /// <summary>
-    /// A clock that only moves when a test moves it, for telling two stamps taken moments apart
-    /// in the same call apart from one another.
-    /// </summary>
     private sealed class MovingClock(DateTimeOffset start) : TimeProvider
     {
         private DateTimeOffset _now = start;

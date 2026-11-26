@@ -6,19 +6,10 @@ using Shouldly;
 
 namespace MeetingTranscriber.Processing.Tests.Deepgram;
 
-/// <summary>
-/// ISC-232: what goes up decodes to exactly the samples recorded, each on its own channel.
-/// </summary>
 public sealed class FlacEncoderTests
 {
     private const int Rate = 16_000;
 
-    /// <summary>
-    /// Two channels holding different things — speech-shaped noise on one, a tone, silence and the
-    /// extremes on the other — over a length that is not a whole number of frames. Red the day a
-    /// predictor, a Rice code or the last frame's size is wrong, and red the day one channel's bits
-    /// land in the other's.
-    /// </summary>
     [Fact]
     public void Two_channels_come_back_sample_for_sample_each_on_its_own_channel()
     {
@@ -46,10 +37,6 @@ public sealed class FlacEncoderTests
         decoded.Channels[1].ShouldBe(microphone);
     }
 
-    /// <summary>
-    /// A channel that heard nothing comes back as nothing, while the other was loud. Red the day the
-    /// channels are coded together in a way that leaks one into the other.
-    /// </summary>
     [Fact]
     public void A_silent_channel_beside_a_loud_one_stays_silent()
     {
@@ -62,10 +49,6 @@ public sealed class FlacEncoderTests
         decoded.Channels[0].ShouldBe(loud);
     }
 
-    /// <summary>
-    /// This application's own recordings carry an 18-byte <c>fmt </c> chunk and a chunk before
-    /// <c>data</c>, so the audio does not start at byte 44. Red the day the header is assumed.
-    /// </summary>
     [Fact]
     public void The_audio_is_found_by_its_chunks_and_not_at_byte_44()
     {
@@ -78,10 +61,6 @@ public sealed class FlacEncoderTests
         decoded.Channels[1].ShouldBe(two);
     }
 
-    /// <summary>
-    /// More frames than one byte of frame number holds, which is every meeting over 33 seconds.
-    /// Red the day the frame number's multi-byte coding is wrong.
-    /// </summary>
     [Fact]
     public void A_meeting_of_more_than_a_hundred_and_twenty_eight_frames_comes_back_whole()
     {
@@ -90,7 +69,6 @@ public sealed class FlacEncoderTests
         RoundTrip(Wav(fmtBytes: 16, track)).Channels.ShouldHaveSingleItem().ShouldBe(track);
     }
 
-    /// <summary>A single track, which is what a diarized meeting is sent as.</summary>
     [Fact]
     public void One_track_comes_back_sample_for_sample()
     {
@@ -99,10 +77,6 @@ public sealed class FlacEncoderTests
         RoundTrip(Wav(fmtBytes: 16, track)).Channels.ShouldHaveSingleItem().ShouldBe(track);
     }
 
-    /// <summary>
-    /// A data chunk that declares more than the file holds ends where the file does, on the last
-    /// whole frame — what a copy cut off half way leaves.
-    /// </summary>
     [Fact]
     public void A_data_chunk_that_outruns_the_file_ends_on_its_last_whole_frame()
     {
@@ -118,10 +92,6 @@ public sealed class FlacEncoderTests
         decoded.Channels[1].ShouldBe(two[..4999]);
     }
 
-    /// <summary>
-    /// A width this does not encode is left for the caller to send as it is, and nothing is
-    /// written for it.
-    /// </summary>
     [Fact]
     public void A_wav_that_is_not_16_bit_is_not_encoded()
     {
@@ -141,7 +111,6 @@ public sealed class FlacEncoderTests
         return FlacReader.Read(into.ToArray());
     }
 
-    /// <summary>Noise smoothed into something a predictor can bite on, the way speech is.</summary>
     private static int[] Noise(int length, int seed, int amplitude)
     {
         var random = new Random(seed);
@@ -156,7 +125,6 @@ public sealed class FlacEncoderTests
         return samples;
     }
 
-    /// <summary>A 16-bit PCM WAV of the channels given, written byte by byte.</summary>
     private static byte[] Wav(int fmtBytes, params int[][] channels) =>
         Wav(fmtBytes, channels, chunkBeforeData: false);
 

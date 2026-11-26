@@ -13,10 +13,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Tests.Export;
 
-/// <summary>
-/// What an export takes out of a corpus, and what it leaves. Every fact walks the folder the export
-/// made and reads its files as a person with nothing installed would.
-/// </summary>
 public class CorpusExportTests
 {
     private static readonly UtcTimestamp Then =
@@ -226,10 +222,6 @@ public class CorpusExportTests
             .ShouldNotContain(file => file.Name == CorpusExport.HandCorrectionsName);
     }
 
-    /// <summary>
-    /// Which summary a meeting shows is one of the things somebody settled by hand, so it goes with
-    /// the rest of that file. Goes red with <c>SummaryShown</c> left out of the record.
-    /// </summary>
     [Fact]
     public void The_summary_a_meeting_shows_goes_with_what_was_corrected_by_hand()
     {
@@ -409,7 +401,6 @@ public class CorpusExportTests
     private static FileInfo Only(CorpusExported exported, string name) =>
         exported.Folder.GetFiles(name, SearchOption.AllDirectories).ShouldHaveSingleItem();
 
-    /// <summary>A folder's card, read with the framework's JSON and never with <c>MeetingManifest</c>.</summary>
     private static JsonElement Card(DirectoryInfo folder) =>
         JsonDocument.Parse(File.ReadAllText(Path.Combine(folder.FullName, "manifest.json"))).RootElement.Clone();
 }

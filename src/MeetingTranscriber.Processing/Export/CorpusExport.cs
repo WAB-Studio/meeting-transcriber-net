@@ -15,58 +15,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Export;
 
-/// <summary>What an export left: where, how many meetings, and what the corpus records that the disk did not have.</summary>
-/// <param name="Folder">The finished export, with no <c>.partial</c> on it.</param>
-/// <param name="Meetings">How many meetings have a folder in it.</param>
-/// <param name="LeftOut">The corpus-relative paths the corpus records and the disk did not hold.</param>
 public sealed record CorpusExported(DirectoryInfo Folder, int Meetings, IReadOnlyList<string> LeftOut);
 
-/// <summary>
-/// Takes what a person chose out of the corpus into a folder that can be read with nothing
-/// installed.
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>A tick is a kind of thing.</b> <see cref="KindOf"/> is the one place that says which
-/// artifact belongs to which <see cref="ExportKind"/>. With <see cref="ExportKind.HandCorrections"/>
-/// unticked nothing that carries a hand correction goes: the corpus's own <c>transcript.md</c> holds
-/// names on voices, corrected words and the context note, so it is replaced by a transcript the
-/// export renders itself over the stored turns with none of them. Stored turns never carry a
-/// correction, so every word is the one the provider returned. A meeting's title goes either way,
-/// because it is the meeting's name and not a correction.
-/// </para>
-/// <para>
-/// <b>It lives here and not beside storage</b> because the bare transcript goes through
-/// <see cref="TranscriptRenderer"/>, which <c>Infrastructure</c> cannot see.
-/// </para>
-/// <para>
-/// <b>A new folder, built under a <c>.partial</c> name and renamed when whole.</b> It never writes
-/// into a folder that already holds something of the person's, and a crash leaves a name that says
-/// it is unfinished. An export that threw leaves its <c>.partial</c> folder where it is.
-/// </para>
-/// <para>
-/// <b>A file the corpus records and the disk does not have is left out, named in <c>index.md</c>,
-/// and does not stop the export.</b> A copy is checked by length against the row and never hashed:
-/// reading every byte of hours of audio twice is what <c>check --verify-contents</c> is for.
-/// Every other failure throws. It runs no integrity check: it reads rows through the model and
-/// files through their rows, so a corpus SQLite cannot read fails at the first read.
-/// </para>
-/// <para>
-/// A meeting on its way out (<see cref="LifecycleState.Deleting"/> or deleted) is not exported.
-/// </para>
-/// </remarks>
 public static class CorpusExport
 {
-    /// <summary>The start of the folder an export is made in, followed by its instant.</summary>
     public const string FolderPrefix = "meeting-transcriber-export-";
 
-    /// <summary>The suffix an export carries while it is being written.</summary>
     public const string PartialSuffix = ".partial";
 
-    /// <summary>The file at the root that says what is in the export.</summary>
     public const string IndexName = "index.md";
 
-    /// <summary>The record of what somebody settled by hand, one per meeting and one at the root.</summary>
     public const string HandCorrectionsName = "hand-corrections.json";
 
     private const int MostOfATitle = 80;
@@ -80,20 +38,6 @@ public static class CorpusExport
 
     private static readonly UTF8Encoding Utf8 = new(false);
 
-    /// <summary>Exports every active meeting into a new folder inside <paramref name="chosen"/>.</summary>
-    /// <remarks>
-    /// The folder is a path and not a <see cref="DirectoryInfo"/>: a corpus and a folder are never
-    /// taken as two arguments of one type pair here (<c>CorpusIsOneThingTests</c> holds every
-    /// public member to it), and this folder is not the corpus's own — it is where the person
-    /// wants a copy, so nothing about it can disagree with the corpus.
-    /// </remarks>
-    /// <param name="context">The corpus.</param>
-    /// <param name="chosen">The full path of the folder the person picked. Nothing in it is touched.</param>
-    /// <param name="kinds">What goes. Never empty.</param>
-    /// <param name="zone">The zone a meeting's start is written in, in its folder's name.</param>
-    /// <param name="now">The export's instant.</param>
-    /// <exception cref="ArgumentException"><paramref name="kinds"/> is empty.</exception>
-    /// <exception cref="IOException">The folder this would make is already standing.</exception>
     public static CorpusExported Into(
         CorpusDbContext context,
         string chosen,
@@ -202,16 +146,12 @@ public static class CorpusExport
 
         Directory.Move(partial.FullName, finished.FullName);
 
-        // Last, and after the rename: an export that threw never becomes the last one.
         try
         {
             new CorpusSettings(context).Exported(new LastExport(now, ticked, meetings.Length, finished.FullName));
         }
         catch (DbUpdateException notRemembered)
         {
-            // The export is whole and in its final place; only the line about it could not be kept.
-            // Saying the screen's generic failure would send somebody looking for an export that is
-            // there, so the message names the folder.
             throw new IOException(
                 $"The export is whole in '{finished.FullName}', but the corpus could not remember it: {notRemembered.Message}",
                 notRemembered);
@@ -222,10 +162,6 @@ public static class CorpusExport
 
     private const string TranscriptFile = "transcript.md";
 
-    /// <summary>
-    /// Which tick an artifact goes under, or nothing for what the export never carries: the card
-    /// (it writes its own), the machine's copy of the turns and the spool.
-    /// </summary>
     private static ExportKind? KindOf(ArtifactKind kind) => kind switch
     {
         ArtifactKind.Audio => ExportKind.Audio,
@@ -233,7 +169,6 @@ public static class CorpusExport
         ArtifactKind.Transcript => ExportKind.Transcripts,
         ArtifactKind.Extraction => ExportKind.Summaries,
 
-        // Nothing writes a row of this kind yet. It goes with the summaries once something does.
         ArtifactKind.Summary => ExportKind.Summaries,
         ArtifactKind.Manifest => null,
         ArtifactKind.Utterances => null,
@@ -241,16 +176,11 @@ public static class CorpusExport
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown artifact kind."),
     };
 
-    /// <summary>
-    /// Whether an artifact is copied. The corpus's own <c>transcript.md</c> carries names, corrected
-    /// words and the context note, so it goes only with the hand corrections.
-    /// </summary>
     private static bool Carries(IReadOnlySet<ExportKind> kinds, ArtifactKind artifact) =>
         KindOf(artifact) is { } kind
         && kinds.Contains(kind)
         && (artifact is not ArtifactKind.Transcript || kinds.Contains(ExportKind.HandCorrections));
 
-    /// <summary>Copies one artifact. False when the disk did not have it, or had something of another length.</summary>
     private static bool Copy(DirectoryInfo root, DirectoryInfo folder, Artifact artifact)
     {
         var prefix = $"{CorpusFiles.Meetings}/{artifact.MeetingId}/";
@@ -471,11 +401,6 @@ public static class CorpusExport
 
     private sealed record Correction(string Wrong, string Right, string MatchMode);
 
-    /// <param name="SummaryShown">
-    /// The run whose output is the export's <c>extractions/&lt;id&gt;.json</c> when the export also
-    /// carries the summaries, and which the meeting showed — a choice somebody may have made by
-    /// putting an earlier summary back. Null where no summary was accepted.
-    /// </param>
     private sealed record MeetingCorrections(
         Guid MeetingId,
         string? Context,

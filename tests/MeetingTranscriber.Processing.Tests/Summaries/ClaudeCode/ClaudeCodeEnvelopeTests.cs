@@ -5,7 +5,6 @@ using MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries.ClaudeCode;
 
-/// <summary>What Claude Code's own envelope is read as, and what only this file may know about it.</summary>
 public class ClaudeCodeEnvelopeTests
 {
     private const string ProviderVersion = "1.2.3 (Claude Code)";
@@ -26,31 +25,26 @@ public class ClaudeCodeEnvelopeTests
     {
         var data = new TheoryData<byte[], string, string?>
         {
-            // A plain result, no fence.
             { Bytes(FakeClaudeCode.Envelope("""{"schema_version":"1"}""")), """{"schema_version":"1"}""", ClaudeCodeSummaries.Model },
 
-            // A result fenced in Markdown.
             {
                 Bytes(FakeClaudeCode.Envelope("```json\n{\"schema_version\":\"1\"}\n```")),
                 """{"schema_version":"1"}""",
                 ClaudeCodeSummaries.Model
             },
 
-            // No modelUsage at all: the constant.
             {
                 Bytes(FakeClaudeCode.Envelope("""{"a":1}""", sessionId: "s-1")),
                 """{"a":1}""",
                 ClaudeCodeSummaries.Model
             },
 
-            // modelUsage present but empty: nothing to choose among, same as none at all.
             {
                 Bytes(Wrap("""{"a":1}""", modelUsage: "\"modelUsage\":{}")),
                 """{"a":1}""",
                 ClaudeCodeSummaries.Model
             },
 
-            // Two modelUsage entries, the housekeeping model billed first: the sonnet one wins.
             {
                 Bytes(Wrap("""{"a":1}""", modelUsage: """
                     "modelUsage":{"claude-haiku-housekeeping":{"outputTokens":900},"claude-sonnet-4-5":{"outputTokens":5}}
@@ -59,7 +53,6 @@ public class ClaudeCodeEnvelopeTests
                 "claude-sonnet-4-5"
             },
 
-            // Two entries, neither sonnet: the one with more outputTokens wins.
             {
                 Bytes(Wrap("""{"a":1}""", modelUsage: """
                     "modelUsage":{"claude-opus":{"outputTokens":5},"claude-haiku":{"outputTokens":40}}
@@ -128,11 +121,6 @@ public class ClaudeCodeEnvelopeTests
         didNotAnswer.Said.ShouldNotContain(new string('x', 201));
     }
 
-    /// <summary>
-    /// Every word that only <see cref="ClaudeCodeEnvelope"/> may read is kept to
-    /// <c>Summaries/ClaudeCode/</c> — red were <c>SummarisingAMeeting</c>, or any other file outside
-    /// this folder, ever to spell one of the three itself.
-    /// </summary>
     [Fact]
     public void Only_the_adapter_knows_how_the_answer_is_wrapped()
     {

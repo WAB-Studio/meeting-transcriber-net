@@ -3,17 +3,8 @@ using MeetingTranscriber.Processing.Deepgram;
 
 namespace MeetingTranscriber.Processing.Tests.Deepgram;
 
-/// <summary>
-/// What each profile asks the provider for. It is billable configuration, so it is spelled here
-/// literally rather than rebuilt from the same rule the code uses.
-/// </summary>
 public class DeepgramRequestTests
 {
-    /// <summary>
-    /// The whole of what goes on the wire, both profiles, written out. Red when an option is
-    /// added, removed, reordered or respelled — which is what makes one billable configuration look
-    /// like another one, and what would let the same call be paid for twice.
-    /// </summary>
     [Fact]
     public void Each_profile_spells_the_whole_of_what_it_asks_for()
     {
@@ -24,10 +15,6 @@ public class DeepgramRequestTests
             "model=nova-3&language=es&smart_format=true&utterances=true&diarize_model=v2");
     }
 
-    /// <summary>
-    /// The same ask twice is the same value, which is what lets a caller ask whether this exact
-    /// billable configuration has already been paid for.
-    /// </summary>
     [Fact]
     public void The_same_ask_is_the_same_value()
     {
@@ -38,10 +25,6 @@ public class DeepgramRequestTests
             .ShouldNotBe(new DeepgramRequest(SourceProfile.Diarize, "es"));
     }
 
-    /// <summary>
-    /// The pair that decides whether a request has already been paid for: two requests asking the
-    /// same thing hash the same, and two asking differently do not.
-    /// </summary>
     [Fact]
     public void Two_requests_asking_the_same_thing_hash_the_same_and_two_asking_differently_do_not()
     {
@@ -67,11 +50,6 @@ public class DeepgramRequestTests
         new DeepgramRequest(SourceProfile.Diarize, " es ").Language.ShouldBe("es");
     }
 
-    /// <summary>
-    /// ISC-233: no profile asks for speakers to be told apart through <c>diarize</c>, which
-    /// Deepgram deprecated and routes to its first diarizer, and none sends it beside
-    /// <c>diarize_model</c>, which Deepgram refuses. Red the day the boolean comes back.
-    /// </summary>
     [Fact]
     public void No_profile_asks_for_the_deprecated_diarizer()
     {
@@ -84,11 +62,6 @@ public class DeepgramRequestTests
         }
     }
 
-    /// <summary>
-    /// A profile the domain does not have never becomes a request. Both switches are read off
-    /// <see cref="SourceProfileExtensions"/>, so the refusal comes from the one place that knows which
-    /// profiles exist rather than from a mapping copied into this project.
-    /// </summary>
     [Fact]
     public void A_profile_the_domain_does_not_have_is_not_asked_for()
     {

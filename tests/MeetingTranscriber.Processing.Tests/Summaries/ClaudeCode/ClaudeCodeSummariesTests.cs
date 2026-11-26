@@ -9,10 +9,6 @@ using MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries.ClaudeCode;
 
-/// <summary>
-/// Runs the real <c>ClaudeCodeSummaries</c> over a real, generated <c>claude.cmd</c> — proving the
-/// adapter's own process handling rather than a stand-in for the interface it implements.
-/// </summary>
 public class ClaudeCodeSummariesTests : IDisposable
 {
     private static readonly Guid MeetingId = Guid.Parse("11111111-1111-1111-1111-111111111111");
@@ -101,8 +97,6 @@ public class ClaudeCodeSummariesTests : IDisposable
         const string AuthToken = "ANTHROPIC_AUTH_TOKEN";
         const string GitHubToken = "GITHUB_TOKEN";
         const string Canary = "MT_CANARY_SECRET";
-        // The parent spells PATH "Path", as a GitHub runner does: Windows treats them as one name,
-        // and what the run recorded must too.
         var path = Environment.GetEnvironmentVariable("PATH");
         Environment.SetEnvironmentVariable("PATH", null);
         Environment.SetEnvironmentVariable("Path", path);
@@ -124,10 +118,6 @@ public class ClaudeCodeSummariesTests : IDisposable
         }
         finally
         {
-            // Put back whatever was there before, not null: this process's own shell may already
-            // carry GITHUB_TOKEN (this repository's own workflow reaches for `gh`), and clearing it
-            // for the rest of the test run would be a second, unrelated way for a later test to go
-            // red.
             Environment.SetEnvironmentVariable(ApiKey, before[0]);
             Environment.SetEnvironmentVariable(AuthToken, before[1]);
             Environment.SetEnvironmentVariable(GitHubToken, before[2]);
@@ -224,9 +214,6 @@ public class ClaudeCodeSummariesTests : IDisposable
         var fake = AFake();
         fake.AnswersVersion("fake 1").TakesForever();
 
-        // Five seconds and not two: cmd.exe spawning a cold dotnet host is itself sometimes
-        // most of a second on a machine that has not run one yet this session, and the fact this
-        // proves is the kill, not how tight a margin it survives on.
         var provider = Provider(fake, longestRun: TimeSpan.FromSeconds(5));
 
         var clock = Stopwatch.StartNew();
@@ -322,9 +309,6 @@ public class ClaudeCodeSummariesTests : IDisposable
         call.Arguments.ShouldBe(["--version"]);
     });
 
-    /// <summary>
-    /// Red with the walk removed: the run starts, carrying whatever the file says.
-    /// </summary>
     [Fact]
     public Task A_memory_file_above_the_workspaces_stops_the_run_before_it_starts_and_names_it() => Proving(async () =>
     {
@@ -340,10 +324,6 @@ public class ClaudeCodeSummariesTests : IDisposable
         _workspaces.EnumerateFileSystemInfos().ShouldBeEmpty();
     });
 
-    /// <summary>
-    /// Red with <c>.claude\CLAUDE.md</c> left off the places the walk looks, which is where Claude
-    /// Code reads a project's memory from as well.
-    /// </summary>
     [Fact]
     public Task A_claude_folder_memory_above_the_workspaces_stops_the_run_too() => Proving(async () =>
     {
@@ -359,7 +339,6 @@ public class ClaudeCodeSummariesTests : IDisposable
         fake.Calls.ShouldNotContain(one => one.Arguments.Contains("-p"));
     });
 
-    /// <summary>Red with the answer always null: the list of meetings would never name the file.</summary>
     [Fact]
     public Task The_memory_file_in_the_way_is_said_without_starting_a_run() => Proving(async () =>
     {
@@ -376,11 +355,6 @@ public class ClaudeCodeSummariesTests : IDisposable
         await Task.CompletedTask;
     });
 
-    /// <summary>
-    /// Red with the exclusion dropped: anybody who keeps a personal Claude Code memory would have
-    /// every summary refused. The profile here is the temporary folder, so the person's own memory
-    /// is the one file the walk reaches that it must not count.
-    /// </summary>
     [Fact]
     public Task The_person_s_own_Claude_Code_memory_does_not_stop_a_run() => Proving(async () =>
     {
@@ -403,13 +377,6 @@ public class ClaudeCodeSummariesTests : IDisposable
         answer.ShouldBeOfType<SummaryProviderAnswer.Extracted>();
     });
 
-    /// <summary>
-    /// The profile spelled with 8.3 short names while the workspaces are spelled long is still the
-    /// person's own memory. .NET's <c>Path.GetFullPath</c> spells a path with 8.3 names in it out in full,
-    /// and this holds the exemption to that: red with the call removed, because the same file under two spellings is two
-    /// files and every summary is refused. A machine with short names switched off cannot produce
-    /// the second spelling, and says so rather than passing.
-    /// </summary>
     [Fact]
     public Task The_person_s_own_memory_is_found_under_its_short_spelling_too() => Proving(async () =>
     {
@@ -452,11 +419,6 @@ public class ClaudeCodeSummariesTests : IDisposable
 
     private FakeClaudeCode AFake() => _fake = FakeClaudeCode.In(Folder("fake"));
 
-    /// <summary>
-    /// Runs a fact's body and, when anything in it fails, adds what a reader of a red CI run needs:
-    /// how long the fact had been running and everything the fake recorded about itself. Without it
-    /// every failure here reads "NotAvailable" after thirty seconds and says nothing about why.
-    /// </summary>
     private async Task Proving(Func<Task> fact)
     {
         try
@@ -514,12 +476,6 @@ public class ClaudeCodeSummariesTests : IDisposable
         }
     }
 
-    /// <summary>
-    /// <c>TryDelete</c> swallows the exact Windows refusal a handle release right after a kill can
-    /// produce, so asserting the folder is gone the instant a call returns is asserting something
-    /// this adapter's own defensive code says is not always immediate. Retrying for a few seconds is
-    /// what proves the deletion rather than a race against Windows letting go of the handle.
-    /// </summary>
     private static async Task WaitUntilGoneAsync(string path)
     {
         var clock = Stopwatch.StartNew();
