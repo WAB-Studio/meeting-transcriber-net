@@ -30,9 +30,6 @@ public static class MeetingSearch
 
     public static IReadOnlyList<MeetingFound> Find(CorpusDbContext context, string typed)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(typed);
-
         var asked = AsTyped(typed);
         if (asked is null)
         {

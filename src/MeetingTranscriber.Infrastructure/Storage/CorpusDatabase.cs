@@ -13,8 +13,6 @@ public static class CorpusDatabase
 
     public static string PathIn(DirectoryInfo root)
     {
-        ArgumentNullException.ThrowIfNull(root);
-
         return Path.Combine(root.FullName, DatabaseName);
     }
 

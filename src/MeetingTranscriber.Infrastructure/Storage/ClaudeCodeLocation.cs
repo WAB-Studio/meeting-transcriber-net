@@ -8,7 +8,6 @@ public sealed class ClaudeCodeLocation
 
     public ClaudeCodeLocation(FileInfo setting)
     {
-        ArgumentNullException.ThrowIfNull(setting);
         Setting = setting;
     }
 
@@ -18,7 +17,6 @@ public sealed class ClaudeCodeLocation
 
     public static ClaudeCodeLocation Under(DirectoryInfo applicationFolder)
     {
-        ArgumentNullException.ThrowIfNull(applicationFolder);
         return new(new FileInfo(Path.Combine(applicationFolder.FullName, SettingName)));
     }
 
@@ -45,8 +43,6 @@ public sealed class ClaudeCodeLocation
 
     public void Choose(FileInfo executable)
     {
-        ArgumentNullException.ThrowIfNull(executable);
-
         Setting.Directory?.Create();
 
         var staging = Path.Combine(Setting.Directory?.FullName ?? ".", SettingBeingWritten);

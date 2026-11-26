@@ -9,8 +9,6 @@ public static class CorpusNodes
 {
     public static IReadOnlyList<Node> All(CorpusDbContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         return context.Nodes
             .AsNoTracking()
             .OrderBy(node => node.Depth)

@@ -32,7 +32,6 @@ public static class DurableArtifact
         string sha256,
         UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(context);
         ArgumentException.ThrowIfNullOrWhiteSpace(sha256);
         CorpusFiles.EnsureBelongsTo(meetingId, relativePath);
 
@@ -91,8 +90,6 @@ public static class DurableArtifact
         UtcTimestamp now,
         params (ArtifactKind Kind, string RelativePath, string Text)[] files)
     {
-        ArgumentNullException.ThrowIfNull(files);
-
         var staged = new List<StagedArtifact>(files.Length);
         try
         {
@@ -114,8 +111,6 @@ public static class DurableArtifact
 
     private static Action<Stream> Utf8(string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
-
         return stream =>
         {
             using var writer = new StreamWriter(stream, new UTF8Encoding(false), leaveOpen: true);
@@ -168,8 +163,6 @@ public sealed class StagedArtifact : IDisposable
         string relativePath,
         Action<Stream> contents)
     {
-        ArgumentNullException.ThrowIfNull(corpus);
-        ArgumentNullException.ThrowIfNull(contents);
         CorpusFiles.EnsureBelongsTo(meetingId, relativePath);
 
         var destination = CorpusFiles.Locate(corpus.Root, relativePath);
@@ -223,8 +216,6 @@ public sealed class StagedArtifact : IDisposable
 
     internal static IReadOnlyList<Artifact> CommitAll(UtcTimestamp now, params StagedArtifact[] staged)
     {
-        ArgumentNullException.ThrowIfNull(staged);
-
         if (staged.Length is 0)
         {
             return [];

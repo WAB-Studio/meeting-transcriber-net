@@ -164,8 +164,6 @@ public sealed class CorpusSettings(CorpusDbContext context)
 
     public void Exported(LastExport export)
     {
-        ArgumentNullException.ThrowIfNull(export);
-
         var value = JsonSerializer.Serialize(new StoredExport(
             [.. export.Kinds.Select(WireNames<ExportKind>.Of)],
             export.Meetings,

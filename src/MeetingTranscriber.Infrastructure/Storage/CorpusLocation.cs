@@ -49,9 +49,6 @@ public sealed class CorpusLocation
 
     public CorpusLocation(FileInfo setting, DirectoryInfo fallback)
     {
-        ArgumentNullException.ThrowIfNull(setting);
-        ArgumentNullException.ThrowIfNull(fallback);
-
         Setting = setting;
         Fallback = fallback;
     }
@@ -71,8 +68,6 @@ public sealed class CorpusLocation
 
     public static CorpusLocation Under(DirectoryInfo applicationFolder)
     {
-        ArgumentNullException.ThrowIfNull(applicationFolder);
-
         return new CorpusLocation(
             new FileInfo(Path.Combine(applicationFolder.FullName, SettingName)),
             applicationFolder);
@@ -96,7 +91,6 @@ public sealed class CorpusLocation
     public static bool GoesWhenThePackageDoes(string path, IReadOnlyList<string> applicationData)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentNullException.ThrowIfNull(applicationData);
 
         return LeadsIntoApplicationData(
             Path.GetFullPath(path),
@@ -107,14 +101,11 @@ public sealed class CorpusLocation
 
     public static CorpusLocation At(DirectoryInfo folder)
     {
-        ArgumentNullException.ThrowIfNull(folder);
         return new CorpusLocation(folder);
     }
 
     public static CorpusFolder Inspect(DirectoryInfo folder)
     {
-        ArgumentNullException.ThrowIfNull(folder);
-
         if (GoesWhenThePackageDoes(folder.FullName))
         {
             return CorpusFolder.Refused(CorpusRefusal.GoesWhenThePackageDoes, folder.FullName);

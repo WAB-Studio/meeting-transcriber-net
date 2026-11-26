@@ -33,8 +33,6 @@ public static class ArtifactReconciler
         CorpusDbContext context,
         bool verifyContents = false)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         var root = context.Root;
         var findings = new List<ArtifactFinding>();
         var recorded = context.Artifacts
@@ -88,8 +86,6 @@ public static class ArtifactReconciler
 
     public static SweptFiles Sweep(CorpusDbContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         var root = context.Root;
         var removed = new List<string>();
         var left = new List<string>();

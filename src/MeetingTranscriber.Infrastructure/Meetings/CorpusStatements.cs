@@ -28,7 +28,6 @@ public static class CorpusStatements
     public static IReadOnlyList<Statement> Of(
         CorpusDbContext context, InsightKind kind, UtcTimestamp? from, UtcTimestamp? to, int limit)
     {
-        ArgumentNullException.ThrowIfNull(context);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
 
         var window = new StringBuilder();
@@ -62,7 +61,6 @@ public static class CorpusStatements
 
     public static IReadOnlyList<Statement> Under(CorpusDbContext context, Guid node, int limit)
     {
-        ArgumentNullException.ThrowIfNull(context);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
 
         if (!context.Nodes.Any(row => row.Id == node))

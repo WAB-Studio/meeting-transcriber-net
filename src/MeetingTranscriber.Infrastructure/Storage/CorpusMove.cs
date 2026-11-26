@@ -37,9 +37,6 @@ public static class CorpusMove
         Action? whenWhole = null,
         IReadOnlyList<string>? applicationData = null)
     {
-        ArgumentNullException.ThrowIfNull(from);
-        ArgumentNullException.ThrowIfNull(to);
-
         EnsureItMayBeCopied(from, to, applicationData ?? CorpusLocation.ApplicationDataOfThisUser());
 
         try
@@ -61,9 +58,6 @@ public static class CorpusMove
 
     public static Task RemoveTheOldCopyAsync(DirectoryInfo from, DirectoryInfo to)
     {
-        ArgumentNullException.ThrowIfNull(from);
-        ArgumentNullException.ThrowIfNull(to);
-
         return Task.Run(() =>
         {
             FindEveryFileWhole(to);

@@ -73,7 +73,6 @@ public static class CorpusSearch
 
     public static IReadOnlyList<SearchHit> Find(CorpusDbContext context, string query, int limit = DefaultLimit)
     {
-        ArgumentNullException.ThrowIfNull(context);
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
 
@@ -105,9 +104,6 @@ public static class CorpusSearch
 
     internal static IReadOnlyList<string> WrongSpellingsOf(CorpusDbContext context, string term)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(term);
-
         term = term.Trim();
         if (term.Length >= 2 && term[0] is '"' && term[^1] is '"' && !term[1..^1].Contains('"', StringComparison.Ordinal))
         {

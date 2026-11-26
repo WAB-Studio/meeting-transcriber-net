@@ -4,7 +4,7 @@ public sealed class ApplicationHome
 {
     private const string Switch = "--home";
 
-    public const string ReportName = "resolved-home";
+    private const string ReportName = "resolved-home";
 
     private ApplicationHome(DirectoryInfo folder, bool asked)
     {
@@ -14,7 +14,7 @@ public sealed class ApplicationHome
         ClaudeCode = ClaudeCodeLocation.Under(folder);
     }
 
-    public bool Asked { get; }
+    private bool Asked { get; }
 
     public DirectoryInfo Folder { get; }
 
@@ -30,7 +30,6 @@ public sealed class ApplicationHome
 
     public static ApplicationHome Under(DirectoryInfo folder)
     {
-        ArgumentNullException.ThrowIfNull(folder);
         return new ApplicationHome(folder, asked: false);
     }
 
@@ -76,36 +75,7 @@ public sealed class ApplicationHome
         if (Asked)
         {
             Folder.Create();
-            File.WriteAllText(Report.FullName, Folder.FullName);
+            File.WriteAllText(Path.Combine(Folder.FullName, ReportName), Folder.FullName);
         }
-    }
-
-    public FileInfo Report => new(Path.Combine(Folder.FullName, ReportName));
-
-    public void ForgetReport() => File.Delete(Report.FullName);
-
-    public bool HasBeenReported()
-    {
-        var report = Report;
-        report.Refresh();
-        if (!report.Exists)
-        {
-            return false;
-        }
-
-        try
-        {
-            return string.Equals(File.ReadAllText(report.FullName), Folder.FullName, StringComparison.OrdinalIgnoreCase);
-        }
-        catch (IOException)
-        {
-            return false;
-        }
-    }
-
-    public static string LaunchArgumentsFor(DirectoryInfo folder)
-    {
-        ArgumentNullException.ThrowIfNull(folder);
-        return $"{Switch} \"{folder.FullName}\"";
     }
 }

@@ -166,8 +166,6 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
 
     public void Save(Guid meetingId, MeetingFiling chosen)
     {
-        ArgumentNullException.ThrowIfNull(chosen);
-
         var human = new HumanLayer(context, clock);
         using var filing = context.Database.BeginTransaction();
 

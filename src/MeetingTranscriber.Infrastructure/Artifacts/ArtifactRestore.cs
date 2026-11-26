@@ -14,8 +14,6 @@ public static class ArtifactRestore
 {
     public static Restoration Restore(CorpusDbContext context, FileInfo offered, UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(offered);
-
         offered.Refresh();
         if (!offered.Exists)
         {
@@ -41,9 +39,6 @@ public static class ArtifactRestore
         string whereFrom,
         UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(bytes);
-
         bytes.Position = 0;
         var sha256 = CorpusFiles.Sha256Of(bytes);
 

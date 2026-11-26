@@ -110,8 +110,6 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
 
     public static IReadOnlyList<string> FinishIn(DirectoryInfo root)
     {
-        ArgumentNullException.ThrowIfNull(root);
-
         var left = new List<string>();
 
         try

@@ -70,8 +70,6 @@ public sealed class MeetingVoices(CorpusDbContext context, TimeProvider clock)
 
     public int Save(Guid meetingId, IReadOnlyList<VoiceAnswer> answers)
     {
-        ArgumentNullException.ThrowIfNull(answers);
-
         var human = new HumanLayer(context, clock);
         using var saving = context.Database.CurrentTransaction is null
             ? context.Database.BeginTransaction()

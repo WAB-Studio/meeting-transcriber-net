@@ -31,8 +31,6 @@ public static class CorpusIntegrity
 
     public static IReadOnlyList<CorpusProblem> Check(CorpusDbContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         var problems = new List<CorpusProblem>();
         problems.AddRange(FileIsIntact(context));
         problems.AddRange(EveryReferencePointsAtSomething(context));
@@ -51,16 +49,12 @@ public static class CorpusIntegrity
 
     public static void Compact(CorpusDbContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         Execute(context, "VACUUM;");
         RebuildSearchIndexes(context);
     }
 
     public static void RebuildSearchIndexes(CorpusDbContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         foreach (var index in SearchIndexes)
         {
             Execute(context, $"INSERT INTO {index} ({index}) VALUES ('rebuild');");

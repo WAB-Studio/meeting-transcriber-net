@@ -29,7 +29,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public Node Under(Node parent, NodeKind kind, string name)
     {
-        ArgumentNullException.ThrowIfNull(parent);
         MustBeFreeBeside(parent.Id, name, itself: null);
 
         var node = Node.Under(Guid.NewGuid(), parent, kind, name, Now);
@@ -40,7 +39,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public Node? Rename(Node node, string name)
     {
-        ArgumentNullException.ThrowIfNull(node);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         if (context.Nodes.Find(node.Id) is not { } stored)
@@ -75,8 +73,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public void Remove(Node node)
     {
-        ArgumentNullException.ThrowIfNull(node);
-
         using var removing = context.Database.CurrentTransaction is null
             ? context.Database.BeginTransaction()
             : null;
@@ -110,8 +106,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public MeetingNode Link(Guid meetingId, Node node, MeetingNodeRole role)
     {
-        ArgumentNullException.ThrowIfNull(node);
-
         var existing = context.MeetingNodes.Find(meetingId, node.Id, role);
         if (existing is not null)
         {
@@ -133,8 +127,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public void Unlink(Guid meetingId, Node node, MeetingNodeRole role)
     {
-        ArgumentNullException.ThrowIfNull(node);
-
         if (context.MeetingNodes.Find(meetingId, node.Id, role) is { } link)
         {
             context.MeetingNodes.Remove(link);
@@ -145,7 +137,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
     public MeetingTemplate Keep(string name, MeetingFiling filing)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentNullException.ThrowIfNull(filing);
 
         name = name.Trim();
         var links = filing.Links;
@@ -208,7 +199,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public MeetingTemplate? Rename(MeetingTemplate kept, string name)
     {
-        ArgumentNullException.ThrowIfNull(kept);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         name = name.Trim();
@@ -230,8 +220,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public void Discard(MeetingTemplate kept)
     {
-        ArgumentNullException.ThrowIfNull(kept);
-
         if (context.Templates.Find(kept.Id) is { } stored)
         {
             context.Templates.Remove(stored);
@@ -318,7 +306,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public Person? Rename(Person person, string displayName)
     {
-        ArgumentNullException.ThrowIfNull(person);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
 
         if (context.People.Find(person.Id) is not { } stored)
@@ -334,8 +321,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public void ThisIsMe(Person person)
     {
-        ArgumentNullException.ThrowIfNull(person);
-
         var now = Now;
         foreach (var other in context.People.Where(candidate => candidate.IsMe).ToArray())
         {
@@ -355,8 +340,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public void Remove(Person person)
     {
-        ArgumentNullException.ThrowIfNull(person);
-
         using var removing = context.Database.CurrentTransaction is null
             ? context.Database.BeginTransaction()
             : null;
@@ -407,16 +390,12 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public void Leave(Affiliation affiliation, UtcTimestamp at)
     {
-        ArgumentNullException.ThrowIfNull(affiliation);
-
         affiliation.Ended(at);
         context.SaveChanges();
     }
 
     public MeetingPerson Name(Guid meetingId, Person person, MeetingPersonRole role)
     {
-        ArgumentNullException.ThrowIfNull(person);
-
         var existing = context.MeetingPeople.Find(meetingId, person.Id, role);
         if (existing is not null)
         {
@@ -438,8 +417,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public void Unname(Guid meetingId, Person person, MeetingPersonRole role)
     {
-        ArgumentNullException.ThrowIfNull(person);
-
         if (context.MeetingPeople.Find(meetingId, person.Id, role) is { } named)
         {
             context.MeetingPeople.Remove(named);
@@ -454,7 +431,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
         SpeakerAssignmentSource assignedBy = SpeakerAssignmentSource.Person)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(speakerLabel);
-        ArgumentNullException.ThrowIfNull(person);
 
         var existing = context.SpeakerAssignments.Find(meetingId, speakerLabel);
         if (existing is not null)
@@ -551,7 +527,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public void Recorrect(TerminologyCorrection correction, string correctText, TerminologyMatchMode matchMode)
     {
-        ArgumentNullException.ThrowIfNull(correction);
         ArgumentException.ThrowIfNullOrWhiteSpace(correctText);
 
         correction.CorrectText = correctText;
@@ -561,8 +536,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public void Drop(TerminologyCorrection correction)
     {
-        ArgumentNullException.ThrowIfNull(correction);
-
         context.TerminologyCorrections.Remove(correction);
         context.SaveChanges();
     }
@@ -604,8 +577,6 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
 
     public void Describe(Meeting meeting, string? title, string? notes)
     {
-        ArgumentNullException.ThrowIfNull(meeting);
-
         using var edit = context.Database.CurrentTransaction is null
             ? context.Database.BeginTransaction()
             : null;

@@ -24,21 +24,16 @@ public static class CorpusFiles
 
     public static DirectoryInfo SpoolFolderFor(DirectoryInfo root, Guid meetingId)
     {
-        ArgumentNullException.ThrowIfNull(root);
-
         return new DirectoryInfo(Path.Combine(root.FullName, Spool, meetingId.ToString()));
     }
 
     public static DirectoryInfo SpoolRootIn(DirectoryInfo root)
     {
-        ArgumentNullException.ThrowIfNull(root);
-
         return new DirectoryInfo(Path.Combine(root.FullName, Spool));
     }
 
     public static FileInfo Locate(DirectoryInfo root, string relativePath)
     {
-        ArgumentNullException.ThrowIfNull(root);
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
 
         return new FileInfo(Path.Combine(root.FullName, relativePath.Replace('/', Path.DirectorySeparatorChar)));
@@ -46,9 +41,6 @@ public static class CorpusFiles
 
     public static string RelativePathOf(DirectoryInfo root, FileInfo file)
     {
-        ArgumentNullException.ThrowIfNull(root);
-        ArgumentNullException.ThrowIfNull(file);
-
         return Path.GetRelativePath(root.FullName, file.FullName).Replace('\\', '/');
     }
 
@@ -84,8 +76,6 @@ public static class CorpusFiles
 
     internal static FileInfo? DestinationOfSuperseded(FileInfo aside)
     {
-        ArgumentNullException.ThrowIfNull(aside);
-
         if (aside.Directory is not { } folder || !IsSuperseded(aside.Name))
         {
             return null;
@@ -146,16 +136,12 @@ public static class CorpusFiles
 
     public static string Sha256Of(FileInfo file)
     {
-        ArgumentNullException.ThrowIfNull(file);
-
         using var stream = file.OpenRead();
         return Sha256Of(stream);
     }
 
     public static string Sha256Of(Stream content)
     {
-        ArgumentNullException.ThrowIfNull(content);
-
         return Convert.ToHexStringLower(SHA256.HashData(content));
     }
 
@@ -169,8 +155,6 @@ public static class CorpusFiles
 
     private static FileInfo Beside(FileInfo destination, string suffix)
     {
-        ArgumentNullException.ThrowIfNull(destination);
-
         return new FileInfo($"{destination.FullName}.{Guid.NewGuid():n}{suffix}");
     }
 }

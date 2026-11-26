@@ -54,8 +54,6 @@ public sealed class DeepgramKey
 
     public void Keep(string key)
     {
-        ArgumentNullException.ThrowIfNull(key);
-
         var secret = key.Trim();
         if (secret.Length == 0)
         {

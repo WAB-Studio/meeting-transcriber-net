@@ -31,8 +31,6 @@ public static class MeetingManifest
 
     public static Artifact Write(CorpusDbContext context, Guid meetingId, UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         var meeting = context.Meetings.FirstOrDefault(row => row.Id == meetingId)
             ?? throw new ManifestException(
                 $"There is no meeting {meetingId}, so there is nothing to write a recovery card about.");
@@ -48,8 +46,6 @@ public static class MeetingManifest
 
     public static MeetingCard Of(Meeting meeting)
     {
-        ArgumentNullException.ThrowIfNull(meeting);
-
         return new MeetingCard(
             meeting.Id,
             meeting.StartedAt,
@@ -60,8 +56,6 @@ public static class MeetingManifest
 
     public static MeetingCard Read(FileInfo file)
     {
-        ArgumentNullException.ThrowIfNull(file);
-
         Card? card;
         try
         {

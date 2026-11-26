@@ -68,7 +68,6 @@ public class DeepgramKeyTests : IDisposable
             .Refusal.ShouldBe(DeepgramKeyRefusal.NothingInIt);
         Should.Throw<DeepgramKeyException>(() => key.Keep("   "))
             .Refusal.ShouldBe(DeepgramKeyRefusal.NothingInIt);
-        Should.Throw<ArgumentNullException>(() => key.Keep(null!));
 
         key.Read().ShouldBe(NotAKey);
     }

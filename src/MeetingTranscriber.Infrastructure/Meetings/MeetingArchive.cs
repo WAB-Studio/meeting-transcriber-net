@@ -28,8 +28,6 @@ public static class MeetingArchive
     public static (Artifact Source, Artifact Card) New(
         CorpusDbContext corpus, NewMeeting meeting, ArrivedOn source, UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(corpus);
-        ArgumentNullException.ThrowIfNull(meeting);
         ArgumentException.ThrowIfNullOrWhiteSpace(meeting.Language);
 
         return Filed(corpus, meeting.Id, meeting, source, now);
@@ -38,8 +36,6 @@ public static class MeetingArchive
     public static (Artifact Source, Artifact Card) Onto(
         CorpusDbContext corpus, Guid meetingId, ArrivedOn source, UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(corpus);
-
         return Filed(corpus, meetingId, null, source, now);
     }
 
@@ -50,8 +46,6 @@ public static class MeetingArchive
         ArrivedOn source,
         UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(source);
-
         ArgumentException.ThrowIfNullOrWhiteSpace(source.Verb);
         ArgumentException.ThrowIfNullOrWhiteSpace(source.FileName);
 
