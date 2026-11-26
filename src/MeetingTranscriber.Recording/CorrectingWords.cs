@@ -1,69 +1,77 @@
+using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
+using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Processing.Corrections;
 using MeetingTranscriber.Processing.Rendering;
+
+using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Recording;
 
-/// <summary>What <see cref="CorrectingWords.Correct"/> did: the corrections it wrote and the meetings it rendered.</summary>
 public sealed record CorrectedWords(IReadOnlyList<TerminologyCorrection> Saved, IReadOnlyList<Guid> Rendered);
 
-/// <summary>
-/// Saves the forms a word came out wrong in, commits that alone, and then renders again every
-/// meeting those corrections touch, one meeting and one transaction at a time, so the transcripts
-/// say what the screen just promised.
-/// </summary>
-/// <remarks>
-/// <para>
-/// A correction is applied when a transcript is rendered and never to the stored turns or the paid
-/// response, so saving one changes nothing anybody can read until the meetings it touches are
-/// rendered again. <see cref="OwedRenders.TouchedBy"/> decides which, by the render's own rules.
-/// </para>
-/// <para>
-/// The corrections are not held open across the renders, for <see cref="PersonRenamer"/>'s
-/// reason: a word that appears in dozens of meetings would otherwise keep the corpus's write lock
-/// for as long as all of those renders take, past <see cref="CorpusDatabase.BusyTimeoutMilliseconds"/>
-/// for the job runner and every other save waiting behind it, for corrections that have by then
-/// already landed. Each render opens a connection of its own, and a render that throws leaves its
-/// rows in its own context and nowhere else.
-/// </para>
-/// <para>
-/// A form already corrected in the same place is replaced and not added twice, through
-/// <see cref="HumanLayer.Drop"/> and <see cref="HumanLayer.Correct"/>, so that the layer stays the
-/// one writer of <c>terminology_corrections</c> and the row's <c>CreatedAt</c> moves, which is what
-/// <see cref="OwedRenders"/> reads to find the meetings a failed render left behind. Corrections
-/// are stored ignoring case: <c>FindingCorrections.LikeTyped</c> hands forms back lower-cased, so
-/// an exact one would never match the capitalised word that opens a turn.
-/// </para>
-/// </remarks>
-public static class CorrectingWords
+public sealed record WordsOfAMeeting(
+    Meeting Meeting,
+    IReadOnlyList<(Guid Node, IReadOnlyList<string> Path)> Places,
+    IReadOnlyDictionary<Guid, string[]> Paths,
+    UnpromptedWords Unprompted,
+    IReadOnlyList<TerminologyCorrection> Made,
+    IReadOnlySet<string> AlreadyWrittenByACorrection);
+
+public sealed class CorrectingWords(TimeProvider clock)
 {
-    /// <summary>
-    /// Saves <paramref name="wrong"/> as forms of <paramref name="right"/> inside <paramref name="under"/>
-    /// (or everywhere) and renders every meeting that touches, at <paramref name="clock"/>'s instant.
-    /// </summary>
-    /// <param name="root">The corpus folder.</param>
-    /// <param name="right">The word as it should be.</param>
-    /// <param name="wrong">
-    /// The forms it came out as. One identical to <paramref name="right"/> is skipped; one that differs
-    /// by case alone is not, because fixing <c>deepgram</c> to <c>Deepgram</c> is a correction.
-    /// </param>
-    /// <param name="under">The node the correction holds in and below, or nothing for everywhere.</param>
-    /// <param name="clock">The instant of the corrections and of the renders.</param>
-    /// <exception cref="ArgumentException">
-    /// A blank word, no forms, a blank form, or a node this corpus does not hold. These are the
-    /// screen's defects and nothing is written.
-    /// </exception>
-    /// <exception cref="RenderException">
-    /// The corrections always land. One or more meetings could not be rendered again; the exception
-    /// names every one of them (on <see cref="RenderException.Meetings"/>) and the next launch renders each again, through <c>OwedRenders</c>.
-    /// </exception>
-    public static CorrectedWords Correct(
-        DirectoryInfo root, string right, IReadOnlyCollection<string> wrong, Guid? under, TimeProvider clock)
+    public WordsOfAMeeting Read(DirectoryInfo root, Guid meetingId)
     {
-        ArgumentNullException.ThrowIfNull(root);
-        ArgumentNullException.ThrowIfNull(wrong);
-        ArgumentNullException.ThrowIfNull(clock);
+        using var context = CorpusDatabase.Open(root);
+
+        var meeting = new MeetingReading(context, clock).Row(meetingId);
+        var classifying = new MeetingClassifying(context, clock);
+        var places = classifying.Places(meetingId);
+        var paths = places.ToDictionary(place => place.Node, place => place.Path.ToArray());
+
+        var made = context.TerminologyCorrections
+            .AsNoTracking()
+            .Where(correction => correction.MeetingId == null)
+            .ToList();
+
+        var existing = context.Nodes.AsNoTracking().Select(node => node.Id).ToHashSet();
+        foreach (var node in made.Select(correction => correction.NodeId).OfType<Guid>().Distinct())
+        {
+            if (!paths.ContainsKey(node) && existing.Contains(node))
+            {
+                paths[node] = [.. classifying.PathTo(node).Nodes.Select(step => step.Name)];
+            }
+        }
+
+        var written = MeetingRenderer.CorrectionsReaching(context, meetingId)
+            .Select(correction => correction.CorrectText)
+            .ToHashSet(StringComparer.Ordinal);
+
+        return new WordsOfAMeeting(meeting, places, paths, FindingCorrections.UnpromptedIn(context, meetingId), made, written);
+    }
+
+    public IReadOnlyList<WrittenForm> LikeTyped(DirectoryInfo root, string typed)
+    {
+        using var context = CorpusDatabase.Open(root);
+        return FindingCorrections.LikeTyped(context, typed);
+    }
+
+    public string AsMostOftenWritten(DirectoryInfo root, string word)
+    {
+        using var context = CorpusDatabase.Open(root);
+        return FindingCorrections.AsMostOftenWritten(context, word);
+    }
+
+    public void SayItIsRight(DirectoryInfo root, string word)
+    {
+        using var context = CorpusDatabase.Open(root);
+        new CorpusSettings(context).SayItIsRight(word, UtcTimestamp.From(clock.GetUtcNow()));
+    }
+
+    public CorrectedWords Correct(DirectoryInfo root, string right, IReadOnlyCollection<string> wrong, Guid? under)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(right);
 
         if (wrong.Count is 0)
@@ -109,15 +117,10 @@ public static class CorrectingWords
             }
 
             writing.Commit();
-
-            // After the commit and not inside it: the scan reads every turn of every meeting with a
-            // transcript, and the write lock is not held for that. A crash between the commit and
-            // the renders leaves nothing lost, because OwedRenders finds the same meetings again.
             touched = OwedRenders.TouchedBy(context, saved);
         }
 
-        var now = UtcTimestamp.From(clock.GetUtcNow());
-        var again = RenderingAgain.Each(root, touched, now);
+        var again = RenderingAgain.Each(root, touched, UtcTimestamp.From(clock.GetUtcNow()));
 
         if (again.NotRendered.Count > 0)
         {

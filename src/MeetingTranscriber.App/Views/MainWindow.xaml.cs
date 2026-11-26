@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using CommunityToolkit.Mvvm.Messaging;
+
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Meetings;
@@ -136,21 +138,16 @@ public sealed partial class MainWindow : Window
         Reading.CorrectWords += OnCorrectWords;
         Reading.NodeChosen += OnNodeChosen;
 
-        NodeStory.Left += OnLeftTheNode;
-        NodeStory.MeetingChosen += OnMeetingChosenFromANode;
+        var messenger = App.GetService<IMessenger>();
+        messenger.Register<MainWindow, MeetingOpenRequest>(this, (window, asked) => window.OnMeetingChosenFromANode(asked.Meeting));
+        messenger.Register<MainWindow, VoicesNamed>(this, (window, _) => window.OnVoicesNamed());
+        messenger.Register<MainWindow, VoicesLeft>(this, (window, _) => window.LeaveTheVoices());
+        messenger.Register<MainWindow, CorrectionRequest>(this, (window, asked) => window.OnCorrectWords(null, asked));
+        messenger.Register<MainWindow, MayGoBackChanged>(this, (window, _) => window.BackButton.IsEnabled = window.TheRoomMayBeLeft());
 
         Classifying.Open(corpus);
         Classifying.Filed += OnFiled;
         Classifying.Left += OnLeftTheClassification;
-
-        Voices.Open(corpus);
-        Voices.Named += OnVoicesNamed;
-        Voices.Left += OnLeftTheVoices;
-        Voices.CorrectWords += OnCorrectWords;
-
-        Corrections.Open(corpus);
-        Corrections.Left += OnLeftTheCorrections;
-        Corrections.MayGoBackChanged += OnMayGoBackChanged;
 
         Settings.Open(corpus, AppWindow.Id);
         Settings.Left += OnLeftTheSettings;
@@ -294,8 +291,8 @@ public sealed partial class MainWindow : Window
         Reading.ReadIn(language);
         NodeStory.ReadIn();
         Classifying.ReadIn(language);
-        Voices.ReadIn(language);
-        Corrections.ReadIn(language);
+        Voices.ReadIn();
+        Corrections.ReadIn();
         Settings.ReadIn(language);
         Refresh();
     }
@@ -340,9 +337,9 @@ public sealed partial class MainWindow : Window
     [
         new(Settings, Settings.IsOpen, Settings.GoBack, Settings.MayGoBack),
         new(Classifying, Classifying.IsOpen, Classifying.GoBack),
-        new(Corrections, Corrections.IsOpen, Corrections.GoBack, Corrections.MayGoBack),
-        new(Voices, Voices.IsOpen, Voices.GoBack),
-        new(NodeStory, NodeStory.ViewModel.IsOpen, NodeStory.GoBack),
+        new(Corrections, Corrections.ViewModel.IsOpen, LeaveTheCorrections, Corrections.ViewModel.MayGoBack),
+        new(Voices, Voices.ViewModel.IsOpen, LeaveTheVoices),
+        new(NodeStory, NodeStory.ViewModel.IsOpen, LeaveTheNode),
         new(Reading, Reading.IsShowingAMeeting, Reading.GoBack),
     ];
 
@@ -1102,15 +1099,13 @@ public sealed partial class MainWindow : Window
 
     private void OnNameTheVoices(object? sender, Guid meeting)
     {
-        Voices.Show(meeting);
+        Voices.ViewModel.Show(meeting);
         Refresh();
     }
 
     private void OnCorrectWords(object? sender, CorrectionRequest asked)
     {
-        ArgumentNullException.ThrowIfNull(asked);
-
-        Corrections.Show(asked.Meeting, asked.AsWritten);
+        Corrections.ViewModel.Show(asked.Meeting, asked.AsWritten);
         Refresh();
     }
 
@@ -1121,13 +1116,13 @@ public sealed partial class MainWindow : Window
         Refresh();
     }
 
-    private void OnLeftTheNode(object? sender, EventArgs e)
+    private void LeaveTheNode()
     {
         NodeStory.ViewModel.Close();
         Refresh();
     }
 
-    private void OnMeetingChosenFromANode(object? sender, Guid meeting)
+    private void OnMeetingChosenFromANode(Guid meeting)
     {
         NodeStory.ViewModel.Close();
         Reading.Show(meeting);
@@ -1141,7 +1136,7 @@ public sealed partial class MainWindow : Window
 
         if (SomebodyIsUnnamedOn(meeting))
         {
-            Voices.Show(meeting);
+            Voices.ViewModel.Show(meeting);
         }
 
         Refresh();
@@ -1175,30 +1170,23 @@ public sealed partial class MainWindow : Window
         Refresh();
     }
 
-    private void OnVoicesNamed(object? sender, Guid meeting)
+    private void OnVoicesNamed()
     {
-        Voices.Close();
         Reading.ReadAgain();
         Refresh();
     }
 
-    private void OnLeftTheVoices(object? sender, EventArgs e)
+    private void LeaveTheVoices()
     {
-        Voices.Close();
+        Voices.ViewModel.Close();
         Refresh();
     }
 
-    private void OnLeftTheCorrections(object? sender, EventArgs e)
+    private void LeaveTheCorrections()
     {
-        Corrections.Close();
-
+        Corrections.ViewModel.Close();
         Reading.ReadAgain();
-
-        if (Voices.IsOpen)
-        {
-            Voices.ReadTheQuotationsAgain();
-        }
-
+        Voices.ViewModel.Refresh();
         Refresh();
     }
 
@@ -1816,8 +1804,8 @@ public sealed partial class MainWindow : Window
 
         Reading.Close();
         Classifying.Close();
-        Voices.Close();
-        Corrections.Close();
+        Voices.ViewModel.Close();
+        Corrections.ViewModel.Close();
 
         Settings.Closing();
 

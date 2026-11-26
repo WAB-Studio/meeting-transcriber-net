@@ -8,11 +8,6 @@ using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Recording.Tests;
 
-/// <summary>
-/// Saving the forms a word came out wrong in and rendering every meeting they touch, so the
-/// transcripts say what the screen that saved them promised and the stored turns say what they
-/// always did.
-/// </summary>
 public class CorrectingWordsTests
 {
     private static readonly UtcTimestamp When = UtcTimestamp.Parse("2026-09-25T09:00:00.000Z");
@@ -34,7 +29,7 @@ public class CorrectingWordsTests
             responsesBefore = ResponseHashes(context, corpus.Root);
         }
 
-        var corrected = CorrectingWords.Correct(corpus.Root, "Corregida", [word], under: null, TimeProvider.System);
+        var corrected = new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Corregida", [word], under: null);
 
         corrected.Rendered.ShouldBe([first, second], ignoreOrder: true);
 
@@ -69,7 +64,7 @@ public class CorrectingWordsTests
             word = FirstWord(context, onA);
         }
 
-        CorrectingWords.Correct(corpus.Root, "Corregida", [word], a, TimeProvider.System);
+        new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Corregida", [word], a);
 
         using (var reading = corpus.OpenMigrated())
         {
@@ -79,17 +74,13 @@ public class CorrectingWordsTests
             Transcript(reading, corpus.Root, unfiled).ShouldNotContain("Corregida");
         }
 
-        CorrectingWords.Correct(corpus.Root, "Corregida", [word], under: null, TimeProvider.System);
+        new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Corregida", [word], under: null);
 
         using var again = corpus.OpenMigrated();
         Transcript(again, corpus.Root, unfiled).ShouldContain("Corregida");
         Transcript(again, corpus.Root, onB).ShouldContain("Corregida");
     }
 
-    /// <summary>
-    /// What the screen hands over is lower-cased and a turn opens with a capital, so a correction
-    /// that matched exactly would never reach the word it was found from.
-    /// </summary>
     [Fact]
     public void What_is_corrected_is_matched_whatever_its_case()
     {
@@ -102,24 +93,20 @@ public class CorrectingWordsTests
             word = FirstWord(context, meeting);
         }
 
-        CorrectingWords.Correct(corpus.Root, "Corregida", [word.ToUpperInvariant()], under: null, TimeProvider.System);
+        new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Corregida", [word.ToUpperInvariant()], under: null);
 
         using var reading = corpus.OpenMigrated();
         Transcript(reading, corpus.Root, meeting).ShouldContain("Corregida");
         reading.TerminologyCorrections.Single().MatchMode.ShouldBe(TerminologyMatchMode.IgnoreCase);
     }
 
-    /// <summary>
-    /// <c>deepgram</c> to <c>Deepgram</c> is a correction, and it is the one the screen's lower-cased
-    /// forms exist to make. Only a form identical to the right word is nothing to save.
-    /// </summary>
     [Fact]
     public void A_form_that_differs_from_the_right_word_by_case_alone_is_saved()
     {
         using var corpus = new TemporaryCorpus();
         ARenderedVoiceMeeting.RenderedIn(corpus, When, out _);
 
-        var corrected = CorrectingWords.Correct(corpus.Root, "Deepgram", ["deepgram", "Deepgram"], under: null, TimeProvider.System);
+        var corrected = new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Deepgram", ["deepgram", "Deepgram"], under: null);
 
         corrected.Saved.Select(saved => saved.WrongText).ShouldBe(["deepgram"]);
     }
@@ -136,8 +123,8 @@ public class CorrectingWordsTests
             word = FirstWord(context, meeting);
         }
 
-        CorrectingWords.Correct(corpus.Root, "Primera", [word], under: null, TimeProvider.System);
-        CorrectingWords.Correct(corpus.Root, "Segunda", [word.ToUpperInvariant()], under: null, TimeProvider.System);
+        new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Primera", [word], under: null);
+        new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Segunda", [word.ToUpperInvariant()], under: null);
 
         using var reading = corpus.OpenMigrated();
         reading.TerminologyCorrections.Single().CorrectText.ShouldBe("Segunda");
@@ -158,7 +145,6 @@ public class CorrectingWordsTests
         {
             word = FirstWord(context, says);
 
-            // The stored turns are what the rule reads, so this stands for a meeting that never said it.
             foreach (var turn in context.Utterances.Where(turn => turn.MeetingId == silent))
             {
                 turn.Text = "nada de eso";
@@ -169,7 +155,7 @@ public class CorrectingWordsTests
                 artifact => artifact.MeetingId == silent && artifact.Kind == ArtifactKind.Transcript).Sha256;
         }
 
-        var corrected = CorrectingWords.Correct(corpus.Root, "Corregida", [word], under: null, TimeProvider.System);
+        var corrected = new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Corregida", [word], under: null);
 
         corrected.Rendered.ShouldBe([says]);
 
@@ -194,7 +180,7 @@ public class CorrectingWordsTests
         }
 
         var thrown = Should.Throw<RenderException>(
-            () => CorrectingWords.Correct(corpus.Root, "Corregida", [word], under: null, TimeProvider.System));
+            () => new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Corregida", [word], under: null));
         thrown.Message.ShouldContain(meeting.ToString());
         thrown.Meetings.ShouldBe([meeting]);
 
@@ -209,13 +195,13 @@ public class CorrectingWordsTests
         ARenderedVoiceMeeting.RenderedIn(corpus, When, out _);
 
         Should.Throw<ArgumentException>(
-            () => CorrectingWords.Correct(corpus.Root, " ", ["hola"], under: null, TimeProvider.System));
+            () => new CorrectingWords(TimeProvider.System).Correct(corpus.Root, " ", ["hola"], under: null));
         Should.Throw<ArgumentException>(
-            () => CorrectingWords.Correct(corpus.Root, "Hola", [], under: null, TimeProvider.System));
+            () => new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Hola", [], under: null));
         Should.Throw<ArgumentException>(
-            () => CorrectingWords.Correct(corpus.Root, "Hola", ["hola", " "], under: null, TimeProvider.System));
+            () => new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Hola", ["hola", " "], under: null));
         Should.Throw<ArgumentException>(
-            () => CorrectingWords.Correct(corpus.Root, "Hola", ["hola"], Guid.NewGuid(), TimeProvider.System));
+            () => new CorrectingWords(TimeProvider.System).Correct(corpus.Root, "Hola", ["hola"], Guid.NewGuid()));
 
         using var reading = corpus.OpenMigrated();
         reading.TerminologyCorrections.ShouldBeEmpty();

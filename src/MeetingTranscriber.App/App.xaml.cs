@@ -56,9 +56,14 @@ public partial class App : Application
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<AppSession>();
-        services.AddSingleton<PersonRenamer>();
+        services.AddSingleton<PersonDirectory>();
+        services.AddSingleton<NodeReading>();
+        services.AddSingleton<CorrectingWords>();
+        services.AddSingleton<NamingTheVoices>();
         services.AddTransient<ViewModels.AddPersonDialogViewModel>();
         services.AddTransient<ViewModels.NodeDetailViewModel>();
+        services.AddTransient<ViewModels.CorrectionsViewModel>();
+        services.AddTransient<ViewModels.SpeakerNamesViewModel>();
         services.AddSingleton(_ => ApplicationHome.FromLaunch(LaunchLine()));
         services.AddSingleton(_ => CrashRecord.OfThisUser());
         services.AddSingleton(_ => LanguageChoice.OfThisUser());
