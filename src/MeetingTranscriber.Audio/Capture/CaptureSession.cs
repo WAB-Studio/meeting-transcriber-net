@@ -1,19 +1,28 @@
-﻿using MeetingTranscriber.Domain.Audio;
+﻿using MeetingTranscriber.Audio.Devices;
+using MeetingTranscriber.Audio.Spool;
+using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
-using MeetingTranscriber.Audio.Devices;
 
 namespace MeetingTranscriber.Audio.Capture;
 
+// Both sources of one recording, open together: channel 0 is the loopback (one program's tree
+// or the whole machine), channel 1 the microphone. Both or neither: a session that cannot open
+// its second source lets the first go. Whole machine instead of a program is only ever a person's
+// choice, never a fallback, because it puts every notification and application into the file.
 public sealed class CaptureSession : IDisposable
 {
+    // How long a channel may be off a device before the follower looks for what Windows replaced
+    // it with: a person's number for missing audio, not a measurement.
+    private static readonly TimeSpan Looks = TimeSpan.FromSeconds(2);
+
     private readonly CaptureSource[] sources;
     private readonly RecordingPause pause;
     private readonly DirectoryInfo folder;
+    private readonly CaptureMark capturing;
     private readonly Lock pausing = new();
 
+    // Everything that moves a channel or ends the recording takes it, the device follower included.
     private readonly Lock gate = new();
-
-    private static readonly TimeSpan Looks = TimeSpan.FromSeconds(2);
 
     private readonly CancellationTokenSource stopping = new();
 
@@ -24,8 +33,6 @@ public sealed class CaptureSession : IDisposable
     private Thread? following;
     private bool followingCameBack;
     private bool over;
-
-    private readonly CaptureMark capturing;
 
     private CaptureSession(
         CaptureSource[] sources,
@@ -47,6 +54,8 @@ public sealed class CaptureSession : IDisposable
 
     public CaptureMode Mode => ObtainedAs(On(AudioChannel.Loopback).Listening);
 
+    public bool IsPaused => pause.IsPaused;
+
     public static CaptureSession Start(
         DirectoryInfo folder,
         Guid meetingId,
@@ -54,12 +63,12 @@ public sealed class CaptureSession : IDisposable
         AudioProcess? follow = null)
     {
         folder.Create();
-
         BlockSpool.EnsureNothingRecordedIn(folder);
 
         return StartUnder(CaptureMark.Take(folder), meetingId, microphone, follow);
     }
 
+    // Takes over a claim already held on the folder, and lets it go if the devices never open.
     public static CaptureSession StartUnder(
         CaptureMark claimed,
         Guid meetingId,
@@ -69,7 +78,6 @@ public sealed class CaptureSession : IDisposable
         try
         {
             BlockSpool.EnsureNothingRecordedIn(claimed.Folder);
-
             return Opening(claimed.Folder, meetingId, microphone, follow, claimed);
         }
         catch
@@ -87,17 +95,16 @@ public sealed class CaptureSession : IDisposable
         CaptureMark capturing)
     {
         var opened = new List<CaptureSource>();
-
         var pause = new RecordingPause();
 
         try
         {
-            foreach (var target in InChannelOrder(CaptureTarget.Loopback(follow), microphone))
+            CaptureTarget[] targets = [CaptureTarget.Loopback(follow), new CaptureTarget.Microphone(microphone)];
+            foreach (var target in targets)
             {
                 try
                 {
-                    opened.Add(CaptureSource.Open(
-                        target, BlockSpool.FileFor(folder, target.Channel), pause));
+                    opened.Add(CaptureSource.Open(target, BlockSpool.FileFor(folder, target.Channel), pause));
                 }
                 catch (AudioCaptureException cannot)
                     when (target is CaptureTarget.Program && cannot is not AudioDeviceWedgedException)
@@ -120,18 +127,17 @@ public sealed class CaptureSession : IDisposable
             throw;
         }
 
+        // Written once, from what actually opened, and never rewritten: moves go to SpoolChanges.
         var card = new SpoolCard(
             meetingId,
             Guid.NewGuid(),
             opened.Min(source => source.StartedAt),
             CapturedAudio.Profile,
-            ObtainedAs(opened.Single(source => source.Channel == AudioChannel.Loopback).Listening),
-            [.. opened
-                .OrderBy(source => CapturedAudio.IndexOf(source.Channel))
-                .Select(source => new SpooledSource(
-                    source.Channel,
-                    source.Listening.Name,
-                    (source.Listening as CaptureTarget.Microphone)?.Device.Id))]);
+            ObtainedAs(opened[0].Listening),
+            [.. opened.Select(source => new SpooledSource(
+                source.Channel,
+                source.Listening.Name,
+                (source.Listening as CaptureTarget.Microphone)?.Device.Id))]);
 
         try
         {
@@ -148,10 +154,9 @@ public sealed class CaptureSession : IDisposable
         }
 
         var session = new CaptureSession([.. opened], card, pause, folder, capturing);
-
         session.channelZero.Watch(session.On(AudioChannel.Loopback).Listening);
-
-        session.Follow();
+        session.following = new Thread(session.Watching) { IsBackground = true, Name = "capture follows the device" };
+        session.following.Start();
         return session;
     }
 
@@ -162,14 +167,12 @@ public sealed class CaptureSession : IDisposable
             EnsureRunning(AudioChannel.Microphone);
 
             var mine = On(AudioChannel.Microphone);
-
             if (!mine.HasEnded
                 && mine.Listening is CaptureTarget.Microphone on
                 && on.Device.Id == microphone.Id)
             {
                 throw new AudioCaptureException(
-                    $"The {AudioChannel.Microphone} channel is already recording "
-                    + $"'{microphone.Name}'.");
+                    $"The {AudioChannel.Microphone} channel is already recording '{microphone.Name}'.");
             }
 
             Move(AudioChannel.Microphone, new CaptureTarget.Microphone(microphone), microphone.Id);
@@ -233,13 +236,12 @@ public sealed class CaptureSession : IDisposable
                 return;
             }
 
-            Move(
-                AudioChannel.Microphone,
-                mine.Listening,
-                (mine.Listening as CaptureTarget.Microphone)?.Device.Id);
+            Move(AudioChannel.Microphone, mine.Listening, (mine.Listening as CaptureTarget.Microphone)?.Device.Id);
         }
     }
 
+    // The new stream is opened first and the move written to SpoolChanges before the old stream
+    // is let go, so a folder never names a move that did not happen.
     private void Move(AudioChannel channel, CaptureTarget destination, string? deviceId)
     {
         var source = On(channel);
@@ -271,17 +273,6 @@ public sealed class CaptureSession : IDisposable
         }
     }
 
-    private void Follow()
-    {
-        following = new Thread(Watching)
-        {
-            IsBackground = true,
-            Name = "capture follows the device",
-        };
-
-        following.Start();
-    }
-
     private void Watching()
     {
         while (!stopping.Token.WaitHandle.WaitOne(Looks))
@@ -290,13 +281,16 @@ public sealed class CaptureSession : IDisposable
             {
                 FollowWhateverReplacedIt();
             }
-            catch (Exception left)
+            catch (Exception)
             {
-                _ = left;
+                // A device that will not open now is tried again on the next look.
             }
         }
     }
 
+    // A microphone Windows took away is followed onto its new default at once: the person is
+    // mid-sentence. Channel 0 is never moved on its own. The same endpoint is not reopened again
+    // and again once reopening it brought nothing.
     private void FollowWhateverReplacedIt()
     {
         CaptureSource? waiting;
@@ -314,7 +308,14 @@ public sealed class CaptureSession : IDisposable
 
         lock (gate)
         {
-            if (over || !Went(waiting) || !WorthTrying(waiting, replacement))
+            if (over || !Went(waiting))
+            {
+                return;
+            }
+
+            if (followed.TryGetValue(waiting.Channel, out var last)
+                && waiting.Packets.Packets == last.Packets
+                && string.Equals(replacement.Id, last.Device, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
@@ -324,15 +325,7 @@ public sealed class CaptureSession : IDisposable
         }
     }
 
-    private static bool Went(CaptureSource source) =>
-        ReplacedDevice.IsFollowed(source.Listening, source.HasEnded);
-
-    private bool WorthTrying(CaptureSource source, AudioDevice replacement) =>
-        !followed.TryGetValue(source.Channel, out var last)
-        || ReplacedDevice.IsWorthTrying(
-            replacement, last.Device, broughtNothing: source.Packets.Packets == last.Packets);
-
-    public bool IsPaused => pause.IsPaused;
+    private static bool Went(CaptureSource source) => source.HasEnded && source.Listening is CaptureTarget.Microphone;
 
     public void Pause() => Mark(PauseMark.Paused);
 
@@ -340,6 +333,7 @@ public sealed class CaptureSession : IDisposable
 
     public Duration PausedFor(UtcTimestamp now) => pause.PausedFor(now);
 
+    // The line is written before the gate changes, so a pause pauses.jsonl does not hold never happens.
     private void Mark(PauseMark kind)
     {
         lock (pausing)
@@ -363,10 +357,10 @@ public sealed class CaptureSession : IDisposable
         }
     }
 
-    public CaptureSource On(AudioChannel channel) =>
-        Array.Find(sources, source => source.Channel == channel)
-        ?? throw new AudioContractException($"This capture has no {channel} source.");
+    public CaptureSource On(AudioChannel channel) => Array.Find(sources, source => source.Channel == channel)!;
 
+    // Stopping asks both streams to stop, then waits each out within its deadline and flushes its
+    // spool. The spools stay on disk, complete; the meeting is made from them afterwards.
     public void Stop()
     {
         lock (gate)
@@ -374,33 +368,30 @@ public sealed class CaptureSession : IDisposable
             over = true;
         }
 
-        Stopped();
+        StopFollowing();
 
         var failures = new List<Exception>();
-
-        foreach (var source in sources)
+        foreach (var step in sources.Select(source => (Action)source.AskToStop).Concat(sources.Select(source => (Action)source.Finish)))
         {
-            Collect(source.AskToStop, failures);
+            try
+            {
+                step();
+            }
+            catch (Exception failed)
+            {
+                failures.Add(failed);
+            }
         }
 
-        foreach (var source in sources)
+        if (failures.Count > 0)
         {
-            Collect(source.Finish, failures);
-        }
-
-        if (failures.Count == 1)
-        {
-            throw failures[0] as AudioCaptureException
-                ?? new AudioCaptureException(failures[0].Message, failures[0]);
-        }
-
-        if (failures.Count > 1)
-        {
-            throw new AudioCaptureException(
-                string.Join(" ", failures.Select(failure => failure.Message)), failures[0]);
+            throw failures.Count == 1 && failures[0] is AudioCaptureException only
+                ? only
+                : new AudioCaptureException(string.Join(" ", failures.Select(failure => failure.Message)), failures[0]);
         }
     }
 
+    // Lets the devices, the spool files and the folder's mark go, whatever the stop did.
     public void Dispose()
     {
         lock (gate)
@@ -410,8 +401,7 @@ public sealed class CaptureSession : IDisposable
 
         try
         {
-            Stopped();
-
+            StopFollowing();
             channelZero.Dispose();
 
             foreach (var source in sources)
@@ -435,7 +425,7 @@ public sealed class CaptureSession : IDisposable
         }
     }
 
-    private void Stopped()
+    private void StopFollowing()
     {
         if (following is null)
         {
@@ -447,26 +437,5 @@ public sealed class CaptureSession : IDisposable
         following = null;
     }
 
-    private static void Collect(Action step, List<Exception> failures)
-    {
-        try
-        {
-            step();
-        }
-        catch (Exception failed)
-        {
-            failures.Add(failed);
-        }
-    }
-
-    private static CaptureMode ObtainedAs(CaptureTarget others) =>
-        others.Mode ?? throw new AudioContractException(
-            $"The {AudioChannel.Loopback} channel is listening to '{others.Name}', which is not "
-            + "something channel 0 is ever obtained as.");
-
-    private static IEnumerable<CaptureTarget> InChannelOrder(
-        CaptureTarget others,
-        AudioDevice microphone) =>
-        new CaptureTarget[] { new CaptureTarget.Microphone(microphone), others }
-            .OrderBy(target => CapturedAudio.IndexOf(target.Channel));
+    private static CaptureMode ObtainedAs(CaptureTarget others) => others.Mode!.Value;
 }

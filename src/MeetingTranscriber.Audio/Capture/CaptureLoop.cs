@@ -1,5 +1,9 @@
 namespace MeetingTranscriber.Audio.Capture;
 
+// The thread one device's capture runs on. Every wait on it is bounded by StopsWithin, because a
+// driver wedged inside WASAPI or a USB microphone pulled out mid call can sit in a call for ever,
+// and an unbounded join would hang the application on it. A loop that misses the deadline is
+// abandoned: never waited on again, and nothing it still uses is disposed underneath it.
 public sealed class CaptureLoop : IDisposable
 {
     public static readonly TimeSpan StopsWithin = TimeSpan.FromSeconds(5);
@@ -9,7 +13,6 @@ public sealed class CaptureLoop : IDisposable
     private readonly Thread thread;
     private volatile bool running = true;
     private volatile bool underway;
-
     private volatile bool abandoned;
 
     private CaptureLoop(string name, Action<CaptureLoop> body) =>
@@ -17,17 +20,24 @@ public sealed class CaptureLoop : IDisposable
 
     public bool Running => running;
 
-    public bool Abandoned
-    {
-        get => abandoned;
-        private set => abandoned = value;
-    }
+    public bool Abandoned => abandoned;
 
+    // Returns once the body says it is underway, or at the deadline with the loop abandoned.
     public static CaptureLoop Start(string name, Action<CaptureLoop> drain)
     {
         var loop = new CaptureLoop(name, drain);
         loop.thread.Start();
-        loop.WaitToGetUnderway();
+
+        lock (loop.gate)
+        {
+            if (!loop.underway)
+            {
+                Monitor.Wait(loop.gate, StopsWithin);
+            }
+
+            loop.abandoned = !loop.underway;
+        }
+
         return loop;
     }
 
@@ -43,23 +53,11 @@ public sealed class CaptureLoop : IDisposable
         }
     }
 
+    // An abandoned loop is not given a second deadline: one wedged device must not turn a
+    // shutdown into minutes.
     public void Dispose()
     {
         running = false;
-
-        Abandoned = !thread.Join(Abandoned ? TimeSpan.Zero : StopsWithin);
-    }
-
-    private void WaitToGetUnderway()
-    {
-        lock (gate)
-        {
-            if (!underway)
-            {
-                Monitor.Wait(gate, StopsWithin);
-            }
-
-            Abandoned = !underway;
-        }
+        abandoned = !thread.Join(abandoned ? TimeSpan.Zero : StopsWithin);
     }
 }

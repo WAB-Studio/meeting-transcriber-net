@@ -1,4 +1,3 @@
-
 namespace MeetingTranscriber.Audio.Capture;
 
 public sealed class ProgramWatch : IDisposable

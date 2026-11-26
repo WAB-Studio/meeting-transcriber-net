@@ -1,8 +1,11 @@
+using MeetingTranscriber.Audio.Timeline;
 using MeetingTranscriber.Domain.Time;
-using MeetingTranscriber.Audio.Capture;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
+// What one source's packets add up to: placed by device position (via SourcePositions, as the
+// timeline places them) rather than by bytes, because a dropped stretch is a jump in positions
+// and nothing at all in a byte count. Written on the capture thread, read by whoever reports.
 public sealed class PacketTally
 {
     private const long TicksPerMillisecond = MonotonicInstant.TicksPerSecond / 1000;
@@ -33,7 +36,6 @@ public sealed class PacketTally
 
     public PacketTally(StreamFormat format)
     {
-        ArgumentNullException.ThrowIfNull(format);
         this.format = format;
         positions = new SourcePositions(format.SampleRate);
     }
@@ -106,8 +108,6 @@ public sealed class PacketTally
 
     public void Add(CapturePacket packet)
     {
-        ArgumentNullException.ThrowIfNull(packet);
-
         lock (gate)
         {
             if (packet.Opening is { } opening)

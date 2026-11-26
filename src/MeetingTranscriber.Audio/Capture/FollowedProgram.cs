@@ -4,6 +4,9 @@ using Microsoft.Win32.SafeHandles;
 
 namespace MeetingTranscriber.Audio.Capture;
 
+// Whether the program channel 0 follows has ended: its root process has exited and none of the
+// processes it started is still running (a browser's window process can go while its audio
+// child plays on).
 public sealed class FollowedProgram : IDisposable
 {
     private const uint Synchronize = 0x00100000;
@@ -17,43 +20,34 @@ public sealed class FollowedProgram : IDisposable
     private readonly SafeProcessHandle? handle;
     private readonly bool exitedAtOpen;
     private readonly int root;
-    private readonly Func<IReadOnlyList<AudioProcess>> running;
     private volatile bool treeEnded;
 
-    private FollowedProgram(
-        SafeProcessHandle? handle,
-        bool exitedAtOpen,
-        int root,
-        Func<IReadOnlyList<AudioProcess>> running)
+    private FollowedProgram(SafeProcessHandle? handle, bool exitedAtOpen, int root)
     {
         this.handle = handle;
         this.exitedAtOpen = exitedAtOpen;
         this.root = root;
-        this.running = running;
     }
 
-    public static FollowedProgram Open(
-        AudioProcess program,
-        Func<IReadOnlyList<AudioProcess>>? running = null)
+    // A process that refuses to be opened for any other reason is one nothing can say has ended.
+    public static FollowedProgram Open(AudioProcess program)
     {
-        running ??= AudioProcesses.Running;
-
         var opened = OpenProcess(Synchronize, false, program.Id);
         if (!opened.IsInvalid)
         {
-            return new FollowedProgram(opened, exitedAtOpen: false, program.Id, running);
+            return new FollowedProgram(opened, exitedAtOpen: false, program.Id);
         }
 
         var why = Marshal.GetLastWin32Error();
         opened.Dispose();
-        return new FollowedProgram(null, exitedAtOpen: why == NothingRunsAsThat, program.Id, running);
+        return new FollowedProgram(null, exitedAtOpen: why == NothingRunsAsThat, program.Id);
     }
 
     public bool HasExited
     {
         get
         {
-            if (exitedAtOpen)
+            if (exitedAtOpen || treeEnded)
             {
                 return true;
             }
@@ -63,28 +57,16 @@ public sealed class FollowedProgram : IDisposable
                 return false;
             }
 
-            if (treeEnded)
-            {
-                return true;
-            }
-
             try
             {
                 if (WaitForSingleObject(handle, 0) != Signalled)
                 {
                     return false;
                 }
-            }
-            catch (ObjectDisposedException)
-            {
-                return false;
-            }
 
-            try
-            {
-                treeEnded = !HasDescendants(running());
+                treeEnded = !HasDescendants(AudioProcesses.Running());
             }
-            catch (AudioCaptureException)
+            catch (Exception unknown) when (unknown is ObjectDisposedException or AudioCaptureException)
             {
                 return false;
             }
@@ -93,6 +75,8 @@ public sealed class FollowedProgram : IDisposable
         }
     }
 
+    // Walks up from every process: the root itself is gone, so its children are found by the
+    // parent id they still carry.
     private bool HasDescendants(IReadOnlyList<AudioProcess> processes)
     {
         var byId = processes.ToLookup(process => process.Id);

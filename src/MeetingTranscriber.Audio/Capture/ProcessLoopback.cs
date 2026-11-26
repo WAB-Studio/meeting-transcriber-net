@@ -7,10 +7,14 @@ using NAudio.Wasapi.CoreAudioApi.Interfaces;
 
 namespace MeetingTranscriber.Audio.Capture;
 
+// Channel 0 always comes off Windows' process-loopback virtual device (build 20348+, below the
+// app's Windows 11 floor): include one program's process tree (the audio usually comes out of a
+// child of the window's process), or exclude this application's own tree for the whole machine.
+// Not a loopback on the render endpoint: that hands over no packets at all while nothing plays,
+// so a quiet stretch came back missing and everything after it moved earlier. A process loopback
+// whose targets play nothing hands over silence.
 internal static class ProcessLoopback
 {
-    private const int MinimumBuild = 20348;
-
     private const string VirtualDevice = @"VAD\Process_Loopback";
 
     private const int ProcessLoopbackActivation = 1;
@@ -20,8 +24,6 @@ internal static class ProcessLoopback
 
     private static readonly Guid AudioClientId = new("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2");
 
-    internal static bool IsAvailable => OperatingSystem.IsWindowsVersionAtLeast(10, 0, MinimumBuild);
-
     internal static AudioClient Activate(AudioProcess process) =>
         ActivateOnMta((uint)process.Id, IncludeTargetProcessTree, $"the audio of {process}");
 
@@ -30,13 +32,6 @@ internal static class ProcessLoopback
 
     private static AudioClient ActivateOnMta(uint processId, int mode, string what)
     {
-        if (!IsAvailable)
-        {
-            throw new AudioCaptureException(
-                $"This Windows is build {Environment.OSVersion.Version.Build}, and capturing "
-                + $"{what} needs {MinimumBuild} or later.");
-        }
-
         AudioClient? client = null;
         ExceptionDispatchInfo? refused = null;
 

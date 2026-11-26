@@ -1,14 +1,18 @@
 ﻿using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
+using MeetingTranscriber.Audio.Devices;
+using MeetingTranscriber.Audio.Timeline;
 using MeetingTranscriber.Domain.Audio;
 
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
-using MeetingTranscriber.Audio.Devices;
 
 namespace MeetingTranscriber.Audio.Capture;
 
+// One WASAPI capture stream with its own polling loop. NAudio's WasapiCapture discards the device
+// position and the QPC instant GetBuffer reports for each block, and those two are what places
+// audio on the timeline; AudioClient and AudioCaptureClient are public, so the loop lives here.
 internal sealed class WasapiStream : IDisposable
 {
     private const int BufferedMs = 100;
@@ -17,16 +21,14 @@ internal sealed class WasapiStream : IDisposable
 
     private readonly AudioChannel channel;
     private readonly AudioClient client;
-
     private readonly IDisposable? endpoint;
-
-    private readonly FramePositions? positions;
     private readonly byte[] block;
     private readonly int bytesPerFrame;
     private readonly int pollMs;
     private Action<CapturePacket>? captured;
     private Action<Exception?>? finished;
 
+    // Written on the loop thread; read by the caller even when the loop missed its deadline.
     private volatile Exception? refused;
 
     private CaptureLoop? loop;
@@ -42,50 +44,63 @@ internal sealed class WasapiStream : IDisposable
         this.channel = channel;
         this.client = client;
         this.endpoint = endpoint;
-        this.positions = positions;
+        Positions = positions;
         WaveFormat = format;
         bytesPerFrame = format.Channels * format.BitsPerSample / 8;
         block = new byte[client.BufferSize * bytesPerFrame];
 
+        // Half of what the device buffers, so a late poll still finds room before the ring wraps.
         pollMs = Math.Max(1, client.BufferSize * 1000 / format.SampleRate / 2);
     }
 
     internal WaveFormat WaveFormat { get; }
 
-    internal FramePositions? Positions => positions;
-
-    internal CapturePacket Place(CapturePacket packet) =>
-        positions is null
-            ? packet
-            : packet with
-            {
-                DevicePosition = positions.For(
-                    packet.CapturedAt, packet.TimingIsSound, packet.Samples.Length / bytesPerFrame),
-            };
+    // Set for a loopback, whose virtual device numbers no frames: its packets are placed by the
+    // clock, and the sequence is handed to the stream that replaces this one on a move.
+    internal FramePositions? Positions { get; }
 
     internal bool Abandoned => loop is { Abandoned: true };
 
-    internal static WasapiStream OpenMicrophone(AudioDevice device) =>
-        DeviceOpen.Answering($"{AudioChannel.Microphone} device", () =>
-        {
-            var endpoint = AudioDevices.Open(device);
-            AudioClient? client = null;
-            WaveFormat mixing;
-
-            try
+    // Asked by whoever keeps the packet, not the loop: during a move two streams hand blocks over
+    // for a moment, and only the current one's may advance the channel's sequence.
+    internal CapturePacket Place(CapturePacket packet) =>
+        Positions is null
+            ? packet
+            : packet with
             {
-                client = endpoint.AudioClient;
-                mixing = client.MixFormat;
-            }
-            catch
-            {
-                DeviceRelease.DisposeQuietly(client);
-                DeviceRelease.DisposeQuietly(endpoint);
-                throw;
-            }
+                DevicePosition = Positions.For(
+                    packet.CapturedAt, packet.TimingIsSound, packet.Samples.Length / bytesPerFrame),
+            };
 
-            return Initialize(AudioChannel.Microphone, client, mixing, AudioClientStreamFlags.None, endpoint, positions: null);
-        });
+    // Opening the endpoint, its client, its mix format and Initialize are all synchronous driver
+    // calls, so they share one deadline; whatever was obtained is let go of if a later step refuses.
+    internal static WasapiStream OpenMicrophone(AudioDevice device)
+    {
+        var named = $"{AudioChannel.Microphone} device";
+        return TimedCall.Answering(
+            named,
+            () =>
+            {
+                var endpoint = AudioDevices.Open(device);
+                AudioClient? client = null;
+                WaveFormat mixing;
+
+                try
+                {
+                    client = endpoint.AudioClient;
+                    mixing = client.MixFormat;
+                }
+                catch
+                {
+                    DeviceRelease.DisposeQuietly(client);
+                    DeviceRelease.DisposeQuietly(endpoint);
+                    throw;
+                }
+
+                return Initialize(AudioChannel.Microphone, client, mixing, AudioClientStreamFlags.None, endpoint, positions: null);
+            },
+            () => AudioDeviceWedgedException.NoAnswerFrom(named));
+    }
 
     internal static WasapiStream OpenProcessLoopback(AudioProcess process, FramePositions? positions) =>
         OpenLoopback("program", () => ProcessLoopback.Activate(process), positions);
@@ -93,6 +108,8 @@ internal sealed class WasapiStream : IDisposable
     internal static WasapiStream OpenSystemLoopback(FramePositions? positions) =>
         OpenLoopback("machine", ProcessLoopback.ActivateExcludingSelf, positions);
 
+    // The virtual loopback client will not say what it mixes at, so the default render endpoint's
+    // mix format is asked for and WASAPI converts into it.
     private static WasapiStream OpenLoopback(
         string named, Func<AudioClient> activate, FramePositions? positions)
     {
@@ -101,18 +118,22 @@ internal sealed class WasapiStream : IDisposable
             | AudioClientStreamFlags.AutoConvertPcm
             | AudioClientStreamFlags.SrcDefaultQuality;
 
-        return DeviceOpen.Answering($"{AudioChannel.Loopback} {named}", () =>
-        {
-            var format = AudioDevices.EngineFormat();
+        var device = $"{AudioChannel.Loopback} {named}";
+        return TimedCall.Answering(
+            device,
+            () =>
+            {
+                var format = AudioDevices.EngineFormat();
 
-            return Initialize(
-                AudioChannel.Loopback,
-                activate(),
-                format,
-                converting,
-                endpoint: null,
-                positions ?? new FramePositions(format.SampleRate));
-        });
+                return Initialize(
+                    AudioChannel.Loopback,
+                    activate(),
+                    format,
+                    converting,
+                    endpoint: null,
+                    positions ?? new FramePositions(format.SampleRate));
+            },
+            () => AudioDeviceWedgedException.NoAnswerFrom(device));
     }
 
     private static WasapiStream Initialize(
@@ -125,13 +146,7 @@ internal sealed class WasapiStream : IDisposable
     {
         try
         {
-            client.Initialize(
-                AudioClientShareMode.Shared,
-                how,
-                BufferedMs * TicksPerMillisecond,
-                0,
-                format,
-                Guid.Empty);
+            client.Initialize(AudioClientShareMode.Shared, how, BufferedMs * TicksPerMillisecond, 0, format, Guid.Empty);
 
             return new WasapiStream(channel, client, format, endpoint, positions);
         }
@@ -139,7 +154,6 @@ internal sealed class WasapiStream : IDisposable
         {
             DeviceRelease.DisposeQuietly(client);
             DeviceRelease.DisposeQuietly(endpoint);
-
             throw;
         }
     }
@@ -177,6 +191,8 @@ internal sealed class WasapiStream : IDisposable
         return !Abandoned;
     }
 
+    // Releasing a client is a driver call too, so it runs on its own bounded thread. A stream whose
+    // loop was abandoned keeps everything: a thread nothing can stop is still inside it.
     public void Dispose()
     {
         loop?.Dispose();
@@ -247,6 +263,8 @@ internal sealed class WasapiStream : IDisposable
         }
     }
 
+    // The packet's samples point into one reused buffer: every consumer copies them before the
+    // next block is drained.
     private void Drain(AudioCaptureClient capture)
     {
         while (capture.GetNextPacketSize() > 0)
@@ -277,12 +295,10 @@ internal sealed class WasapiStream : IDisposable
 
             if (frames > 0)
             {
-                var at = MonotonicInstant.FromTicks(instant);
-
                 captured?.Invoke(new CapturePacket(
                     channel,
                     position,
-                    at,
+                    MonotonicInstant.FromTicks(instant),
                     block.AsMemory(0, length),
                     !flags.HasFlag(AudioClientBufferFlags.TimestampError)));
             }

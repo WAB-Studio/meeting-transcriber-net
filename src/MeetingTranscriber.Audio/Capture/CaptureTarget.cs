@@ -1,5 +1,6 @@
-using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Audio.Devices;
+using MeetingTranscriber.Audio.Timeline;
+using MeetingTranscriber.Domain.Audio;
 
 namespace MeetingTranscriber.Audio.Capture;
 

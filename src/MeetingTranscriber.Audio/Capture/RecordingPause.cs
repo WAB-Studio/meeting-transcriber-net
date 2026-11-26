@@ -1,49 +1,37 @@
 using MeetingTranscriber.Domain.Time;
-using MeetingTranscriber.Audio.Capture;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
+// While paused the devices keep running and the spools keep receiving blocks with their real
+// positions and instants, zeroed: the timeline stays continuous and pauses.jsonl says what to cut.
 public sealed class RecordingPause
 {
     private static readonly byte[] Silence = new byte[64 * 1024];
 
-    private volatile bool paused;
-
     private readonly Lock counting = new();
 
+    private volatile bool paused;
     private Duration before;
     private UtcTimestamp? since;
 
     public bool IsPaused => paused;
 
-    public bool Pause(UtcTimestamp at)
+    public void Pause(UtcTimestamp at)
     {
         lock (counting)
         {
-            if (paused)
-            {
-                return false;
-            }
-
             since = at;
             paused = true;
-            return true;
         }
     }
 
-    public bool Resume(UtcTimestamp at)
+    public void Resume(UtcTimestamp at)
     {
         lock (counting)
         {
-            if (!paused)
-            {
-                return false;
-            }
-
             before += Stretch(at);
             since = null;
             paused = false;
-            return true;
         }
     }
 
@@ -60,11 +48,12 @@ public sealed class RecordingPause
 
     public CapturePacket Reaching(CapturePacket packet)
     {
-        ArgumentNullException.ThrowIfNull(packet);
+        if (!paused)
+        {
+            return packet;
+        }
 
-        return paused ? packet with { Samples = Nothing(packet.Samples.Length) } : packet;
+        var bytes = packet.Samples.Length;
+        return packet with { Samples = bytes <= Silence.Length ? Silence.AsMemory(0, bytes) : new byte[bytes] };
     }
-
-    private static ReadOnlyMemory<byte> Nothing(int bytes) =>
-        bytes <= Silence.Length ? Silence.AsMemory(0, bytes) : new byte[bytes];
 }

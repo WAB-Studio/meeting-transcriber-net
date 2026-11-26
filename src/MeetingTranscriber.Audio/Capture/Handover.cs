@@ -1,26 +1,18 @@
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
-public sealed class Handover
+// While a channel moves, the stream being replaced may end before or after the new one takes
+// over. Its end is reported only once the move went through, and never once a later move retired it.
+public sealed class Handover(Action<Exception?> report)
 {
     private readonly Lock gate = new();
-
-    private readonly Action<Exception?> report;
 
     private Exception? failure;
     private bool ended;
     private bool tookOver;
     private bool retired;
 
-    public Handover(Action<Exception?> report)
-    {
-        ArgumentNullException.ThrowIfNull(report);
-
-        this.report = report;
-    }
-
     public void Ended(Exception? stopped)
     {
-        bool now;
         lock (gate)
         {
             if (ended || retired)
@@ -30,19 +22,17 @@ public sealed class Handover
 
             ended = true;
             failure = stopped;
-            now = tookOver;
+            if (!tookOver)
+            {
+                return;
+            }
         }
 
-        if (now)
-        {
-            report(stopped);
-        }
+        report(stopped);
     }
 
     public void TookOver()
     {
-        bool now;
-        Exception? why;
         lock (gate)
         {
             if (tookOver)
@@ -51,14 +41,13 @@ public sealed class Handover
             }
 
             tookOver = true;
-            now = ended;
-            why = failure;
+            if (!ended)
+            {
+                return;
+            }
         }
 
-        if (now)
-        {
-            report(why);
-        }
+        report(failure);
     }
 
     public void Retire()

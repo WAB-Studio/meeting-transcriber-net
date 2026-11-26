@@ -1,36 +1,31 @@
 ﻿using System.Runtime.InteropServices;
 
+using MeetingTranscriber.Audio.Devices;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
-using MeetingTranscriber.Audio.Devices;
 
 namespace MeetingTranscriber.Audio.Capture;
 
+// One channel of a recording: the stream it listens to now, the spool every packet is written to
+// as it arrives, and its meters. Packets are spooled exactly as the device numbered them; all
+// alignment and resampling happens later on the timeline, so nothing here hides what it measures.
 public sealed class CaptureSource : IDisposable
 {
     private readonly SpoolWriter spool;
     private readonly SourceMeter meter = new();
-    private readonly PacketTally tally;
     private readonly ManualResetEventSlim ended = new(initialState: false);
-
-    private SourceMeter delivered = new();
-
     private readonly List<WasapiStream> replaced = [];
-
     private readonly RecordingPause pause;
 
+    // What it heard before the pause zeroed it, for telling a silent program from a paused one.
+    private SourceMeter delivered = new();
     private WasapiStream stream;
-
     private long listeningSince;
-
     private Handover? moving;
-
     private CaptureTarget listening;
-
     private bool running;
-
     private volatile bool discarded;
-
     private long endedAt;
 
     private CaptureSource(
@@ -50,7 +45,7 @@ public sealed class CaptureSource : IDisposable
         this.stream = stream;
         this.spool = spool;
         this.pause = pause;
-        tally = new PacketTally(format);
+        Packets = new PacketTally(format);
     }
 
     public AudioChannel Channel { get; }
@@ -69,7 +64,7 @@ public sealed class CaptureSource : IDisposable
 
     public UtcTimestamp StartedAt { get; private set; }
 
-    public PacketTally Packets => tally;
+    public PacketTally Packets { get; }
 
     public long Bytes => spool.Bytes;
 
@@ -88,6 +83,9 @@ public sealed class CaptureSource : IDisposable
 
     public LevelReading Level() => meter.Read();
 
+    // Moves the channel onto another stream without a gap in the spool: the new stream is
+    // started and the move written down (sayingSo) before the old one is stopped. A loopback hands
+    // its clock-placed sequence on; a microphone's new device starts a new stretch with its format.
     internal void Switch(CaptureTarget destination, Action sayingSo)
     {
         var placedBy = stream.Positions;
@@ -99,8 +97,7 @@ public sealed class CaptureSource : IDisposable
         }
         catch (COMException refused)
         {
-            throw new AudioCaptureException(
-                $"Windows would not record '{destination.Name}': {refused.Message}", refused);
+            throw new AudioCaptureException($"Windows would not record '{destination.Name}': {refused.Message}", refused);
         }
 
         var handover = new Handover(Ended);
@@ -109,7 +106,6 @@ public sealed class CaptureSource : IDisposable
         try
         {
             var taking = StreamFormat.Of(next.WaveFormat);
-
             Levels.EnsureSupported(taking);
 
             if (placedBy is not null && taking != Format)
@@ -123,15 +119,14 @@ public sealed class CaptureSource : IDisposable
             Underway(next, placedBy is null ? taking : null, handover);
             sayingSo();
         }
-        catch (COMException refused)
+        catch (Exception refused)
         {
             DeviceRelease.DisposeQuietly(next);
-            throw new AudioCaptureException(
-                $"Windows would not record '{destination.Name}': {refused.Message}", refused);
-        }
-        catch
-        {
-            DeviceRelease.DisposeQuietly(next);
+            if (refused is COMException)
+            {
+                throw new AudioCaptureException($"Windows would not record '{destination.Name}': {refused.Message}", refused);
+            }
+
             throw;
         }
 
@@ -170,6 +165,7 @@ public sealed class CaptureSource : IDisposable
         stream.Stop();
     }
 
+    // A stream that will not stop keeps its spool open: its thread may still be writing through it.
     internal void Finish()
     {
         if (!stream.Stopped())
@@ -213,17 +209,17 @@ public sealed class CaptureSource : IDisposable
         }
     }
 
+    // A source that never became a recording takes its spool with it, unless a wedged thread still
+    // holds it; then Ended erases it once that thread comes back.
     internal void Discard()
     {
         discarded = true;
         LetGo();
 
-        if (stream.Abandoned)
+        if (!stream.Abandoned)
         {
-            return;
+            BlockSpool.Erase(File);
         }
-
-        BlockSpool.Erase(File);
     }
 
     internal void LetGo()
@@ -244,7 +240,6 @@ public sealed class CaptureSource : IDisposable
         WasapiStream? stream = null;
         SpoolWriter? spool = null;
         CaptureSource? source = null;
-        var claimed = false;
 
         void LetGo()
         {
@@ -257,7 +252,7 @@ public sealed class CaptureSource : IDisposable
             DeviceRelease.DisposeQuietly(stream);
             DeviceRelease.DisposeQuietly(spool);
 
-            if (claimed)
+            if (spool is not null)
             {
                 BlockSpool.Erase(file);
             }
@@ -267,21 +262,21 @@ public sealed class CaptureSource : IDisposable
         {
             stream = listening.Open(positions: null);
             var format = StreamFormat.Of(stream.WaveFormat);
-
             Levels.EnsureSupported(format);
 
             spool = SpoolWriter.Create(file, channel, format);
-            claimed = true;
 
             source = new CaptureSource(channel, listening, format, file, stream, spool, pause);
-            source.Start();
+            source.Underway(stream);
+            source.StartedAt = UtcTimestamp.From(TimeProvider.System.GetUtcNow());
+            Volatile.Write(ref source.listeningSince, TimeProvider.System.GetTimestamp());
+            source.running = true;
             return source;
         }
         catch (COMException refused)
         {
             LetGo();
-            throw new AudioCaptureException(
-                $"Windows would not record '{listening.Name}': {refused.Message}", refused);
+            throw new AudioCaptureException($"Windows would not record '{listening.Name}': {refused.Message}", refused);
         }
         catch (AudioDeviceWedgedException wedged)
         {
@@ -298,18 +293,10 @@ public sealed class CaptureSource : IDisposable
         }
     }
 
-    private void Start()
-    {
-        Underway(stream);
-        StartedAt = UtcTimestamp.From(TimeProvider.System.GetUtcNow());
-        Volatile.Write(ref listeningSince, TimeProvider.System.GetTimestamp());
-        running = true;
-    }
-
+    // seam: the format a new device's first packet declares, so the spool starts a new stretch.
     private void Underway(WasapiStream starting, StreamFormat? seam = null, Handover? handover = null)
     {
         var arriving = StreamFormat.Of(starting.WaveFormat);
-
         var opening = seam;
 
         starting.Start(
@@ -332,13 +319,10 @@ public sealed class CaptureSource : IDisposable
             });
     }
 
+    // Runs on the capture thread for every block: the pause zeroes it, the meters read it, and it
+    // goes to the spool before the next block is drained.
     private void Captured(CapturePacket packet, StreamFormat arriving, ref StreamFormat? opening)
     {
-        if (packet.Samples.Length <= 0)
-        {
-            return;
-        }
-
         if (Interlocked.Exchange(ref opening, null) is { } stretch)
         {
             packet = packet with { Opening = stretch };
@@ -347,9 +331,8 @@ public sealed class CaptureSource : IDisposable
         var heard = pause.Reaching(packet);
         var level = Levels.Peak(heard.Samples.Span, arriving);
 
-        tally.Add(heard);
+        Packets.Add(heard);
         meter.Add(level);
-
         Volatile.Read(ref delivered).Add(ReferenceEquals(heard, packet) ? level : Levels.Peak(packet.Samples.Span, arriving));
 
         spool.Write(heard);
@@ -357,18 +340,13 @@ public sealed class CaptureSource : IDisposable
 
     private void Ended(Exception? endedWith)
     {
-        _ = endedWith;
-
-        Volatile.Write(
-            ref endedAt, TimeProvider.System.GetUtcNow().ToUnixTimeMilliseconds());
+        Volatile.Write(ref endedAt, TimeProvider.System.GetUtcNow().ToUnixTimeMilliseconds());
         ended.Set();
 
-        if (!discarded || !stream.Abandoned)
+        if (discarded && stream.Abandoned)
         {
-            return;
+            DeviceRelease.DisposeQuietly(spool);
+            BlockSpool.Erase(File);
         }
-
-        DeviceRelease.DisposeQuietly(spool);
-        BlockSpool.Erase(File);
     }
 }
