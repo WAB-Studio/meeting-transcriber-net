@@ -3,35 +3,17 @@ using System.Text.RegularExpressions;
 
 namespace MeetingTranscriber.CorpusFixtures;
 
-/// <summary>
-/// Replaces everything a Deepgram response says while keeping everything it measures.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Word for word: every token becomes a <see cref="Vocabulary"/> word, and the timings, the
-/// confidences, the channel and speaker numbers, the word counts and the ordering are left
-/// exactly as the provider returned them. That is the half of the response the tests are for.
-/// Numbers stay untouched as raw JSON text, so a fixture round trips through this tool without
-/// a single digit shifting.
-/// </para>
-/// <para>
-/// It reaches the fields the responses in the corpus actually have. The provider's own summary,
-/// topic, intent and entity blocks arrive only under request options nobody has switched on, so
-/// there is no real response to write that substitution against and none is guessed at here.
-/// What closes the gap is on the other side: the privacy test walks every string in the document
-/// and holds anything it does not recognise to the vocabulary, so the first fixture built with one
-/// of those blocks fails before it is committed.
-/// </para>
-/// </remarks>
+// Replaces every word with a Vocabulary word and leaves every timing, confidence, channel and
+// speaker number untouched as raw JSON. Only the fields real responses have are handled; the
+// fixture privacy test fails on any string outside the vocabulary.
 internal sealed partial class Anonymizer(Vocabulary vocabulary)
 {
-    /// <summary>What the request that was paid for is replaced by. Both identify the call.</summary>
-    public const string RequestId = "00000000-0000-0000-0000-000000000000";
+    private const string RequestId = "00000000-0000-0000-0000-000000000000";
 
-    public const string AudioSha256 = "0000000000000000000000000000000000000000000000000000000000000000";
+    private const string AudioSha256 = "0000000000000000000000000000000000000000000000000000000000000000";
 
-    /// <summary>The date of the call, normalised. When the user met somebody is not test data.</summary>
-    public const string Created = "2020-01-01T00:00:00.000Z";
+    // When the user met somebody is not test data.
+    private const string Created = "2020-01-01T00:00:00.000Z";
 
     public void Scrub(JsonObject response)
     {
@@ -64,11 +46,8 @@ internal sealed partial class Anonymizer(Vocabulary vocabulary)
         ScrubParagraphs(results["paragraphs"]?.AsObject());
     }
 
-    /// <summary>
-    /// The text of a token with its shape kept: the punctuation around it, and whether it was
-    /// capitalised. A transcript that lost its sentence casing would not be one to render.
-    /// </summary>
-    public string ScrubToken(string token)
+    // Keeps the token's surrounding punctuation and its casing.
+    private string ScrubToken(string token)
     {
         var start = 0;
         while (start < token.Length && !char.IsLetterOrDigit(token[start]))
@@ -154,11 +133,7 @@ internal sealed partial class Anonymizer(Vocabulary vocabulary)
         holder[property] = ScrubLines(value.GetValue<string>());
     }
 
-    /// <summary>
-    /// Substitutes a whole passage. The <c>Channel 0: Speaker 1:</c> a paragraph transcript opens
-    /// a line with is structure, not speech, and survives: replacing it would leave the fixture
-    /// saying nothing about which channel a paragraph came from.
-    /// </summary>
+    // A paragraph line's `Channel 0: Speaker 1:` prefix is structure, not speech, and is kept.
     private string ScrubLines(string text) => string.Join('\n', text.Split('\n').Select(ScrubLine));
 
     private string ScrubLine(string line)

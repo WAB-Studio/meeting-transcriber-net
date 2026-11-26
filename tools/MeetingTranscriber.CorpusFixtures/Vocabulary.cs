@@ -2,15 +2,8 @@ using System.Text;
 
 namespace MeetingTranscriber.CorpusFixtures;
 
-/// <summary>
-/// The closed list of words a fixture may contain, and the mapping from a real word onto it.
-/// </summary>
-/// <remarks>
-/// The mapping is a hash rather than a table so it needs no per corpus maintenance, and it is
-/// FNV-1a rather than <see cref="string.GetHashCode()"/> because that one is randomised per
-/// process: the same corpus has to produce the same fixture bytes on any machine, or every run
-/// of this tool shows up as a diff.
-/// </remarks>
+// The closed list of words a fixture may contain. FNV-1a and not string.GetHashCode, which is
+// randomised per process: the same corpus must give the same fixture bytes on every machine.
 internal sealed class Vocabulary
 {
     private readonly string[] words;
@@ -32,11 +25,7 @@ internal sealed class Vocabulary
         return new Vocabulary(words);
     }
 
-    /// <summary>
-    /// The word that stands in for <paramref name="token"/>, always the same one. Collisions are
-    /// deliberate: what the fixtures have to keep is that a word repeated in the meeting is still
-    /// repeated, not that the substitution can be undone.
-    /// </summary>
+    // Collisions are fine: a repeated word must stay repeated, not be reversible.
     public string WordFor(string token) => words[Fnv1a(token.ToLowerInvariant()) % (uint)words.Length];
 
     private static uint Fnv1a(string value)

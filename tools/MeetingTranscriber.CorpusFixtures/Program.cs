@@ -6,43 +6,27 @@ using System.Text.Json.Nodes;
 
 namespace MeetingTranscriber.CorpusFixtures;
 
-/// <summary>
-/// Builds the committed Deepgram fixtures out of the paid responses of the Python corpus.
-/// </summary>
-/// <remarks>
-/// One way, and it never writes into the corpus. It only exists so the fixtures can be rebuilt
-/// and extended: what was done to a response the user paid for has to be readable and repeatable,
-/// not a manual edit nobody can check afterwards.
-/// </remarks>
+// Builds tests/fixtures/deepgram from paid responses in a corpus, which it only ever reads.
 internal static class Program
 {
-    /// <summary>
-    /// What each fixture is, and nothing about which meeting it came from. Which folder feeds
-    /// which fixture is the one thing here that would be a fact about the user's calendar — the
-    /// tool normalises that same date inside the response for exactly that reason — so it is asked
-    /// for at the command line and lives next to the corpus, not in this repository.
-    /// </summary>
+    // Which meeting feeds each fixture is a date the user met somebody, so it comes from a file
+    // kept beside the corpus and never from this repository.
     private static readonly Recipe[] Recipes =
     [
         new("two-channel-long", Shape.AsRecorded),
         new("two-channel-short", Shape.AsRecorded),
 
-        // The source for this one has to be a meeting in which exactly one person spoke into the
-        // microphone. It is not a variant of the two above: one voice on channel 1 is the only
-        // shape in which the system names a speaker without asking, so it is also the only one
-        // where getting the response wrong puts somebody's name on words they did not say.
+        // Exactly one voice on the microphone: the only shape where a speaker is named unasked.
         new("two-channel-one-voice-me", Shape.AsRecorded),
 
-        // The source for this one has to be a meeting whose channel 0 carries several diarized
-        // speakers: a one track fixture whose every turn is speaker 0 would not be a diarized one.
+        // Needs several speakers on channel 0, or the result is not really diarized.
         new("single-track-diarized", Shape.MeetingChannelOnly),
         new("two-channel-silent-me", Shape.SilentUserChannel),
     ];
 
     private static readonly JsonSerializerOptions Compact = new()
     {
-        // The provider sends accented text as itself, and a fixture that escaped it would be
-        // testing this tool's encoder rather than the corpus.
+        // Accented text as the provider sent it, not escaped.
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         WriteIndented = false,
     };
@@ -155,8 +139,7 @@ internal static class Program
 
         if (shape is Shape.MeetingChannelOnly)
         {
-            // What a single track request answers: one channel, its own paragraphs, and no
-            // aggregate across channels because there is nothing to aggregate.
+            // A single-track response: one channel and no cross-channel paragraphs.
             for (var index = channels.Count - 1; index > 0; index--)
             {
                 channels.RemoveAt(index);
@@ -210,22 +193,14 @@ internal static class Program
             + $"{results["utterances"]!.AsArray().Count} utterances";
     }
 
-    /// <summary>
-    /// The fixtures, found from this file rather than from the working directory: the tool is run
-    /// by hand, and a relative path would write the corpus into wherever it was run from.
-    /// </summary>
+    // Found from this source file, not the working directory the tool happens to run in.
     private static DirectoryInfo FixtureDirectory([CallerFilePath] string thisFile = "") => new(
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "tests", "fixtures", "deepgram")));
 
     private enum Shape
     {
-        /// <summary>Two channels, exactly as the meeting was recorded and transcribed.</summary>
         AsRecorded,
-
-        /// <summary>The meeting channel on its own, as a one track diarized response.</summary>
         MeetingChannelOnly,
-
-        /// <summary>Two channels, with the user's microphone having caught nothing.</summary>
         SilentUserChannel,
     }
 
