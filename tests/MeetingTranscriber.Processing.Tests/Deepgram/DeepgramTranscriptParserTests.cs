@@ -39,14 +39,14 @@ public class DeepgramTranscriptParserTests
         var whole = Response(2, ["Lento.", "Lento."], [Utterance(0, 0, 1, 2, "Lento.")]);
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(whole[..(whole.Length / 2)], SourceProfile.Multichannel));
+            () => Parse(whole[..(whole.Length / 2)], SourceProfile.Multichannel));
     }
 
     [Fact]
     public void Something_that_is_not_a_response_at_all_is_refused()
     {
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse("[1, 2, 3]", SourceProfile.Multichannel));
+            () => Parse("[1, 2, 3]", SourceProfile.Multichannel));
     }
 
     [Theory]
@@ -59,7 +59,7 @@ public class DeepgramTranscriptParserTests
             missing);
 
         Should.Throw<DeepgramResponseException>(
-                () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel))
+                () => Parse(response, SourceProfile.Multichannel))
             .Message.ShouldContain(missing);
     }
 
@@ -73,7 +73,7 @@ public class DeepgramTranscriptParserTests
         });
 
         Should.Throw<DeepgramResponseException>(
-                () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel))
+                () => Parse(response, SourceProfile.Multichannel))
             .Message.ShouldContain("utterances");
     }
 
@@ -85,7 +85,7 @@ public class DeepgramTranscriptParserTests
             "speaker");
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel));
+            () => Parse(response, SourceProfile.Multichannel));
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class DeepgramTranscriptParserTests
         var response = Response(2, ["Lento.", "Lento."], [Utterance(0, 0, 1, 2, "Lento.")]);
 
         Should.Throw<AudioContractException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Diarize));
+            () => Parse(response, SourceProfile.Diarize));
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class DeepgramTranscriptParserTests
         });
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel));
+            () => Parse(response, SourceProfile.Multichannel));
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class DeepgramTranscriptParserTests
         var response = Response(2, ["Lento.", "Lento."], [Utterance(4, 0, 1, 2, "Lento.")]);
 
         Should.Throw<DeepgramResponseException>(
-                () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel))
+                () => Parse(response, SourceProfile.Multichannel))
             .Message.ShouldContain("4");
     }
 
@@ -130,7 +130,7 @@ public class DeepgramTranscriptParserTests
         var response = Response(2, ["Lento.", "Lento."], [Utterance(0, 0, 9, 2, "Lento."), Utterance(1, 0, 1, 2, "Lento.")]);
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel));
+            () => Parse(response, SourceProfile.Multichannel));
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public class DeepgramTranscriptParserTests
         var response = Response(2, ["Lento.", ""], [Utterance(0, 0, 1, 2, "Lento."), Utterance(1, 0, 3, 4, "Lento.")]);
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel));
+            () => Parse(response, SourceProfile.Multichannel));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class DeepgramTranscriptParserTests
         var response = Response(2, ["Lento.", "Lento."], [Utterance(0, 0, 1, 2, "Lento.")]);
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel));
+            () => Parse(response, SourceProfile.Multichannel));
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public class DeepgramTranscriptParserTests
             ["Lento.", "Lento. Lento."],
             [Utterance(0, 0, 1, 2, "Lento."), Utterance(1, 0, 3, 4, "Lento."), Utterance(1, 1, 5, 6, "Lento.")]);
 
-        var transcript = DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel);
+        var transcript = Parse(response, SourceProfile.Multichannel);
 
         transcript.Channels[CapturedAudio.IndexOf(AudioChannel.Microphone)].SpeakerLabels
             .ShouldBe(["ch1:speaker_0", "ch1:speaker_1"]);
@@ -173,7 +173,7 @@ public class DeepgramTranscriptParserTests
             ["Lento.", "Lento."],
             [Utterance(0, 0, 1, 2, "Lento."), Utterance(1, 0, 3, 4, "Lento.")]);
 
-        var transcript = DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel);
+        var transcript = Parse(response, SourceProfile.Multichannel);
 
         transcript.Segments.Select(segment => segment.SpeakerLabel).Distinct().Count().ShouldBe(2);
     }
@@ -183,7 +183,7 @@ public class DeepgramTranscriptParserTests
     {
         var response = Response(2, ["Lento.", ""], [Utterance(0, 0, 1, 2, "Lento.")]);
 
-        var transcript = DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel);
+        var transcript = Parse(response, SourceProfile.Multichannel);
 
         transcript.Channels.Count.ShouldBe(2);
         transcript.SilentChannels.Select(channel => channel.Channel).ShouldBe([AudioChannel.Microphone]);
@@ -195,7 +195,7 @@ public class DeepgramTranscriptParserTests
     {
         var response = Response(1, ["Lento. Lento."], [Utterance(0, 0, 1, 2, "Lento."), Utterance(0, 1, 3, 4, "Lento.")]);
 
-        var transcript = DeepgramTranscriptParser.Parse(response, SourceProfile.Diarize);
+        var transcript = Parse(response, SourceProfile.Diarize);
 
         transcript.Channels.ShouldHaveSingleItem().Channel.ShouldBeNull();
         transcript.Segments.ShouldAllBe(segment => segment.Channel == null);
@@ -207,7 +207,7 @@ public class DeepgramTranscriptParserTests
     {
         var response = Response(1, ["Lento."], [Utterance(0, 3, 1.2345, 2.5, "Lento.")]);
 
-        var segment = DeepgramTranscriptParser.Parse(response, SourceProfile.Diarize).Segments.ShouldHaveSingleItem();
+        var segment = Parse(response, SourceProfile.Diarize).Segments.ShouldHaveSingleItem();
 
         segment.Start.ShouldBe(Duration.FromMilliseconds(1_235));
         segment.End.ShouldBe(Duration.FromMilliseconds(2_500));
@@ -229,7 +229,7 @@ public class DeepgramTranscriptParserTests
             },
         });
 
-        DeepgramTranscriptParser.Parse(response, SourceProfile.Diarize)
+        Parse(response, SourceProfile.Diarize)
             .Segments.ShouldHaveSingleItem()
             .Confidence.ShouldBeNull();
     }
@@ -242,11 +242,14 @@ public class DeepgramTranscriptParserTests
             ["Lento. Lento.", "Lento."],
             [Utterance(0, 0, 1, 2, "Lento."), Utterance(0, 0, 30, 31, "Lento."), Utterance(1, 0, 10, 11, "Lento.")]);
 
-        var turns = Turns.Group(DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel).Segments);
+        var turns = Turns.Group(Parse(response, SourceProfile.Multichannel).Segments);
 
         turns.Select(turn => turn.Channel)
             .ShouldBe([AudioChannel.Loopback, AudioChannel.Microphone, AudioChannel.Loopback]);
     }
+
+    private static DeepgramTranscript Parse(string response, SourceProfile profile) =>
+        DeepgramTranscriptParser.Parse(new MemoryStream(Encoding.UTF8.GetBytes(response)), profile);
 
     private static string Response(int channels, string[] transcripts, object[] utterances) =>
         JsonSerializer.Serialize(new

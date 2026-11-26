@@ -31,7 +31,7 @@ public sealed class DeepgramTranscriptionTests : IDisposable
         query.ShouldContain("diarize_model=v2");
 
         var transcript = DeepgramTranscriptParser.Parse(
-            Encoding.UTF8.GetString(bytes), SourceProfile.Multichannel);
+            new MemoryStream(bytes), SourceProfile.Multichannel);
         transcript.Channels.Count.ShouldBe(2);
         transcript.Segments.ShouldNotBeEmpty();
     }
@@ -48,7 +48,7 @@ public sealed class DeepgramTranscriptionTests : IDisposable
         query.ShouldContain("diarize_model=v2");
 
         var transcript = DeepgramTranscriptParser.Parse(
-            Encoding.UTF8.GetString(bytes), SourceProfile.Diarize);
+            new MemoryStream(bytes), SourceProfile.Diarize);
         transcript.Channels.Count.ShouldBe(1);
         transcript.Segments.ShouldNotBeEmpty();
     }
@@ -62,7 +62,7 @@ public sealed class DeepgramTranscriptionTests : IDisposable
 
         var (_, bytes) = await CallAsync(fake, profile);
 
-        var transcript = DeepgramTranscriptParser.Parse(Encoding.UTF8.GetString(bytes), profile);
+        var transcript = DeepgramTranscriptParser.Parse(new MemoryStream(bytes), profile);
         transcript.Channels.Count.ShouldBe(profile.ChannelCount());
     }
 

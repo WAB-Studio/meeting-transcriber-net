@@ -80,12 +80,6 @@ public static class DeepgramTranscriptParser
         return Parse(document.RootElement, profile);
     }
 
-    public static DeepgramTranscript Parse(string response, SourceProfile profile)
-    {
-        using var document = Read(() => JsonDocument.Parse(response));
-        return Parse(document.RootElement, profile);
-    }
-
     private static DeepgramTranscript Parse(JsonElement root, SourceProfile profile)
     {
         if (root.ValueKind is not JsonValueKind.Object)
