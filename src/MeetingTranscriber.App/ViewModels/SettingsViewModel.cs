@@ -466,23 +466,36 @@ public sealed partial class SettingsViewModel(
 
         IsMoving = true;
         Status = "Settings_Moving".GetLocalized();
+        var moved = false;
 
+        // Whatever fails, unexpected included, the screen is usable again and the runner restarts over the old corpus.
         try
         {
             await jobRunner.PauseAsync();
             await settings.MoveCorpusAsync(from, to);
+            moved = true;
         }
         catch (Exception failed) when (failed is CorpusMoveException || ScreenFailures.Reportable(failed))
         {
-            IsMoving = false;
             Status = failed is CorpusMoveException refused
                 ? Refused(refused.Refusal)
                 : "Settings_TheMeetingsCouldNotBeMoved".GetLocalized(failed.Message);
-            jobRunner.Restart();
+        }
+        finally
+        {
+            IsMoving = false;
+
+            if (!moved)
+            {
+                jobRunner.Restart();
+            }
+        }
+
+        if (!moved)
+        {
             return;
         }
 
-        IsMoving = false;
         Status = null;
         CancelMove();
         messenger.Send(new CorpusChanged(RemoveTheOldCopy ? (from, to) : null));

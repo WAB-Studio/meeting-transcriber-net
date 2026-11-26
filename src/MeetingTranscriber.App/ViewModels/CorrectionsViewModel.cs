@@ -407,13 +407,18 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
             saved = false;
             Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
         }
+        finally
+        {
+            if (generation == _generation)
+            {
+                IsSaving = false;
+            }
+        }
 
         if (generation != _generation)
         {
             return;
         }
-
-        IsSaving = false;
 
         if (saved)
         {
