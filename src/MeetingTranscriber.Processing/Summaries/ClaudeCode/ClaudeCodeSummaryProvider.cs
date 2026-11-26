@@ -5,6 +5,8 @@ using System.Text;
 
 namespace MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
+// Runs Claude Code headless on the person's own plan; every run spends their quota. Optional:
+// nothing but summaries depends on it being installed.
 public sealed class ClaudeCodeSummaryProvider(
     Func<FileInfo?> whereItIs,
     IReadOnlyDictionary<string, string> environment,
@@ -19,6 +21,7 @@ public sealed class ClaudeCodeSummaryProvider(
 
     private static readonly TimeSpan VersionTimeout = TimeSpan.FromSeconds(30);
 
+    // Nothing from the meeting is an argument (the prompt goes on standard input), and no tools.
     private static IReadOnlyList<string> ArgumentsForARun(string model, string? effort) =>
     [
         "-p",
@@ -31,6 +34,8 @@ public sealed class ClaudeCodeSummaryProvider(
         "--no-session-persistence",
     ];
 
+    // An allowlist, never the parent minus a blocklist, so no API key or proxy setting leaks into
+    // a run. CLAUDE_CONFIG_DIR is a path: without it a moved configuration reads as signed out.
     private static readonly string[] AllowedEnvironmentNames =
     [
         "SystemRoot", "windir", "SystemDrive", "ComSpec", "PATH", "PATHEXT", "TEMP", "TMP",
@@ -55,7 +60,6 @@ public sealed class ClaudeCodeSummaryProvider(
 
     public async Task<SummaryProviderAnswer> ExtractAsync(ExtractionRequest request, CancellationToken stopping)
     {
-
         var checkedOnce = await CheckAsync(stopping).ConfigureAwait(false);
         if (checkedOnce.Availability.Is != Availability.Answers)
         {
@@ -108,12 +112,15 @@ public sealed class ClaudeCodeSummaryProvider(
         }
         finally
         {
-            TryDelete(workspace.Folder);
+            ClaudeCodeWorkspace.TryDelete(workspace.Folder);
         }
     }
 
     public FileInfo? MemoryFileInTheWay() => MemoryAbove(workspaces, environment);
 
+    // --setting-sources project does not stop Claude Code reading a CLAUDE.md from an ancestor of
+    // its working directory (measured on 2.1.285), so a run under one is refused. The person's own
+    // user-level CLAUDE.md is not counted.
     private static FileInfo? MemoryAbove(
         DirectoryInfo workspaces, IReadOnlyDictionary<string, string> environment)
     {
@@ -201,7 +208,6 @@ public sealed class ClaudeCodeSummaryProvider(
 
     internal static IReadOnlyDictionary<string, string> OnlyAllowed(IDictionary parentEnvironment)
     {
-
         var kept = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (DictionaryEntry entry in parentEnvironment)
         {
@@ -282,11 +288,9 @@ public sealed class ClaudeCodeSummaryProvider(
             await process.StandardInput.WriteAsync(content).ConfigureAwait(false);
             process.StandardInput.Close();
         }
-        catch (IOException)
+        catch (Exception gone) when (gone is IOException or ObjectDisposedException)
         {
-        }
-        catch (ObjectDisposedException)
-        {
+            // The process exited before reading all of its input; its exit code says what happened.
         }
     }
 
@@ -305,32 +309,9 @@ public sealed class ClaudeCodeSummaryProvider(
     {
         try
         {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
+            process.Kill(entireProcessTree: true);
         }
-        catch (InvalidOperationException)
-        {
-        }
-        catch (Win32Exception)
-        {
-        }
-    }
-
-    private static void TryDelete(DirectoryInfo folder)
-    {
-        try
-        {
-            if (Directory.Exists(folder.FullName))
-            {
-                Directory.Delete(folder.FullName, recursive: true);
-            }
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
+        catch (Exception gone) when (gone is InvalidOperationException or Win32Exception)
         {
         }
     }

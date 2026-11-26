@@ -3,6 +3,7 @@ using System.Text.Json;
 
 namespace MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
+// Reads the JSON envelope `claude -p --output-format json` prints; the answer is its "result".
 public static class ClaudeCodeEnvelope
 {
     private static readonly UTF8Encoding NoBom = new(false);
@@ -10,7 +11,6 @@ public static class ClaudeCodeEnvelope
     public static SummaryProviderAnswer Read(
         byte[] standardOutput, string providerVersion, string? modelAsked = null)
     {
-
         JsonDocument document;
         try
         {

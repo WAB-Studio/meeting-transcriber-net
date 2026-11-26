@@ -54,7 +54,6 @@ public sealed record MeetingInput(Guid MeetingId, string TranscribedFrom, IReadO
 
     public static MeetingInput Prepare(CorpusDbContext context, Guid meetingId)
     {
-
         var reading = new MeetingRepository(context, TimeProvider.System);
         var turns = reading.EveryTurn(meetingId);
         if (turns.Count == 0)

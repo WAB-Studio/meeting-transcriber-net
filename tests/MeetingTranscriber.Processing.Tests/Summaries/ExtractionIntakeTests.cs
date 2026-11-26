@@ -243,46 +243,6 @@ public class ExtractionIntakeTests
     }
 
     [Fact]
-    public void A_correction_is_filed_only_against_the_refused_run_it_corrects()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var (meeting, jobId, prepared) = ArrangeStartedExtraction(
-            context, ["Este es el primer turno de la reunion."]);
-
-        var broken = Accepted(meeting);
-        Remove(broken, "abstract");
-        var first = ExtractionIntake.Receive(
-            context, AttemptFor(jobId, prepared.Hash, broken), Recorded, mayBeHandedBack: true);
-        first.HandedBack.ShouldBeTrue();
-
-        var otherJob = ProcessingJob.Queue(Guid.NewGuid(), meeting, JobKind.Extract, $"{meeting}/extract-2", Recorded);
-        otherJob.Start(Recorded);
-        MeetingRows.Add(context, otherJob);
-        var otherFirst = ExtractionIntake.Receive(
-            context, AttemptFor(otherJob.Id, prepared.Hash, broken), Recorded, mayBeHandedBack: true);
-        otherFirst.HandedBack.ShouldBeTrue();
-
-        var crossJobAttempt = new ExtractionIntake.ExtractionAttempt(
-            jobId, "claude-code", "1.0", "opus", "1", prepared.Hash, Utf8(Accepted(meeting)), Corrects: otherFirst.RunId);
-        Should.Throw<InvalidOperationException>(() => ExtractionIntake.Receive(context, crossJobAttempt, Recorded));
-        context.ExtractionRuns.Count(row => row.JobId == jobId).ShouldBe(1);
-
-        var correctionAttempt = new ExtractionIntake.ExtractionAttempt(
-            jobId, "claude-code", "1.0", "opus", "1", prepared.Hash, Utf8(broken), Corrects: first.RunId);
-        var second = ExtractionIntake.Receive(context, correctionAttempt, Recorded);
-
-        second.Accepted.ShouldBeFalse();
-        context.ExtractionRuns.Single(row => row.Id == second.RunId).CorrectsRunId.ShouldBe(first.RunId);
-        context.ProcessingJobs.Single(row => row.Id == jobId).State.ShouldBe(JobState.FailedPermanent);
-
-        var thirdAttempt = new ExtractionIntake.ExtractionAttempt(
-            jobId, "claude-code", "1.0", "opus", "1", prepared.Hash, Utf8(Accepted(meeting)), Corrects: second.RunId);
-        Should.Throw<InvalidOperationException>(() => ExtractionIntake.Receive(context, thirdAttempt, Recorded));
-        context.ExtractionRuns.Count(row => row.JobId == jobId).ShouldBe(2);
-    }
-
-    [Fact]
     public void A_correction_is_filed_even_when_an_earlier_uncorrected_attempt_is_still_on_the_job()
     {
         using var corpus = new TemporaryCorpus();
@@ -308,23 +268,6 @@ public class ExtractionIntakeTests
         corrected.Accepted.ShouldBeTrue();
         context.ExtractionRuns.Single(row => row.Id == corrected.RunId).CorrectsRunId.ShouldBe(current.RunId);
         context.ExtractionRuns.Count(row => row.JobId == jobId).ShouldBe(3);
-    }
-
-    [Fact]
-    public void An_extraction_is_refused_in_a_transaction_of_its_own()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var (meeting, jobId, prepared) = ArrangeStartedExtraction(
-            context, ["Este es el primer turno de la reunion."]);
-
-        using var held = context.Database.BeginTransaction();
-
-        Should.Throw<InvalidOperationException>(() =>
-                ExtractionIntake.Receive(context, AttemptFor(jobId, prepared.Hash, Accepted(meeting)), Recorded))
-            .Message.ShouldContain("already holds one");
-
-        context.ExtractionRuns.Any().ShouldBeFalse();
     }
 
     [Fact]

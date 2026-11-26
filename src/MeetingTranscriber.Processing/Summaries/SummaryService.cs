@@ -16,6 +16,9 @@ public enum SummaryOutcome
 
 public sealed record SummaryResult(SummaryOutcome Outcome, string? Said, JobFailure? Failure = null, Guid? RunId = null);
 
+// One started summary job. Every ExtractAsync spends Claude Code quota: an answer the check
+// refuses is handed back for correction once, and whatever comes back then is filed as it is.
+// The job is moved by ExtractionIntake when filed and by the runner otherwise.
 public static class SummaryService
 {
     public static async Task<SummaryResult> SummariseAsync(
@@ -25,22 +28,16 @@ public static class SummaryService
         TimeProvider clock,
         CancellationToken stopping = default)
     {
-
         MeetingInput prepared;
         string model;
         string effort;
+
+        // Read and closed before the provider is called: no connection sits open across it.
         using (var context = CorpusDatabase.Open(root))
         {
-            var job = context.ProcessingJobs.FirstOrDefault(row => row.Id == jobId);
-            if (job is null || job.Kind != JobKind.Extract || job.State != JobState.Running)
-            {
-                throw new InvalidOperationException(
-                    $"Job {jobId} is not a summary that has been started, so nothing is sent for it.");
-            }
-
             try
             {
-                prepared = MeetingInput.Prepare(context, job.MeetingId);
+                prepared = MeetingInput.Prepare(context, context.ProcessingJobs.First(row => row.Id == jobId).MeetingId);
                 var settings = new CorpusSettings(context);
                 model = WireNames<SummaryModel>.Of(settings.SummaryModel());
                 effort = WireNames<SummaryEffort>.Of(settings.SummaryEffort());
@@ -106,16 +103,7 @@ public static class SummaryService
 
         if (correctionAnswer is not SummaryProviderAnswer.Extracted corrected)
         {
-            var said = correctionAnswer switch
-            {
-                SummaryProviderAnswer.DidNotAnswer didNotAnswer => didNotAnswer.Said,
-                SummaryProviderAnswer.NotAvailable notAvailable => notAvailable.Said,
-                SummaryProviderAnswer.MemoryInTheWay inTheWay => inTheWay.Said,
-                _ => throw new ArgumentOutOfRangeException(
-                    nameof(correctionAnswer), correctionAnswer, "Extracted is filed above, not mapped here."),
-            };
-
-            return new SummaryResult(SummaryOutcome.DidNotAnswer, said);
+            return new SummaryResult(SummaryOutcome.DidNotAnswer, NotExtracted(correctionAnswer).Said);
         }
 
         var filed = Receive(root, jobId, provider, corrected, prepared.Hash, corrects: received.RunId, clock);
@@ -149,12 +137,10 @@ public static class SummaryService
 
     private static SummaryResult NotExtracted(SummaryProviderAnswer answer) => answer switch
     {
-        SummaryProviderAnswer.DidNotAnswer didNotAnswer => new SummaryResult(SummaryOutcome.DidNotAnswer, didNotAnswer.Said),
         SummaryProviderAnswer.NotAvailable notAvailable =>
             new SummaryResult(SummaryOutcome.NotSent, notAvailable.Said, JobFailure.NoSummariserOnThisMachine),
         SummaryProviderAnswer.MemoryInTheWay inTheWay =>
             new SummaryResult(SummaryOutcome.NotSent, inTheWay.Said, JobFailure.MemoryFileInTheWay),
-        _ => throw new ArgumentOutOfRangeException(
-            nameof(answer), answer, $"{answer.GetType()} is Extracted, and files rather than becoming a SummaryResult here."),
+        _ => new SummaryResult(SummaryOutcome.DidNotAnswer, ((SummaryProviderAnswer.DidNotAnswer)answer).Said),
     };
 }

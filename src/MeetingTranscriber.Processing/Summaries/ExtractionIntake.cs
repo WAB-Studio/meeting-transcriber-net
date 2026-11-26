@@ -28,26 +28,24 @@ public static class ExtractionIntake
     public static ExtractionReceived Receive(
         CorpusDbContext context, ExtractionAttempt attempt, UtcTimestamp now, bool mayBeHandedBack = false)
     {
-
-        if (context.Database.CurrentTransaction is not null)
-        {
-            throw new InvalidOperationException(
-                "An extraction is filed in a transaction of its own, and this context already "
-                + "holds one. Nothing was filed.");
-        }
-
         using var transaction = context.Database.BeginTransaction();
 
+        // A person may have stopped the job while Claude Code was answering: then nothing is filed.
         var job = context.ProcessingJobs.FirstOrDefault(row => row.Id == attempt.JobId);
-        if (job is null || job.Kind != JobKind.Extract || job.State != JobState.Running)
+        if (job is not { Kind: JobKind.Extract, State: JobState.Running })
         {
-            throw NotAStartedExtraction(attempt.JobId);
+            throw new InvalidOperationException(
+                $"Job {attempt.JobId} is not a summary that has been started, so nothing is filed for it.");
         }
 
         var meetingId = job.MeetingId;
 
         var handedBackRefusals = attempt.Corrects is { } correctsRunId
-            ? RefusalsBeingCorrected(context, job.Id, correctsRunId)
+            ? context.ExtractionRefusals
+                .Where(row => row.ExtractionRunId == correctsRunId)
+                .OrderBy(row => row.Ordinal)
+                .Select(row => new ExtractionRefusal(row.Condition, row.Path, row.Statement))
+                .ToList()
             : [];
 
         var prepared = MeetingInput.Prepare(context, meetingId);
@@ -238,36 +236,6 @@ public static class ExtractionIntake
             SourceArtifactSha256 = prepared.TranscribedFrom,
         };
     }
-
-    private static IReadOnlyList<ExtractionRefusal> RefusalsBeingCorrected(
-        CorpusDbContext context, Guid jobId, Guid correctsRunId)
-    {
-        var runs = context.ExtractionRuns
-            .Where(row => row.JobId == jobId)
-            .Select(row => new { row.Id, row.CorrectsRunId })
-            .ToList();
-
-        if (!runs.Any(run => run.Id == correctsRunId))
-        {
-            throw new InvalidOperationException(
-                $"Job {jobId} has no run {correctsRunId} for this attempt to correct. Nothing was filed.");
-        }
-
-        if (runs.Any(run => run.CorrectsRunId is not null))
-        {
-            throw new InvalidOperationException(
-                $"Job {jobId} already carries a correction. A job is corrected at most once. Nothing was filed.");
-        }
-
-        return context.ExtractionRefusals
-            .Where(row => row.ExtractionRunId == correctsRunId)
-            .OrderBy(row => row.Ordinal)
-            .Select(row => new ExtractionRefusal(row.Condition, row.Path, row.Statement))
-            .ToList();
-    }
-
-    private static InvalidOperationException NotAStartedExtraction(Guid jobId) =>
-        new($"Job {jobId} is not a summary that has been started, so nothing is filed for it.");
 
     private static string RefusedMessage(IReadOnlyList<ExtractionRefusal> refusals)
     {

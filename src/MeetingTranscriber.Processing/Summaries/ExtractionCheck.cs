@@ -2,14 +2,14 @@ using MeetingTranscriber.Domain.Knowledge;
 
 namespace MeetingTranscriber.Processing.Summaries;
 
+// What Claude Code wrote is untrusted: every claim must cite a real turn of this meeting, by
+// ordinal, start and speaker, with a quote that is in that turn.
 public static class ExtractionCheck
 {
     public sealed record ExtractionVerdict(ExtractionDocument? Accepted, IReadOnlyList<ExtractionRefusal> Refusals);
 
     public static ExtractionVerdict Of(ReadOnlySpan<byte> output, string inputHashSent, MeetingInput prepared)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(inputHashSent);
-
         var read = ExtractionReader.Read(output);
         if (read.Refusals.Count > 0)
         {

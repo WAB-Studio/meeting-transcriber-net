@@ -2,6 +2,8 @@ using System.Text;
 
 namespace MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
+// One folder per call holding everything Claude Code may read; it runs with no tools, so the
+// prompt carries the same files inline.
 internal static class ClaudeCodeWorkspace
 {
     private static readonly UTF8Encoding NoBom = new(false);
@@ -10,7 +12,6 @@ internal static class ClaudeCodeWorkspace
 
     public static Written Build(DirectoryInfo workspaces, ExtractionRequest request)
     {
-
         var folder = new DirectoryInfo(Path.Combine(workspaces.FullName, Guid.NewGuid().ToString()));
         try
         {
@@ -36,19 +37,13 @@ internal static class ClaudeCodeWorkspace
         }
     }
 
-    private static void TryDelete(DirectoryInfo folder)
+    public static void TryDelete(DirectoryInfo folder)
     {
         try
         {
-            if (Directory.Exists(folder.FullName))
-            {
-                Directory.Delete(folder.FullName, recursive: true);
-            }
+            Directory.Delete(folder.FullName, recursive: true);
         }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
+        catch (Exception left) when (left is IOException or UnauthorizedAccessException)
         {
         }
     }

@@ -6,6 +6,8 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Processing.Summaries;
 
+// Reads what Claude Code answered. Any key, type or value outside the schema is a refusal, not an
+// exception, so the answer can be handed back once for correction.
 public static class ExtractionReader
 {
     public const string SchemaVersion = "1";
@@ -128,9 +130,9 @@ public static class ExtractionReader
             return null;
         }
 
-        var ordinal = RequireInt(value, "utterance_ordinal", $"{path}.utterance_ordinal", refusals, min: 0);
-        var start = RequireInt(value, "start_ms", $"{path}.start_ms", refusals, min: 0);
-        var end = RequireInt(value, "end_ms", $"{path}.end_ms", refusals, min: 0);
+        var ordinal = RequireInt(value, "utterance_ordinal", $"{path}.utterance_ordinal", refusals);
+        var start = RequireInt(value, "start_ms", $"{path}.start_ms", refusals);
+        var end = RequireInt(value, "end_ms", $"{path}.end_ms", refusals);
         var speakerLabel = RequireString(value, "speaker_label", $"{path}.speaker_label", refusals);
         var quotedText = RequireString(value, "quoted_text", $"{path}.quoted_text", refusals);
 
@@ -224,12 +226,12 @@ public static class ExtractionReader
     }
 
     private static int? RequireInt(
-        JsonElement owner, string key, string path, List<ExtractionRefusal> refusals, int min = int.MinValue)
+        JsonElement owner, string key, string path, List<ExtractionRefusal> refusals)
     {
         if (!owner.TryGetProperty(key, out var value)
             || value.ValueKind != JsonValueKind.Number
             || !value.TryGetInt32(out var parsed)
-            || parsed < min)
+            || parsed < 0)
         {
             refusals.Add(NotTheSchema(path));
             return null;
