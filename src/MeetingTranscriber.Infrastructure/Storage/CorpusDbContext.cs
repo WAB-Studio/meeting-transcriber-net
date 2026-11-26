@@ -15,26 +15,8 @@ public sealed class CorpusDbContext(DbContextOptions<CorpusDbContext> options) :
 {
     private const string CreatedAtColumn = "created_at";
 
-    private string? _database;
-
-    public DirectoryInfo Root
-    {
-        get
-        {
-            var database = Path.GetFullPath(DatabaseFile());
-            _database ??= database;
-
-            if (!string.Equals(_database, database, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException(
-                    $"This corpus was opened on '{_database}' and is now on '{database}'. A corpus "
-                    + "is a database and the folder it is in, so one moved to another database is "
-                    + "no longer the corpus whose folder anything holding it is writing into.");
-            }
-
-            return new DirectoryInfo(Path.GetDirectoryName(database)!);
-        }
-    }
+    public DirectoryInfo Root =>
+        new(Path.GetDirectoryName(Path.GetFullPath(Database.GetDbConnection().DataSource))!);
 
     public DbSet<Meeting> Meetings => Set<Meeting>();
 
@@ -89,21 +71,6 @@ public sealed class CorpusDbContext(DbContextOptions<CorpusDbContext> options) :
     public DbSet<Setting> Settings => Set<Setting>();
 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
-
-    private string DatabaseFile()
-    {
-        var source = Database.GetDbConnection().DataSource;
-
-        if (!Path.IsPathFullyQualified(source) || Path.GetDirectoryName(source) is not { Length: > 0 })
-        {
-            throw new InvalidOperationException(
-                $"This corpus is open on '{source}', which is not the full path of a file in a "
-                + $"corpus folder, so there is no folder to write its artifacts into. A corpus is "
-                + $"opened by naming its folder, through {nameof(CorpusDatabase)}.");
-        }
-
-        return source;
-    }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
