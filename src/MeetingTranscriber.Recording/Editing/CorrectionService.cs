@@ -8,7 +8,7 @@ using MeetingTranscriber.Processing.Rendering;
 
 using Microsoft.EntityFrameworkCore;
 
-namespace MeetingTranscriber.Recording;
+namespace MeetingTranscriber.Recording.Editing;
 
 public sealed record CorrectionResult(IReadOnlyList<TerminologyCorrection> Saved, IReadOnlyList<Guid> Rendered);
 

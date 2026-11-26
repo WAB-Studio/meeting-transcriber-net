@@ -3,7 +3,7 @@ using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Processing.Rendering;
 
-namespace MeetingTranscriber.Recording;
+namespace MeetingTranscriber.Recording.Editing;
 
 public sealed record SpeakersToName(MeetingSpeakers Heard, IReadOnlyDictionary<string, string> Quoted);
 

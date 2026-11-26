@@ -1,7 +1,7 @@
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 
-namespace MeetingTranscriber.Recording;
+namespace MeetingTranscriber.Recording.Editing;
 
 public sealed record NodeDetails(NodePath Path, IReadOnlyList<Statement> Said);
 
