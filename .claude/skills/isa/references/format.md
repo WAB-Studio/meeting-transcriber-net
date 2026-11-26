@@ -235,8 +235,7 @@ check 10 refuses renumbering anyway.
 cannot see whether it was written ahead of the work or worded to fit it, wherever it landed — a
 direct push to `main`, an `ISA.md`-only pull request, or the branch that built the thing and left
 the claim open for a later one to tick. That residue is one question, *did this claim say this
-before anybody knew what would be built?*, and it is asked in `.claude/agents/auditor.md`,
-`.claude/skills/github/SKILL.md` and the Skeptic lens, which are where a PR is read.
+before anybody knew what would be built?*, and it is asked when the PR is read.
 
 Check 17 leaves two of its own there. It sees that a stub's bytes moved and never that a probe was
 run, so a date bumped over a run nobody made passes it; and it reaches a claim whose *words* moved,

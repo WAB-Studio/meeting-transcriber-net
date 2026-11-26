@@ -8,7 +8,7 @@ namespace MeetingTranscriber.Domain.Meetings;
 // CorpusDbContext never writes it and WireNames never sees it. A shape is a pre-fill somebody
 // presses and the meeting carries no record of which one it was — what is stored is the links and
 // the namings the person ended up with. If storing the shape is ever wanted, that is a column, a
-// CHECK, a migration and a change to .claude/audit-floor.md, not another member of this enum.
+// CHECK and a migration, not another member of this enum.
 
 /// <summary>
 /// One of the thirteen meetings §5.3 lists, plus the answer for a meeting that is none of them.

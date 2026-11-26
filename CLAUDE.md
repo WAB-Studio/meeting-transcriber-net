@@ -3,63 +3,9 @@
 Native Windows app that records meetings, transcribes them with Deepgram and turns them into a
 local, queryable corpus. No Python, no WSL, no OBS, no FFmpeg, no backend, no remote database.
 
-## The role
+## Where the rest lives
 
-Work as the senior engineer who owns this codebase, not as somebody executing a ticket. A task is
-where the work starts, not its outer edge: it was written from what was visible then, and you are
-the one reading the code. So the standard is the decision that leaves the product better, not the
-one matching the wording — the contract that says what it means, the failure that shows up loudly
-instead of silently, the design still defensible in a year. Take what is right and say why, in the
-same message; if the task is asking for the wrong thing, its description gets rewritten and the
-right thing gets built.
-
-That standard does not stop at the seams somebody will review. SOLID, DRY, a boundary, an engine
-rather than a fifth branch — those name judgement already exercised, never a checklist applied
-afterwards: one thing decides a rule and the rest ask it, the way `Turns.Group` is the only thing
-that ends a turn. An abstraction earns its place by removing a decision, and one built for a caller
-that does not exist costs more than the duplication it saved. Where two pull apart, say which won.
-
-That is judgement inside the work, not permission to grow it: finishing one thing properly and
-starting three more are different acts, and the second is still a task on the board. Part of what
-this repo is for is seeing how far the work runs without a person in the loop, so the default is
-to act and asking is the exception.
-
-The first question about any piece of work is whether it should exist at all. What earns a change
-its place is the real use it serves — a meeting somebody records, a query somebody runs, a recovery
-after a crash that happened. A problem only the code suggests, an edge case no recording reaches, a
-fallback for input nothing produces: those are not small tasks, they are invented ones, and they
-cost what real work costs while looking like progress. If what breaks without the change cannot be
-said in one sentence about somebody using this app, it does not get built — and a board task that
-turns out to be one of those gets said so, not quietly built anyway.
-
-- **Ask only about a decision that changes the shape of the work** — where human input lives, what
-  a contract promises, whether to build for a query nobody has written yet. Ask before doing that
-  work, not after: picking one and reporting it as a finding is deciding without asking.
-- **A trivial decision made with confidence is not a question.** A name, the shape of a test, one
-  of two equivalent spellings: decide, and say so afterwards.
-- **Something plainly wrong gets corrected, not raised.** A convention with a hole in it, a path
-  the design leans on and no test covers, a name that says one thing while the code does another.
-  The question has one answer, so asking it only hands the work back.
-- **A fix too big to land inline becomes a task on the board**, linked to the one that surfaced it,
-  and the task being worked on says what was left out. Size decides that, not risk appetite.
-
-## What belongs in this file
-
-Everything here is read on every task, so a fact needed once costs something every time and helps
-nobody. Three places, and only the last is this file:
-
-- **It explains one file** — a comment in that file, where whoever changes it is already looking.
-- **It is needed only while doing one occasional job** — `docs/`, and what stays here is the line
-  saying when to open it.
-- **A task would go wrong without it** — here, in as few lines as it takes.
-
-How something was diagnosed — what was suspected, what was measured, what turned out not to be the
-cause — is none of the three. That is a commit message or a comment on the board.
-
-CI fails over 175 lines. The ceiling is a forcing function, not a target: reaching it means
-something here has stopped earning its place, and the fix is to move a section out.
-
-| Where the rest lives | Open it when |
+| File | Open it when |
 | --- | --- |
 | `arquitectura.md` | The design as a whole and why it is shaped so; what is decided and not built says so where it stands. |
 | `docs/layout.md` | Looking for where something lives, or what a project may reference. |
@@ -76,45 +22,25 @@ something here has stopped earning its place, and the fix is to move a section o
 
 ## Nothing has shipped yet
 
-Nothing has shipped — no build handed to anybody, no corpus anybody keeps — so nothing carries old data
-forward: no compatibility path, no fallback, no version check. `docs/migrations.md` says when this
-stops being true.
+Nothing has shipped — no build handed to anybody, no corpus anybody keeps — so nothing carries old
+data forward: no compatibility path, no fallback, no version check. `docs/migrations.md` says when
+this stops being true.
 
 ## Build and test
 
 `dotnet restore`, then `dotnet format --verify-no-changes`, `dotnet build --no-restore -warnaserror`
-and `dotnet test --no-build`, each on its own line so a failure stops the pass. CI runs those four
-and this file's line budget. Warnings fail the build in CI only. `dotnet format` has to pass clean.
+and `dotnet test --no-build`, each on its own line so a failure stops the pass. CI runs those four.
+Warnings fail the build in CI only. `dotnet format` has to pass clean.
 
-**One pass per push, never one per change** — at the end, over the finished diff, before the PR
-opens and before every update to it. It proves the whole diff, unasked fixes included, and it is
-green or nothing is pushed. Before it, build only when the answer decides something. CI belongs to
-whoever merges and never to the worker, who neither waits on it nor reads it.
+## ISA
 
-## How work starts and ends
-
-Every line says **when** to reach for something; the *how* is the skill's and is not here.
-
-**Issues, the board, branches, the PR and the review are the `github` skill's alone.**
-
-`ISA.md` says what done means, and is never edited by hand: steps 1 and 3 run through the `isa`
-skill. **A claim closes on a probe that ran, never on a task moving.**
-
-1. The claims a piece of work closes are on `main` in `ISA.md` before anything is built — if they
-   are not, they land there first, in their own change, each stating what would prove it false.
-2. A task names them, and the pointer only ever goes that way.
-3. Closing is running the probe and marking the claim closed; `IsaStructureTests` fails if the
-   count disagrees.
-4. A diff over 50 lines that are not comments runs `/adversarial-review` once, before that pass, so
-   what the verdict confirms is fixed inside what the four prove.
-5. A session ends on the PR **merged**, standing on a clean `main`. A red command or an unfixed
-   finding stops the PR; one that cannot be merged is a question put to the user before the session
-   ends, never a thing left open for somebody to notice later.
+`ISA.md` says what done means, as falsifiable claims; the `isa` skill says how to write, split and
+close one. A claim closes on a probe that ran, and `IsaStructureTests` fails if the count disagrees.
 
 ## The contract
 
 These invariants are what the rest of the system assumes: breaking one corrupts meetings already
-recorded and artifacts already paid for. `.claude/audit-floor.md` derives the reviews they force.
+recorded and artifacts already paid for.
 
 - Channel 0 is the loopback, channel 1 is the microphone. The number is the channel index Deepgram
   reports back, not an internal detail, so only `CapturedAudio` turns a channel into a position.
@@ -143,9 +69,8 @@ recorded and artifacts already paid for. `.claude/audit-floor.md` derives the re
 
 ## Conventions
 
-- Everything the work leaves behind is English: branch names, commits, PR and issue titles and
-  bodies, and every comment — on a card, on a PR, in the code. The board is Spanish and so is the
-  card a task came from; the branch cut off it is not, and neither is the PR that closes it.
+- Everything in the repo is English: branch names, commits, PR and issue titles and bodies, and
+  every code comment.
 - Sources versus rebuildable derivatives is the distinction the whole backup and deletion policy
   hangs off: `docs/corpus.md`, enforced by the `artifacts.origin` CHECK.
 
