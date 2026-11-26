@@ -6,7 +6,7 @@ using MeetingTranscriber.Processing.Jobs;
 
 namespace MeetingTranscriber.Processing.Tests.Jobs;
 
-public sealed class JobsARestartFoundTests
+public sealed class RestartRecoveryTests
 {
     private static readonly UtcTimestamp When = UtcTimestamp.Parse("2026-09-25T09:00:00.000Z");
 
@@ -25,7 +25,7 @@ public sealed class JobsARestartFoundTests
         using (var lease = RunnerLease.TryTake(corpus.Root))
         {
             lease.ShouldNotBeNull();
-            var settled = JobsARestartFound.Holding(lease);
+            var settled = RestartRecovery.Recover(lease);
 
             settled.Stopped.ShouldBe([jobId]);
             settled.Left.ShouldBeEmpty();
@@ -54,7 +54,7 @@ public sealed class JobsARestartFoundTests
         using (var lease = RunnerLease.TryTake(corpus.Root))
         {
             lease.ShouldNotBeNull();
-            var settled = JobsARestartFound.Holding(lease);
+            var settled = RestartRecovery.Recover(lease);
 
             settled.Stopped.ShouldBeEmpty();
             settled.Left.ShouldBeEmpty();
@@ -72,7 +72,7 @@ public sealed class JobsARestartFoundTests
         {
         }
 
-        var settled = JobsARestartFound.In(corpus.Root);
+        var settled = RestartRecovery.RecoverIn(corpus.Root);
 
         settled.Stopped.ShouldBeEmpty();
         settled.Left.ShouldBeEmpty();
@@ -93,7 +93,7 @@ public sealed class JobsARestartFoundTests
         using var holding = RunnerLease.TryTake(corpus.Root);
         holding.ShouldNotBeNull();
 
-        var settled = JobsARestartFound.In(corpus.Root);
+        var settled = RestartRecovery.RecoverIn(corpus.Root);
 
         settled.Stopped.ShouldBeEmpty();
         settled.Left.Count.ShouldBe(1);

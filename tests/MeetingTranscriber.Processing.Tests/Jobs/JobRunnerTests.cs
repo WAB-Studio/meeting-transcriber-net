@@ -41,7 +41,7 @@ public sealed class JobRunnerTests
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken);
 
@@ -86,7 +86,7 @@ public sealed class JobRunnerTests
             return Task.FromResult(0L);
         };
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, send, TestContext.Current.CancellationToken);
 
         run.Ran.ShouldBeEmpty();
@@ -119,7 +119,7 @@ public sealed class JobRunnerTests
             return Task.FromResult(0L);
         };
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, send, TestContext.Current.CancellationToken);
 
         run.Ran.ShouldBeEmpty();
@@ -149,7 +149,7 @@ public sealed class JobRunnerTests
         SendingToTheProvider send = (_, _, _, _) => throw new DeepgramCallException(
             "Deepgram would not accept this machine's key.", JobFailure.KeyRefused);
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, send, TestContext.Current.CancellationToken);
 
         run.Left.Count.ShouldBe(1);
@@ -181,7 +181,7 @@ public sealed class JobRunnerTests
         SendingToTheProvider send = (_, _, _, _) => throw new DeepgramCallException(
             "Deepgram failed the request on its own side.", whyNothingWasCharged: null);
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, send, TestContext.Current.CancellationToken);
 
         run.Left.Count.ShouldBe(1);
@@ -217,7 +217,7 @@ public sealed class JobRunnerTests
             return Task.FromResult(0L);
         };
 
-        await Should.ThrowAsync<OperationCanceledException>(() => JobRunner.RunWhatIsDueAsync(
+        await Should.ThrowAsync<OperationCanceledException>(() => JobRunner.RunDueAsync(
             lease, TimeProvider.System, send, walkingOut.Token));
 
         using var reopened = corpus.Open();
@@ -251,7 +251,7 @@ public sealed class JobRunnerTests
             return Task.FromResult(0L);
         };
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, send, TestContext.Current.CancellationToken);
 
         run.Ran.ShouldBe([jobId]);
@@ -291,7 +291,7 @@ public sealed class JobRunnerTests
             return Task.FromResult(0L);
         };
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, send, TestContext.Current.CancellationToken);
 
         run.Ran.ShouldBeEmpty();
@@ -337,7 +337,7 @@ public sealed class JobRunnerTests
             return body.Length;
         };
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, send, TestContext.Current.CancellationToken);
 
         run.Left.Count.ShouldBe(1);
@@ -365,7 +365,7 @@ public sealed class JobRunnerTests
             return Task.FromResult(0L);
         };
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, send, TestContext.Current.CancellationToken);
 
         run.Ran.ShouldBeEmpty();
@@ -389,7 +389,7 @@ public sealed class JobRunnerTests
 
         using var stopping = new CancellationTokenSource();
 
-        var pump = JobRunner.PumpAsync(
+        var pump = JobRunner.RunAsync(
             corpus.Root,
             new TimersNeverFire(),
             FixtureBody(DeepgramFixtures.TwoChannelShort),
@@ -439,7 +439,7 @@ public sealed class JobRunnerTests
         using var stopping = new CancellationTokenSource();
         stopping.CancelAfter(TimeSpan.FromSeconds(1));
 
-        await JobRunner.PumpAsync(
+        await JobRunner.RunAsync(
             corpus.Root, TimeProvider.System, send, TimeSpan.FromMilliseconds(50), stopping.Token);
 
         called.ShouldBeFalse();
@@ -474,7 +474,7 @@ public sealed class JobRunnerTests
 
         using var stopping = new CancellationTokenSource();
 
-        var pump = JobRunner.PumpAsync(
+        var pump = JobRunner.RunAsync(
             corpus.Root, TimeProvider.System, send, TimeSpan.FromSeconds(30), stopping.Token);
 
         var settled = false;
@@ -540,7 +540,7 @@ public sealed class JobRunnerTests
             return body.Length;
         };
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, clock, send, TestContext.Current.CancellationToken);
 
         run.Left.ShouldBeEmpty();
@@ -663,7 +663,7 @@ public sealed class JobRunnerTests
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -797,7 +797,7 @@ public sealed class JobRunnerTests
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        await JobRunner.RunWhatIsDueAsync(
+        await JobRunner.RunDueAsync(
             lease, clock, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -808,7 +808,7 @@ public sealed class JobRunnerTests
             new MeetingJobs(context, clock).SummariseAgain(meeting);
         }
 
-        await JobRunner.RunWhatIsDueAsync(
+        await JobRunner.RunDueAsync(
             lease, clock, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -850,7 +850,7 @@ public sealed class JobRunnerTests
 
         var provider = new FakeSummaries().Answering(new SummaryProviderAnswer.DidNotAnswer("busy"));
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -873,7 +873,7 @@ public sealed class JobRunnerTests
             new SummaryProviderAnswer.DidNotAnswer("second"),
             new SummaryProviderAnswer.DidNotAnswer("third"));
 
-        await JobRunner.RunWhatIsDueAsync(
+        await JobRunner.RunDueAsync(
             lease, clock, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -881,11 +881,11 @@ public sealed class JobRunnerTests
         {
             var job = reopened.ProcessingJobs.Single(row => row.Id == jobId);
             job.State.ShouldBe(JobState.FailedRetryable);
-            job.NextAttemptAt.ShouldBe(When + JobRunner.WaitBeforeTryingASummaryAgain(1));
+            job.NextAttemptAt.ShouldBe(When + SummaryJobHandler.RetryDelay(1));
         }
 
-        clock.Advance(JobRunner.WaitBeforeTryingASummaryAgain(1).ToTimeSpan());
-        await JobRunner.RunWhatIsDueAsync(
+        clock.Advance(SummaryJobHandler.RetryDelay(1).ToTimeSpan());
+        await JobRunner.RunDueAsync(
             lease, clock, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -898,7 +898,7 @@ public sealed class JobRunnerTests
         }
 
         clock.Advance((secondAttemptAt - UtcTimestamp.From(clock.GetUtcNow())).ToTimeSpan());
-        await JobRunner.RunWhatIsDueAsync(
+        await JobRunner.RunDueAsync(
             lease, clock, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -922,7 +922,7 @@ public sealed class JobRunnerTests
         var provider = new FakeSummaries().Answering(
             new SummaryProviderAnswer.NotAvailable("Claude Code was not found on this machine."));
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -946,7 +946,7 @@ public sealed class JobRunnerTests
         var provider = new FakeSummaries().Answering(
             new SummaryProviderAnswer.MemoryInTheWay("A memory file sits above.", @"C:\work\CLAUDE.md"));
 
-        await JobRunner.RunWhatIsDueAsync(
+        await JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -966,7 +966,7 @@ public sealed class JobRunnerTests
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        var run = await JobRunner.RunWhatIsDueAsync(
+        var run = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken);
 
@@ -980,7 +980,7 @@ public sealed class JobRunnerTests
         var provider = new FakeSummaries().Answering(new SummaryProviderAnswer.Extracted(
             Utf8(Accepted(meeting)), "1.0", "opus", null));
 
-        var later = await JobRunner.RunWhatIsDueAsync(
+        var later = await JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -1023,7 +1023,7 @@ public sealed class JobRunnerTests
 
         var provider = new FakeSummaries().ThatNeverAnswers();
 
-        var pass = JobRunner.RunWhatIsDueAsync(
+        var pass = JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -1078,7 +1078,7 @@ public sealed class JobRunnerTests
         var provider = new FakeSummaries().Answering(
             new SummaryProviderAnswer.Extracted(Utf8(Accepted(meeting)), "1.0", "opus", null));
 
-        await JobRunner.RunWhatIsDueAsync(
+        await JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
 
@@ -1105,7 +1105,7 @@ public sealed class JobRunnerTests
             return Task.FromResult<SummaryProviderAnswer>(new SummaryProviderAnswer.DidNotAnswer("unreachable"));
         });
 
-        await Should.ThrowAsync<OperationCanceledException>(() => JobRunner.RunWhatIsDueAsync(
+        await Should.ThrowAsync<OperationCanceledException>(() => JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             walkingOut.Token, provider));
 
@@ -1123,7 +1123,7 @@ public sealed class JobRunnerTests
         var (provider, release) = ASummaryThatWaits(meeting);
 
         using var stopping = new CancellationTokenSource();
-        var pump = JobRunner.PumpAsync(
+        var pump = JobRunner.RunAsync(
             corpus.Root, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TimeSpan.FromMilliseconds(50), stopping.Token, provider);
 
@@ -1167,7 +1167,7 @@ public sealed class JobRunnerTests
         var (provider, release) = ASummaryThatWaits(meeting);
 
         using var stopping = new CancellationTokenSource();
-        var pump = JobRunner.PumpAsync(
+        var pump = JobRunner.RunAsync(
             corpus.Root, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TimeSpan.FromMilliseconds(50), stopping.Token, provider);
 
@@ -1254,22 +1254,22 @@ public sealed class JobRunnerTests
         return (meeting, job.Id);
     }
 
-    private static async Task<JobsRun> RunTheTranscription(TemporaryCorpus corpus)
+    private static async Task<JobRunResult> RunTheTranscription(TemporaryCorpus corpus)
     {
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        return await JobRunner.RunWhatIsDueAsync(
+        return await JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken);
     }
 
-    private static async Task<JobsRun> RunTheSummary(TemporaryCorpus corpus, ISummaryProvider provider)
+    private static async Task<JobRunResult> RunTheSummary(TemporaryCorpus corpus, ISummaryProvider provider)
     {
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        return await JobRunner.RunWhatIsDueAsync(
+        return await JobRunner.RunDueAsync(
             lease, TimeProvider.System, FixtureBody(DeepgramFixtures.TwoChannelShort),
             TestContext.Current.CancellationToken, provider);
     }

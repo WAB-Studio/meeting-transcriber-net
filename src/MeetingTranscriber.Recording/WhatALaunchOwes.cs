@@ -52,7 +52,7 @@ public sealed record LaunchDone(IReadOnlyList<string> Ran, IReadOnlyList<string>
 /// it, and that is <see cref="MeetingsNobodyRecorded"/>'s to change, not this list's.
 /// </para>
 /// <para>
-/// <b>The restart's jobs are first.</b> <see cref="JobsARestartFound"/> is bounded by what a crash
+/// <b>The restart's jobs are first.</b> <see cref="RestartRecovery"/> is bounded by what a crash
 /// left behind rather than by the disk, so it costs nothing to run before either sweep. It has to
 /// run before anything reads the meetings list: a job it has not yet settled is a meeting a screen
 /// would read as still being sent when the process that was sending it is gone. And it stops nothing
@@ -170,7 +170,7 @@ public static class WhatALaunchOwes
     [
         new LaunchChore(
             "the jobs a restart found running",
-            root => JobsARestartFound.In(root).Left),
+            root => RestartRecovery.RecoverIn(root).Left),
         new LaunchChore(
             "the meetings somebody deleted",
             root => MeetingRemoval.FinishIn(root)),

@@ -24,11 +24,11 @@ public sealed class JobRunnerService(
         {
             WhatALaunchOwes.RunIn(folder);
 
-            await JobRunner.PumpAsync(
+            await JobRunner.RunAsync(
                 folder,
                 clock,
                 deepgram.Sending(),
-                JobRunner.HowOftenTheQueueIsLookedAt,
+                JobRunner.PollInterval,
                 work.Token,
                 claudeCode.Provider()).ConfigureAwait(false);
         });

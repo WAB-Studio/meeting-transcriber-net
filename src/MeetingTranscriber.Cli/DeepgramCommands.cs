@@ -239,7 +239,7 @@ public static class DeepgramCommands
                 + "the application, or another command — and only one may send at a time. Close it "
                 + "and run this again. Nothing was sent.");
 
-        var settled = JobsARestartFound.Holding(lease);
+        var settled = RestartRecovery.Recover(lease);
         foreach (var id in settled.Stopped)
         {
             Report.Line(output, "stopped", $"{id} — found running with nothing running it; it waits on a person now");

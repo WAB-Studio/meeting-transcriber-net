@@ -87,7 +87,7 @@ public sealed class AfterAStopTests : IDisposable
     }
 
     /// <summary>One pass over this test's corpus, sending with the fixture that files.</summary>
-    private async Task<JobsRun> RunOnePass()
+    private async Task<JobRunResult> RunOnePass()
     {
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
@@ -99,7 +99,7 @@ public sealed class AfterAStopTests : IDisposable
             return body.Length;
         };
 
-        return await JobRunner.RunWhatIsDueAsync(
+        return await JobRunner.RunDueAsync(
             lease, TimeProvider.System, send, TestContext.Current.CancellationToken);
     }
 }
