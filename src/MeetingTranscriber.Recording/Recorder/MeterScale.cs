@@ -11,9 +11,14 @@ public static class MeterScale
 
     public const float HotFrom = -12f;
 
+    // What the words say for a level under the floor: a number there (-150 dBFS of noise) means nothing.
+    public const string BelowTheFloor = "–";
+
     public static IReadOnlyList<float> Marks { get; } = [-60f, -40f, -20f, -12f, 0f];
 
     // Clamped: past full scale is the right end, below the floor (and -infinity) the left end.
     public static double Along(float decibels) =>
         Math.Clamp((decibels - Quietest) / (Loudest - Quietest), 0, 1);
+
+    public static bool IsBelowTheFloor(double decibels) => decibels < Quietest;
 }

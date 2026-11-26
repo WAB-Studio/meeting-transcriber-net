@@ -14,7 +14,9 @@ public sealed record ChannelReading(
 
     public bool Moved => WasCapturing is not null;
 
-    public string? Loudness => IsSilent ? null : Level.ToString();
+    public string? Loudness => IsSilent ? null
+        : MeterScale.IsBelowTheFloor(Level.Decibels) ? MeterScale.BelowTheFloor
+        : Level.ToString();
 
     public static ChannelReading Loudest(ChannelReading kept, ChannelReading read) =>
         kept.Level.Peak > read.Level.Peak ? read with { Level = kept.Level } : read;

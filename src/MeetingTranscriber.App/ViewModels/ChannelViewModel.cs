@@ -114,7 +114,7 @@ public sealed partial class ChannelViewModel(string id, Action<int> chose, Actio
 
         Reading = reading;
         IsAlarming = died || noSignal;
-        Peak = loudest ?? double.NaN;
+        Peak = loudest is { } peak && !MeterScale.IsBelowTheFloor(peak) ? peak : double.NaN;
         Opacity = died ? 0.62 : 1;
         Loudness = reading switch
         {
@@ -125,7 +125,9 @@ public sealed partial class ChannelViewModel(string id, Action<int> chose, Actio
         };
         LoudestText = reading is null || loudest is null
             ? string.Empty
-            : "Recorder_TheLoudestSoFar".GetLocalized(loudest.Value.ToString("0.0", CultureInfo.InvariantCulture));
+            : "Recorder_TheLoudestSoFar".GetLocalized(MeterScale.IsBelowTheFloor(loudest.Value)
+                ? MeterScale.BelowTheFloor
+                : loudest.Value.ToString("0.0", CultureInfo.InvariantCulture));
     }
 
     private void Hear(ChannelReading reading)
