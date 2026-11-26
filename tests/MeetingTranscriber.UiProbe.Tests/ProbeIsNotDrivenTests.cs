@@ -37,14 +37,6 @@ public class ProbeIsNotDrivenTests
         @"\b(Sess" + "ion|Launched" + "App|Mcp" + "Host|Command" + "Line|Ui" + "Thread|Pre"
         + "flight|Probe" + @"Corpus|Fore" + "ground|Poin" + @"ter)\b";
 
-    /// <summary>
-    /// Nothing here names anything that opens or presses a window.
-    /// </summary>
-    /// <remarks>
-    /// The allowlist is the two walks and what they are made of, and widening it is the wrong
-    /// answer to a fact that wants a window: that fact belongs in <c>docs/ui-probe.md</c>'s hands,
-    /// run by a person, and recorded in <c>ISA.md</c> like every other probe nothing automates.
-    /// </remarks>
     [Fact]
     public void Nothing_in_this_suite_starts_presses_or_waits_on_a_window() =>
         Naming(Drives)

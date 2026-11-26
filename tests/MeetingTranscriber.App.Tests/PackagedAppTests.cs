@@ -7,43 +7,6 @@ using System.Xml.Linq;
 
 namespace MeetingTranscriber.App.Tests;
 
-/// <summary>
-/// What the signed <c>.msix</c> a person is handed actually contains, read off the package itself
-/// rather than off the sources it was built from.
-/// </summary>
-/// <remarks>
-/// <para>
-/// This is the only check in this repository that looks at a built package. Everything else here
-/// reads <c>src/</c>, which answers what was written and not what the packaging build did with it
-/// — and the gap between those two is where a package that starts, shows its window and cannot
-/// record lives.
-/// </para>
-/// <para>
-/// <b>It skips when no package has been built, unless it is asked not to.</b> <c>dotnet build</c>
-/// over the solution produces no <c>.msix</c>: the package appears only from a Release publish with
-/// <c>GenerateAppxPackageOnBuild=true</c>, which is a person's command out of
-/// <c>docs/packaging.md</c> and takes a code-signing certificate this repository does not carry.
-/// CI never runs it, so on CI these skip. But a skipped test and a passing test read the same in a
-/// summary line, so a green run proves nothing on its own — which is why setting
-/// <see cref="Expected"/> turns the absence of a package from a skip into a failure. That is the
-/// form <c>docs/packaging.md</c> tells a person to run: build the package, then ask the suite to
-/// prove it, and be told when it could not rather than shown a green that meant nothing.
-/// </para>
-/// <para>
-/// The alternative — a test that built its own package — would put minutes and a certificate into
-/// every <c>dotnet test</c>, and would prove its own invocation rather than the command
-/// <c>docs/packaging.md</c> tells a person to type.
-/// </para>
-/// <para>
-/// <b>What none of these reaches.</b> They compare the package against the *manifest*, so a package
-/// built a week ago from entirely different C# passes every one of them as long as
-/// <c>Package.appxmanifest</c> has not moved — there is no staleness rule here, and the failure
-/// messages do not claim one. That is why the packaging build and this run are one act in
-/// <c>docs/packaging.md</c> and not two joined by memory. Nor does anything here start the package:
-/// whether Windows really hands the microphone over on a packaged build is ISC-56's, and installing
-/// it anywhere is #151.
-/// </para>
-/// </remarks>
 public class PackagedAppTests
 {
     /// <summary>

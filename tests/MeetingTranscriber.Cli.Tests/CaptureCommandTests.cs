@@ -1,15 +1,5 @@
 namespace MeetingTranscriber.Cli.Tests;
 
-/// <summary>
-/// What <c>capture</c> refuses before it opens anything. Nothing here records: a test that
-/// touched this machine's microphone would pass or fail on which hardware ran it, and the run
-/// that proves two streams open at once is a probe somebody watches, recorded in the ISA.
-/// </summary>
-/// <remarks>
-/// Which leaves the half that is worth a suite anyway. A recording that starts on a mistyped line
-/// is worse here than anywhere else in this program: it takes minutes or hours, and what comes
-/// back is a meeting somebody has to be told they have to hold again.
-/// </remarks>
 public class CaptureCommandTests
 {
     [Fact]

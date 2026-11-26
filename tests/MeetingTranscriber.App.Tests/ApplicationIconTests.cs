@@ -6,17 +6,6 @@ using System.Xml.Linq;
 
 namespace MeetingTranscriber.App.Tests;
 
-/// <summary>
-/// ISC-217: what Windows draws for the installed application is its mark — the images the manifest
-/// names, the transparent taskbar icon, the program's .ico — and never the WinUI template's grey
-/// placeholder, which is what an installed build showed until these were rendered.
-/// </summary>
-/// <remarks>
-/// Every image is decoded and asked for the palette's own olive, because a file that merely exists
-/// at the right size is what the template was too. What none of this reaches is an installed copy:
-/// which variant the shell picks, and how the title bar and the desktop shortcut look, is a person
-/// looking at Start, the taskbar and the desktop.
-/// </remarks>
 public partial class ApplicationIconTests
 {
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -53,7 +42,6 @@ public partial class ApplicationIconTests
 
     private static DirectoryInfo Assets => new(AppSources.At(Path.Combine("MeetingTranscriber.App", "Assets")).FullName);
 
-    /// <summary>ISC-217.1: every scale and target size of every image the manifest names, and nothing else.</summary>
     [Fact]
     public void Every_image_the_manifest_names_is_there_at_every_scale_and_target_size()
     {
@@ -87,7 +75,6 @@ public partial class ApplicationIconTests
         }
     }
 
-    /// <summary>ISC-217.1: no image is the template's, and every one carries the mark's olive.</summary>
     [Fact]
     public void No_image_Windows_is_handed_is_a_template_placeholder()
     {
@@ -109,10 +96,6 @@ public partial class ApplicationIconTests
         }
     }
 
-    /// <summary>
-    /// ISC-217.2: the taskbar's icon is drawn over nothing, in the ink of the theme whose taskbar it
-    /// sits on — light arcs for a dark taskbar, dark arcs for a light one.
-    /// </summary>
     [Fact]
     public void The_taskbar_mark_is_drawn_over_nothing_in_the_ink_of_the_taskbar_it_sits_on()
     {
@@ -134,10 +117,6 @@ public partial class ApplicationIconTests
         }
     }
 
-    /// <summary>
-    /// ISC-217.3 and ISC-217.4: the program carries the mark, so whatever Windows draws from the
-    /// program rather than from the package has it.
-    /// </summary>
     [Fact]
     public void The_program_carries_the_mark_at_every_size_the_shell_draws_it()
     {
@@ -155,7 +134,6 @@ public partial class ApplicationIconTests
                 "the window reads the .ico from the package at run time, so it has to be packaged as well as embedded");
     }
 
-    /// <summary>ISC-217.3: every window the application opens is given the mark.</summary>
     [Fact]
     public void Every_window_the_application_opens_wears_the_mark()
     {
@@ -169,7 +147,6 @@ public partial class ApplicationIconTests
         sources.ShouldContain(source => source.Contains($"\"{Path.GetFileName(IconFile())}\"", StringComparison.Ordinal));
     }
 
-    /// <summary>ISC-217.4: the shortcut the install makes takes its icon from the program that carries the mark.</summary>
     [Fact]
     public void The_desktop_shortcut_takes_its_icon_from_the_program()
     {
@@ -217,11 +194,6 @@ public partial class ApplicationIconTests
         drawn.ShouldBe(appBar, "Mark.svg and the app bar in MainWindow.xaml are one mark: redraw both, then run tools/MeetingTranscriber.Icons");
     }
 
-    /// <summary>
-    /// ISC-217.1: the images are the mark as it stands. The stamp is what the renderer was run on, so
-    /// a mark or a palette that moved without the renderer being run again fails here rather than
-    /// shipping the old drawing.
-    /// </summary>
     [Fact]
     public void The_images_were_drawn_from_the_mark_and_the_palette_as_they_stand()
     {

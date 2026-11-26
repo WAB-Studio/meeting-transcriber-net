@@ -2,25 +2,6 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Cli.Tests;
 
-/// <summary>
-/// ISC-84's other half at the prompt: a key is typed and never given as an argument, and no
-/// refusal and no report ever repeats one.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Two ways in, and which one a test takes is a rule rather than a preference.
-/// <see cref="CommandLine.Of"/> drives <see cref="Cli.Run"/> and binds
-/// <see cref="DeepgramKey.OfThisInstall"/>, so it is used only where the command refuses before the
-/// store is reached — which is safe because constructing a <see cref="DeepgramKey"/> touches
-/// nothing, and it is the only way to prove the exit code somebody actually gets. Everything else
-/// drives the overload that takes the store and the keyboard with a key on a target of its own.
-/// </para>
-/// <para>
-/// No test drives <c>key</c> with no flags through <see cref="CommandLine.Of"/>: that would ask
-/// <see cref="DeepgramKey.IsThere"/> about the running user's own key and make the answer a
-/// property of the machine the suite happened to run on.
-/// </para>
-/// </remarks>
 public class KeyCommandTests : IDisposable
 {
     /// <summary>Not a key. Long enough that a report printing a tail of it is caught.</summary>

@@ -2,26 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace MeetingTranscriber.Mcp.Tests;
 
-/// <summary>
-/// The half of ISC-98 a build agent can hold: this server opens nothing it could write through,
-/// writes no file but the record of what it was asked (ISC-100) and keeps that outside the corpus,
-/// runs no SQL of its own, and puts nothing on standard output but the protocol.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Sweeps over the source and not over behaviour, which is what makes them worth having here. The
-/// connection is what refuses a write — <c>Mode=ReadOnly</c>, and SQLite enforces it — so a fact
-/// asserting that a tool did not write would be asserting SQLite works. What these hold is the step
-/// before: that nothing in this project ever asks for the other kind of connection. A write that
-/// slipped in would be a write through a connection the promise was never about.
-/// </para>
-/// <para>
-/// The shape is <c>DeepgramKeyTests</c>' two sweeps: match over every <c>.cs</c> in the project,
-/// answer with the whole set of files, and assert the set. Both directions matter — a file that
-/// should not be there shows up, and a file that stopped naming what it names goes missing — so a
-/// sweep that read nothing cannot pass.
-/// </para>
-/// </remarks>
 public class ReadOnlyTests
 {
     /// <summary>
@@ -46,27 +26,12 @@ public class ReadOnlyTests
                 + @"|ExecuteUpdate|Database\.Migrate|context\.(Add|Update|Remove)\b")
             .ShouldBeEmpty(
                 "every one of these either opens a corpus that can be written or writes through "
-                + "one. ISC-98 promises this server never writes the corpus, and a connection opened read-only "
+                + "one. This server never writes the corpus, and a connection opened read-only "
                 + "is what makes that a property of the connection rather than of the code above it "
                 + "— but a caller that asked for the other kind of connection would be outside that "
                 + "promise entirely, which is what this catches.");
     }
 
-    /// <summary>
-    /// The one file this server writes is the record of what it was asked, and it is not in the
-    /// corpus.
-    /// </summary>
-    /// <remarks>
-    /// The read-only connection says nothing at all about the folder around the database. A corpus
-    /// is its rows <em>and</em> its artifacts — <c>docs/corpus.md</c> is what says which of those
-    /// can be obtained again and which cannot — so a tool that wrote a file beside them would be
-    /// outside ISC-98's promise while every sweep above stayed green. <c>CorpusFiles</c> is on the
-    /// list because it is how a path inside a corpus is built, and nothing here has a reason to
-    /// build one. What ISC-100 asks for is a record of every request, so one file is written:
-    /// <c>RequestLog.cs</c>, under the user's local application data, and the second assertion
-    /// is what keeps it from ever being pointed at the corpus. ISC-98's "never writes" therefore
-    /// reads as "never writes the corpus", which is the only reading it can have beside ISC-100.
-    /// </remarks>
     [Fact]
     public void Nothing_in_the_server_writes_a_file_into_the_corpus()
     {

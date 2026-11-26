@@ -53,10 +53,6 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
     private readonly UtcTimestamp pressedAt = UtcTimestamp.Parse("2026-09-02T09:30:00.000Z");
     private readonly UtcTimestamp openedAgainAt = UtcTimestamp.Parse("2026-09-02T11:05:00.000Z");
 
-    /// <summary>
-    /// ISC-156.1. Somebody presses record, the devices never record, and the next start finds no
-    /// meeting from that moment and no folder for it.
-    /// </summary>
     [Fact]
     public void A_meeting_no_sample_was_ever_captured_for_does_not_survive_the_next_start()
     {
@@ -88,19 +84,6 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
         Directory.Exists(folder.FullName).ShouldBeFalse();
     }
 
-    /// <summary>
-    /// ISC-156.1, and the card's own scenario: the machine dies while the devices are opening, so a
-    /// spool is on disk carrying its header and nothing else. No sample was ever captured, and the
-    /// meeting does not survive as one.
-    /// </summary>
-    /// <remarks>
-    /// The case that separates "a device was opened here" from "something was recorded here", and
-    /// the folder looks like a recording to anything that only asks whether a spool file is there:
-    /// <see cref="SpoolWriter"/> creates the file and writes its header the instant a device opens,
-    /// hundreds of milliseconds before the first block and before the second device is even tried.
-    /// A build that read existence rather than content leaves this meeting in the list forever,
-    /// which is the defect wearing the fix's clothes, and it fails here and nowhere else.
-    /// </remarks>
     [Fact]
     public void A_recording_killed_while_its_devices_opened_does_not_survive_as_a_meeting()
     {
@@ -134,17 +117,6 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
         Directory.Exists(folder.FullName).ShouldBeFalse();
     }
 
-    /// <summary>
-    /// ISC-156.1's other half, and the one that protects a meeting: a recording holding one block
-    /// is left exactly where it is, and so is its meeting.
-    /// </summary>
-    /// <remarks>
-    /// One block and no card, which is the smallest thing that is still a recording: a folder a
-    /// capture wrote a single packet into before the machine died. Nothing about it says who it
-    /// was of and it has no length, so every corpus-side reason to sweep it is true — what stops
-    /// the sweep is the block, and that is the whole assertion. The bytes are compared rather than
-    /// the names, so a build that removed the folder and made an empty one would still fail.
-    /// </remarks>
     [Fact]
     public void A_recording_holding_one_block_is_left_exactly_where_it_is()
     {
@@ -212,15 +184,6 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
         Directory.Exists(folder.FullName).ShouldBeTrue();
     }
 
-    /// <summary>
-    /// ISC-156.1 against the crash. A mark a capture that died left behind holds nothing, so the
-    /// folder it names is swept like any other — where a mark that meant something by being there
-    /// would keep the phantom meeting forever, which is this defect made permanent.
-    /// </summary>
-    /// <remarks>
-    /// The mark file is really on disk and asserted to be before the sweep runs, so a build that
-    /// read the mark's existence rather than its held-ness fails here and passes everything else.
-    /// </remarks>
     [Fact]
     public void A_capture_mark_nothing_is_holding_does_not_keep_a_meeting_nobody_recorded()
     {

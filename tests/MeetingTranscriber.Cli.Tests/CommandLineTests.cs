@@ -113,14 +113,6 @@ public class CommandLineTests
         status.Value("schema").ShouldContain("behind this build");
     }
 
-    /// <summary>
-    /// ISC-158.10 at the surface that answers "what does this corpus hold". A meeting whose length
-    /// nobody knows yet and one whose length is settled are both in this corpus, and the report
-    /// tells them apart by nothing: it says how many meetings are active and never how long one
-    /// was. The labels are read whole rather than searched for a word, because what the claim
-    /// forbids is a length said early under any name — and this is the surface with the least to
-    /// stop it, since a tally is cheap to widen and no other test here reads what it prints.
-    /// </summary>
     [Fact]
     public void Status_says_what_the_corpus_holds_and_never_how_long_a_meeting_was()
     {

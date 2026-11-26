@@ -23,10 +23,6 @@ public sealed class ImportAudioCommandTests : IDisposable
 
     public ImportAudioCommandTests() => elsewhere.Create();
 
-    /// <summary>
-    /// ISC-83 and ISC-151, from a prompt: a stereo file nothing says this application recorded
-    /// becomes a meeting, as one track, and the corpus counts it.
-    /// </summary>
     [Fact]
     public void A_stereo_file_from_somewhere_else_becomes_a_meeting_as_one_track()
     {
@@ -108,10 +104,6 @@ public sealed class ImportAudioCommandTests : IDisposable
         status.Value("meetings").ShouldBe("none");
     }
 
-    /// <summary>
-    /// ISC-34, from a prompt. The same file handed over twice is the meeting that is already here,
-    /// and the report says so rather than leaving somebody to notice they have two.
-    /// </summary>
     [Fact]
     public void Bringing_the_same_audio_in_twice_is_one_meeting()
     {
@@ -187,10 +179,6 @@ public sealed class ImportAudioCommandTests : IDisposable
         run.Error.ShouldContain("--language");
     }
 
-    /// <summary>
-    /// ISC-195.1, from a prompt. A folder this application wrote is brought in with nothing typed,
-    /// and the meeting is the one the card describes.
-    /// </summary>
     [Fact]
     public void A_folder_this_application_wrote_is_brought_in_with_nothing_typed()
     {
@@ -212,10 +200,6 @@ public sealed class ImportAudioCommandTests : IDisposable
         meeting.Title.ShouldBe("Kickoff");
     }
 
-    /// <summary>
-    /// ISC-195.2, from a prompt. A start the folder contradicts is a refusal naming both instants,
-    /// and the corpus is left with no meeting.
-    /// </summary>
     [Fact]
     public void A_start_the_folder_contradicts_is_refused_rather_than_stored()
     {

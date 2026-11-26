@@ -24,7 +24,6 @@
     <Project Path="tests/MeetingTranscriber.Processing.Tests/MeetingTranscriber.Processing.Tests.csproj" />
     <Project Path="tests/MeetingTranscriber.Recording.Tests/MeetingTranscriber.Recording.Tests.csproj" />
     <Project Path="tests/MeetingTranscriber.UiProbe.Tests/MeetingTranscriber.UiProbe.Tests.csproj" />
-    <Project Path="tests/MeetingTranscriber.Isa.Tests/MeetingTranscriber.Isa.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/MeetingTranscriber.CorpusFixtures/MeetingTranscriber.CorpusFixtures.csproj" />

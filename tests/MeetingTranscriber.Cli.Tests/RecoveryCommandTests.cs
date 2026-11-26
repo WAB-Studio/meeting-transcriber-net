@@ -7,16 +7,6 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Cli.Tests;
 
-/// <summary>
-/// The start that follows a crash, without a window over it: what is waiting, and what somebody
-/// decides happens to it.
-/// </summary>
-/// <remarks>
-/// This one does record, in the sense that matters here: no device is opened, but the blocks are
-/// written the way a capture writes them and one of them is cut off the way a killed process cuts
-/// one off. That is the whole path a person's recovery goes through, and it is deterministic —
-/// unlike the run on real hardware, which is a probe somebody watches, recorded in the ISA.
-/// </remarks>
 public sealed class RecoveryCommandTests : IDisposable
 {
     private readonly DirectoryInfo root = new(Path.Combine(
@@ -24,7 +14,6 @@ public sealed class RecoveryCommandTests : IDisposable
 
     public RecoveryCommandTests() => root.Create();
 
-    /// <summary>ISC-123, through the surface a person actually meets it at.</summary>
     [Fact]
     public void What_is_waiting_says_which_meeting_it_is_and_what_each_source_holds()
     {
@@ -52,10 +41,6 @@ public sealed class RecoveryCommandTests : IDisposable
         run.Value("waiting").ShouldBe("none");
     }
 
-    /// <summary>
-    /// ISC-124. Nothing happens to a recording until somebody says which of the three it is, so a
-    /// command with no decision on it is a misuse rather than a default.
-    /// </summary>
     [Fact]
     public void Deciding_nothing_about_a_recording_is_a_misuse()
     {
@@ -84,11 +69,6 @@ public sealed class RecoveryCommandTests : IDisposable
         Folder("daily").Exists.ShouldBeTrue();
     }
 
-    /// <summary>
-    /// ISC-126 on this surface too, which is the other half of the same start after a crash. The
-    /// same key answers for every folder, so what it says about the one a capture is writing is
-    /// read against what it says about one nothing is — rather than against its own absence.
-    /// </summary>
     [Fact]
     public void A_folder_a_capture_is_still_writing_is_listed_with_none_of_the_three_offered()
     {
@@ -136,10 +116,6 @@ public sealed class RecoveryCommandTests : IDisposable
         into.Exists.ShouldBeFalse();
     }
 
-    /// <summary>
-    /// ISC-126.1 at the prompt, which is the second process the claim is really about: the window
-    /// saving a meeting is not this command, and this command still knows.
-    /// </summary>
     [Fact]
     public void A_folder_whose_save_is_running_is_listed_with_none_of_the_three_offered()
     {
@@ -183,10 +159,6 @@ public sealed class RecoveryCommandTests : IDisposable
         into.Exists.ShouldBeFalse();
     }
 
-    /// <summary>
-    /// ISC-126.2 at the prompt. A save that died left its mark in the folder, and the command
-    /// offers all three over it again rather than reading a file nobody is holding as a save.
-    /// </summary>
     [Fact]
     public void A_mark_a_save_left_behind_keeps_none_of_the_three_from_a_folder()
     {
@@ -439,10 +411,6 @@ public sealed class RecoveryCommandTests : IDisposable
         Folder("daily").EnumerateFiles("*.blocks").Count().ShouldBe(2);
     }
 
-    /// <summary>
-    /// ISC-125, at the surface: the one command that removes a recording, and it removes it only
-    /// because somebody typed the word.
-    /// </summary>
     [Fact]
     public void A_recording_is_thrown_away_only_by_somebody_saying_so()
     {
@@ -470,18 +438,6 @@ public sealed class RecoveryCommandTests : IDisposable
         run.Value("ch0 holds").ShouldStartWith("loopback.blocks,");
     }
 
-    /// <summary>
-    /// ISC-133 at the one surface a person reads a rate on. A source whose counter was given up on
-    /// is placed by the very clock it is then measured against, so it reports the rate it was
-    /// opened at however fast it really ran — and the word that would have somebody diagnosing two
-    /// channels drifting apart take that number for a measurement must not be beside it.
-    /// </summary>
-    /// <remarks>
-    /// The fixture is ten blocks, a tenth of a second, so the second of packets a counter's rate is
-    /// read from never completes: the microphone ends inside it, placed by the clock throughout,
-    /// and reads as undecided whatever rate it counts in — never as given up on, which is a
-    /// decision this source never reached.
-    /// </remarks>
     [Fact]
     public void A_rate_a_counter_was_never_read_in_is_never_reported_as_measured()
     {

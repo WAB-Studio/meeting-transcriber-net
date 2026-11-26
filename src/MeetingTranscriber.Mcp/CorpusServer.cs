@@ -15,8 +15,8 @@ using ModelContextProtocol.Server;
 
 namespace MeetingTranscriber.Mcp;
 
-// The eight tools of arquitectura.md §8.2 over one corpus, opened read-only per call. Tool and
-// parameter names are Spanish because agents type them; they are part of the specified surface.
+// Opens the corpus read-only per call. Tool and parameter names are Spanish and part of the public
+// surface: agents type them, so renaming one breaks every agent configured against it.
 [McpServerToolType]
 public sealed class CorpusServer(CorpusLocation where, FileInfo log)
 {

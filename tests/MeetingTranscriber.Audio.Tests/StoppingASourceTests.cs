@@ -26,8 +26,7 @@ public partial class StoppingASourceTests
             + "wedged refusal taken away is worse: Finish would flush a spool the abandoned "
             + "draining thread is still writing through, and the truncated audio.wav that lands in "
             + "the corpus is hashed on the way in, after which MeetingRecordings.Filed refuses the "
-            + "correct recording forever. ISC-129 is the claim on the sentence that refusal "
-            + "carries.");
+            + "correct recording forever.");
     }
 
     [GeneratedRegex(

@@ -6,12 +6,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace MeetingTranscriber.Infrastructure.Migrations
 {
-    /// <summary>
-    /// Takes <c>meetings.template_id</c> out. Nothing has written it since keeping a classification
-    /// stopped stamping meetings (ISC-202.3), and nothing has shipped, so no data goes with it.
-    /// Dropping it rebuilds <c>meetings</c>, which loses the table's search triggers and renumbers
-    /// its rowids; the migration after this one puts both right.
-    /// </summary>
     public partial class MeetingsForgetTheirTemplate : Migration
     {
         /// <inheritdoc />

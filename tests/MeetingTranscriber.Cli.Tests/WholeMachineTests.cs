@@ -2,25 +2,6 @@ using MeetingTranscriber.Audio;
 
 namespace MeetingTranscriber.Cli.Tests;
 
-/// <summary>
-/// The gate ISC-139 hangs off: nothing moves a recording from the application it is following to
-/// the whole machine's audio without somebody choosing it.
-/// </summary>
-/// <remarks>
-/// <para>
-/// No device anywhere in here, and none is needed. What <see cref="WholeMachine"/> decides from is
-/// two things — whether the rule says channel 0 has heard nothing, and what somebody typed — and
-/// what it decides is whether to run the move. Both are arguments, so the whole of the consent is
-/// on this side of the hardware and the move itself is on the other, which is where the run
-/// recorded in <c>ISA.md</c> reaches it.
-/// </para>
-/// <para>
-/// The cost of getting this wrong is not a lost recording. It is a file holding every notification
-/// and every other application on the machine, sent to a transcription service by somebody who
-/// asked to record one program — so what is held here is mostly the ways the offer must <em>not</em>
-/// be taken.
-/// </para>
-/// </remarks>
 public class WholeMachineTests
 {
     /// <summary>What the offer says, enough of it to tell it from any other line.</summary>

@@ -5,9 +5,6 @@ using MeetingTranscriber.Audio.Devices;
 
 namespace MeetingTranscriber.Recording.Tests;
 
-/// <summary>
-/// ISC-220.3: the microphone and what channel 0 followed are kept, so choosing them once is enough.
-/// </summary>
 public class SourcesChosenLastTimeTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("recorder-sources-");

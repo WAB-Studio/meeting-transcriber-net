@@ -22,10 +22,6 @@ Challenge correctness and completeness. Ask:
 - What race conditions or ordering dependencies exist?
 - What does the author believe is true that isn't proven?
 - Where is "it works on my machine" masquerading as verification?
-- Where does the diff move the bar rather than clear it? An `ISA.md` claim this change ticks whose
-  words were narrowed to fit — in the diff, or ahead of the branch and so in no diff — proves
-  nothing, whatever its probe says. `git log -L '/^- \[.\] ISC-N: /,+1:ISA.md' origin/main` prints
-  what the claim used to say.
 - Where does the diff match a plan that was wrong on paper? Literal code inside a plan is never
   compiled, so a body copied out of one carries whatever the plan got wrong, and both read as
   agreeing.

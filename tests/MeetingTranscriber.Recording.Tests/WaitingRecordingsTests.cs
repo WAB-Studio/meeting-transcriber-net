@@ -29,11 +29,6 @@ public sealed class WaitingRecordingsTests : IDisposable
     private readonly UtcTimestamp recordedAt = UtcTimestamp.Parse("2026-08-18T09:30:00.000Z");
     private readonly UtcTimestamp openedAgainAt = UtcTimestamp.Parse("2026-08-18T11:05:00.000Z");
 
-    /// <summary>
-    /// ISC-79. The whole path, in the order it happens to somebody: a meeting is being recorded,
-    /// the process dies inside a block, and the next start finds it, is told what it is, and turns
-    /// it into a meeting that plays.
-    /// </summary>
     [Fact]
     public void A_recording_the_process_was_killed_in_the_middle_of_becomes_a_meeting_that_plays()
     {
@@ -127,15 +122,6 @@ public sealed class WaitingRecordingsTests : IDisposable
         run.FinishedAt.ShouldBe(openedAgainAt);
     }
 
-    /// <summary>
-    /// ISC-149. Two recordings sitting undecided, and a new meeting recorded from start to finish
-    /// over the top of them — with both still there, byte for byte, afterwards.
-    /// </summary>
-    /// <remarks>
-    /// Both halves matter. Nothing refuses to record while something waits, and nothing recording
-    /// touches what waits: a build that cleared the way by tidying them up would pass the first
-    /// assertion and lose two meetings.
-    /// </remarks>
     [Fact]
     public void A_recording_waiting_to_be_decided_about_never_keeps_a_new_meeting_from_being_recorded()
     {
@@ -364,10 +350,6 @@ public sealed class WaitingRecordingsTests : IDisposable
         WaitingRecordings.In(reopened).ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// ISC-185 through the other door: a recovery is the same finish stopping performs, and it
-    /// leaves the spool exactly as empty.
-    /// </summary>
     [Fact]
     public void A_recovery_leaves_nothing_in_the_spool_either()
     {
@@ -389,19 +371,6 @@ public sealed class WaitingRecordingsTests : IDisposable
         spool.Exists.ShouldBeFalse();
     }
 
-    /// <summary>
-    /// ISC-126.1, inside a save that is really running. A second reader of the same corpus, which
-    /// is what another window, a prompt or the next start is, is not offered the meeting the save
-    /// is making — and the same reader was offered both answers a moment before and is again a
-    /// moment after.
-    /// </summary>
-    /// <remarks>
-    /// Read from inside the finish, at the one instant it announces itself, so what is measured is
-    /// a save that is actually under way rather than a folder set up to look like one. The reader
-    /// is a second context over the same corpus files and not a second process: what it proves is
-    /// that nothing but the folder was consulted, and the process that dies is
-    /// <c>SavingMarkTests</c>'.
-    /// </remarks>
     [Fact]
     public void Nothing_else_is_offered_the_meeting_a_save_is_making_while_it_is_making_it()
     {

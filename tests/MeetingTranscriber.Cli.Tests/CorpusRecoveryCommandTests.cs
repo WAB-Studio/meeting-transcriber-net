@@ -56,12 +56,6 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         run.Value("choices").ShouldBe("keep, export or discard");
     }
 
-    /// <summary>
-    /// ISC-126 at the surface a person reads it off. A meeting somebody is in the middle of is on
-    /// the list — it is the last thing to hide — and what is open about it is nothing: the three
-    /// all read or remove files the capture still holds, so a line naming one of them would be
-    /// this list saying a choice was there and the choice failing on a file handle.
-    /// </summary>
     [Fact]
     public void A_meeting_still_being_recorded_is_listed_with_none_of_the_three_offered()
     {
@@ -116,16 +110,6 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         new DirectoryInfo(into).Exists.ShouldBeFalse();
     }
 
-    /// <summary>
-    /// ISC-126.1 at the prompt. The window saving a meeting is not this process, and this list
-    /// still says what that meeting is — and offers nothing about it, because the blocks it would
-    /// read or remove are the ones the save is pouring.
-    /// </summary>
-    /// <remarks>
-    /// It does not read them either, which is the half a listing gets wrong quietly: the length
-    /// printed here comes off a pass over every byte, so a list that read through a save would be a
-    /// second pour of the same blocks reported as what somebody is deciding on.
-    /// </remarks>
     [Fact]
     public void A_meeting_whose_save_is_running_is_listed_with_none_of_the_three_offered()
     {
@@ -174,11 +158,6 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         new DirectoryInfo(into).Exists.ShouldBeFalse();
     }
 
-    /// <summary>
-    /// ISC-126.2 at the prompt. A save the process died in the middle of left its mark in the
-    /// folder, and every one of the three is open over that meeting again — the recording is not
-    /// held out of reach by a file nothing is holding.
-    /// </summary>
     [Fact]
     public void A_meeting_whose_save_died_is_offered_again_rather_than_held_by_what_it_left()
     {
@@ -216,10 +195,6 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         run.Value("waiting").ShouldBe("none");
     }
 
-    /// <summary>
-    /// ISC-79, at the surface a person meets it. Keeping the recording is the meeting: filed,
-    /// hashed and as long as it turned out to be, not a file left beside the blocks.
-    /// </summary>
     [Fact]
     public void Keeping_a_recording_leaves_a_meeting_with_its_audio_in_the_corpus()
     {
@@ -236,8 +211,6 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         audio.Exists.ShouldBeTrue(audio.FullName);
         CorpusFiles.Sha256Of(audio).ShouldBe(run.Value("sha256"));
 
-        // ISC-185, at the surface a person meets it: the spool folder is gone once the corpus
-        // holds the audio, verified.
         CorpusFiles.SpoolFolderFor(corpus.Root, meeting).Exists.ShouldBeFalse();
 
         // And it is not waiting any more, which is the difference between a meeting made and a

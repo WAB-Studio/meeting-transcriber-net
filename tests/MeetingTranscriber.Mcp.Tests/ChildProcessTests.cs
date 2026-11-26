@@ -6,28 +6,6 @@ using ModelContextProtocol.Protocol;
 
 namespace MeetingTranscriber.Mcp.Tests;
 
-/// <summary>
-/// ISC-98's own run, and the one thing every other fact in this project cannot be: a real child
-/// process, started the way an MCP client starts <c>meeting-transcriber-mcp.exe</c>, spoken to
-/// over that process's own standard input and output rather than over a pair of pipes this suite
-/// built.
-/// </summary>
-/// <remarks>
-/// <para>
-/// The process is the suite's own host and not a packaged install, because that is what a build
-/// agent has: <c>&lt;dotnet host&gt; exec --runtimeconfig &lt;suite&gt;.runtimeconfig.json
-/// --depsfile &lt;suite&gt;.deps.json meeting-transcriber-mcp.dll</c>, run from this project's own
-/// output folder, where the server's <c>ProjectReference</c> already puts
-/// <c>meeting-transcriber-mcp.dll</c> beside it. The suite's own <c>.runtimeconfig.json</c> and
-/// <c>.deps.json</c> are asked for rather than the server's, because both already resolve every
-/// assembly the server needs — this suite references it — and asking for the server's own would be
-/// a second, narrower manifest naming the same folder for no reason a build agent could tell apart.
-/// </para>
-/// <para>
-/// <c>--corpus &lt;folder&gt;</c> is what makes this possible at all without touching this build
-/// agent's own profile: the corpus is one this suite made and nobody's real one.
-/// </para>
-/// </remarks>
 public class ChildProcessTests
 {
     /// <summary>
