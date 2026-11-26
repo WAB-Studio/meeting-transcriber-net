@@ -18,17 +18,17 @@ namespace MeetingTranscriber.Recording.Tests;
 /// The first four run fabricated chores through the two-argument <c>RunIn</c>, because what they
 /// hold is the list's own rules — the order, the one-at-a-time, the boundary a chore that throws
 /// runs into — and a real chore cannot be made to throw on demand. The fifth and sixth run the real
-/// <see cref="WhatALaunchOwes.InOrder"/> end to end over one corpus, and together they are what says
+/// <see cref="StartupMaintenance.InOrder"/> end to end over one corpus, and together they are what says
 /// the three entries in it are the restart's jobs, the sweep and the renders, in that order.
 /// </para>
 /// <para>
 /// <see cref="Filed"/> and <see cref="Transcribed"/> are copied from
-/// <c>OwedRendersTests</c> rather than shared. <c>tests/MeetingTranscriber.Testing</c> stops at
+/// <c>PendingRendersTests</c> rather than shared. <c>tests/MeetingTranscriber.Testing</c> stops at
 /// <c>Infrastructure</c> on purpose, so a helper that files a <c>deepgram.json</c> against a
 /// meeting cannot live there — moving it is not an improvement waiting to be made.
 /// </para>
 /// </remarks>
-public sealed class WhatALaunchOwesTests
+public sealed class StartupMaintenanceTests
 {
     private static readonly UtcTimestamp When =
         UtcTimestamp.Parse("2026-09-02T09:30:00.000Z");
@@ -52,7 +52,7 @@ public sealed class WhatALaunchOwesTests
         var log = new List<string>();
         var threads = new List<int>();
 
-        LaunchChore Watched(string name) => new(name, _ =>
+        MaintenanceTask Watched(string name) => new(name, _ =>
         {
             threads.Add(Environment.CurrentManagedThreadId);
             log.Add($"{name} in");
@@ -60,7 +60,7 @@ public sealed class WhatALaunchOwesTests
             return [];
         });
 
-        var done = WhatALaunchOwes.RunIn(corpus.Root, [Watched("a"), Watched("b")]);
+        var done = StartupMaintenance.RunIn(corpus.Root, [Watched("a"), Watched("b")]);
 
         log.ShouldBe(["a in", "a out", "b in", "b out"]);
         threads.ShouldAllBe(id => id == Environment.CurrentManagedThreadId);
@@ -83,10 +83,10 @@ public sealed class WhatALaunchOwesTests
     {
         using var corpus = new TemporaryCorpus();
 
-        var declined = new LaunchChore("a", _ => ["a folder somebody was recording into"]);
-        var quiet = new LaunchChore("b", _ => []);
+        var declined = new MaintenanceTask("a", _ => ["a folder somebody was recording into"]);
+        var quiet = new MaintenanceTask("b", _ => []);
 
-        var done = WhatALaunchOwes.RunIn(corpus.Root, [declined, quiet]);
+        var done = StartupMaintenance.RunIn(corpus.Root, [declined, quiet]);
 
         done.Ran.ShouldBe(["a", "b"]);
         done.Left.ShouldBe(["a: a folder somebody was recording into"]);
@@ -106,11 +106,11 @@ public sealed class WhatALaunchOwesTests
     {
         using var corpus = new TemporaryCorpus();
 
-        var broken = new LaunchChore(
+        var broken = new MaintenanceTask(
             "a", _ => throw new NotSupportedException("there is no clock here"));
-        var behind = new LaunchChore("b", _ => []);
+        var behind = new MaintenanceTask("b", _ => []);
 
-        var done = WhatALaunchOwes.RunIn(corpus.Root, [broken, behind]);
+        var done = StartupMaintenance.RunIn(corpus.Root, [broken, behind]);
 
         done.Ran.ShouldBe(["b"]);
         done.Left.ShouldBe(["a: there is no clock here"]);
@@ -125,16 +125,16 @@ public sealed class WhatALaunchOwesTests
     {
         using var corpus = new TemporaryCorpus();
 
-        var exhausted = new LaunchChore("a", _ => throw new OutOfMemoryException());
+        var exhausted = new MaintenanceTask("a", _ => throw new OutOfMemoryException());
         var behind = 0;
-        var next = new LaunchChore("b", _ =>
+        var next = new MaintenanceTask("b", _ =>
         {
             behind++;
             return [];
         });
 
         Should.Throw<OutOfMemoryException>(
-            () => WhatALaunchOwes.RunIn(corpus.Root, [exhausted, next]));
+            () => StartupMaintenance.RunIn(corpus.Root, [exhausted, next]));
 
         behind.ShouldBe(0);
     }
@@ -165,7 +165,7 @@ public sealed class WhatALaunchOwesTests
 
         var transcribed = Transcribed(corpus, When + Duration.FromMilliseconds(3_600_000));
 
-        var done = WhatALaunchOwes.RunIn(corpus.Root);
+        var done = StartupMaintenance.RunIn(corpus.Root);
 
         done.Ran.ShouldBe(
             [
@@ -212,7 +212,7 @@ public sealed class WhatALaunchOwesTests
                 .SetProperty(row => row.DeletedAt, (UtcTimestamp?)When));
         }
 
-        var done = WhatALaunchOwes.RunIn(corpus.Root);
+        var done = StartupMaintenance.RunIn(corpus.Root);
 
         done.Ran.ShouldContain("the meetings somebody deleted");
         done.Left.ShouldBeEmpty();
@@ -223,7 +223,7 @@ public sealed class WhatALaunchOwesTests
     /// <summary>
     /// Goes red with the chore appended last: a job a restart found running has to be settled
     /// before the meetings list is ever read, and running first is what this proves rather than
-    /// merely being present in <see cref="WhatALaunchOwes.InOrder"/>.
+    /// merely being present in <see cref="StartupMaintenance.InOrder"/>.
     /// </summary>
     [Fact]
     public void A_launch_settles_what_a_restart_found_running_before_anything_else()
@@ -237,7 +237,7 @@ public sealed class WhatALaunchOwesTests
             job = RecordedMeetings.Started(context, meeting, When);
         }
 
-        var done = WhatALaunchOwes.RunIn(corpus.Root);
+        var done = StartupMaintenance.RunIn(corpus.Root);
 
         done.Ran[0].ShouldBe("the jobs a restart found running");
 

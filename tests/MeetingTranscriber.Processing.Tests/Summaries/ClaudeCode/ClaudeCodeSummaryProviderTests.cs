@@ -9,7 +9,7 @@ using MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries.ClaudeCode;
 
-public class ClaudeCodeSummariesTests : IDisposable
+public class ClaudeCodeSummaryProviderTests : IDisposable
 {
     private static readonly Guid MeetingId = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
@@ -18,7 +18,7 @@ public class ClaudeCodeSummariesTests : IDisposable
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private FakeClaudeCode? _fake;
 
-    public ClaudeCodeSummariesTests() => _workspaces = Folder("workspaces");
+    public ClaudeCodeSummaryProviderTests() => _workspaces = Folder("workspaces");
 
     public void Dispose() => _temporary.Dispose();
 
@@ -69,7 +69,7 @@ public class ClaudeCodeSummariesTests : IDisposable
 
         var runs = fake.Calls.Where(one => one.Arguments.Contains("-p")).ToArray();
         After(runs[0].Arguments, "--model").ShouldBe("opus");
-        After(runs[1].Arguments, "--model").ShouldBe(ClaudeCodeSummaries.Model);
+        After(runs[1].Arguments, "--model").ShouldBe(ClaudeCodeSummaryProvider.Model);
     });
 
     [Fact]
@@ -113,7 +113,7 @@ public class ClaudeCodeSummariesTests : IDisposable
         Environment.SetEnvironmentVariable(Canary, "poison-4");
         try
         {
-            var provider = ClaudeCodeSummaries.OnThisMachine(() => fake.Executable);
+            var provider = ClaudeCodeSummaryProvider.OnThisMachine(() => fake.Executable);
             await provider.ExtractAsync(Request(), TestContext.Current.CancellationToken);
         }
         finally
@@ -181,7 +181,7 @@ public class ClaudeCodeSummariesTests : IDisposable
         var fake = AFake();
         fake.AnswersVersion("fake 3.2.1")
             .Answers(FakeClaudeCode.Envelope(
-                """{"schema_version":"1"}""", sessionId: "session-77", model: ClaudeCodeSummaries.Model));
+                """{"schema_version":"1"}""", sessionId: "session-77", model: ClaudeCodeSummaryProvider.Model));
         var provider = Provider(fake);
 
         var answer = await provider.ExtractAsync(Request(), TestContext.Current.CancellationToken);
@@ -189,7 +189,7 @@ public class ClaudeCodeSummariesTests : IDisposable
         var extracted = answer.ShouldBeOfType<SummaryProviderAnswer.Extracted>();
         Encoding.UTF8.GetString(extracted.Output).ShouldBe("""{"schema_version":"1"}""");
         extracted.ProviderVersion.ShouldBe("fake 3.2.1");
-        extracted.Model.ShouldBe(ClaudeCodeSummaries.Model);
+        extracted.Model.ShouldBe(ClaudeCodeSummaryProvider.Model);
         extracted.SessionId.ShouldBe("session-77");
     });
 
@@ -264,7 +264,7 @@ public class ClaudeCodeSummariesTests : IDisposable
     [Fact]
     public Task With_Claude_Code_nowhere_nothing_is_started_and_it_says_it_is_not_there() => Proving(async () =>
     {
-        var provider = new ClaudeCodeSummaries(
+        var provider = new ClaudeCodeSummaryProvider(
             () => null, FakeClaudeCode.MinimalEnvironment(), _workspaces, TimeSpan.FromSeconds(30));
 
         var answer = await provider.ExtractAsync(Request(), TestContext.Current.CancellationToken);
@@ -369,7 +369,7 @@ public class ClaudeCodeSummariesTests : IDisposable
             ["USERPROFILE"] = _temporary.Folder.FullName,
         };
 
-        var provider = new ClaudeCodeSummaries(
+        var provider = new ClaudeCodeSummaryProvider(
             () => fake.Executable, environment, _workspaces, TimeSpan.FromSeconds(30));
 
         var answer = await provider.ExtractAsync(Request(), TestContext.Current.CancellationToken);
@@ -397,7 +397,7 @@ public class ClaudeCodeSummariesTests : IDisposable
             ["USERPROFILE"] = shortSpelling,
         };
 
-        var provider = new ClaudeCodeSummaries(
+        var provider = new ClaudeCodeSummaryProvider(
             () => fake.Executable, environment, _workspaces, TimeSpan.FromSeconds(30));
 
         var answer = await provider.ExtractAsync(Request(), TestContext.Current.CancellationToken);
@@ -447,7 +447,7 @@ public class ClaudeCodeSummariesTests : IDisposable
         new ExtractionSchema("1", "the shape a run has to answer in"),
         correction);
 
-    private ClaudeCodeSummaries Provider(FakeClaudeCode fake, TimeSpan? longestRun = null) => new(
+    private ClaudeCodeSummaryProvider Provider(FakeClaudeCode fake, TimeSpan? longestRun = null) => new(
         () => fake.Executable, FakeClaudeCode.MinimalEnvironment(), _workspaces, longestRun ?? TimeSpan.FromSeconds(30));
 
     private DirectoryInfo Folder(string name)

@@ -7,7 +7,7 @@ using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Recording.Tests;
 
-public class NamingTheVoicesTests
+public class SpeakerNamingServiceTests
 {
     private static readonly UtcTimestamp When = UtcTimestamp.Parse("2026-09-25T09:00:00.000Z");
 
@@ -31,7 +31,7 @@ public class NamingTheVoicesTests
 
         var somebody = Added(corpus, "Renata");
 
-        var changed = new NamingTheVoices(TimeProvider.System).Save(
+        var changed = new SpeakerNamingService(TimeProvider.System).Save(
             corpus.Root, meeting, [new SpeakerChoice(label, somebody)]);
 
         changed.ShouldBe(1);
@@ -63,7 +63,7 @@ public class NamingTheVoicesTests
             File.Delete(CorpusFiles.Locate(corpus.Root, response.RelativePath).FullName);
         }
 
-        Should.Throw<RenderException>(() => new NamingTheVoices(TimeProvider.System).Save(
+        Should.Throw<RenderException>(() => new SpeakerNamingService(TimeProvider.System).Save(
             corpus.Root, meeting, [new SpeakerChoice(label, somebody)]));
 
         using var reading = corpus.OpenMigrated();
@@ -76,7 +76,7 @@ public class NamingTheVoicesTests
         using var corpus = new TemporaryCorpus();
         var meeting = ARenderedVoiceMeeting.RenderedIn(corpus, When, out var label);
         var somebody = Added(corpus, "Renata");
-        new NamingTheVoices(TimeProvider.System).Save(corpus.Root, meeting, [new SpeakerChoice(label, somebody)]);
+        new SpeakerNamingService(TimeProvider.System).Save(corpus.Root, meeting, [new SpeakerChoice(label, somebody)]);
 
         using (var context = corpus.OpenMigrated())
         {
@@ -84,7 +84,7 @@ public class NamingTheVoicesTests
             File.Delete(CorpusFiles.Locate(corpus.Root, response.RelativePath).FullName);
         }
 
-        var changed = new NamingTheVoices(TimeProvider.System).Save(
+        var changed = new SpeakerNamingService(TimeProvider.System).Save(
             corpus.Root, meeting, [new SpeakerChoice(label, somebody)]);
 
         changed.ShouldBe(0);

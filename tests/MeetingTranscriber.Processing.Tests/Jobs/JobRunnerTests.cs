@@ -80,7 +80,7 @@ public sealed class JobRunnerTests
         lease.ShouldNotBeNull();
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
@@ -113,7 +113,7 @@ public sealed class JobRunnerTests
         lease.ShouldNotBeNull();
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
@@ -146,7 +146,7 @@ public sealed class JobRunnerTests
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        SendingToTheProvider send = (_, _, _, _) => throw new DeepgramCallException(
+        TranscriptionSender send = (_, _, _, _) => throw new DeepgramCallException(
             "Deepgram would not accept this machine's key.", JobFailure.KeyRefused);
 
         var run = await JobRunner.RunDueAsync(
@@ -178,7 +178,7 @@ public sealed class JobRunnerTests
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        SendingToTheProvider send = (_, _, _, _) => throw new DeepgramCallException(
+        TranscriptionSender send = (_, _, _, _) => throw new DeepgramCallException(
             "Deepgram failed the request on its own side.", whyNothingWasCharged: null);
 
         var run = await JobRunner.RunDueAsync(
@@ -210,7 +210,7 @@ public sealed class JobRunnerTests
         lease.ShouldNotBeNull();
 
         using var walkingOut = new CancellationTokenSource();
-        SendingToTheProvider send = (_, _, _, stopping) =>
+        TranscriptionSender send = (_, _, _, stopping) =>
         {
             walkingOut.Cancel();
             stopping.ThrowIfCancellationRequested();
@@ -245,7 +245,7 @@ public sealed class JobRunnerTests
         lease.ShouldNotBeNull();
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
@@ -285,7 +285,7 @@ public sealed class JobRunnerTests
         lease.ShouldNotBeNull();
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
@@ -321,7 +321,7 @@ public sealed class JobRunnerTests
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        SendingToTheProvider send = async (_, _, response, stopping) =>
+        TranscriptionSender send = async (_, _, response, stopping) =>
         {
             using (var elsewhere = corpus.Open())
             {
@@ -359,7 +359,7 @@ public sealed class JobRunnerTests
             corpus.DatabasePath, "not a database"u8.ToArray(), TestContext.Current.CancellationToken);
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
@@ -430,7 +430,7 @@ public sealed class JobRunnerTests
         holding.ShouldNotBeNull();
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
@@ -464,7 +464,7 @@ public sealed class JobRunnerTests
         }
 
         var calls = 0;
-        SendingToTheProvider send = async (_, _, response, stopping) =>
+        TranscriptionSender send = async (_, _, response, stopping) =>
         {
             Interlocked.Increment(ref calls);
             await using var body = File.OpenRead(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelShort));
@@ -529,7 +529,7 @@ public sealed class JobRunnerTests
         var clock = new MovingClock(When.Value);
         var calls = 0;
 
-        SendingToTheProvider send = async (_, _, response, stopping) =>
+        TranscriptionSender send = async (_, _, response, stopping) =>
         {
             clock.Advance(TimeSpan.FromSeconds(60));
             var fixture = Interlocked.Increment(ref calls) == 1
@@ -609,7 +609,7 @@ public sealed class JobRunnerTests
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
             throw new InvalidOperationException("the socket vanished");
 
         var run = await JobRunner.SendAgainAsync(
@@ -640,7 +640,7 @@ public sealed class JobRunnerTests
         lease.ShouldNotBeNull();
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
@@ -997,7 +997,7 @@ public sealed class JobRunnerTests
         lease.ShouldNotBeNull();
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
@@ -1324,7 +1324,7 @@ public sealed class JobRunnerTests
         return job.Id;
     }
 
-    private static SendingToTheProvider FixtureBody(string fixture) =>
+    private static TranscriptionSender FixtureBody(string fixture) =>
         async (_, _, response, stopping) =>
         {
             await using var body = File.OpenRead(DeepgramFixtures.PathOf(fixture));

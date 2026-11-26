@@ -14,11 +14,11 @@ public enum SummaryOutcome
     NotSent = 3,
 }
 
-public sealed record SummaryEnded(SummaryOutcome Outcome, string? Said, JobFailure? Failure = null, Guid? RunId = null);
+public sealed record SummaryResult(SummaryOutcome Outcome, string? Said, JobFailure? Failure = null, Guid? RunId = null);
 
-public static class SummarisingAMeeting
+public static class SummaryService
 {
-    public static async Task<SummaryEnded> SummariseAsync(
+    public static async Task<SummaryResult> SummariseAsync(
         DirectoryInfo root,
         Guid jobId,
         ISummaryProvider provider,
@@ -50,7 +50,7 @@ public static class SummarisingAMeeting
             }
             catch (InvalidOperationException exception)
             {
-                return new SummaryEnded(SummaryOutcome.NotSent, exception.Message, JobFailure.CorpusRefused);
+                return new SummaryResult(SummaryOutcome.NotSent, exception.Message, JobFailure.CorpusRefused);
             }
         }
 
@@ -74,11 +74,11 @@ public static class SummarisingAMeeting
         }
         catch (Exception exception)
         {
-            return new SummaryEnded(SummaryOutcome.DidNotAnswer, exception.Message);
+            return new SummaryResult(SummaryOutcome.DidNotAnswer, exception.Message);
         }
     }
 
-    private static async Task<SummaryEnded> FileAsync(
+    private static async Task<SummaryResult> FileAsync(
         DirectoryInfo root,
         Guid jobId,
         MeetingInput prepared,
@@ -92,7 +92,7 @@ public static class SummarisingAMeeting
         var received = Receive(root, jobId, provider, extracted, prepared.Hash, corrects: null, clock);
         if (!received.HandedBack)
         {
-            return new SummaryEnded(SummaryOutcome.Filed, null, RunId: received.RunId);
+            return new SummaryResult(SummaryOutcome.Filed, null, RunId: received.RunId);
         }
 
         var correctionRequest = new ExtractionRequest(
@@ -118,11 +118,11 @@ public static class SummarisingAMeeting
                     nameof(correctionAnswer), correctionAnswer, "Extracted is filed above, not mapped here."),
             };
 
-            return new SummaryEnded(SummaryOutcome.DidNotAnswer, said);
+            return new SummaryResult(SummaryOutcome.DidNotAnswer, said);
         }
 
         var filed = Receive(root, jobId, provider, corrected, prepared.Hash, corrects: received.RunId, clock);
-        return new SummaryEnded(SummaryOutcome.Filed, null, RunId: filed.RunId);
+        return new SummaryResult(SummaryOutcome.Filed, null, RunId: filed.RunId);
     }
 
     private static ExtractionIntake.ExtractionReceived Receive(
@@ -150,14 +150,14 @@ public static class SummarisingAMeeting
             context, attempt, UtcTimestamp.From(clock.GetUtcNow()), mayBeHandedBack: corrects is null);
     }
 
-    private static SummaryEnded NotExtracted(SummaryProviderAnswer answer) => answer switch
+    private static SummaryResult NotExtracted(SummaryProviderAnswer answer) => answer switch
     {
-        SummaryProviderAnswer.DidNotAnswer didNotAnswer => new SummaryEnded(SummaryOutcome.DidNotAnswer, didNotAnswer.Said),
+        SummaryProviderAnswer.DidNotAnswer didNotAnswer => new SummaryResult(SummaryOutcome.DidNotAnswer, didNotAnswer.Said),
         SummaryProviderAnswer.NotAvailable notAvailable =>
-            new SummaryEnded(SummaryOutcome.NotSent, notAvailable.Said, JobFailure.NoSummariserOnThisMachine),
+            new SummaryResult(SummaryOutcome.NotSent, notAvailable.Said, JobFailure.NoSummariserOnThisMachine),
         SummaryProviderAnswer.MemoryInTheWay inTheWay =>
-            new SummaryEnded(SummaryOutcome.NotSent, inTheWay.Said, JobFailure.MemoryFileInTheWay),
+            new SummaryResult(SummaryOutcome.NotSent, inTheWay.Said, JobFailure.MemoryFileInTheWay),
         _ => throw new ArgumentOutOfRangeException(
-            nameof(answer), answer, $"{answer.GetType()} is Extracted, and files rather than becoming a SummaryEnded here."),
+            nameof(answer), answer, $"{answer.GetType()} is Extracted, and files rather than becoming a SummaryResult here."),
     };
 }

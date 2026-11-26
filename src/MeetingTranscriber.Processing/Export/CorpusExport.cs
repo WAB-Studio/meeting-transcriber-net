@@ -15,11 +15,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Export;
 
-public sealed record CorpusExported(DirectoryInfo Folder, int Meetings, IReadOnlyList<string> LeftOut);
+public sealed record CorpusExportResult(DirectoryInfo Folder, int Meetings, IReadOnlyList<string> LeftOut);
 
 public static class CorpusExport
 {
-    public const string FolderPrefix = "meeting-transcriber-export-";
+    private const string FolderPrefix = "meeting-transcriber-export-";
 
     public const string PartialSuffix = ".partial";
 
@@ -38,7 +38,7 @@ public static class CorpusExport
 
     private static readonly UTF8Encoding Utf8 = new(false);
 
-    public static CorpusExported Into(
+    public static CorpusExportResult Into(
         CorpusDbContext context,
         string chosen,
         IReadOnlySet<ExportKind> kinds,
@@ -157,7 +157,7 @@ public static class CorpusExport
                 notRemembered);
         }
 
-        return new CorpusExported(finished, meetings.Length, leftOut);
+        return new CorpusExportResult(finished, meetings.Length, leftOut);
     }
 
     private const string TranscriptFile = "transcript.md";

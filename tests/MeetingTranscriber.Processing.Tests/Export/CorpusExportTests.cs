@@ -398,7 +398,7 @@ public class CorpusExportTests
             Then,
             json);
 
-    private static FileInfo Only(CorpusExported exported, string name) =>
+    private static FileInfo Only(CorpusExportResult exported, string name) =>
         exported.Folder.GetFiles(name, SearchOption.AllDirectories).ShouldHaveSingleItem();
 
     private static JsonElement Card(DirectoryInfo folder) =>

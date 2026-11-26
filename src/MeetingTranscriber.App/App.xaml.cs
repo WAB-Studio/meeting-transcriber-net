@@ -53,9 +53,9 @@ public partial class App : Application
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<JobRunnerService>();
         services.AddSingleton<PersonDirectory>();
-        services.AddSingleton<NodeReading>();
-        services.AddSingleton<CorrectingWords>();
-        services.AddSingleton<NamingTheVoices>();
+        services.AddSingleton<NodeRepository>();
+        services.AddSingleton<CorrectionService>();
+        services.AddSingleton<SpeakerNamingService>();
         services.AddSingleton<MeetingClassificationService>();
         services.AddSingleton<MeetingListService>();
         services.AddSingleton<MeetingDetailService>();

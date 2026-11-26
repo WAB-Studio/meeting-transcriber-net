@@ -42,7 +42,7 @@ public class ClaudeCodeIsOptionalTests
             + "recording screen, and nothing that records, transcribes, renders, searches or "
             + "recovers goes through it."),
         new(
-            "src/MeetingTranscriber.Processing/Summaries/ClaudeCode/ClaudeCodeSummaries.cs",
+            "src/MeetingTranscriber.Processing/Summaries/ClaudeCode/ClaudeCodeSummaryProvider.cs",
             "the Claude Code CLI: once to ask its version, and once for each summary somebody asked "
             + "for, in a folder of its own with no key from the environment and none of the "
             + "person's settings. Nothing that records, transcribes, renders, searches or recovers "

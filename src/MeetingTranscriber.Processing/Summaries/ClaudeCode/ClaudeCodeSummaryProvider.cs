@@ -5,15 +5,15 @@ using System.Text;
 
 namespace MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
-public sealed class ClaudeCodeSummaries : ISummaryProvider
+public sealed class ClaudeCodeSummaryProvider : ISummaryProvider
 {
-    public const string ProviderName = "claude-code";
+    private const string ProviderName = "claude-code";
 
     public const string Model = "sonnet";
 
-    public static readonly TimeSpan LongestARunMayTake = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan RunTimeout = TimeSpan.FromMinutes(10);
 
-    public static readonly TimeSpan LongestAVersionMayTake = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan VersionTimeout = TimeSpan.FromSeconds(30);
 
     private static IReadOnlyList<string> ArgumentsForARun(string model, string? effort) =>
     [
@@ -43,7 +43,7 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
     private readonly DirectoryInfo _workspaces;
     private readonly TimeSpan _longestRun;
 
-    public ClaudeCodeSummaries(
+    public ClaudeCodeSummaryProvider(
         Func<FileInfo?> whereItIs,
         IReadOnlyDictionary<string, string> environment,
         DirectoryInfo workspaces,
@@ -55,11 +55,11 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
         _longestRun = longestRun;
     }
 
-    public static ClaudeCodeSummaries OnThisMachine(Func<FileInfo?> whereItIs, DirectoryInfo? workspaces = null) => new(
+    public static ClaudeCodeSummaryProvider OnThisMachine(Func<FileInfo?> whereItIs, DirectoryInfo? workspaces = null) => new(
         whereItIs,
         OnlyAllowed(Environment.GetEnvironmentVariables()),
         workspaces ?? new DirectoryInfo(Path.Combine(Path.GetTempPath(), "meeting-transcriber-summaries")),
-        LongestARunMayTake);
+        RunTimeout);
 
     public string Name => ProviderName;
 
@@ -177,7 +177,7 @@ public sealed class ClaudeCodeSummaries : ISummaryProvider
         }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stopping);
-        timeout.CancelAfter(LongestAVersionMayTake);
+        timeout.CancelAfter(VersionTimeout);
         try
         {
             var result = await RunAsync(

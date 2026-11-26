@@ -63,8 +63,8 @@ public delegate Task<long> Transcribing(LiveAudio sent, Stream wrote, Cancellati
 /// <para>
 /// Every decision <see cref="Live(Arguments, TextWriter, Func{string}, Sending)"/> makes lives in
 /// <see cref="LiveCheck"/> and <see cref="LiveInvariants"/>, and every decision
-/// <see cref="TranscribeAgain(Arguments, TextWriter, Func{string}, SendingToTheProvider)"/> makes
-/// lives in <see cref="MeetingJobs"/>, <c>TranscribingAMeeting</c> and <see cref="TypedBack"/>, but
+/// <see cref="TranscribeAgain(Arguments, TextWriter, Func{string}, TranscriptionSender)"/> makes
+/// lives in <see cref="MeetingJobs"/>, <c>TranscriptionService</c> and <see cref="TypedBack"/>, but
 /// one: how many named voices a new response takes a name off, which it counts itself before and
 /// after, as <c>docs/layout.md</c> says — none of which hold a client, so a suite can drive either
 /// whole. What is here is the client, the key, the files on disk and the report.
@@ -208,7 +208,7 @@ public static class DeepgramCommands
     /// corpus's queue while this command is talking to Deepgram.
     /// </para>
     /// <para>
-    /// No Ctrl+C handler. A kill mid-call is a process dying mid-call: <c>TranscribingAMeeting</c>
+    /// No Ctrl+C handler. A kill mid-call is a process dying mid-call: <c>TranscriptionService</c>
     /// leaves the run row exactly where it was, still <see cref="JobState.Running"/>, and the next
     /// holder of this corpus's lease hands the job to a person, the same as any other restart.
     /// </para>
@@ -218,7 +218,7 @@ public static class DeepgramCommands
     /// <param name="typed">What somebody at the prompt typed, or nothing when nobody is at it.</param>
     /// <param name="send">What sending a confirmed call is.</param>
     public static int TranscribeAgain(
-        Arguments arguments, TextWriter output, Func<string?> typed, SendingToTheProvider send)
+        Arguments arguments, TextWriter output, Func<string?> typed, TranscriptionSender send)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(output);
@@ -364,7 +364,7 @@ public static class DeepgramCommands
     /// naming <see cref="DeepgramKey"/>, and this file is already on that list for
     /// <see cref="WithThisMachinesKey"/>.
     /// </remarks>
-    private static SendingToTheProvider OnThisMachinesKey()
+    private static TranscriptionSender OnThisMachinesKey()
     {
         var http = new HttpClient { Timeout = DeepgramTranscription.LongEnoughForAWholeMeeting };
 

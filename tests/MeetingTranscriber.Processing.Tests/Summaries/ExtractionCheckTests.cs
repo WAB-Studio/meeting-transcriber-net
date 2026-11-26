@@ -34,7 +34,7 @@ public class ExtractionCheckTests
 
         var verdict = ExtractionCheck.Of(Utf8(Valid()), prepared.Hash, prepared);
 
-        verdict.IsAccepted.ShouldBeTrue();
+        verdict.Accepted.ShouldNotBeNull();
         verdict.Refusals.ShouldBeEmpty();
         verdict.Accepted.ShouldNotBeNull().Abstract.ShouldBe("Se decidio la fecha de lanzamiento.");
     }
@@ -48,7 +48,7 @@ public class ExtractionCheckTests
 
         var verdict = ExtractionCheck.Of(Utf8(node), new string('z', 64), prepared);
 
-        verdict.IsAccepted.ShouldBeFalse();
+        verdict.Accepted.ShouldBeNull();
         verdict.Refusals.ShouldBe([new ExtractionRefusal(ExtractionCondition.NotTheSchema, "abstract", null)]);
     }
 
@@ -156,7 +156,7 @@ public class ExtractionCheckTests
 
         var verdict = ExtractionCheck.Of(Utf8(node), prepared.Hash, prepared);
 
-        verdict.IsAccepted.ShouldBeTrue();
+        verdict.Accepted.ShouldNotBeNull();
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class ExtractionCheckTests
 
         var spaced = Valid();
         Set(spaced, "decisions[0].evidence.quoted_text", JsonValue.Create("lanzar   el\nviernes."));
-        ExtractionCheck.Of(Utf8(spaced), prepared.Hash, prepared).IsAccepted.ShouldBeTrue();
+        ExtractionCheck.Of(Utf8(spaced), prepared.Hash, prepared).Accepted.ShouldNotBeNull();
 
         var wrongCase = Valid();
         Set(wrongCase, "decisions[0].evidence.quoted_text", JsonValue.Create("Lanzar El Viernes."));

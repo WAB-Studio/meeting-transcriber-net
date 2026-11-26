@@ -15,7 +15,7 @@ public static class JobRunner
     public static async Task RunAsync(
         DirectoryInfo root,
         TimeProvider clock,
-        SendingToTheProvider send,
+        TranscriptionSender send,
         TimeSpan pollInterval,
         CancellationToken stopping,
         ISummaryProvider? summarise = null)
@@ -78,7 +78,7 @@ public static class JobRunner
     public static Task<JobRunResult> RunDueAsync(
         RunnerLease lease,
         TimeProvider clock,
-        SendingToTheProvider send,
+        TranscriptionSender send,
         CancellationToken stopping = default,
         ISummaryProvider? summarise = null) =>
         RunPassAsync(lease, clock, send, stopping, summarise, transcriptions: true, inFlight: null);
@@ -88,7 +88,7 @@ public static class JobRunner
         Guid jobId,
         UtcTimestamp approvedAt,
         TimeProvider clock,
-        SendingToTheProvider send,
+        TranscriptionSender send,
         CancellationToken stopping = default)
     {
         var root = lease.Root;
@@ -99,7 +99,7 @@ public static class JobRunner
         var left = await TranscriptionJobHandler.RunAsync(
                 root,
                 started,
-                () => TranscribingAMeeting.TranscribeAgainAsync(root, jobId, approvedAt, send, clock, stopping),
+                () => TranscriptionService.TranscribeAgainAsync(root, jobId, approvedAt, send, clock, stopping),
                 clock,
                 stopping)
             .ConfigureAwait(false);
@@ -110,7 +110,7 @@ public static class JobRunner
     private static async Task<JobRunResult> RunPassAsync(
         RunnerLease lease,
         TimeProvider clock,
-        SendingToTheProvider send,
+        TranscriptionSender send,
         CancellationToken stopping,
         ISummaryProvider? summarise,
         bool transcriptions,
@@ -160,7 +160,7 @@ public static class JobRunner
                         : await TranscriptionJobHandler.RunAsync(
                                 root,
                                 started,
-                                () => TranscribingAMeeting.TranscribeAsync(root, candidate.Id, send, clock, stopping),
+                                () => TranscriptionService.TranscribeAsync(root, candidate.Id, send, clock, stopping),
                                 clock,
                                 stopping)
                             .ConfigureAwait(false));

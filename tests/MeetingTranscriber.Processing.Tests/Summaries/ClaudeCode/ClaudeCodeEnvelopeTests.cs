@@ -25,24 +25,24 @@ public class ClaudeCodeEnvelopeTests
     {
         var data = new TheoryData<byte[], string, string?>
         {
-            { Bytes(FakeClaudeCode.Envelope("""{"schema_version":"1"}""")), """{"schema_version":"1"}""", ClaudeCodeSummaries.Model },
+            { Bytes(FakeClaudeCode.Envelope("""{"schema_version":"1"}""")), """{"schema_version":"1"}""", ClaudeCodeSummaryProvider.Model },
 
             {
                 Bytes(FakeClaudeCode.Envelope("```json\n{\"schema_version\":\"1\"}\n```")),
                 """{"schema_version":"1"}""",
-                ClaudeCodeSummaries.Model
+                ClaudeCodeSummaryProvider.Model
             },
 
             {
                 Bytes(FakeClaudeCode.Envelope("""{"a":1}""", sessionId: "s-1")),
                 """{"a":1}""",
-                ClaudeCodeSummaries.Model
+                ClaudeCodeSummaryProvider.Model
             },
 
             {
                 Bytes(Wrap("""{"a":1}""", modelUsage: "\"modelUsage\":{}")),
                 """{"a":1}""",
-                ClaudeCodeSummaries.Model
+                ClaudeCodeSummaryProvider.Model
             },
 
             {

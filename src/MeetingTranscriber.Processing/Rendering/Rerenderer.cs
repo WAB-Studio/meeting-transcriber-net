@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Rendering;
 
-public sealed record NotRenderedAgain(Guid Meeting, string Why);
+public sealed record RerenderFailure(Guid Meeting, string Why);
 
-public sealed record RenderedAgain(IReadOnlyList<Guid> Rendered, IReadOnlyList<NotRenderedAgain> NotRendered);
+public sealed record RerenderResult(IReadOnlyList<Guid> Rendered, IReadOnlyList<RerenderFailure> NotRendered);
 
-public static class RenderingAgain
+public static class Rerenderer
 {
     public static RenderedMeeting OneMeeting(CorpusDbContext context, Guid meetingId, UtcTimestamp now)
     {
@@ -27,13 +27,13 @@ public static class RenderingAgain
         return rendered;
     }
 
-    public static RenderedAgain Each(DirectoryInfo root, IEnumerable<Guid> meetings, UtcTimestamp now)
+    public static RerenderResult Each(DirectoryInfo root, IEnumerable<Guid> meetings, UtcTimestamp now)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(meetings);
 
         var rendered = new List<Guid>();
-        var refused = new List<NotRenderedAgain>();
+        var refused = new List<RerenderFailure>();
 
         foreach (var meeting in meetings)
         {
@@ -45,11 +45,11 @@ public static class RenderingAgain
             }
             catch (Exception unrendered) when (Absorbable(unrendered))
             {
-                refused.Add(new NotRenderedAgain(meeting, unrendered.Message));
+                refused.Add(new RerenderFailure(meeting, unrendered.Message));
             }
         }
 
-        return new RenderedAgain(rendered, refused);
+        return new RerenderResult(rendered, refused);
     }
 
     public static bool Absorbable(Exception thrown) => thrown is not OutOfMemoryException;

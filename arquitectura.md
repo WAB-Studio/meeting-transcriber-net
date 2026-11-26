@@ -724,7 +724,7 @@ inventing it.
 
 Before calling Deepgram:
 
-- the meeting's audio is in the corpus with its hash and is on disk (`TranscribingAMeeting`:
+- the meeting's audio is in the corpus with its hash and is on disk (`TranscriptionService`:
   nothing is sent otherwise);
 - a first transcription is refused when a response is already filed;
 - the source profile agrees with the number of channels;
@@ -859,7 +859,7 @@ The headless invocation:
 - grants no access to the whole corpus or to credentials;
 - captures stdout, stderr, exit code, timeout, version and the session ID when available;
 - runs on the person's own account only, with an environment built from an allowlist
-  (`ClaudeCodeSummaries.AllowedEnvironmentNames`), so an `ANTHROPIC_API_KEY` never reaches a run;
+  (`ClaudeCodeSummaryProvider.AllowedEnvironmentNames`), so an `ANTHROPIC_API_KEY` never reaches a run;
 - lasts ten minutes at most, and is refused under a Claude Code memory file above the workspace;
 - can be stopped from the meeting screen (*Detener*);
 - is tested against `tests/MeetingTranscriber.FakeClaudeCode`, without spending quota or credits.
@@ -1134,7 +1134,7 @@ During the alpha:
 At launch the application:
 
 - resolves the corpus folder and says so when it will not open;
-- runs the four chores of `WhatALaunchOwes.InOrder`: jobs a restart found, deletions to finish,
+- runs the four chores of `StartupMaintenance.InOrder`: jobs a restart found, deletions to finish,
   meetings nobody recorded, and owed renders;
 - starts the runner.
 

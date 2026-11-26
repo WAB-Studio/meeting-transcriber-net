@@ -57,7 +57,7 @@ public sealed class FilingARefusedResponseTests
         job.State.ShouldBe(JobState.Succeeded);
 
         var kept = CorpusFiles.Locate(
-            corpus.Root, CorpusFiles.PathFor(meeting, TranscribingAMeeting.RefusedResponseFileName(runId)));
+            corpus.Root, CorpusFiles.PathFor(meeting, TranscriptionService.RefusedResponseFileName(runId)));
         kept.Refresh();
         kept.Exists.ShouldBeTrue();
     }
@@ -162,7 +162,7 @@ public sealed class FilingARefusedResponseTests
         }
 
         var kept = CorpusFiles.Locate(
-            corpus.Root, CorpusFiles.PathFor(meeting, TranscribingAMeeting.RefusedResponseFileName(runId)));
+            corpus.Root, CorpusFiles.PathFor(meeting, TranscriptionService.RefusedResponseFileName(runId)));
         File.WriteAllBytes(kept.FullName, fixtureBytes);
 
         var run2 = CommandLine.Of(
@@ -195,7 +195,7 @@ public sealed class FilingARefusedResponseTests
     /// <summary>
     /// A meeting already transcribed once, whose second call the corpus refused to file: the run is
     /// there, unfinished, its job waiting on a person, and the paid bytes are kept where
-    /// <c>TranscribingAMeeting</c> would have left them.
+    /// <c>TranscriptionService</c> would have left them.
     /// </summary>
     private static (Guid Meeting, Guid RunId) ARefusedSecondCall(TemporaryCorpus corpus)
     {
@@ -216,7 +216,7 @@ public sealed class FilingARefusedResponseTests
         }
 
         var kept = CorpusFiles.Locate(
-            corpus.Root, CorpusFiles.PathFor(meeting, TranscribingAMeeting.RefusedResponseFileName(runId)));
+            corpus.Root, CorpusFiles.PathFor(meeting, TranscriptionService.RefusedResponseFileName(runId)));
         File.Copy(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelOneVoiceMe), kept.FullName);
 
         return (meeting, runId);

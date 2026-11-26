@@ -58,7 +58,7 @@ public static class ClaudeCodeEnvelope
                 : null;
 
             return new SummaryProviderAnswer.Extracted(
-                NoBom.GetBytes(output), providerVersion, ChooseModel(root, modelAsked ?? ClaudeCodeSummaries.Model), sessionId);
+                NoBom.GetBytes(output), providerVersion, ChooseModel(root, modelAsked ?? ClaudeCodeSummaryProvider.Model), sessionId);
         }
     }
 

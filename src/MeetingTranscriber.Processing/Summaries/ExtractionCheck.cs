@@ -4,10 +4,7 @@ namespace MeetingTranscriber.Processing.Summaries;
 
 public static class ExtractionCheck
 {
-    public sealed record ExtractionVerdict(ExtractionDocument? Accepted, IReadOnlyList<ExtractionRefusal> Refusals)
-    {
-        public bool IsAccepted => Accepted is not null;
-    }
+    public sealed record ExtractionVerdict(ExtractionDocument? Accepted, IReadOnlyList<ExtractionRefusal> Refusals);
 
     public static ExtractionVerdict Of(ReadOnlySpan<byte> output, string inputHashSent, MeetingInput prepared)
     {

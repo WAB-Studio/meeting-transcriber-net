@@ -22,7 +22,7 @@ public sealed class JobRunnerService(
 
         _pump = Task.Run(async () =>
         {
-            WhatALaunchOwes.RunIn(folder);
+            StartupMaintenance.RunIn(folder);
 
             await JobRunner.RunAsync(
                 folder,

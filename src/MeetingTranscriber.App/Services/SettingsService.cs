@@ -52,9 +52,9 @@ public sealed class SettingsService(TimeProvider clock)
     public Task KeepMeAsync(DirectoryInfo root, string name) =>
         WriteAsync(root, context => new CorpusEditor(context, clock).SetMe(name));
 
-    public async Task<CorpusExported> ExportAsync(DirectoryInfo root, string into, IReadOnlySet<ExportKind> kinds, UtcTimestamp at)
+    public async Task<CorpusExportResult> ExportAsync(DirectoryInfo root, string into, IReadOnlySet<ExportKind> kinds, UtcTimestamp at)
     {
-        CorpusExported? exported = null;
+        CorpusExportResult? exported = null;
         await WriteAsync(root, context => exported = CorpusExport.Into(context, into, kinds, TimeZoneInfo.Local, at));
         return exported!;
     }

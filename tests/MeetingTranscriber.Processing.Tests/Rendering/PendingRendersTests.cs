@@ -9,7 +9,7 @@ using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Processing.Tests.Rendering;
 
-public class OwedRendersTests
+public class PendingRendersTests
 {
     private static readonly UtcTimestamp When =
         UtcTimestamp.From(new DateTimeOffset(2026, 3, 4, 14, 0, 0, TimeSpan.Zero));
@@ -20,7 +20,7 @@ public class OwedRendersTests
         using var corpus = new TemporaryCorpus();
         var meeting = Transcribed(corpus);
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, TimeProvider.System);
+        var caught = PendingRenders.CatchUpOn(corpus.Root, TimeProvider.System);
 
         caught.Rendered.ShouldBe([meeting]);
         caught.CouldNotRender.ShouldBeEmpty();
@@ -41,10 +41,10 @@ public class OwedRendersTests
         using var corpus = new TemporaryCorpus();
         var meeting = Transcribed(corpus);
 
-        OwedRenders.CatchUpOn(corpus.Root, TimeProvider.System);
+        PendingRenders.CatchUpOn(corpus.Root, TimeProvider.System);
         var first = Rendered(corpus, meeting);
 
-        var again = OwedRenders.CatchUpOn(corpus.Root, TimeProvider.System);
+        var again = PendingRenders.CatchUpOn(corpus.Root, TimeProvider.System);
 
         again.Rendered.ShouldBeEmpty();
         again.CouldNotRender.ShouldBeEmpty();
@@ -61,7 +61,7 @@ public class OwedRendersTests
             Meeting(context, SourceProfile.Multichannel);
         }
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, TimeProvider.System);
+        var caught = PendingRenders.CatchUpOn(corpus.Root, TimeProvider.System);
 
         caught.Rendered.ShouldBeEmpty();
         caught.CouldNotRender.ShouldBeEmpty();
@@ -81,7 +81,7 @@ public class OwedRendersTests
             context.SaveChanges();
         }
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, TimeProvider.System);
+        var caught = PendingRenders.CatchUpOn(corpus.Root, TimeProvider.System);
 
         caught.Rendered.ShouldBeEmpty();
 
@@ -102,7 +102,7 @@ public class OwedRendersTests
         Directory.CreateDirectory(
             CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(blocked, "transcript.md")).FullName);
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, TimeProvider.System);
+        var caught = PendingRenders.CatchUpOn(corpus.Root, TimeProvider.System);
 
         caught.Rendered.ShouldBe([newer]);
         caught.CouldNotRender.ShouldHaveSingleItem().ShouldContain(blocked.ToString());
@@ -128,7 +128,7 @@ public class OwedRendersTests
         var newer = Transcribed(
             corpus, DeepgramFixtures.TwoChannelOneVoiceMe, When + Duration.FromMilliseconds(3_600_000));
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, TimeProvider.System);
+        var caught = PendingRenders.CatchUpOn(corpus.Root, TimeProvider.System);
 
         caught.Rendered.ShouldBe([newer]);
 
@@ -153,7 +153,7 @@ public class OwedRendersTests
         var newer = Transcribed(
             corpus, DeepgramFixtures.TwoChannelOneVoiceMe, When + Duration.FromMilliseconds(3_600_000));
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, TimeProvider.System);
+        var caught = PendingRenders.CatchUpOn(corpus.Root, TimeProvider.System);
 
         caught.Rendered.ShouldBe([newer]);
 
@@ -172,7 +172,7 @@ public class OwedRendersTests
         using var corpus = new TemporaryCorpus();
         Transcribed(corpus);
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, new BrokenClock());
+        var caught = PendingRenders.CatchUpOn(corpus.Root, new BrokenClock());
 
         caught.Rendered.ShouldBeEmpty();
         caught.CouldNotRender.ShouldHaveSingleItem().ShouldContain("no clock here");
@@ -192,7 +192,7 @@ public class OwedRendersTests
             CorpusFiles.Locate(corpus.Root, response.RelativePath).Delete();
         }
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, TimeProvider.System);
+        var caught = PendingRenders.CatchUpOn(corpus.Root, TimeProvider.System);
 
         caught.Rendered.ShouldBe([whole]);
         caught.CouldNotRender.ShouldHaveSingleItem().ShouldContain(lost.ToString());
@@ -224,7 +224,7 @@ public class OwedRendersTests
             human.Assign(meeting, label, renata);
         }
 
-        OwedRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(1))).Rendered.ShouldBe([meeting]);
+        PendingRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(1))).Rendered.ShouldBe([meeting]);
         Rendered(corpus, meeting).ShouldContain(text => text.Contains("Renata", StringComparison.Ordinal));
 
         using (var context = corpus.Open())
@@ -232,12 +232,12 @@ public class OwedRendersTests
             new CorpusEditor(context, UtcTimestamp.From(start.AddHours(2))).Rename(renata, "Renata Corregida");
         }
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(3)));
+        var caught = PendingRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(3)));
         caught.Rendered.ShouldBe([meeting]);
         caught.CouldNotRender.ShouldBeEmpty();
         Rendered(corpus, meeting).ShouldContain(text => text.Contains("Renata Corregida", StringComparison.Ordinal));
 
-        var again = OwedRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(4)));
+        var again = PendingRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(4)));
         again.Rendered.ShouldBeEmpty();
         again.CouldNotRender.ShouldBeEmpty();
     }
@@ -256,7 +256,7 @@ public class OwedRendersTests
                 .Correct(word, "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(1)));
+        var caught = PendingRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(1)));
 
         caught.Rendered.ShouldBe([meeting]);
         caught.CouldNotRender.ShouldBeEmpty();
@@ -277,7 +277,7 @@ public class OwedRendersTests
                 .Correct("zzzquux", "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 
-        OwedRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(1))).Rendered.ShouldBeEmpty();
+        PendingRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(1))).Rendered.ShouldBeEmpty();
     }
 
     [Fact]
@@ -295,7 +295,7 @@ public class OwedRendersTests
             human.Correct(word, "Corregida", TerminologyMatchMode.IgnoreCase, elsewhere);
         }
 
-        OwedRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(1))).Rendered.ShouldBeEmpty();
+        PendingRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(1))).Rendered.ShouldBeEmpty();
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public class OwedRendersTests
                 .Correct("zorvexal", "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(1)));
+        var caught = PendingRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(1)));
 
         caught.Rendered.ShouldBe([meeting]);
 
@@ -353,7 +353,7 @@ public class OwedRendersTests
                 .Correct(word, "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 
-        OwedRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(2))).Rendered.ShouldBeEmpty();
+        PendingRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(2))).Rendered.ShouldBeEmpty();
     }
 
     private static string RenderedAt(TemporaryCorpus corpus, Guid meeting, DateTimeOffset start)
@@ -378,7 +378,7 @@ public class OwedRendersTests
     {
         using var corpus = new TemporaryCorpus();
 
-        var caught = OwedRenders.CatchUpOn(corpus.Root, TimeProvider.System);
+        var caught = PendingRenders.CatchUpOn(corpus.Root, TimeProvider.System);
 
         caught.Rendered.ShouldBeEmpty();
         caught.CouldNotRender.ShouldBeEmpty();

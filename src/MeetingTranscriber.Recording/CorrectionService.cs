@@ -10,19 +10,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Recording;
 
-public sealed record CorrectedWords(IReadOnlyList<TerminologyCorrection> Saved, IReadOnlyList<Guid> Rendered);
+public sealed record CorrectionResult(IReadOnlyList<TerminologyCorrection> Saved, IReadOnlyList<Guid> Rendered);
 
-public sealed record WordsOfAMeeting(
+public sealed record MeetingWords(
     Meeting Meeting,
     IReadOnlyList<(Guid Node, IReadOnlyList<string> Path)> Places,
     IReadOnlyDictionary<Guid, string[]> Paths,
-    UnpromptedWords Unprompted,
+    SuspectWords Unprompted,
     IReadOnlyList<TerminologyCorrection> Made,
     IReadOnlySet<string> AlreadyWrittenByACorrection);
 
-public sealed class CorrectingWords(TimeProvider clock)
+public sealed class CorrectionService(TimeProvider clock)
 {
-    public WordsOfAMeeting Read(DirectoryInfo root, Guid meetingId)
+    public MeetingWords Read(DirectoryInfo root, Guid meetingId)
     {
         using var context = CorpusDatabase.Open(root);
 
@@ -49,19 +49,19 @@ public sealed class CorrectingWords(TimeProvider clock)
             .Select(correction => correction.CorrectText)
             .ToHashSet(StringComparer.Ordinal);
 
-        return new WordsOfAMeeting(meeting, places, paths, FindingCorrections.UnpromptedIn(context, meetingId), made, written);
+        return new MeetingWords(meeting, places, paths, CorrectionFinder.UnpromptedIn(context, meetingId), made, written);
     }
 
     public IReadOnlyList<WrittenForm> LikeTyped(DirectoryInfo root, string typed)
     {
         using var context = CorpusDatabase.Open(root);
-        return FindingCorrections.LikeTyped(context, typed);
+        return CorrectionFinder.LikeTyped(context, typed);
     }
 
     public string AsMostOftenWritten(DirectoryInfo root, string word)
     {
         using var context = CorpusDatabase.Open(root);
-        return FindingCorrections.AsMostOftenWritten(context, word);
+        return CorrectionFinder.AsMostOftenWritten(context, word);
     }
 
     public void AddCorrectSpelling(DirectoryInfo root, string word)
@@ -70,7 +70,7 @@ public sealed class CorrectingWords(TimeProvider clock)
         new CorpusSettings(context).AddCorrectSpelling(word, UtcTimestamp.From(clock.GetUtcNow()));
     }
 
-    public CorrectedWords Correct(DirectoryInfo root, string right, IReadOnlyCollection<string> wrong, Guid? under)
+    public CorrectionResult Correct(DirectoryInfo root, string right, IReadOnlyCollection<string> wrong, Guid? under)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(right);
 
@@ -117,10 +117,10 @@ public sealed class CorrectingWords(TimeProvider clock)
             }
 
             writing.Commit();
-            touched = OwedRenders.TouchedBy(context, saved);
+            touched = PendingRenders.TouchedBy(context, saved);
         }
 
-        var again = RenderingAgain.Each(root, touched, UtcTimestamp.From(clock.GetUtcNow()));
+        var again = Rerenderer.Each(root, touched, UtcTimestamp.From(clock.GetUtcNow()));
 
         if (again.NotRendered.Count > 0)
         {
@@ -133,6 +133,6 @@ public sealed class CorrectingWords(TimeProvider clock)
                 notRendered);
         }
 
-        return new CorrectedWords(saved, again.Rendered);
+        return new CorrectionResult(saved, again.Rendered);
     }
 }

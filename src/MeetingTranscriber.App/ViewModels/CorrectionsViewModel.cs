@@ -39,7 +39,7 @@ public sealed record FixedItem(string Right, string Scope, string Forms);
 
 public sealed record CorrectionTarget(Guid Meeting, string? AsWritten);
 
-public sealed partial class CorrectionsViewModel(AppSession session, CorrectingWords words) : ObservableObject, INavigationAware
+public sealed partial class CorrectionsViewModel(AppSession session, CorrectionService words) : ObservableObject, INavigationAware
 {
     private const double TickedAtFirst = 0.8;
     private const int SuspectsShown = 3;
@@ -48,7 +48,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
 
     private readonly HashSet<string> _ticked = new(StringComparer.Ordinal);
     private Guid? _meeting;
-    private WordsOfAMeeting? _held;
+    private MeetingWords? _held;
     private IReadOnlyList<WrittenForm> _forms = [];
     private List<SuspectWord> _suspects = [];
     private string _searched = string.Empty;

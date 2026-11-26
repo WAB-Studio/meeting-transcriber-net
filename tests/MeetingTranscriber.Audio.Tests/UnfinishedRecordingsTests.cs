@@ -1171,7 +1171,7 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
     /// <c>EraseWhereNothingWasRecorded</c> takes away a folder that never held one and refuses on
     /// anything saying otherwise. <c>AudioIntake.cs</c> holds <c>Directory.Delete</c> alone, and
     /// what it takes back is a corpus meeting folder made moments earlier and still empty, never a
-    /// folder under <c>spool/</c>. <c>ClaudeCodeSummaries.cs</c> and <c>ClaudeCodeWorkspace.cs</c>
+    /// folder under <c>spool/</c>. <c>ClaudeCodeSummaryProvider.cs</c> and <c>ClaudeCodeWorkspace.cs</c>
     /// each hold <c>Directory.Delete</c> alone too: one cleans up a run's own scratch workspace once
     /// the process that used it has exited, the other cleans up the same folder for itself when
     /// building it fails partway through. Both live under
@@ -1232,7 +1232,7 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
             // A Claude Code run's own scratch workspace, deleted once the process that used it has
             // exited, killed or not. It lives under `%TEMP%\meeting-transcriber-summaries\`, never
             // under `spool/`, and holds nothing but the one run's own prompt files.
-            (Path.Combine("MeetingTranscriber.Processing", "Summaries", "ClaudeCode", "ClaudeCodeSummaries.cs"),
+            (Path.Combine("MeetingTranscriber.Processing", "Summaries", "ClaudeCode", "ClaudeCodeSummaryProvider.cs"),
                 [DirectoryDelete]),
 
             // The same scratch workspace, cleaned up by the class that builds it when building it

@@ -13,7 +13,7 @@ using static MeetingTranscriber.Processing.Tests.Summaries.JsonNodeMutations;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries;
 
-public class SummarisingAMeetingTests
+public class SummaryServiceTests
 {
     private static readonly UtcTimestamp Recorded =
         UtcTimestamp.From(new DateTimeOffset(2026, 9, 1, 9, 0, 0, TimeSpan.Zero));
@@ -437,7 +437,7 @@ public class SummarisingAMeetingTests
         cancel.CancelAfter(TimeSpan.FromMilliseconds(200));
 
         await Should.ThrowAsync<OperationCanceledException>(() =>
-            SummarisingAMeeting.SummariseAsync(corpus.Root, jobId, provider, TimeProvider.System, cancel.Token));
+            SummaryService.SummariseAsync(corpus.Root, jobId, provider, TimeProvider.System, cancel.Token));
 
         using var reopened = corpus.OpenMigrated();
         reopened.ProcessingJobs.Single(row => row.Id == jobId).State.ShouldBe(JobState.Running);
@@ -456,7 +456,7 @@ public class SummarisingAMeetingTests
             .Answers([.. outputs.Select(output => FakeClaudeCode.Envelope(output.ToJsonString()))]);
 
         var workspaces = new DirectoryInfo(Path.Combine(temporary.Folder.FullName, "workspaces"));
-        var provider = new ClaudeCodeSummaries(
+        var provider = new ClaudeCodeSummaryProvider(
             () => cli.Executable, FakeClaudeCode.MinimalEnvironment(), workspaces, TimeSpan.FromSeconds(30));
 
         return new Wired(provider, null, cli);
@@ -486,7 +486,7 @@ public class SummarisingAMeetingTests
         return (meeting, job.Id);
     }
 
-    private static async Task<SummaryEnded> SummariseAsync(TemporaryCorpus corpus, Guid jobId, Wired wired)
+    private static async Task<SummaryResult> SummariseAsync(TemporaryCorpus corpus, Guid jobId, Wired wired)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
 
@@ -509,8 +509,8 @@ public class SummarisingAMeetingTests
 
     private sealed record Wired(ISummaryProvider Provider, FakeSummaries? Fake, FakeClaudeCode? Cli);
 
-    private static Task<SummaryEnded> SummariseAsync(TemporaryCorpus corpus, Guid jobId, ISummaryProvider provider) =>
-        SummarisingAMeeting.SummariseAsync(
+    private static Task<SummaryResult> SummariseAsync(TemporaryCorpus corpus, Guid jobId, ISummaryProvider provider) =>
+        SummaryService.SummariseAsync(
             corpus.Root, jobId, provider, TimeProvider.System, TestContext.Current.CancellationToken);
 
     private static SummaryProviderAnswer.Extracted Extracted(JsonNode document) =>

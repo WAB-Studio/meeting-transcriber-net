@@ -31,7 +31,7 @@ namespace MeetingTranscriber.Cli;
 /// <para>
 /// <b>The two <c>CLAUDE.md</c> sentinels are not read from the run's answer any more.</b> Claude
 /// Code is known to read one from above its working directory, so a summary run refuses to start
-/// under one (<c>ClaudeCodeSummaries</c>). The command asks for that refusal twice, nearest file
+/// under one (<c>ClaudeCodeSummaryProvider</c>). The command asks for that refusal twice, nearest file
 /// first, because the refusal names only the first file the walk meets: a run that answers, or one
 /// refused naming some other file, is a leak. When the refusal holds neither of those two passes starts Claude Code, so
 /// they spend nothing; one that does not hold is a real run, which is how a leak is found. The third run, with both files deleted and the hook and the server still
@@ -96,7 +96,7 @@ public static class ClaudeCodeCommands
         {
             // The provider is built after the key is planted: it copies the allowlisted names out of
             // this process when it is made, and the claim is that this one is not among them.
-            var provider = ClaudeCodeSummaries.OnThisMachine(
+            var provider = ClaudeCodeSummaryProvider.OnThisMachine(
                 () => ClaudeCodeExecutable.Find(
                     ClaudeCodeLocation.OfThisUser().Chosen(), Environment.GetEnvironmentVariable("PATH")),
                 workspaces);

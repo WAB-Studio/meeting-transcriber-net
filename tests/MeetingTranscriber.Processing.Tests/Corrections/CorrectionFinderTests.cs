@@ -14,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Tests.Corrections;
 
-public class FindingCorrectionsTests
+public class CorrectionFinderTests
 {
     private static readonly UtcTimestamp When =
         UtcTimestamp.From(new DateTimeOffset(2026, 3, 4, 14, 0, 0, TimeSpan.Zero));
@@ -43,7 +43,7 @@ public class FindingCorrectionsTests
             .SelectMany(Spellings.WordsOf)
             .Count(candidate => candidate.Equals(word, StringComparison.OrdinalIgnoreCase));
 
-        var forms = FindingCorrections.LikeTyped(context, typed);
+        var forms = CorrectionFinder.LikeTyped(context, typed);
 
         forms.Single(form => form.Text == word).Times.ShouldBe(expected);
     }
@@ -58,15 +58,15 @@ public class FindingCorrectionsTests
             .SelectMany(Spellings.WordsOf)
             .First(candidate => candidate.Length >= 6 && candidate.All(char.IsAsciiLetter));
         var typed = word[..^1] + (word[^1] is 'z' ? 'q' : 'z');
-        FindingCorrections.LikeTyped(context, typed).ShouldNotBeEmpty();
+        CorrectionFinder.LikeTyped(context, typed).ShouldNotBeEmpty();
 
         var onItsWayOut = context.Meetings.Single(meeting => meeting.Id == received.MeetingId);
         onItsWayOut.LifecycleState = LifecycleState.Deleting;
         onItsWayOut.DeletedAt = Later;
         context.SaveChanges();
 
-        FindingCorrections.LikeTyped(context, typed).ShouldBeEmpty();
-        FindingCorrections.Heard(context).Words.ShouldBeEmpty();
+        CorrectionFinder.LikeTyped(context, typed).ShouldBeEmpty();
+        CorrectionFinder.Heard(context).Words.ShouldBeEmpty();
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class FindingCorrectionsTests
         context.TurnSources.Single().ResponseArtifactId = first.Response.Id;
         context.SaveChanges();
 
-        var heard = FindingCorrections.Heard(context);
+        var heard = CorrectionFinder.Heard(context);
 
         heard.Unread.ShouldBeEmpty();
         heard.Words.Sum(word => word.Times).ShouldBe(PiecesIn(DeepgramFixtures.TwoChannelShort));
@@ -97,7 +97,7 @@ public class FindingCorrectionsTests
         var first = Receive(context, DeepgramFixtures.TwoChannelShort, When);
         Receive(context, DeepgramFixtures.TwoChannelLong, Later);
 
-        FindingCorrections.HeardIn(context, first.MeetingId).Sum(word => word.Times)
+        CorrectionFinder.HeardIn(context, first.MeetingId).Sum(word => word.Times)
             .ShouldBe(PiecesIn(DeepgramFixtures.TwoChannelShort));
     }
 
@@ -110,11 +110,11 @@ public class FindingCorrectionsTests
         Receive(context, DeepgramFixtures.TwoChannelLong, Later);
         CorpusFiles.Locate(corpus.Root, lost.Response.RelativePath).Delete();
 
-        var heard = FindingCorrections.Heard(context);
+        var heard = CorrectionFinder.Heard(context);
 
         heard.Unread.ShouldBe([lost.MeetingId]);
         heard.Words.Sum(word => word.Times).ShouldBe(PiecesIn(DeepgramFixtures.TwoChannelLong));
-        FindingCorrections.UnpromptedIn(context, lost.MeetingId).Unread.ShouldBe([lost.MeetingId]);
+        CorrectionFinder.UnpromptedIn(context, lost.MeetingId).Unread.ShouldBe([lost.MeetingId]);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public class FindingCorrectionsTests
         using var context = corpus.OpenMigrated();
         var missing = Guid.NewGuid();
 
-        Should.Throw<MeetingStageException>(() => FindingCorrections.UnpromptedIn(context, missing))
+        Should.Throw<MeetingStageException>(() => CorrectionFinder.UnpromptedIn(context, missing))
             .Message.ShouldContain(missing.ToString());
     }
 
@@ -135,12 +135,12 @@ public class FindingCorrectionsTests
         using var context = corpus.OpenMigrated();
         HeardDoubtfully(corpus, context, doubtful: "nubeco", commoner: "nubeko");
 
-        FindingCorrections.Unprompted(context).Suspects.Select(suspect => suspect.Word)
+        CorrectionFinder.Unprompted(context).Suspects.Select(suspect => suspect.Word)
             .ShouldBe(["nubeco"]);
 
         new CorpusSettings(context).AddCorrectSpelling("Nubeco", Later);
 
-        FindingCorrections.Unprompted(context).Suspects.ShouldBeEmpty();
+        CorrectionFinder.Unprompted(context).Suspects.ShouldBeEmpty();
     }
 
     [Fact]
@@ -150,8 +150,8 @@ public class FindingCorrectionsTests
         using var context = corpus.OpenMigrated();
         MeetingRows.Recorded(context, When, ["Nubeko y Nubeko", "dijo nubeko"]);
 
-        FindingCorrections.AsMostOftenWritten(context, "nubeko").ShouldBe("Nubeko");
-        FindingCorrections.AsMostOftenWritten(context, "nadie").ShouldBe("nadie");
+        CorrectionFinder.AsMostOftenWritten(context, "nubeko").ShouldBe("Nubeko");
+        CorrectionFinder.AsMostOftenWritten(context, "nadie").ShouldBe("nadie");
     }
 
     private static void HeardDoubtfully(

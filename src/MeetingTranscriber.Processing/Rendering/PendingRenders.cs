@@ -8,13 +8,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Rendering;
 
-public sealed record RendersCaughtUp(
+public sealed record PendingRendersResult(
     IReadOnlyList<Guid> Rendered,
     IReadOnlyList<string> CouldNotRender);
 
-public static class OwedRenders
+public static class PendingRenders
 {
-    public static RendersCaughtUp CatchUpOn(DirectoryInfo root, TimeProvider clock)
+    public static PendingRendersResult CatchUpOn(DirectoryInfo root, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(clock);
@@ -26,7 +26,7 @@ public static class OwedRenders
         {
             if (!CorpusDatabase.HoldsACorpus(root))
             {
-                return new RendersCaughtUp([], []);
+                return new PendingRendersResult([], []);
             }
 
             now = UtcTimestamp.From(clock.GetUtcNow());
@@ -35,14 +35,14 @@ public static class OwedRenders
             owed = Owed(reading);
         }
 
-        catch (Exception unreadable) when (RenderingAgain.Absorbable(unreadable))
+        catch (Exception unreadable) when (Rerenderer.Absorbable(unreadable))
         {
-            return new RendersCaughtUp([], [unreadable.Message]);
+            return new PendingRendersResult([], [unreadable.Message]);
         }
 
-        var again = RenderingAgain.Each(root, owed, now);
+        var again = Rerenderer.Each(root, owed, now);
 
-        return new RendersCaughtUp(
+        return new PendingRendersResult(
             again.Rendered,
             [.. again.NotRendered.Select(refused => $"{refused.Meeting}: {refused.Why}")]);
     }

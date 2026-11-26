@@ -13,10 +13,10 @@ namespace MeetingTranscriber.Recording;
 /// </param>
 /// <param name="Do">
 /// The work, over a corpus root, answering with its own lines about what it did not manage. Every
-/// chore in <see cref="WhatALaunchOwes.InOrder"/> already answers instead of throwing and already
+/// chore in <see cref="StartupMaintenance.InOrder"/> already answers instead of throwing and already
 /// has a list for that, so this is where the list is handed on rather than dropped.
 /// </param>
-public sealed record LaunchChore(string Name, Func<DirectoryInfo, IReadOnlyList<string>> Do);
+public sealed record MaintenanceTask(string Name, Func<DirectoryInfo, IReadOnlyList<string>> Do);
 
 /// <summary>What one launch's work came to: what ran, and everything the chores had to say.</summary>
 /// <param name="Ran">
@@ -29,7 +29,7 @@ public sealed record LaunchChore(string Name, Func<DirectoryInfo, IReadOnlyList<
 /// chores already build, in one place and with a name on each line — and it mixes a correct decline
 /// with a real failure, which the class remarks say plainly rather than leave to be found.
 /// </param>
-public sealed record LaunchDone(IReadOnlyList<string> Ran, IReadOnlyList<string> Left);
+public sealed record MaintenanceResult(IReadOnlyList<string> Ran, IReadOnlyList<string> Left);
 
 /// <summary>
 /// What a launch owes the corpus it just opened, as one ordered list, run one piece at a time.
@@ -87,21 +87,21 @@ public sealed record LaunchDone(IReadOnlyList<string> Ran, IReadOnlyList<string>
 /// it pay for what the cost of the chores in front of it settles first — the restart's sweep above
 /// is not last for exactly this reason — and that is the whole of what adding one means: it runs
 /// alone, on the calling thread, and it does not have to absorb what it throws because
-/// <see cref="RunIn(DirectoryInfo, IReadOnlyList{LaunchChore})"/> does that for it. Its own report
-/// reaches <see cref="LaunchDone.Left"/> with its name on it without it arranging anything. Nobody
+/// <see cref="RunIn(DirectoryInfo, IReadOnlyList{MaintenanceTask})"/> does that for it. Its own report
+/// reaches <see cref="MaintenanceResult.Left"/> with its name on it without it arranging anything. Nobody
 /// adding one has to reason about the ones already there.
 /// </para>
 /// <para>
 /// <b>The report is built and nobody reads it yet.</b> The one caller drops the
-/// <see cref="LaunchDone"/>, exactly as it already dropped the <see cref="MeetingsSwept"/> and the
-/// <see cref="RendersCaughtUp"/> — why nobody is told is argued on <see cref="OwedRenders"/> and on
+/// <see cref="MaintenanceResult"/>, exactly as it already dropped the <see cref="MeetingsSwept"/> and the
+/// <see cref="PendingRendersResult"/> — why nobody is told is argued on <see cref="PendingRenders"/> and on
 /// <see cref="MeetingsNobodyRecorded"/>, and is not re-argued here. What building it buys today is
 /// that the tests below are its reader, and that every line a chore was already producing
 /// arrives in one list under the name of the chore that produced it.
 /// </para>
 /// <para>
 /// <b>What it does not buy, so nobody builds on it believing otherwise.</b>
-/// <see cref="LaunchDone.Left"/> is flat, and the two kinds of line in it are not alike: a folder a
+/// <see cref="MaintenanceResult.Left"/> is flat, and the two kinds of line in it are not alike: a folder a
 /// capture is holding is a decline, which a healthy launch produces every time somebody is
 /// recording, and a response the parser can never read is a failure. Only the chore's name tells
 /// them apart. A line on the window driven straight off this list would say something went wrong on
@@ -117,7 +117,7 @@ public sealed record LaunchDone(IReadOnlyList<string> Ran, IReadOnlyList<string>
 /// starts its pump after this list returns, on the same thread that ran it.
 /// </para>
 /// </remarks>
-public static class WhatALaunchOwes
+public static class StartupMaintenance
 {
     /// <summary>
     /// What a launch owes the corpus, in the order it is owed. The order is the point: see the
@@ -128,7 +128,7 @@ public static class WhatALaunchOwes
     /// <para>
     /// All four names are report strings and none reaches a screen, so they are written here
     /// rather than in the catalogue a person reads. If a launch report is ever said out loud, that
-    /// is the decision <see cref="OwedRenders"/> and <see cref="MeetingsNobodyRecorded"/> already
+    /// is the decision <see cref="PendingRenders"/> and <see cref="MeetingsNobodyRecorded"/> already
     /// record as owed, and it needs words in the catalogue rather than these.
     /// </para>
     /// <para>
@@ -166,27 +166,27 @@ public static class WhatALaunchOwes
     /// somebody looks at a list, which is not what decides the files.
     /// </para>
     /// </remarks>
-    public static IReadOnlyList<LaunchChore> InOrder { get; } =
+    public static IReadOnlyList<MaintenanceTask> InOrder { get; } =
     [
-        new LaunchChore(
+        new MaintenanceTask(
             "the jobs a restart found running",
             root => RestartRecovery.RecoverIn(root).Left),
-        new LaunchChore(
+        new MaintenanceTask(
             "the meetings somebody deleted",
             root => MeetingRemoval.FinishIn(root)),
-        new LaunchChore(
+        new MaintenanceTask(
             "the meetings nobody recorded",
             root => MeetingsNobodyRecorded.SweepIn(root).Left),
-        new LaunchChore(
+        new MaintenanceTask(
             "the renders nobody asked for",
-            root => OwedRenders.CatchUpOn(root, TimeProvider.System).CouldNotRender),
+            root => PendingRenders.CatchUpOn(root, TimeProvider.System).CouldNotRender),
     ];
 
     /// <summary>
     /// Does everything a launch owes the corpus in <paramref name="root"/>, in the stated order.
     /// </summary>
     /// <param name="root">The corpus root.</param>
-    public static LaunchDone RunIn(DirectoryInfo root) => RunIn(root, InOrder);
+    public static MaintenanceResult RunIn(DirectoryInfo root) => RunIn(root, InOrder);
 
     /// <summary>
     /// Does <paramref name="chores"/> over the corpus in <paramref name="root"/>, one at a time, in
@@ -204,7 +204,7 @@ public static class WhatALaunchOwes
     /// </para>
     /// <para>
     /// A chore that threw does not stop the ones behind it, and its message lands in
-    /// <see cref="LaunchDone.Left"/> under its name instead. Said honestly: no chore in
+    /// <see cref="MaintenanceResult.Left"/> under its name instead. Said honestly: no chore in
     /// <see cref="InOrder"/> can reach this <c>catch</c>, because all four absorb everything but
     /// running out of memory past their argument checks — so what it is for is a defect in one of
     /// them and, mostly, a fifth chore that does not exist yet and does not have to argue the
@@ -221,7 +221,7 @@ public static class WhatALaunchOwes
     /// </remarks>
     /// <param name="root">The corpus root.</param>
     /// <param name="chores">What to do, in the order to do it.</param>
-    public static LaunchDone RunIn(DirectoryInfo root, IReadOnlyList<LaunchChore> chores)
+    public static MaintenanceResult RunIn(DirectoryInfo root, IReadOnlyList<MaintenanceTask> chores)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(chores);
@@ -246,7 +246,7 @@ public static class WhatALaunchOwes
             }
         }
 
-        return new LaunchDone(ran, left);
+        return new MaintenanceResult(ran, left);
     }
 
     /// <summary>

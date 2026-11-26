@@ -5,18 +5,18 @@ using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Recording;
 
-public sealed record VoicesToName(MeetingSpeakers Heard, IReadOnlyDictionary<string, string> Quoted);
+public sealed record SpeakersToName(MeetingSpeakers Heard, IReadOnlyDictionary<string, string> Quoted);
 
-public sealed class NamingTheVoices(TimeProvider clock)
+public sealed class SpeakerNamingService(TimeProvider clock)
 {
-    public VoicesToName Read(DirectoryInfo root, Guid meetingId)
+    public SpeakersToName Read(DirectoryInfo root, Guid meetingId)
     {
         using var context = CorpusDatabase.Open(root);
 
         var heard = new MeetingSpeakerRepository(context, clock).Of(meetingId);
         var turns = heard.Voices.Voices.Count > 0 ? MeetingRenderer.AsRead(context, meetingId) : [];
 
-        return new VoicesToName(heard, heard.Voices.Voices.ToDictionary(
+        return new SpeakersToName(heard, heard.Voices.Voices.ToDictionary(
             voice => voice.Label,
             voice => turns.FirstOrDefault(turn => turn.Ordinal == voice.Quoted.Ordinal)?.Text ?? voice.Quoted.Text,
             StringComparer.Ordinal));
@@ -31,7 +31,7 @@ public sealed class NamingTheVoices(TimeProvider clock)
 
         if (changed > 0)
         {
-            RenderingAgain.OneMeeting(context, meetingId, UtcTimestamp.From(clock.GetUtcNow()));
+            Rerenderer.OneMeeting(context, meetingId, UtcTimestamp.From(clock.GetUtcNow()));
         }
 
         saving.Commit();

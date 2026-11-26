@@ -11,9 +11,9 @@ namespace MeetingTranscriber.Processing.Jobs;
 
 public static class SummaryJobHandler
 {
-    public const int MaxAttempts = 3;
+    private const int MaxAttempts = 3;
 
-    public static readonly TimeSpan WatchInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan WatchInterval = TimeSpan.FromSeconds(1);
 
     public static Duration RetryDelay(int attempt) =>
         Duration.FromTimeSpan(TimeSpan.FromMinutes(attempt == 1 ? 1 : 5));
@@ -26,10 +26,10 @@ public static class SummaryJobHandler
 
         try
         {
-            SummaryEnded ended;
+            SummaryResult ended;
             try
             {
-                ended = await SummarisingAMeeting.SummariseAsync(root, started.Id, provider, clock, linked.Token)
+                ended = await SummaryService.SummariseAsync(root, started.Id, provider, clock, linked.Token)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!stopping.IsCancellationRequested && linked.IsCancellationRequested)
@@ -70,7 +70,7 @@ public static class SummaryJobHandler
         }
     }
 
-    private static List<string> Complete(DirectoryInfo root, StartedJob started, SummaryEnded ended, UtcTimestamp now)
+    private static List<string> Complete(DirectoryInfo root, StartedJob started, SummaryResult ended, UtcTimestamp now)
     {
         using var context = CorpusDatabase.Open(root);
         if (JobQueue.FindStillRunning(context, started) is not { } job)

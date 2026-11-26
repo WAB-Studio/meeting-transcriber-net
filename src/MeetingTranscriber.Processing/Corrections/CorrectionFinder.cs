@@ -10,11 +10,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Corrections;
 
-public sealed record HeardInTheCorpus(IReadOnlyList<HeardWord> Words, IReadOnlyList<Guid> Unread);
+public sealed record CorpusWords(IReadOnlyList<HeardWord> Words, IReadOnlyList<Guid> Unread);
 
-public sealed record UnpromptedWords(IReadOnlyList<SuspectWord> Suspects, IReadOnlyList<Guid> Unread);
+public sealed record SuspectWords(IReadOnlyList<SuspectWord> Suspects, IReadOnlyList<Guid> Unread);
 
-public static class FindingCorrections
+public static class CorrectionFinder
 {
     public static IReadOnlyList<WrittenForm> LikeTyped(CorpusDbContext context, string typed)
     {
@@ -32,7 +32,7 @@ public static class FindingCorrections
         return MisspelledWords.LikeTyped(typed, turns);
     }
 
-    public static HeardInTheCorpus Heard(CorpusDbContext context)
+    public static CorpusWords Heard(CorpusDbContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -65,10 +65,10 @@ public static class FindingCorrections
             }
         }
 
-        return new HeardInTheCorpus(MisspelledWords.Tally(heard), unread);
+        return new CorpusWords(MisspelledWords.Tally(heard), unread);
     }
 
-    public static UnpromptedWords Unprompted(CorpusDbContext context)
+    public static SuspectWords Unprompted(CorpusDbContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -79,7 +79,7 @@ public static class FindingCorrections
             .ToList()
             .Concat(new CorpusSettings(context).CorrectSpellings());
 
-        return new UnpromptedWords(MisspelledWords.Unprompted(heard.Words, answered), heard.Unread);
+        return new SuspectWords(MisspelledWords.Unprompted(heard.Words, answered), heard.Unread);
     }
 
     public static IReadOnlyList<HeardWord> HeardIn(CorpusDbContext context, Guid meetingId)
@@ -101,7 +101,7 @@ public static class FindingCorrections
             : [];
     }
 
-    public static UnpromptedWords UnpromptedIn(CorpusDbContext context, Guid meetingId)
+    public static SuspectWords UnpromptedIn(CorpusDbContext context, Guid meetingId)
     {
         ArgumentNullException.ThrowIfNull(context);
 

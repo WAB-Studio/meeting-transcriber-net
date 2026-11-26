@@ -12,11 +12,11 @@ internal static class TranscriptionJobHandler
     public static async Task<IReadOnlyList<string>> RunAsync(
         DirectoryInfo root,
         StartedJob started,
-        Func<Task<TranscriptionEnded>> transcribe,
+        Func<Task<TranscriptionResult>> transcribe,
         TimeProvider clock,
         CancellationToken stopping)
     {
-        TranscriptionEnded ended;
+        TranscriptionResult ended;
         try
         {
             ended = await transcribe().ConfigureAwait(false);
@@ -27,7 +27,7 @@ internal static class TranscriptionJobHandler
         }
         catch (Exception thrown) when (thrown is not OutOfMemoryException)
         {
-            ended = new TranscriptionEnded(
+            ended = new TranscriptionResult(
                 TranscriptionOutcome.MayHaveBeenCharged,
                 $"The transcription stopped unexpectedly: {thrown.Message} Whether the provider charged "
                 + "for it cannot be told, so nothing is sent again on its own.");
@@ -36,7 +36,7 @@ internal static class TranscriptionJobHandler
         return Complete(root, started, ended, UtcTimestamp.From(clock.GetUtcNow()));
     }
 
-    private static List<string> Complete(DirectoryInfo root, StartedJob started, TranscriptionEnded ended, UtcTimestamp now)
+    private static List<string> Complete(DirectoryInfo root, StartedJob started, TranscriptionResult ended, UtcTimestamp now)
     {
         using var context = CorpusDatabase.Open(root);
         if (JobQueue.FindStillRunning(context, started) is not { } job)
@@ -84,7 +84,7 @@ internal static class TranscriptionJobHandler
         }
     }
 
-    private static void Apply(ProcessingJob job, TranscriptionEnded ended, UtcTimestamp now)
+    private static void Apply(ProcessingJob job, TranscriptionResult ended, UtcTimestamp now)
     {
         switch (ended.Outcome)
         {

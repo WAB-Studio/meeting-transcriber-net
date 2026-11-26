@@ -35,7 +35,7 @@ public static class WordsCommands
         using var context = corpus.Read();
         if (like is not null)
         {
-            var forms = FindingCorrections.LikeTyped(context, like);
+            var forms = CorrectionFinder.LikeTyped(context, like);
             foreach (var form in forms)
             {
                 Report.Line(
@@ -52,8 +52,8 @@ public static class WordsCommands
         }
 
         var found = meetingId is { } id
-            ? FindingCorrections.UnpromptedIn(context, id)
-            : FindingCorrections.Unprompted(context);
+            ? CorrectionFinder.UnpromptedIn(context, id)
+            : CorrectionFinder.Unprompted(context);
 
         foreach (var suspect in found.Suspects)
         {

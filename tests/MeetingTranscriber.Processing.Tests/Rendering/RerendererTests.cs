@@ -8,7 +8,7 @@ using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Processing.Tests.Rendering;
 
-public class RenderingAgainTests
+public class RerendererTests
 {
     private static readonly UtcTimestamp When =
         UtcTimestamp.From(new DateTimeOffset(2026, 3, 4, 14, 0, 0, TimeSpan.Zero));
@@ -27,7 +27,7 @@ public class RenderingAgainTests
         var somebody = human.Add("Renata");
         human.Assign(meeting, spoken.SpeakerLabel, somebody);
 
-        var rendered = RenderingAgain.OneMeeting(context, meeting, When);
+        var rendered = Rerenderer.OneMeeting(context, meeting, When);
 
         File.ReadAllText(CorpusFiles.Locate(corpus.Root, rendered.Transcript.RelativePath).FullName)
             .ShouldContain("## Renata");
@@ -53,7 +53,7 @@ public class RenderingAgainTests
         using (var context = corpus.OpenMigrated())
         {
             context.Database.CurrentTransaction.ShouldBeNull();
-            RenderingAgain.OneMeeting(context, meeting, When + Duration.FromMilliseconds(60_000));
+            Rerenderer.OneMeeting(context, meeting, When + Duration.FromMilliseconds(60_000));
         }
 
         using var reading = corpus.OpenMigrated();
@@ -84,7 +84,7 @@ public class RenderingAgainTests
             File.Delete(CorpusFiles.Locate(corpus.Root, response.RelativePath).FullName);
         }
 
-        var again = RenderingAgain.Each(corpus.Root, [refused, first, last], When);
+        var again = Rerenderer.Each(corpus.Root, [refused, first, last], When);
 
         again.Rendered.ShouldBe([first, last]);
         again.NotRendered.Select(not => not.Meeting).ShouldBe([refused]);

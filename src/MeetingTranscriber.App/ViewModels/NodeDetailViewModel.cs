@@ -20,7 +20,7 @@ public sealed record NodeStatement(InsightKind Kind, string Says, string At);
 
 public sealed record NodeMeeting(string Heading, string StartedAt, IReadOnlyList<NodeStatement> Statements, IRelayCommand Open);
 
-public sealed partial class NodeDetailViewModel(AppSession session, NodeReading reading, INavigationService navigation) : ObservableObject, INavigationAware
+public sealed partial class NodeDetailViewModel(AppSession session, NodeRepository reading, INavigationService navigation) : ObservableObject, INavigationAware
 {
     private const int MostStatementsRead = 500;
 

@@ -11,7 +11,7 @@ using MeetingTranscriber.Processing.Tests.Deepgram;
 
 namespace MeetingTranscriber.Processing.Tests.Intake;
 
-public sealed class TranscribingAMeetingTests
+public sealed class TranscriptionServiceTests
 {
     private static readonly UtcTimestamp When = UtcTimestamp.Parse("2026-09-25T09:00:00.000Z");
 
@@ -21,7 +21,7 @@ public sealed class TranscribingAMeetingTests
         using var corpus = new TemporaryCorpus();
         var (meeting, job) = Queue(corpus);
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, FixtureBody(DeepgramFixtures.TwoChannelShort), TimeProvider.System,
             TestContext.Current.CancellationToken);
 
@@ -52,7 +52,7 @@ public sealed class TranscribingAMeetingTests
         using var corpus = new TemporaryCorpus();
         var (_, job) = Queue(corpus);
 
-        SendingToTheProvider send = async (_, asked, response, stopping) =>
+        TranscriptionSender send = async (_, asked, response, stopping) =>
         {
             using var checking = corpus.Open();
             var run = checking.TranscriptionRuns.Single(row => row.JobId == job);
@@ -65,7 +65,7 @@ public sealed class TranscribingAMeetingTests
             return body.Length;
         };
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.Filed);
@@ -85,13 +85,13 @@ public sealed class TranscribingAMeetingTests
         }
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
         };
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.AlreadyTranscribed);
@@ -109,13 +109,13 @@ public sealed class TranscribingAMeetingTests
         File.Delete(audio.FullName);
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
         };
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.NothingWasCharged);
@@ -132,7 +132,7 @@ public sealed class TranscribingAMeetingTests
         var (_, job) = Queue(corpus);
         using var fake = FakeDeepgram.NeverConnecting();
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, Through(fake), TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.NothingWasCharged);
@@ -147,12 +147,12 @@ public sealed class TranscribingAMeetingTests
         using var corpus = new TemporaryCorpus();
         var (_, job) = Queue(corpus);
 
-        SendingToTheProvider send = (_, _, _, _) => throw new DeepgramKeyException(
+        TranscriptionSender send = (_, _, _, _) => throw new DeepgramKeyException(
             DeepgramKeyRefusal.NoKey,
             "There is no Deepgram key on this machine, so nothing can be transcribed until one "
             + "is kept.");
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.NothingWasCharged);
@@ -176,13 +176,13 @@ public sealed class TranscribingAMeetingTests
         }
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
         };
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.NothingWasCharged);
@@ -200,10 +200,10 @@ public sealed class TranscribingAMeetingTests
         using var corpus = new TemporaryCorpus();
         var (_, job) = Queue(corpus);
 
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
             throw new InvalidOperationException("the socket vanished");
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.MayHaveBeenCharged);
@@ -219,13 +219,13 @@ public sealed class TranscribingAMeetingTests
         using var corpus = new TemporaryCorpus();
         var (meeting, job) = Queue(corpus);
 
-        SendingToTheProvider send = async (_, _, response, stopping) =>
+        TranscriptionSender send = async (_, _, response, stopping) =>
         {
             await response.WriteAsync(new byte[] { 1, 2, 3, 4 }, stopping);
             throw new DeepgramCallException("the connection dropped mid-body", whyNothingWasCharged: null);
         };
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.MayHaveBeenCharged);
@@ -245,14 +245,14 @@ public sealed class TranscribingAMeetingTests
         using var corpus = new TemporaryCorpus();
         var (meeting, job) = Queue(corpus);
 
-        SendingToTheProvider send = async (_, _, response, stopping) =>
+        TranscriptionSender send = async (_, _, response, stopping) =>
         {
             var bytes = "not json at all"u8.ToArray();
             await response.WriteAsync(bytes, stopping);
             return bytes.Length;
         };
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.MayHaveBeenCharged);
@@ -277,21 +277,21 @@ public sealed class TranscribingAMeetingTests
         using var corpus = new TemporaryCorpus();
         var (meeting, job) = Queue(corpus);
 
-        SendingToTheProvider send = async (_, _, response, stopping) =>
+        TranscriptionSender send = async (_, _, response, stopping) =>
         {
             using var checking = corpus.Open();
             var runId = checking.TranscriptionRuns.Single(row => row.JobId == job).Id;
 
             Directory.CreateDirectory(CorpusFiles.Locate(
                 corpus.Root,
-                CorpusFiles.PathFor(meeting, TranscribingAMeeting.RefusedResponseFileName(runId))).FullName);
+                CorpusFiles.PathFor(meeting, TranscriptionService.RefusedResponseFileName(runId))).FullName);
 
             var bytes = "not json at all"u8.ToArray();
             await response.WriteAsync(bytes, stopping);
             return bytes.Length;
         };
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.MayHaveBeenCharged);
@@ -310,7 +310,7 @@ public sealed class TranscribingAMeetingTests
         Directory.CreateDirectory(
             CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, "transcript.md")).FullName);
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, FixtureBody(DeepgramFixtures.TwoChannelShort), TimeProvider.System,
             TestContext.Current.CancellationToken);
 
@@ -338,7 +338,7 @@ public sealed class TranscribingAMeetingTests
         using var corpus = new TemporaryCorpus();
         var (meeting, job) = Queue(corpus);
 
-        SendingToTheProvider send = async (_, _, response, stopping) =>
+        TranscriptionSender send = async (_, _, response, stopping) =>
         {
             using var elsewhere = corpus.Open();
             MeetingIntake.ReceiveInto(
@@ -352,7 +352,7 @@ public sealed class TranscribingAMeetingTests
             return body.Length;
         };
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.MayHaveBeenCharged);
@@ -370,7 +370,7 @@ public sealed class TranscribingAMeetingTests
         var (meeting, job) = Queue(corpus);
         using var cancelling = new CancellationTokenSource();
 
-        SendingToTheProvider send = (_, _, _, stopping) =>
+        TranscriptionSender send = (_, _, _, stopping) =>
         {
             cancelling.Cancel();
             stopping.ThrowIfCancellationRequested();
@@ -378,7 +378,7 @@ public sealed class TranscribingAMeetingTests
         };
 
         await Should.ThrowAsync<OperationCanceledException>(() =>
-            TranscribingAMeeting.TranscribeAsync(
+            TranscriptionService.TranscribeAsync(
                 corpus.Root, job, send, TimeProvider.System, cancelling.Token));
 
         using var reopened = corpus.Open();
@@ -405,14 +405,14 @@ public sealed class TranscribingAMeetingTests
         }
 
         var called = false;
-        SendingToTheProvider send = (_, _, _, _) =>
+        TranscriptionSender send = (_, _, _, _) =>
         {
             called = true;
             return Task.FromResult(0L);
         };
 
         await Should.ThrowAsync<InvalidOperationException>(() =>
-            TranscribingAMeeting.TranscribeAsync(
+            TranscriptionService.TranscribeAsync(
                 corpus.Root, jobId, send, TimeProvider.System, TestContext.Current.CancellationToken));
 
         called.ShouldBeFalse();
@@ -424,7 +424,7 @@ public sealed class TranscribingAMeetingTests
         using var corpus = new TemporaryCorpus();
         var (_, job) = Queue(corpus);
 
-        SendingToTheProvider send = async (_, _, response, stopping) =>
+        TranscriptionSender send = async (_, _, response, stopping) =>
         {
             await using var body = File.OpenRead(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelShort));
             await body.CopyToAsync(response, stopping);
@@ -435,7 +435,7 @@ public sealed class TranscribingAMeetingTests
             return body.Length;
         };
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, TestContext.Current.CancellationToken);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.Filed);
@@ -448,7 +448,7 @@ public sealed class TranscribingAMeetingTests
         var (_, job) = Queue(corpus);
         using var cancelling = new CancellationTokenSource();
 
-        SendingToTheProvider send = async (_, _, response, stopping) =>
+        TranscriptionSender send = async (_, _, response, stopping) =>
         {
             await using var body = File.OpenRead(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelShort));
             await body.CopyToAsync(response, stopping);
@@ -456,7 +456,7 @@ public sealed class TranscribingAMeetingTests
             return body.Length;
         };
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, send, TimeProvider.System, cancelling.Token);
 
         ended.Outcome.ShouldBe(TranscriptionOutcome.Filed);
@@ -478,7 +478,7 @@ public sealed class TranscribingAMeetingTests
 
         var approvedAt = When + Duration.FromSeconds(1);
 
-        var ended = await TranscribingAMeeting.TranscribeAgainAsync(
+        var ended = await TranscriptionService.TranscribeAgainAsync(
             corpus.Root, job, approvedAt, FixtureBody(DeepgramFixtures.TwoChannelOneVoiceMe),
             TimeProvider.System, TestContext.Current.CancellationToken);
 
@@ -522,7 +522,7 @@ public sealed class TranscribingAMeetingTests
         transcript.Delete();
         Directory.CreateDirectory(transcript.FullName);
 
-        var ended = await TranscribingAMeeting.TranscribeAgainAsync(
+        var ended = await TranscriptionService.TranscribeAgainAsync(
             corpus.Root, job, When + Duration.FromSeconds(1), FixtureBody(DeepgramFixtures.TwoChannelOneVoiceMe),
             TimeProvider.System, TestContext.Current.CancellationToken);
 
@@ -560,7 +560,7 @@ public sealed class TranscribingAMeetingTests
             job = QueueDirectly(context, meeting);
         }
 
-        var ended = await TranscribingAMeeting.TranscribeAgainAsync(
+        var ended = await TranscriptionService.TranscribeAgainAsync(
             corpus.Root, job, When + Duration.FromSeconds(1), FixtureBody(DeepgramFixtures.TwoChannelOneVoiceMe),
             TimeProvider.System, TestContext.Current.CancellationToken);
 
@@ -589,7 +589,7 @@ public sealed class TranscribingAMeetingTests
                 + "BEGIN SELECT RAISE(ABORT, 'refused for this test'); END;");
         }
 
-        var ended = await TranscribingAMeeting.TranscribeAsync(
+        var ended = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, FixtureBody(DeepgramFixtures.TwoChannelShort), TimeProvider.System,
             TestContext.Current.CancellationToken);
 
@@ -613,7 +613,7 @@ public sealed class TranscribingAMeetingTests
         using var corpus = new TemporaryCorpus();
         var (meeting, job) = Queue(corpus);
 
-        var first = await TranscribingAMeeting.TranscribeAsync(
+        var first = await TranscriptionService.TranscribeAsync(
             corpus.Root, job, FixtureBody(DeepgramFixtures.TwoChannelShort), TimeProvider.System,
             TestContext.Current.CancellationToken);
         first.Outcome.ShouldBe(TranscriptionOutcome.Filed);
@@ -630,7 +630,7 @@ public sealed class TranscribingAMeetingTests
             againJob = QueueDirectly(context, meeting);
         }
 
-        var ended = await TranscribingAMeeting.TranscribeAgainAsync(
+        var ended = await TranscriptionService.TranscribeAgainAsync(
             corpus.Root, againJob, When + Duration.FromSeconds(1), FixtureBody(DeepgramFixtures.TwoChannelOneVoiceMe),
             TimeProvider.System, TestContext.Current.CancellationToken);
 
@@ -666,7 +666,7 @@ public sealed class TranscribingAMeetingTests
         return job.Id;
     }
 
-    private static SendingToTheProvider FixtureBody(string fixture) =>
+    private static TranscriptionSender FixtureBody(string fixture) =>
         async (_, _, response, stopping) =>
         {
             await using var body = File.OpenRead(DeepgramFixtures.PathOf(fixture));
@@ -674,7 +674,7 @@ public sealed class TranscribingAMeetingTests
             return body.Length;
         };
 
-    private static SendingToTheProvider Through(FakeDeepgram fake) =>
+    private static TranscriptionSender Through(FakeDeepgram fake) =>
         (audio, asked, response, stopping) =>
             new DeepgramTranscription(fake.Client())
                 .SendAsync(audio, asked, "not-a-real-key", response, stopping);

@@ -62,7 +62,7 @@ public sealed class PersonDirectory(TimeProvider clock)
             renaming.Commit();
         }
 
-        var again = RenderingAgain.Each(root, ordered, UtcTimestamp.From(clock.GetUtcNow()));
+        var again = Rerenderer.Each(root, ordered, UtcTimestamp.From(clock.GetUtcNow()));
 
         if (again.NotRendered.Count > 0)
         {

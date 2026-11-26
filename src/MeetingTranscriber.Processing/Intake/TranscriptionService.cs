@@ -8,7 +8,7 @@ using MeetingTranscriber.Processing.Deepgram;
 
 namespace MeetingTranscriber.Processing.Intake;
 
-public delegate Task<long> SendingToTheProvider(
+public delegate Task<long> TranscriptionSender(
     FileInfo audio, DeepgramRequest asked, Stream response, CancellationToken stopping);
 
 public enum TranscriptionOutcome
@@ -22,37 +22,37 @@ public enum TranscriptionOutcome
     MayHaveBeenCharged = 4,
 }
 
-public sealed record TranscriptionEnded(TranscriptionOutcome Outcome, string? Said, JobFailure? Failure = null);
+public sealed record TranscriptionResult(TranscriptionOutcome Outcome, string? Said, JobFailure? Failure = null);
 
-public static class TranscribingAMeeting
+public static class TranscriptionService
 {
     private const string Provider = "deepgram";
 
     public static string RefusedResponseFileName(Guid run) => $"deepgram.refused.{run:N}.json";
 
-    public static Task<TranscriptionEnded> TranscribeAsync(
+    public static Task<TranscriptionResult> TranscribeAsync(
         DirectoryInfo root,
         Guid jobId,
-        SendingToTheProvider send,
+        TranscriptionSender send,
         TimeProvider clock,
         CancellationToken stopping = default) =>
         TranscribeCoreAsync(root, jobId, again: false, approvedAt: null, send, clock, stopping);
 
-    public static Task<TranscriptionEnded> TranscribeAgainAsync(
+    public static Task<TranscriptionResult> TranscribeAgainAsync(
         DirectoryInfo root,
         Guid jobId,
         UtcTimestamp approvedAt,
-        SendingToTheProvider send,
+        TranscriptionSender send,
         TimeProvider clock,
         CancellationToken stopping = default) =>
         TranscribeCoreAsync(root, jobId, again: true, approvedAt, send, clock, stopping);
 
-    private static async Task<TranscriptionEnded> TranscribeCoreAsync(
+    private static async Task<TranscriptionResult> TranscribeCoreAsync(
         DirectoryInfo root,
         Guid jobId,
         bool again,
         UtcTimestamp? approvedAt,
-        SendingToTheProvider send,
+        TranscriptionSender send,
         TimeProvider clock,
         CancellationToken stopping)
     {
@@ -83,7 +83,7 @@ public static class TranscribingAMeeting
             if (!again && context.Artifacts.Any(row =>
                     row.MeetingId == meetingId && row.Kind == ArtifactKind.DeepgramResponse))
             {
-                return new TranscriptionEnded(TranscriptionOutcome.AlreadyTranscribed, null);
+                return new TranscriptionResult(TranscriptionOutcome.AlreadyTranscribed, null);
             }
 
             var audio = context.Artifacts.FirstOrDefault(row =>
@@ -91,7 +91,7 @@ public static class TranscribingAMeeting
 
             if (audio is null)
             {
-                return new TranscriptionEnded(
+                return new TranscriptionResult(
                     TranscriptionOutcome.NothingWasCharged,
                     $"Meeting {meetingId} has no audio in this corpus, so there was nothing to "
                     + "send. Nothing was sent and nothing was charged.",
@@ -107,7 +107,7 @@ public static class TranscribingAMeeting
 
             if (!audioFile.Exists)
             {
-                return new TranscriptionEnded(
+                return new TranscriptionResult(
                     TranscriptionOutcome.NothingWasCharged, audioMissingMessage, JobFailure.AudioMissing);
             }
 
@@ -128,7 +128,7 @@ public static class TranscribingAMeeting
             }
             catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
             {
-                return new TranscriptionEnded(
+                return new TranscriptionResult(
                     TranscriptionOutcome.NothingWasCharged,
                     $"The response could not be given somewhere to land: {failed.Message} "
                     + "Nothing was sent and nothing was charged.",
@@ -161,7 +161,7 @@ public static class TranscribingAMeeting
                 await writing.DisposeAsync().ConfigureAwait(false);
                 TryDelete(temporary);
 
-                return new TranscriptionEnded(
+                return new TranscriptionResult(
                     TranscriptionOutcome.NothingWasCharged,
                     "The transcription could not be written into the corpus before anything was "
                     + $"sent: {refused.Message} Nothing was sent and nothing was charged.",
@@ -185,7 +185,7 @@ public static class TranscribingAMeeting
 
             var (outcome, said, failure) = Answered(thrown, audioFile, audioMissingMessage);
             WriteLastError(root, run.Id, said);
-            return new TranscriptionEnded(outcome, said, failure);
+            return new TranscriptionResult(outcome, said, failure);
         }
 
         using var reading = new FileStream(
@@ -227,13 +227,13 @@ public static class TranscribingAMeeting
                 : "The response was filed and read, and the record of which call bought it could "
                   + $"not be written: {failed.Message} Nothing was lost and nothing is sent again.";
 
-            return new TranscriptionEnded(TranscriptionOutcome.Filed, said);
+            return new TranscriptionResult(TranscriptionOutcome.Filed, said);
         }
 
         reading.Dispose();
         TryDelete(temporary);
 
-        return new TranscriptionEnded(TranscriptionOutcome.Filed, null);
+        return new TranscriptionResult(TranscriptionOutcome.Filed, null);
     }
 
     private static bool WriteRunFinishedAgain(
@@ -282,7 +282,7 @@ public static class TranscribingAMeeting
                 null),
         };
 
-    private static TranscriptionEnded AfterAFailedFiling(
+    private static TranscriptionResult AfterAFailedFiling(
         DirectoryInfo root,
         Guid meetingId,
         Guid runId,
@@ -320,7 +320,7 @@ public static class TranscribingAMeeting
                 : $"The response was filed and what is read out of it was not: {message} The next "
                   + "launch renders it again.";
 
-            return new TranscriptionEnded(TranscriptionOutcome.Filed, said);
+            return new TranscriptionResult(TranscriptionOutcome.Filed, said);
         }
 
         reading.Dispose();
@@ -350,7 +350,7 @@ public static class TranscribingAMeeting
             + "where nothing files it on its own and check names it until somebody moves or "
             + "deletes it.";
 
-        return new TranscriptionEnded(
+        return new TranscriptionResult(
             TranscriptionOutcome.MayHaveBeenCharged,
             setAside
                 ? $"{saying} `import-response \"{keptWhere}\" --corpus \"{root.FullName}\" "

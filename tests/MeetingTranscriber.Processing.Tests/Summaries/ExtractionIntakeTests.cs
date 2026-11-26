@@ -353,7 +353,7 @@ public class ExtractionIntakeTests
         var code = string.Join(
             '\n', RepositoryTree.SourceUnder(folder).Select(SourceText.WithoutProse));
 
-        foreach (var forbidden in new[] { "Deepgram", "SendingToTheProvider", "TranscribingAMeeting", "JobRunner" })
+        foreach (var forbidden in new[] { "Deepgram", "TranscriptionSender", "TranscriptionService", "JobRunner" })
         {
             code.ShouldNotContain(forbidden);
         }

@@ -205,7 +205,7 @@ public static class MeetingIntake
 
         context.SaveChanges();
 
-        var keptPath = CorpusFiles.PathFor(meetingId, TranscribingAMeeting.RefusedResponseFileName(run.Id));
+        var keptPath = CorpusFiles.PathFor(meetingId, TranscriptionService.RefusedResponseFileName(run.Id));
         return new RefusedResponseFiled(received, run.Id, keptPath);
     }
 
@@ -215,7 +215,7 @@ public static class MeetingIntake
     private static bool KeptBytesMatch(CorpusDbContext context, Guid meetingId, Guid runId, string hash)
     {
         var kept = CorpusFiles.Locate(
-            context.Root, CorpusFiles.PathFor(meetingId, TranscribingAMeeting.RefusedResponseFileName(runId)));
+            context.Root, CorpusFiles.PathFor(meetingId, TranscriptionService.RefusedResponseFileName(runId)));
         kept.Refresh();
 
         if (!kept.Exists)

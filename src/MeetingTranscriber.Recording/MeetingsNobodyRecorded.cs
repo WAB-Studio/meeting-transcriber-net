@@ -288,7 +288,7 @@ public static class MeetingsNobodyRecorded
     /// slightly likelier. Anything else writing to this corpus can refuse it — and that is
     /// deliberately not a list, because a list of writers goes stale the next time one appears. The
     /// one writer this is no longer racing is the other half of its own launch:
-    /// <see cref="WhatALaunchOwes"/> runs a launch's chores one after another, so the render
+    /// <see cref="StartupMaintenance"/> runs a launch's chores one after another, so the render
     /// catch-up is not holding the write lock while this runs. That closed one way in and not the
     /// failure — a second instance of the application is a second launch over the same corpus, and
     /// the prompt writes to it too. Closing it means the folder going only after this commit, which

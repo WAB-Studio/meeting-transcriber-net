@@ -516,7 +516,7 @@ public sealed partial class SettingsViewModel(
 
         var kinds = Ticked();
         var at = settings.Now();
-        CorpusExported exported;
+        CorpusExportResult exported;
 
         try
         {

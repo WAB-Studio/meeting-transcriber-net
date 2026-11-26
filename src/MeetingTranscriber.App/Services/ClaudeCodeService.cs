@@ -10,7 +10,7 @@ public sealed class ClaudeCodeService(ApplicationHome home)
 
     public void Choose(FileInfo executable) => home.ClaudeCode.Choose(executable);
 
-    public ISummaryProvider Provider() => ClaudeCodeSummaries.OnThisMachine(Executable);
+    public ISummaryProvider Provider() => ClaudeCodeSummaryProvider.OnThisMachine(Executable);
 
-    public FileInfo? MemoryFileInTheWay() => ClaudeCodeSummaries.OnThisMachine(Executable).MemoryFileInTheWay();
+    public FileInfo? MemoryFileInTheWay() => ClaudeCodeSummaryProvider.OnThisMachine(Executable).MemoryFileInTheWay();
 }

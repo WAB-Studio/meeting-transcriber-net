@@ -8,6 +8,6 @@ public sealed class DeepgramTranscriptionService(DeepgramKey key)
 {
     private readonly HttpClient _client = new() { Timeout = DeepgramTranscription.LongEnoughForAWholeMeeting };
 
-    public SendingToTheProvider Sending() => async (audio, asked, response, stopping) =>
+    public TranscriptionSender Sending() => async (audio, asked, response, stopping) =>
         await new DeepgramTranscription(_client).SendAsync(audio, asked, key.Read(), response, stopping).ConfigureAwait(false);
 }

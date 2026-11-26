@@ -92,7 +92,7 @@ public sealed class AfterAStopTests : IDisposable
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        SendingToTheProvider send = async (_, _, response, stopping) =>
+        TranscriptionSender send = async (_, _, response, stopping) =>
         {
             await using var body = File.OpenRead(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelOneVoiceMe));
             await body.CopyToAsync(response, stopping);

@@ -17,8 +17,8 @@ namespace MeetingTranscriber.Cli.Tests;
 /// </summary>
 /// <remarks>
 /// Every fact drives the public four-argument
-/// <see cref="DeepgramCommands.TranscribeAgain(Arguments, TextWriter, Func{string}, SendingToTheProvider)"/>
-/// with a keyboard and a <see cref="SendingToTheProvider"/> of its own, except the three refusals
+/// <see cref="DeepgramCommands.TranscribeAgain(Arguments, TextWriter, Func{string}, TranscriptionSender)"/>
+/// with a keyboard and a <see cref="TranscriptionSender"/> of its own, except the three refusals
 /// that happen before the prompt is ever reached, which drive <see cref="CommandLine.Of"/> instead —
 /// <see cref="CommandLine.Of"/> reaches the console keyboard, which answers null under a redirected
 /// host, so it is safe only for a refusal on that side of the confirmation.
@@ -221,7 +221,7 @@ public sealed class TranscribingAgainTests
     private static Arguments Args(Guid meeting, TemporaryCorpus corpus) =>
         Arguments.Parse([meeting.ToString(), "--corpus", corpus.Root.FullName]);
 
-    private static SendingToTheProvider FixtureBody(string fixture) => async (_, _, response, stopping) =>
+    private static TranscriptionSender FixtureBody(string fixture) => async (_, _, response, stopping) =>
     {
         await using var body = File.OpenRead(DeepgramFixtures.PathOf(fixture));
         await body.CopyToAsync(response, stopping);
