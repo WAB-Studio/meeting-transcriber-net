@@ -1,12 +1,12 @@
-using MeetingTranscriber.Audio;
-using MeetingTranscriber.Domain.Artifacts;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Recording.Recorder;
 
-namespace MeetingTranscriber.Recording;
+namespace MeetingTranscriber.Recording.Recovery;
 
 public enum WhyNotAMeeting
 {
@@ -23,36 +23,13 @@ public enum WhyNotAMeeting
 
 public sealed record NotAMeeting(WhyNotAMeeting Why, IReadOnlyList<object?> Says)
 {
-    public IReadOnlyList<object?> Says { get; } = AsMany(Why, Says);
-
-    public static int Values(WhyNotAMeeting why) => why switch
-    {
-        WhyNotAMeeting.NothingSaysWhichMeetingItIs => 0,
-        WhyNotAMeeting.WhatItSaysAboutItselfCannotBeRead => 0,
-        WhyNotAMeeting.ItIsInAnotherMeetingsFolder => 0,
-        WhyNotAMeeting.ThisCorpusHasNoSuchMeeting => 1,
-        WhyNotAMeeting.NotAllOfItsSourcesAreHere => 2,
-        _ => throw new ArgumentOutOfRangeException(
-            nameof(why), why, "There is no count of values for this reason."),
-    };
-
     public override string ToString() =>
         Says.Count == 0 ? Why.ToString() : $"{Why}: {string.Join(", ", Says)}";
-
-    private static IReadOnlyList<object?> AsMany(WhyNotAMeeting why, IReadOnlyList<object?> says)
-    {
-        ArgumentNullException.ThrowIfNull(says);
-
-        var wanted = Values(why);
-
-        return says.Count == wanted
-            ? says
-            : throw new ArgumentException(
-                $"'{why}' leaves room for {wanted} values and was given {says.Count}.",
-                nameof(says));
-    }
 }
 
+// A spool folder under the corpus whose meeting has no length yet: what a crash, a closed window
+// or a failed finish left. It can be kept into its meeting only when the folder names a meeting
+// this corpus holds and both sources are there.
 public sealed record WaitingRecording(UnfinishedRecording Spooled, Guid? MeetingId, Meeting? Meeting)
 {
     public DirectoryInfo Folder => Spooled.Folder;
@@ -81,8 +58,7 @@ public sealed record WaitingRecording(UnfinishedRecording Spooled, Guid? Meeting
 
             if (!string.Equals(Folder.Name, meeting.ToString(), StringComparison.OrdinalIgnoreCase))
             {
-                return new NotAMeeting(
-                    WhyNotAMeeting.ItIsInAnotherMeetingsFolder, []);
+                return new NotAMeeting(WhyNotAMeeting.ItIsInAnotherMeetingsFolder, []);
             }
 
             if (Meeting is null)
@@ -103,9 +79,7 @@ public sealed record WaitingRecording(UnfinishedRecording Spooled, Guid? Meeting
         var sources = Spooled.Keep();
 
         return new WhatSurvived(
-            sources.Count == 0
-                ? Duration.Zero
-                : sources.Max(source => source.Covers),
+            sources.Count == 0 ? Duration.Zero : sources.Max(source => source.Covers),
             sources);
     }
 }
@@ -114,17 +88,19 @@ public sealed record WhatSurvived(Duration Length, IReadOnlyList<SurvivingSource
 
 public static class WaitingRecordings
 {
+    // The meeting a folder belongs to is the one its card names, or else the folder's own name.
     public static IReadOnlyList<WaitingRecording> In(CorpusDbContext corpus)
     {
-        ArgumentNullException.ThrowIfNull(corpus);
-
         var spooled = UnfinishedRecordings.In(CorpusFiles.SpoolRootIn(corpus.Root));
         if (spooled.Count == 0)
         {
             return [];
         }
 
-        var named = spooled.Select(recording => (Recording: recording, Id: Identified(recording))).ToArray();
+        var named = spooled
+            .Select(recording => (Recording: recording, Id: recording.Card?.MeetingId
+                ?? (Guid.TryParse(recording.Folder.Name, out var folder) ? folder : (Guid?)null)))
+            .ToArray();
         var wanted = named.Select(pair => pair.Id).OfType<Guid>().Distinct().ToArray();
 
         var meetings = corpus.Meetings
@@ -138,17 +114,15 @@ public static class WaitingRecordings
                     pair.Recording,
                     pair.Id,
                     pair.Id is Guid meeting && meetings.TryGetValue(meeting, out var row) ? row : null))
-                .Where(StillWaiting),
+                .Where(recording => recording.Meeting?.Duration is null),
         ];
     }
 
-    public static FinishedRecording Recover(
-        CorpusDbContext corpus, WaitingRecording recording, UtcTimestamp now)
+    // Keeping a crash-cut recording: the run row is written again from the card when the crash came
+    // before it, then the spools are finished like a stop, and the run is marked recovered.
+    public static FinishedRecording Recover(CorpusDbContext corpus, WaitingRecording recording, UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(corpus);
-        ArgumentNullException.ThrowIfNull(recording);
-
-        recording.Spooled.EnsureThereIsSomethingToDecide();
+        recording.Spooled.EnsureDecidable();
 
         if (recording.Unrecoverable is { } reason)
         {
@@ -168,8 +142,7 @@ public static class WaitingRecordings
 
         var finished = MeetingRecordings.Finish(corpus, meetingId, now);
 
-        var run = MeetingRecordings.Ran(corpus, meetingId, card);
-        if (run is not null)
+        if (MeetingRecordings.Ran(corpus, meetingId, card) is { } run)
         {
             run.Recovered = true;
             corpus.SaveChanges();
@@ -177,11 +150,4 @@ public static class WaitingRecordings
 
         return finished;
     }
-
-    private static bool StillWaiting(WaitingRecording recording) =>
-        recording.Meeting?.Duration is null;
-
-    private static Guid? Identified(UnfinishedRecording recording) =>
-        recording.Card?.MeetingId
-        ?? (Guid.TryParse(recording.Folder.Name, out var named) ? named : null);
 }
