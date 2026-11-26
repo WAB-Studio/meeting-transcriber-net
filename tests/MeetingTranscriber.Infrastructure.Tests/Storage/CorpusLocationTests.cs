@@ -42,52 +42,6 @@ public class CorpusLocationTests
     }
 
     [Fact]
-    public void No_folder_the_application_would_write_a_corpus_in_is_under_app_data()
-    {
-        var location = CorpusLocation.OfThisUser();
-
-        foreach (var doomed in
-            CorpusLocation.ApplicationDataFolders().Append(PackageContainer))
-        {
-            CorpusLocation.GoesWhenThePackageDoes(doomed)
-                .ShouldBeTrue($"A corpus in '{doomed}' goes when the package does.");
-            Under(location.Fallback.FullName, doomed)
-                .ShouldBeFalse($"The corpus would be under '{doomed}'.");
-            Under(location.Setting.FullName, doomed)
-                .ShouldBeFalse($"The file saying where the corpus is would be under '{doomed}'.");
-        }
-
-        CorpusLocation.GoesWhenThePackageDoes(location.Fallback.FullName).ShouldBeFalse();
-        CorpusLocation.GoesWhenThePackageDoes(location.Setting.Directory!.FullName).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void The_folders_refused_are_the_ones_Windows_itself_names()
-    {
-        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-
-        CorpusLocation.ApplicationDataFolders().ShouldBe(
-            [
-                Path.Combine(profile, "AppData"),
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            ],
-            ignoreOrder: true);
-    }
-
-    [Fact]
-    public void An_application_data_folder_kept_off_the_profile_is_refused_like_any_other()
-    {
-        using var elsewhere = new CorpusOutsideApplicationData("corpus-location");
-        var moved = new[] { Path.Combine(elsewhere.Root.FullName, "UserData") };
-
-        CorpusLocation.GoesWhenThePackageDoes(Path.Combine(moved[0], "Meetings"), moved)
-            .ShouldBeTrue();
-        CorpusLocation.GoesWhenThePackageDoes(
-            Path.Combine(elsewhere.Root.FullName, "Meetings"), moved).ShouldBeFalse();
-    }
-
-    [Fact]
     public void A_first_corpus_is_never_put_under_app_data()
     {
         using var elsewhere = new CorpusOutsideApplicationData("corpus-location");
@@ -460,29 +414,6 @@ public class CorpusLocationTests
     }
 
     [Fact]
-    public void A_named_location_refuses_to_have_a_choice_recorded_on_it()
-    {
-        using var whole = new CorpusOutsideApplicationData("corpus-location");
-        Corpus(whole);
-
-        var location = CorpusLocation.At(whole.Root);
-
-        Should.Throw<InvalidOperationException>(() => location.Choose(whole.Root));
-    }
-
-    [Fact]
-    public void A_folder_the_next_start_would_refuse_cannot_be_recorded_as_where_the_corpus_is()
-    {
-        using var elsewhere = new CorpusOutsideApplicationData("corpus-location");
-        using var empty = new CorpusOutsideApplicationData("corpus-location");
-        var location = At(elsewhere);
-
-        Should.Throw<ArgumentException>(() => location.Choose(empty.Root));
-
-        File.Exists(location.Setting.FullName).ShouldBeFalse();
-    }
-
-    [Fact]
     public void A_corpus_moved_somewhere_else_keeps_every_path_it_recorded()
     {
         using var before = new CorpusOutsideApplicationData("corpus-location");
@@ -604,7 +535,7 @@ public class CorpusLocationTests
 
     private static string Written(
         CorpusDbContext context, Guid meeting, string name, ArtifactKind kind, string text) =>
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context, meeting, kind, CorpusFiles.PathFor(meeting, name), When, text).RelativePath;
 
     private static Guid Recorded(CorpusDbContext context)

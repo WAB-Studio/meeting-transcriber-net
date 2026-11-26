@@ -376,7 +376,7 @@ public class MeetingRemovalTests
             context, Recorded, ["the zeppelin budget"], title: "Zeppelin planning", root: corpus.Root);
         new MeetingRemoval(context, Now).Archive(meeting);
 
-        CorpusSearch.Find(context, "zeppelin").Select(hit => hit.MeetingId).Distinct().ShouldBe([meeting]);
+        CorpusSearch.Find(context, "zeppelin", CorpusSearch.DefaultLimit).Select(hit => hit.MeetingId).Distinct().ShouldBe([meeting]);
 
         context.Meetings.Count(row => row.LifecycleState == LifecycleState.Active).ShouldBe(1);
         var processing = RepositoryTree.SourceUnder(new DirectoryInfo(

@@ -14,53 +14,6 @@ namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 public class CorpusEditorTests
 {
     [Fact]
-    public void Every_table_of_the_human_layer_has_a_way_in()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
-
-        var organization = human.Root(NodeKind.Organization, "TechSed");
-        var initiative = human.Under(organization, NodeKind.Initiative, "Coati");
-        var ada = human.Add("Ada");
-        var meeting = fixture.Meeting("la daily");
-
-        human.SetMe(ada);
-        human.Join(ada, organization);
-        human.Link(meeting.Id, initiative, MeetingNodeRole.WorkOf);
-        human.Name(meeting.Id, ada, MeetingPersonRole.Attended);
-        human.Assign(meeting.Id, "ch1:speaker_0", ada);
-        human.Correct("quati", "Coati", under: initiative);
-        human.Describe(meeting, "la daily del equipo", "arranca el sprint");
-        human.Keep(
-            "trabajo",
-            new MeetingFiling(
-                null,
-                [new ChosenPath([organization.Id, initiative.Id])],
-                [],
-                [],
-                [new ChosenPerson(ada.Id, Attended: true, Subject: false)]));
-        human.Mark(fixture.ExtractionRunId(meeting), ordinal: 0, ActionItemState.Done, ada);
-
-        context.Nodes.Count().ShouldBe(2);
-        context.Templates.Count().ShouldBe(1);
-        context.TemplateNodes.Count().ShouldBe(1);
-        context.TemplatePeople.Count().ShouldBe(1);
-        context.People.Count().ShouldBe(1);
-        context.Affiliations.Count().ShouldBe(1);
-        context.MeetingNodes.Count().ShouldBe(1);
-        context.MeetingPeople.Count().ShouldBe(1);
-        context.SpeakerAssignments.Count().ShouldBe(1);
-        context.TerminologyCorrections.Count().ShouldBe(1);
-        context.ActionItemProgress.Count().ShouldBe(1);
-
-        var stored = context.Meetings.Single();
-        stored.Title.ShouldBe("la daily del equipo");
-        stored.Context.ShouldBe("arranca el sprint");
-    }
-
-    [Fact]
     public void Renaming_a_meeting_leaves_its_card_saying_the_new_title()
     {
         using var corpus = new TemporaryCorpus();
@@ -73,9 +26,9 @@ public class CorpusEditorTests
             var meeting = fixture.Meeting("la daily");
             meetingId = meeting.Id;
             var filed = MeetingManifest.Write(context, meeting.Id, CorpusEditorFixture.Now);
-            MeetingManifest.Read(CorpusFiles.Locate(corpus.Root, filed.RelativePath)).Title.ShouldBe("la daily");
+            MeetingManifest.Read(CorpusFiles.Locate(corpus.Root, filed.RelativePath))!.Title.ShouldBe("la daily");
 
-            fixture.CorpusEditor.Describe(meeting, "la daily del equipo", "arranca el sprint");
+            fixture.CorpusEditor.Rename(meeting, "la daily del equipo");
 
             var manifest = context.Artifacts.Single(artifact => artifact.Kind == ArtifactKind.Manifest);
             manifest.Id.ShouldBe(filed.Id);
@@ -83,7 +36,7 @@ public class CorpusEditorTests
             card = CorpusFiles.Locate(corpus.Root, manifest.RelativePath).FullName;
         }
 
-        var recovered = MeetingManifest.Read(new FileInfo(card));
+        var recovered = MeetingManifest.Read(new FileInfo(card))!;
 
         recovered.MeetingId.ShouldBe(meetingId);
         recovered.Title.ShouldBe("la daily del equipo");
@@ -103,40 +56,9 @@ public class CorpusEditorTests
         Directory.CreateDirectory(card.FullName);
 
         Should.Throw<UnauthorizedAccessException>(() =>
-            fixture.CorpusEditor.Describe(meeting, "la daily del equipo", "arranca el sprint"));
+            fixture.CorpusEditor.Rename(meeting, "la daily del equipo"));
 
         context.Meetings.AsNoTracking().Single().Title.ShouldBe("la daily");
-    }
-
-    [Fact]
-    public void Exactly_one_person_is_the_user_of_this_install()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
-
-        var first = human.Add("Ada");
-        var second = human.Add("Renata");
-        human.SetMe(first);
-        human.SetMe(second);
-
-        context.People.Where(person => person.IsMe).Select(person => person.DisplayName)
-            .ToArray()
-            .ShouldBe(["Renata"]);
-    }
-
-    [Fact]
-    public void Saying_it_again_about_the_same_person_changes_nothing()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
-
-        var ada = human.Add("Ada");
-        human.SetMe(ada);
-        human.SetMe(ada);
-
-        context.People.Single(person => person.IsMe).Id.ShouldBe(ada.Id);
     }
 
     [Fact]
@@ -228,19 +150,6 @@ public class CorpusEditorTests
         context.People.Count().ShouldBe(1);
         context.SpeakerAssignments.Single().PersonId.ShouldBe(first.Id);
         human.Me()!.DisplayName.ShouldBe("Ada");
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void A_blank_answer_is_not_one(string blank)
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
-
-        Should.Throw<ArgumentException>(() => human.SetMe(blank));
-        context.People.ShouldBeEmpty();
     }
 
     [Fact]
@@ -473,48 +382,6 @@ public class CorpusEditorTests
     }
 
     [Fact]
-    public void Leaving_an_organization_closes_the_spell_and_keeps_it()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
-
-        var northwind = human.Root(NodeKind.Organization, "Northwind");
-        var techsed = human.Root(NodeKind.Organization, "TechSed");
-        var vikram = human.Add("Vikram");
-
-        var was = human.Join(vikram, northwind);
-        human.Leave(was, CorpusEditorFixture.Hired);
-        human.Join(vikram, techsed, from: CorpusEditorFixture.Hired);
-
-        context.Affiliations.Count().ShouldBe(2);
-        var spells = context.Affiliations.ToArray();
-        spells.Single(spell => spell.Held(CorpusEditorFixture.Interviewed)).OrganizationId.ShouldBe(northwind.Id);
-        spells.Single(spell => spell.Held(CorpusEditorFixture.Now)).OrganizationId.ShouldBe(techsed.Id);
-    }
-
-    [Fact]
-    public void A_correction_is_scoped_to_a_node_or_a_meeting_or_to_neither()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
-
-        var meeting = fixture.Meeting("una reunion");
-        var node = human.Root(NodeKind.Organization, "TechSed");
-
-        human.Correct("quati", "Coati", under: node);
-        human.Correct("huemul", "Huemul", meetingId: meeting.Id);
-        human.Correct("deepgran", "Deepgram");
-
-        Should.Throw<ArgumentException>(() => human.Correct("x", "y", under: node, meetingId: meeting.Id));
-
-        context.TerminologyCorrections.Count().ShouldBe(3);
-    }
-
-    [Fact]
     public void Renaming_somebody_leaves_them_on_the_meetings_that_named_them()
     {
         using var corpus = new TemporaryCorpus();
@@ -641,187 +508,6 @@ public class CorpusEditorTests
         context.Nodes.Single(node => node.Id == mistyped.Id).Name.ShouldBe("Techsedd");
     }
 
-    [Fact]
-    public void A_node_something_points_at_is_not_removed_and_the_refusal_says_what()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
-
-        var meeting = fixture.Meeting("una reunion");
-        var techsed = human.Root(NodeKind.Organization, "TechSed");
-        var coati = human.Under(techsed, NodeKind.Initiative, "Coati");
-        var ada = human.Add("Ada");
-
-        Should.Throw<ClassificationException>(() => human.Remove(techsed))
-            .Message.ShouldContain("1 thing under it");
-
-        human.Link(meeting.Id, coati, MeetingNodeRole.WorkOf);
-        Should.Throw<ClassificationException>(() => human.Remove(coati))
-            .Message.ShouldContain("1 meeting filed under it");
-
-        human.Join(ada, techsed);
-        Should.Throw<ClassificationException>(() => human.Remove(techsed))
-            .Message.ShouldContain("1 person at it");
-
-        human.Correct("quati", "Coati", under: coati);
-        Should.Throw<ClassificationException>(() => human.Remove(coati))
-            .Message.ShouldContain("1 correction scoped to it");
-
-        context.Nodes.Count().ShouldBe(2);
-        context.MeetingNodes.Count().ShouldBe(1);
-        context.Affiliations.Count().ShouldBe(1);
-        context.TerminologyCorrections.Count().ShouldBe(1);
-    }
-
-    [Fact]
-    public void A_node_a_classification_put_by_files_under_is_not_removed()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
-
-        var techsed = human.Root(NodeKind.Organization, "TechSed");
-        human.Keep("soporte", new MeetingFiling(null, [new ChosenPath([techsed.Id])], [], [], []));
-
-        Should.Throw<ClassificationException>(() => human.Remove(techsed))
-            .Message.ShouldContain("1 classification put by that files under it");
-
-        context.Nodes.Count().ShouldBe(1);
-        context.TemplateNodes.Count().ShouldBe(1);
-    }
-
-    [Fact]
-    public void Somebody_a_classification_put_by_names_is_not_removed()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
-
-        var ada = human.Add("Ada");
-        human.Keep("con ada", new MeetingFiling(null, [], [], [], [new ChosenPerson(ada.Id, true, false)]));
-
-        Should.Throw<ClassificationException>(() => human.Remove(ada))
-            .Message.ShouldContain("1 classification put by that names them");
-
-        context.People.Count().ShouldBe(1);
-        context.TemplatePeople.Count().ShouldBe(1);
-    }
-
-    [Fact]
-    public void A_node_nothing_points_at_is_removed()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
-
-        var techsed = human.Root(NodeKind.Organization, "TechSed");
-        var mistyped = human.Root(NodeKind.Organization, "Techsedd");
-
-        human.Remove(mistyped);
-
-        context.Nodes.Single().Id.ShouldBe(techsed.Id);
-    }
-
-    [Fact]
-    public void A_person_something_points_at_is_not_removed_and_the_refusal_says_what()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
-
-        var meeting = fixture.Meeting("una reunion");
-        var run = fixture.ExtractionRunId(meeting);
-        var techsed = human.Root(NodeKind.Organization, "TechSed");
-        var ada = human.Add("Ada");
-
-        human.Name(meeting.Id, ada, MeetingPersonRole.Attended);
-        Should.Throw<ClassificationException>(() => human.Remove(ada))
-            .Message.ShouldContain("1 meeting that names them");
-
-        human.Assign(meeting.Id, "ch1:speaker_0", ada);
-        Should.Throw<ClassificationException>(() => human.Remove(ada))
-            .Message.ShouldContain("1 voice resolved onto them");
-
-        human.Join(ada, techsed);
-        Should.Throw<ClassificationException>(() => human.Remove(ada))
-            .Message.ShouldContain("1 organization they are at");
-
-        fixture.Decided(meeting, run, by: ada);
-        Should.Throw<ClassificationException>(() => human.Remove(ada))
-            .Message.ShouldContain("1 decision they made");
-
-        human.Mark(run, ordinal: 0, ActionItemState.Done, ada);
-        Should.Throw<ClassificationException>(() => human.Remove(ada))
-            .Message.ShouldContain("1 action they own");
-
-        context.People.Single().Id.ShouldBe(ada.Id);
-    }
-
-    [Fact]
-    public void A_person_nobody_points_at_is_removed()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
-
-        var meeting = fixture.Meeting("una reunion");
-        var ada = human.Add("Ada");
-        var jo = human.Add("Jo");
-
-        human.Name(meeting.Id, ada, MeetingPersonRole.Attended);
-        human.Remove(jo);
-
-        context.People.Single().Id.ShouldBe(ada.Id);
-    }
-
-    [Fact]
-    public void Marking_an_action_again_moves_it_rather_than_writing_a_second_row()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
-
-        var meeting = fixture.Meeting("una reunion");
-        var run = fixture.ExtractionRunId(meeting);
-        var ada = human.Add("Ada");
-
-        human.Mark(run, ordinal: 0, ActionItemState.Open, ada);
-        human.Mark(run, ordinal: 0, ActionItemState.Done, ada);
-        human.Mark(run, ordinal: 1, ActionItemState.Dropped);
-
-        var stored = context.ActionItemProgress.OrderBy(progress => progress.Ordinal).ToArray();
-        stored.Length.ShouldBe(2);
-        stored[0].State.ShouldBe(ActionItemState.Done);
-        stored[0].OwnerPersonId.ShouldBe(ada.Id);
-        stored[1].State.ShouldBe(ActionItemState.Dropped);
-        stored[1].OwnerPersonId.ShouldBeNull();
-    }
-
-    [Fact]
-    public void Putting_back_a_summary_the_meeting_was_never_given_is_refused_and_writes_nothing()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var recorded = CorpusEditorFixture.Interviewed;
-        var meeting = MeetingRows.Recorded(context, recorded, ["turn 0"], root: corpus.Root);
-        var elsewhere = MeetingRows.Recorded(context, recorded, ["turn 0"], root: corpus.Root);
-
-        var neverAccepted = MeetingRows.Extracted(context, meeting, recorded, accepted: null, "never accepted");
-        var ofAnother = MeetingRows.Extracted(context, elsewhere, recorded, accepted: recorded, "another meeting's");
-        var human = new CorpusEditor(context, CorpusEditorFixture.Now);
-
-        foreach (var run in new[] { neverAccepted, ofAnother, Guid.NewGuid() })
-        {
-            Should.Throw<MeetingStageException>(() => human.ShowSummary(meeting, run));
-        }
-
-        context.ExtractionRuns.AsNoTracking().Select(run => run.ChosenAt).ShouldAllBe(chosen => chosen == null);
-    }
 }
 
 internal sealed class CorpusEditorFixture

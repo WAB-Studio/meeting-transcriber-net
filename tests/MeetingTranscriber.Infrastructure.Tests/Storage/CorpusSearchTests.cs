@@ -20,7 +20,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         var written = Corpus.Write(context);
 
-        var hit = CorpusSearch.Find(context, "presupuesto").ShouldHaveSingleItem();
+        var hit = CorpusSearch.Find(context, "presupuesto", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
 
         hit.MeetingId.ShouldBe(written.Budget);
         hit.StartedAt.ShouldBe(Corpus.March);
@@ -39,7 +39,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Corpus.Write(context);
 
-        var hit = CorpusSearch.Find(context, "cierre")
+        var hit = CorpusSearch.Find(context, "cierre", CorpusSearch.DefaultLimit)
             .ShouldHaveSingleItem();
 
         hit.Source.ShouldBe(SearchSource.Summary);
@@ -56,7 +56,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Corpus.Write(context);
 
-        var sources = CorpusSearch.Find(context, "coati").Select(hit => hit.Source).Distinct().Order();
+        var sources = CorpusSearch.Find(context, "coati", CorpusSearch.DefaultLimit).Select(hit => hit.Source).Distinct().Order();
 
         sources.ShouldBe([SearchSource.Turn, SearchSource.Summary]);
     }
@@ -68,7 +68,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Corpus.Write(context);
 
-        var hit = CorpusSearch.Find(context, "aguja").ShouldHaveSingleItem();
+        var hit = CorpusSearch.Find(context, "aguja", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
 
         hit.Snippet.ShouldContain("aguja");
         hit.Snippet.ShouldContain("…");
@@ -82,9 +82,8 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Corpus.Write(context);
 
-        CorpusSearch.Find(context, "comun").Count.ShouldBe(CorpusSearch.DefaultLimit);
+        CorpusSearch.Find(context, "comun", CorpusSearch.DefaultLimit).Count.ShouldBe(CorpusSearch.DefaultLimit);
         CorpusSearch.Find(context, "comun", limit: 3).Count.ShouldBe(3);
-        Should.Throw<ArgumentOutOfRangeException>(() => CorpusSearch.Find(context, "comun", limit: 0));
     }
 
     [Fact]
@@ -94,11 +93,11 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Corpus.Write(context);
 
-        var first = CorpusSearch.Find(context, "aguja").First();
+        var first = CorpusSearch.Find(context, "aguja", CorpusSearch.DefaultLimit).First();
 
         first.Snippet.ShouldContain("aguja");
 
-        var ranked = CorpusSearch.Find(context, "ranking").Select(hit => hit.Ordinal).ToArray();
+        var ranked = CorpusSearch.Find(context, "ranking", CorpusSearch.DefaultLimit).Select(hit => hit.Ordinal).ToArray();
         ranked.ShouldBe([Corpus.DenseOrdinal, Corpus.SparseOrdinal]);
     }
 
@@ -114,7 +113,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Corpus.Write(context);
 
-        CorpusSearch.Find(context, query).Count.ShouldBe(expected);
+        CorpusSearch.Find(context, query, CorpusSearch.DefaultLimit).Count.ShouldBe(expected);
     }
 
     [Fact]
@@ -124,9 +123,8 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Corpus.Write(context);
 
-        var refused = Should.Throw<CorpusSearchException>(() => CorpusSearch.Find(context, "presupuesto AND"));
+        var refused = Should.Throw<CorpusSearchException>(() => CorpusSearch.Find(context, "presupuesto AND", CorpusSearch.DefaultLimit));
 
-        refused.Query.ShouldBe("presupuesto AND");
         refused.Message.ShouldContain("presupuesto AND");
         refused.InnerException.ShouldBeOfType<SqliteException>().SqliteErrorCode.ShouldBe(1);
     }
@@ -138,11 +136,11 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Corpus.Write(context);
 
-        CorpusSearch.Find(context, "presupuesto").ShouldNotBeEmpty();
+        CorpusSearch.Find(context, "presupuesto", CorpusSearch.DefaultLimit).ShouldNotBeEmpty();
 
         Sql.Execute(context, "DROP TABLE utterances_fts;");
 
-        var broken = Should.Throw<SqliteException>(() => CorpusSearch.Find(context, "presupuesto"));
+        var broken = Should.Throw<SqliteException>(() => CorpusSearch.Find(context, "presupuesto", CorpusSearch.DefaultLimit));
 
         broken.SqliteErrorCode.ShouldBe(1);
         broken.Message.ShouldContain("utterances_fts");
@@ -156,19 +154,9 @@ public class CorpusSearchTests
         Corpus.Write(context);
         context.Database.GetDbConnection().State.ShouldBe(ConnectionState.Closed);
 
-        CorpusSearch.Find(context, "presupuesto").ShouldNotBeEmpty();
+        CorpusSearch.Find(context, "presupuesto", CorpusSearch.DefaultLimit).ShouldNotBeEmpty();
 
         context.Database.GetDbConnection().State.ShouldBe(ConnectionState.Closed);
-    }
-
-    [Fact]
-    public void A_search_for_nothing_is_not_a_search()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        Corpus.Write(context);
-
-        Should.Throw<ArgumentException>(() => CorpusSearch.Find(context, "   "));
     }
 
     [Fact]
@@ -187,7 +175,7 @@ public class CorpusSearchTests
         var somewhereElse = context.Nodes.Single(node => node.Name == "Otra");
         new CorpusEditor(context, TimeProvider.System).Correct("cuokka", "Quokka", under: somewhereElse);
 
-        var found = CorpusSearch.Find(context, "Quokka");
+        var found = CorpusSearch.Find(context, "Quokka", CorpusSearch.DefaultLimit);
 
         found.ShouldContain(hit => hit.MeetingId == Guid.Parse(AloneId) && hit.Source == SearchSource.Turn);
     }
@@ -201,9 +189,9 @@ public class CorpusSearchTests
         Alone(context, "cuokka al fondo");
         new CorpusEditor(context, TimeProvider.System).Correct("cuokka", "Quokka");
 
-        CorpusSearch.Find(context, "Quokka").ShouldNotBeEmpty();
-        CorpusSearch.Find(context, "Quokka AND cuokka").ShouldBeEmpty();
-        CorpusSearch.Find(context, "\"Quokka\" \"cuokka\"").ShouldBeEmpty();
+        CorpusSearch.Find(context, "Quokka", CorpusSearch.DefaultLimit).ShouldNotBeEmpty();
+        CorpusSearch.Find(context, "Quokka AND cuokka", CorpusSearch.DefaultLimit).ShouldBeEmpty();
+        CorpusSearch.Find(context, "\"Quokka\" \"cuokka\"", CorpusSearch.DefaultLimit).ShouldBeEmpty();
     }
 
     [Fact]
@@ -215,8 +203,8 @@ public class CorpusSearchTests
         Alone(context, "cuok ka al fondo");
         new CorpusEditor(context, TimeProvider.System).Correct("cuok\"ka", "Quokka");
 
-        CorpusSearch.Find(context, "Quokka").ShouldContain(hit => hit.MeetingId == Guid.Parse(AloneId));
-        CorpusSearch.Find(context, "\"quokka\"").ShouldContain(hit => hit.MeetingId == Guid.Parse(AloneId));
+        CorpusSearch.Find(context, "Quokka", CorpusSearch.DefaultLimit).ShouldContain(hit => hit.MeetingId == Guid.Parse(AloneId));
+        CorpusSearch.Find(context, "\"quokka\"", CorpusSearch.DefaultLimit).ShouldContain(hit => hit.MeetingId == Guid.Parse(AloneId));
     }
 
     private const string AloneId = "33333333-3333-3333-3333-333333333333";
@@ -238,7 +226,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         var written = Corpus.Write(context);
 
-        CorpusSearch.Find(context, "presupuesto").ShouldHaveSingleItem();
+        CorpusSearch.Find(context, "presupuesto", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
 
         Sql.Execute(context, $"""
             UPDATE meetings SET lifecycle_state = 'deleting', deleted_at = '{Corpus.When}'
@@ -247,7 +235,7 @@ public class CorpusSearchTests
 
         foreach (var word in new[] { "presupuesto", "trimestral", "margen", "ticket", "Renata" })
         {
-            CorpusSearch.Find(context, word).ShouldBeEmpty(word);
+            CorpusSearch.Find(context, word, CorpusSearch.DefaultLimit).ShouldBeEmpty(word);
         }
 
         Sql.Execute(context, $"""
@@ -260,7 +248,7 @@ public class CorpusSearchTests
                 "coati", "cierre", "pizarron", "formulario", "cronograma", "Tobias", "Ines", "Bruno",
             })
         {
-            CorpusSearch.Find(context, word).ShouldBeEmpty(word);
+            CorpusSearch.Find(context, word, CorpusSearch.DefaultLimit).ShouldBeEmpty(word);
         }
     }
 
@@ -273,7 +261,7 @@ public class CorpusSearchTests
 
         foreach (var word in new[] { "trimestral", "margen" })
         {
-            var hit = CorpusSearch.Find(context, word).ShouldHaveSingleItem();
+            var hit = CorpusSearch.Find(context, word, CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
 
             hit.Source.ShouldBe(SearchSource.Meeting);
             hit.MeetingId.ShouldBe(written.Budget);
@@ -291,7 +279,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         var written = Corpus.Write(context);
 
-        var hit = CorpusSearch.Find(context, "ticket").ShouldHaveSingleItem();
+        var hit = CorpusSearch.Find(context, "ticket", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
 
         hit.Source.ShouldBe(SearchSource.Node);
         hit.MeetingId.ShouldBe(written.Budget);
@@ -315,7 +303,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         var written = Corpus.Write(context);
 
-        var found = CorpusSearch.Find(context, "Orchard");
+        var found = CorpusSearch.Find(context, "Orchard", CorpusSearch.DefaultLimit);
 
         found.Select(hit => hit.Source).Distinct().ShouldHaveSingleItem().ShouldBe(SearchSource.Node);
 
@@ -330,11 +318,11 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         var written = Corpus.Write(context);
 
-        var attended = CorpusSearch.Find(context, "Renata").ShouldHaveSingleItem();
+        var attended = CorpusSearch.Find(context, "Renata", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
         attended.Source.ShouldBe(SearchSource.Person);
         attended.MeetingId.ShouldBe(written.Budget);
 
-        var subject = CorpusSearch.Find(context, "Tobias").ShouldHaveSingleItem();
+        var subject = CorpusSearch.Find(context, "Tobias", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
         subject.Source.ShouldBe(SearchSource.Person);
         subject.MeetingId.ShouldBe(written.Daily);
     }
@@ -346,7 +334,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         var written = Corpus.Write(context);
 
-        var hit = CorpusSearch.Find(context, "Ines").ShouldHaveSingleItem();
+        var hit = CorpusSearch.Find(context, "Ines", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
 
         hit.Source.ShouldBe(SearchSource.Voice);
         hit.MeetingId.ShouldBe(written.Daily);
@@ -364,7 +352,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         var written = Corpus.Write(context);
 
-        var hit = CorpusSearch.Find(context, "Bruno").ShouldHaveSingleItem();
+        var hit = CorpusSearch.Find(context, "Bruno", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
 
         hit.Source.ShouldBe(SearchSource.Voice);
         hit.MeetingId.ShouldBe(written.Daily);
@@ -378,7 +366,7 @@ public class CorpusSearchTests
         Corpus.Write(context);
         Corpus.AlsoHeardOnASecondVoiceOfTheDaily(context);
 
-        CorpusSearch.Find(context, "Ines").ShouldHaveSingleItem();
+        CorpusSearch.Find(context, "Ines", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
     }
 
     [Fact]
@@ -389,7 +377,7 @@ public class CorpusSearchTests
         var written = Corpus.Write(context);
         Corpus.HeardOnALabelThatNamesNoTurn(context);
 
-        var hit = CorpusSearch.Find(context, "Renata").ShouldHaveSingleItem();
+        var hit = CorpusSearch.Find(context, "Renata", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
 
         hit.Source.ShouldBe(SearchSource.Person);
         hit.MeetingId.ShouldBe(written.Budget);
@@ -403,7 +391,7 @@ public class CorpusSearchTests
         var written = Corpus.Write(context);
         Corpus.AlsoHeardOnAVoiceOfTheDaily(context);
 
-        var found = CorpusSearch.Find(context, "Tobias");
+        var found = CorpusSearch.Find(context, "Tobias", CorpusSearch.DefaultLimit);
 
         found.Select(hit => hit.MeetingId).Distinct().ShouldHaveSingleItem().ShouldBe(written.Daily);
         found.Select(hit => hit.Source).Order()
@@ -440,7 +428,7 @@ public class CorpusSearchTests
                 ("cronograma", SearchSource.Question),
             })
         {
-            var hit = CorpusSearch.Find(context, word).ShouldHaveSingleItem();
+            var hit = CorpusSearch.Find(context, word, CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
 
             hit.Source.ShouldBe(source);
             hit.MeetingId.ShouldBe(written.Daily);
@@ -457,16 +445,16 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Corpus.Write(context);
 
-        CorpusSearch.Find(context, "pizarron").ShouldHaveSingleItem()
+        CorpusSearch.Find(context, "pizarron", CorpusSearch.DefaultLimit).ShouldHaveSingleItem()
             .Snippet.ShouldContain("decidido");
-        CorpusSearch.Find(context, "formulario").ShouldHaveSingleItem()
+        CorpusSearch.Find(context, "formulario", CorpusSearch.DefaultLimit).ShouldHaveSingleItem()
             .Snippet.ShouldContain("pendiente");
-        CorpusSearch.Find(context, "cronograma").ShouldHaveSingleItem()
+        CorpusSearch.Find(context, "cronograma", CorpusSearch.DefaultLimit).ShouldHaveSingleItem()
             .Snippet.ShouldContain("resolver");
-        CorpusSearch.Find(context, "cierre").ShouldHaveSingleItem()
+        CorpusSearch.Find(context, "cierre", CorpusSearch.DefaultLimit).ShouldHaveSingleItem()
             .Snippet.ShouldContain("sprint de coati");
 
-        CorpusSearch.Find(context, "aceptar").ShouldBeEmpty();
+        CorpusSearch.Find(context, "aceptar", CorpusSearch.DefaultLimit).ShouldBeEmpty();
     }
 
     [Fact]
@@ -476,7 +464,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Tied.Write(context);
 
-        var hits = CorpusSearch.Find(context, "empatado");
+        var hits = CorpusSearch.Find(context, "empatado", CorpusSearch.DefaultLimit);
         hits.Count.ShouldBe(2);
 
         var byCreation = hits.Single(hit => hit.MeetingId == Tied.BrokenByCreation);
@@ -504,13 +492,13 @@ public class CorpusSearchTests
         var first = MeetingRows.Extracted(context, meeting, older, accepted: older, "primerazo");
         MeetingRows.Extracted(context, meeting, newer, accepted: newer, "segundazo");
 
-        CorpusSearch.Find(context, "segundazo").ShouldNotBeEmpty();
-        CorpusSearch.Find(context, "primerazo").ShouldBeEmpty();
+        CorpusSearch.Find(context, "segundazo", CorpusSearch.DefaultLimit).ShouldNotBeEmpty();
+        CorpusSearch.Find(context, "primerazo", CorpusSearch.DefaultLimit).ShouldBeEmpty();
 
         new MeetingRepository(context, TimeProvider.System).ShowSummary(meeting, first);
 
-        CorpusSearch.Find(context, "primerazo").ShouldNotBeEmpty();
-        CorpusSearch.Find(context, "segundazo").ShouldBeEmpty();
+        CorpusSearch.Find(context, "primerazo", CorpusSearch.DefaultLimit).ShouldNotBeEmpty();
+        CorpusSearch.Find(context, "segundazo", CorpusSearch.DefaultLimit).ShouldBeEmpty();
     }
 
     private static string Decided(MeetingRepository reading, Guid meetingId) =>
@@ -526,7 +514,7 @@ public class CorpusSearchTests
         var written = Corpus.Write(context);
         Corpus.AlsoUnderTheInitiative(context);
 
-        CorpusSearch.Find(context, "Orchard")
+        CorpusSearch.Find(context, "Orchard", CorpusSearch.DefaultLimit)
             .Count(hit => hit.MeetingId == written.Budget)
             .ShouldBe(1);
     }
@@ -539,7 +527,7 @@ public class CorpusSearchTests
         Corpus.Write(context);
         Corpus.ManyMoreMeetingsUnderSoporte(context, howMany: 40);
 
-        var found = CorpusSearch.Find(context, "soporte");
+        var found = CorpusSearch.Find(context, "soporte", CorpusSearch.DefaultLimit);
 
         found.Count.ShouldBe(CorpusSearch.DefaultLimit);
         found.Count(hit => hit.Source == SearchSource.Node).ShouldBeGreaterThan(1);

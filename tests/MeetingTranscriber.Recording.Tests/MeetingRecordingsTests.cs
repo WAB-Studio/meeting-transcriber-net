@@ -310,7 +310,7 @@ public sealed class MeetingRecordingsTests : IDisposable
         CorpusDatabaseGone();
 
         var card = MeetingManifest.Read(
-            CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(recorded, "manifest.json")));
+            CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(recorded, "manifest.json")))!;
 
         card.MeetingId.ShouldBe(recorded);
         card.StartedAt.ShouldBe(now);

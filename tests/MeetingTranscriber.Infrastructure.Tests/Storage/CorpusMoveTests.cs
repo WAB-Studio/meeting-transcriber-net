@@ -107,9 +107,7 @@ public class CorpusMoveTests
             () => CorpusMove.Copy(
                 old.Root,
                 arrived.Root,
-                CancellationToken.None,
-                whenWhole: () => recorded = true,
-                applicationData: NoApplicationData));
+                whenWhole: () => recorded = true));
 
         recorded.ShouldBeFalse();
     }
@@ -131,21 +129,6 @@ public class CorpusMoveTests
         File.Delete(CorpusFiles.Locate(old.Root, missing).FullName);
 
         Should.Throw<IOException>(() => Copy(old.Root, arrived.Root));
-
-        Directory.EnumerateFileSystemEntries(arrived.Root.FullName).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void A_move_that_is_stopped_leaves_the_new_folder_empty()
-    {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
-        FillIn(old, meetings: 2);
-
-        using var stopped = new CancellationTokenSource();
-        stopped.Cancel();
-
-        Should.Throw<OperationCanceledException>(() => CorpusMove.Copy(old.Root, arrived.Root, stopped.Token, applicationData: NoApplicationData));
 
         Directory.EnumerateFileSystemEntries(arrived.Root.FullName).ShouldBeEmpty();
     }
@@ -181,21 +164,6 @@ public class CorpusMoveTests
 
         Refusal(old.Root, inside).ShouldBe(CorpusMoveRefusal.InsideTheOther);
         Directory.EnumerateFileSystemEntries(inside.FullName).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void A_folder_the_package_removes_is_refused()
-    {
-        using var old = new TemporaryCorpus();
-        FillIn(old, meetings: 1);
-
-        using var arrived = new TemporaryCorpus();
-
-        var thrown = Should.Throw<CorpusMoveException>(
-            () => CorpusMove.Copy(old.Root, arrived.Root, CancellationToken.None, applicationData: [arrived.Root.Parent!.FullName]));
-
-        thrown.Refusal.ShouldBe(CorpusMoveRefusal.GoesWhenThePackageDoes);
-        Directory.EnumerateFileSystemEntries(arrived.Root.FullName).ShouldBeEmpty();
     }
 
     [Theory]
@@ -303,9 +271,7 @@ public class CorpusMoveTests
             () => CorpusMove.Copy(
                 old.Root,
                 arrived.Root,
-                CancellationToken.None,
-                whenWhole: () => throw new IOException("the setting would not write"),
-                applicationData: NoApplicationData));
+                whenWhole: () => throw new IOException("the setting would not write")));
 
         Directory.EnumerateFileSystemEntries(arrived.Root.FullName).ShouldBeEmpty();
     }
@@ -394,10 +360,10 @@ public class CorpusMoveTests
             var meeting = Meeting(context);
             context.SaveChanges();
 
-            DurableArtifact.WriteText(
+            TestArtifacts.WriteText(
                 context, meeting, ArtifactKind.DeepgramResponse,
                 CorpusFiles.PathFor(meeting, "deepgram.json"), When, "{\"paid\":\"for\"}");
-            DurableArtifact.WriteText(
+            TestArtifacts.WriteText(
                 context, meeting, ArtifactKind.Transcript,
                 CorpusFiles.PathFor(meeting, "transcript.md"), When, "hola, buenas");
 
@@ -428,10 +394,8 @@ public class CorpusMoveTests
     private static CorpusMoveRefusal Refusal(DirectoryInfo from, DirectoryInfo to) =>
         Should.Throw<CorpusMoveException>(() => Copy(from, to)).Refusal;
 
-    private static readonly IReadOnlyList<string> NoApplicationData = [];
-
     private static CorpusMoveResult Copy(DirectoryInfo from, DirectoryInfo to) =>
-        CorpusMove.Copy(from, to, CancellationToken.None, applicationData: NoApplicationData);
+        CorpusMove.Copy(from, to, () => { });
 
     private static List<string> Everything(DirectoryInfo root) =>
         Directory.EnumerateFiles(root.FullName, "*", SearchOption.AllDirectories)

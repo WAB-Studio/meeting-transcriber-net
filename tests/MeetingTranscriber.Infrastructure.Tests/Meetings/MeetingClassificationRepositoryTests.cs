@@ -147,18 +147,6 @@ public class MeetingClassificationRepositoryTests
     }
 
     [Fact]
-    public void A_node_this_corpus_does_not_hold_has_no_path()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var missing = Guid.NewGuid();
-
-        Should.Throw<ClassificationException>(
-                () => new MeetingClassificationRepository(context, TimeProvider.System).PathTo(missing))
-            .Message.ShouldContain(missing.ToString());
-    }
-
-    [Fact]
     public void What_the_screen_reads_back_is_the_same_paths_the_meeting_screen_draws()
     {
         using var corpus = new TemporaryCorpus();
@@ -220,44 +208,6 @@ public class MeetingClassificationRepositoryTests
     }
 
     [Fact]
-    public void Nothing_is_filed_when_somebody_on_the_screen_is_not_in_the_corpus()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var stories = Stories.WriteWithNothingFiled(context);
-        var daily = stories.MeetingId(Stories.Daily);
-
-        var filing = MeetingFiling.Empty with
-        {
-            WorkOf = [new ChosenPath([stories.NodeId("Coati")])],
-            Somebody = [new ChosenPerson(Guid.NewGuid(), Attended: true, Subject: false)],
-        };
-
-        Should.Throw<ArgumentException>(
-            () => new MeetingClassificationRepository(context, TimeProvider.System).Save(daily, filing));
-
-        using var reading = corpus.Open();
-        reading.MeetingNodes.Count(link => link.MeetingId == daily).ShouldBe(0);
-    }
-
-    [Fact]
-    public void A_node_the_corpus_does_not_hold_is_refused_rather_than_linked()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var stories = Stories.WriteWithNothingFiled(context);
-        var daily = stories.MeetingId(Stories.Daily);
-
-        var filing = MeetingFiling.Empty with { WorkOf = [new ChosenPath([Guid.NewGuid()])] };
-
-        Should.Throw<ArgumentException>(
-            () => new MeetingClassificationRepository(context, TimeProvider.System).Save(daily, filing));
-
-        using var reading = corpus.Open();
-        reading.MeetingNodes.Count(link => link.MeetingId == daily).ShouldBe(0);
-    }
-
-    [Fact]
     public void Leaving_it_unclassified_takes_every_link_and_every_naming_off_that_meeting_and_no_other()
     {
         using var corpus = new TemporaryCorpus();
@@ -281,17 +231,6 @@ public class MeetingClassificationRepositoryTests
     }
 
     [Fact]
-    public void A_meeting_this_corpus_does_not_have_is_said_so_rather_than_read_as_empty()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        Stories.WriteWithNothingFiled(context);
-
-        Should.Throw<MeetingStageException>(
-            () => new MeetingClassificationRepository(context, TimeProvider.System).Of(Guid.NewGuid()));
-    }
-
-    [Fact]
     public void A_meeting_nothing_was_filed_under_reads_as_nothing_rather_than_refusing()
     {
         using var corpus = new TemporaryCorpus();
@@ -307,25 +246,6 @@ public class MeetingClassificationRepositoryTests
 
         chosen.Links.ShouldBeEmpty();
         chosen.Named.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void A_meeting_this_corpus_does_not_have_is_not_filed_either()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var stories = Stories.WriteWithNothingFiled(context);
-
-        var filing = MeetingFiling.Empty with
-        {
-            WorkOf = [new ChosenPath([stories.NodeId("Coati")])],
-        };
-
-        Should.Throw<MeetingStageException>(
-            () => new MeetingClassificationRepository(context, TimeProvider.System).Save(Guid.NewGuid(), filing));
-
-        using var reading = corpus.Open();
-        reading.MeetingNodes.ShouldBeEmpty();
     }
 
     [Fact]

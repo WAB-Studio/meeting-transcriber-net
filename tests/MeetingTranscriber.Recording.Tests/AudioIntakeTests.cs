@@ -208,7 +208,7 @@ public sealed class AudioIntakeTests : IDisposable
         // what the audio is and what the meeting started, was spoken in and was called, and never for
         // its identity, so a folder handed over twice cannot land on top of a meeting already here.
         brought.MeetingId.ShouldNotBe(MeetingManifest.Read(
-            new FileInfo(Path.Combine(folder.FullName, MeetingManifest.FileName))).MeetingId);
+            new FileInfo(Path.Combine(folder.FullName, MeetingManifest.FileName)))!.MeetingId);
     }
 
     /// <summary>
@@ -224,7 +224,7 @@ public sealed class AudioIntakeTests : IDisposable
     public void A_folder_this_application_recorded_says_when_it_started_what_it_was_in_and_what_it_was_called()
     {
         var folder = Recorded(language: "en", title: "Kickoff con el cliente");
-        var card = MeetingManifest.Read(new FileInfo(Path.Combine(folder.FullName, MeetingManifest.FileName)));
+        var card = MeetingManifest.Read(new FileInfo(Path.Combine(folder.FullName, MeetingManifest.FileName)))!;
 
         using var context = corpus.OpenMigrated();
         AudioIntake.Bring(

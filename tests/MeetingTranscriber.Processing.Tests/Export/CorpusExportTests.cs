@@ -59,7 +59,7 @@ public class CorpusExportTests
         var zenobia = human.Add("Zenobia");
         human.Assign(meeting, MeetingRows.SpeakerLabel, zenobia);
         var correction = human.Correct("quati", "Coati");
-        human.Describe(context.Meetings.First(row => row.Id == meeting), "Zoológico", "nota privada");
+        human.Rename(context.Meetings.First(row => row.Id == meeting), "Zoológico");
 
         var row = context.Meetings.AsNoTracking().First(candidate => candidate.Id == meeting);
         var own = TranscriptRenderer.Render(
@@ -72,7 +72,7 @@ public class CorpusExportTests
                 new Dictionary<string, string> { [MeetingRows.SpeakerLabel] = "Zenobia" },
                 [correction]),
             new MeetingRepository(context, TimeProvider.System).EveryTurn(meeting)).Markdown;
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context, meeting, ArtifactKind.Transcript, CorpusFiles.PathFor(meeting, "transcript.md"), Then, own);
 
         own.ShouldContain("Zenobia");
@@ -201,7 +201,7 @@ public class CorpusExportTests
         var human = new CorpusEditor(context, Then);
         var node = human.Root(NodeKind.Organization, "Acme");
         human.Link(meeting, node, MeetingNodeRole.Counterpart);
-        human.Describe(context.Meetings.First(row => row.Id == meeting), "Con manos", "la nota");
+        human.Rename(context.Meetings.First(row => row.Id == meeting), "Con manos");
         human.Assign(meeting, MeetingRows.SpeakerLabel, human.Add("Zenobia"));
         human.Correct("quati", "Coati", under: node);
 
@@ -383,14 +383,14 @@ public class CorpusExportTests
     {
         var meeting = MeetingRows.Recorded(context, Then, [said], title: title, root: root);
 
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context, meeting, ArtifactKind.DeepgramResponse, CorpusFiles.PathFor(meeting, "deepgram.json"), Then, "{\"paid\":true}");
 
         return meeting;
     }
 
     private static void Extraction(CorpusDbContext context, Guid meeting, string json) =>
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context,
             meeting,
             ArtifactKind.Extraction,

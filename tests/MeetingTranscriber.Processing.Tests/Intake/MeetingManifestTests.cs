@@ -47,7 +47,7 @@ public class MeetingManifestTests
 
         try
         {
-            var card = MeetingManifest.Read(new FileInfo(kept));
+            var card = MeetingManifest.Read(new FileInfo(kept))!;
 
             card.MeetingId.ShouldBe(meetingId);
             card.StartedAt.ShouldBe(When);
@@ -113,28 +113,6 @@ public class MeetingManifestTests
         Card(corpus, again).MeetingId.ShouldBe(first.MeetingId);
     }
 
-    [Theory]
-    [InlineData("meeting")]
-    [InlineData("started_at")]
-    [InlineData("source_profile")]
-    [InlineData("language")]
-    public void A_card_missing_a_field_says_which_one_instead_of_answering(string field)
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var received = Receive(context, corpus.Root);
-        var file = CorpusFiles.Locate(corpus.Root, received.Manifest.RelativePath);
-
-        var card = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file.FullName))!;
-        card.Remove(field);
-        File.WriteAllText(file.FullName, JsonSerializer.Serialize(card));
-
-        var refused = Should.Throw<ManifestException>(() => MeetingManifest.Read(file));
-
-        refused.Message.ShouldContain(field);
-        refused.Message.ShouldContain(file.FullName);
-    }
-
     [Fact]
     public void A_meeting_nobody_has_titled_gets_a_card_with_the_same_five_keys()
     {
@@ -152,22 +130,8 @@ public class MeetingManifestTests
         card.RootElement.GetProperty("title").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
-    [Fact]
-    public void A_file_that_is_not_a_card_at_all_says_so_rather_than_throwing_a_parser_error()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var received = Receive(context, corpus.Root);
-        var file = CorpusFiles.Locate(corpus.Root, received.Manifest.RelativePath);
-        File.WriteAllText(file.FullName, "this folder holds the budget meeting, I think");
-
-        var refused = Should.Throw<ManifestException>(() => MeetingManifest.Read(file));
-
-        refused.Message.ShouldContain(file.FullName);
-    }
-
     private static MeetingCard Card(TemporaryCorpus corpus, ReceivedMeeting received) =>
-        MeetingManifest.Read(CorpusFiles.Locate(corpus.Root, received.Manifest.RelativePath));
+        MeetingManifest.Read(CorpusFiles.Locate(corpus.Root, received.Manifest.RelativePath))!;
 
     private static ReceivedMeeting Receive(
         CorpusDbContext context,

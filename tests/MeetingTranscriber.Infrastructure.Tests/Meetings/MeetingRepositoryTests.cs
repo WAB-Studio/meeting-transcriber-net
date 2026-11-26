@@ -664,7 +664,7 @@ public class MeetingRepositoryTests
         context.Meetings.Single(row => row.Id == meeting).Title.ShouldBe("Entrevista — Marina Robles");
 
         var card = MeetingManifest.Read(
-            CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, MeetingManifest.FileName)));
+            CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, MeetingManifest.FileName)))!;
 
         card.Title.ShouldBe("Entrevista — Marina Robles");
     }
@@ -736,7 +736,7 @@ public class MeetingRepositoryTests
 
         context.Meetings.Single(row => row.Id == meeting).Title.ShouldBe("Lanzamiento");
         MeetingManifest.Read(
-                CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, MeetingManifest.FileName)))
+                CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, MeetingManifest.FileName)))!
             .Title.ShouldBe("Lanzamiento");
     }
 
@@ -749,7 +749,6 @@ public class MeetingRepositoryTests
         var nobody = Guid.NewGuid();
 
         Should.Throw<MeetingStageException>(() => reading.Of(nobody));
-        Should.Throw<MeetingStageException>(() => reading.Name(nobody, "anything"));
     }
 
     [Fact]

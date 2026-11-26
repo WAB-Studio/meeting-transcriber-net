@@ -37,7 +37,7 @@ public class CorpusRebuildTests
             var manifest = context.Artifacts.Single(
                 artifact => artifact.MeetingId == meeting && artifact.Kind == ArtifactKind.Manifest);
             manifest.Origin.ShouldBe(ArtifactOrigin.Source);
-            MeetingManifest.Read(CorpusFiles.Locate(corpus.Root, manifest.RelativePath))
+            MeetingManifest.Read(CorpusFiles.Locate(corpus.Root, manifest.RelativePath))!
                 .MeetingId.ShouldBe(meeting);
         }
     }
@@ -57,7 +57,7 @@ public class CorpusRebuildTests
 
         var manifest = context.Artifacts.Single(
             artifact => artifact.MeetingId == meeting && artifact.Kind == ArtifactKind.Manifest);
-        MeetingManifest.Read(CorpusFiles.Locate(corpus.Root, manifest.RelativePath))
+        MeetingManifest.Read(CorpusFiles.Locate(corpus.Root, manifest.RelativePath))!
             .Title.ShouldBe("la que renombraron después");
     }
 
@@ -151,8 +151,7 @@ public class CorpusRebuildTests
 
         var human = new CorpusEditor(context, TimeProvider.System);
         var techsed = human.Root(NodeKind.Organization, "TechSed");
-        var somebody = human.Add("Renata");
-        human.SetMe(somebody);
+        var somebody = human.SetMe("Renata");
         human.Join(somebody, techsed);
         human.Link(meeting, techsed, MeetingNodeRole.WorkOf);
         human.Name(meeting, somebody, MeetingPersonRole.Attended);
@@ -427,7 +426,7 @@ public class CorpusRebuildTests
         MeetingManifest.Read(CorpusFiles.Locate(
                 corpus.Root,
                 context.Artifacts.Single(artifact => artifact.MeetingId == unreadable
-                    && artifact.Kind == ArtifactKind.Manifest).RelativePath))
+                    && artifact.Kind == ArtifactKind.Manifest).RelativePath))!
             .MeetingId.ShouldBe(unreadable);
         context.Utterances.ShouldAllBe(turn => turn.MeetingId != unreadable);
         CorpusIntegrity.Check(context).ShouldBeEmpty();

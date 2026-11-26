@@ -250,7 +250,7 @@ public class CorpusRebuildTests
 
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var coati = human.Under(techsed, NodeKind.Initiative, "Coati");
-        var ada = human.Add("Ada");
+        var ada = human.SetMe("Ada");
         var jo = human.Add("Jo");
         human.Keep(
             "trabajo",
@@ -261,7 +261,6 @@ public class CorpusRebuildTests
                 [],
                 [new ChosenPerson(jo.Id, Attended: true, Subject: false)]));
 
-        human.SetMe(ada);
         human.Join(ada, techsed);
         human.Link(meeting, coati, MeetingNodeRole.WorkOf);
         human.Link(meeting, techsed, MeetingNodeRole.Counterpart);
@@ -269,13 +268,12 @@ public class CorpusRebuildTests
         human.Name(meeting, jo, MeetingPersonRole.Subject);
         human.Assign(meeting, "ch1:speaker_0", ada);
         human.Correct("quati", "Coati", under: coati);
-        human.Mark(Guid.Parse(ExtractionRunId), ordinal: 0, ActionItemState.Done, jo);
 
         Sql.Execute(context, $"UPDATE extraction_runs SET accepted_at = '{When}' WHERE id = '{ExtractionRunId}';");
         human.ShowSummary(meeting, Guid.Parse(ExtractionRunId));
 
         var stored = context.Meetings.Find(meeting)!;
-        human.Describe(stored, "la daily del equipo", "arranca el sprint");
+        human.Rename(stored, "la daily del equipo");
     }
 
     private static void Rebuild(CorpusDbContext context)

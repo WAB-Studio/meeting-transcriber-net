@@ -175,7 +175,7 @@ public class CorpusMigrationTests
                 ("cañerias", SearchSource.Question),
             })
         {
-            CorpusSearch.Find(context, word).ShouldHaveSingleItem(word).Source.ShouldBe(source, word);
+            CorpusSearch.Find(context, word, CorpusSearch.DefaultLimit).ShouldHaveSingleItem(word).Source.ShouldBe(source, word);
         }
 
         CorpusIntegrity.Check(context).ShouldBeEmpty();
@@ -226,8 +226,8 @@ public class CorpusMigrationTests
 
         context.Database.Migrate();
 
-        CorpusSearch.Find(context, "limonero").ShouldHaveSingleItem().Source.ShouldBe(SearchSource.Meeting);
-        CorpusSearch.Find(context, "almendro").ShouldBeEmpty();
+        CorpusSearch.Find(context, "limonero", CorpusSearch.DefaultLimit).ShouldHaveSingleItem().Source.ShouldBe(SearchSource.Meeting);
+        CorpusSearch.Find(context, "almendro", CorpusSearch.DefaultLimit).ShouldBeEmpty();
         CorpusIntegrity.Check(context).ShouldBeEmpty();
     }
 

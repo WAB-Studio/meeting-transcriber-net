@@ -35,12 +35,12 @@ public class ArtifactReconcilerTests
         var meeting = Recorded(context);
         var leftover = Drop(corpus, $"meetings/{meeting}/transcript.md.f00d{CorpusFiles.UnfinishedSuffix}", "half");
 
-        var finding = ArtifactReconciler.Check(context).ShouldHaveSingleItem();
+        var finding = ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem();
         finding.State.ShouldBe(ArtifactState.Unfinished);
         finding.RelativePath.ShouldBe(leftover);
 
         ArtifactReconciler.Sweep(context).Removed.ShouldBe([leftover]);
-        ArtifactReconciler.Check(context).ShouldBeEmpty();
+        ArtifactReconciler.Check(context, verifyContents: false).ShouldBeEmpty();
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class ArtifactReconcilerTests
         var replaced = Aside(corpus, meeting, "transcript.md", "the rendering before this one");
         var missing = Aside(corpus, meeting, "utterances.jsonl", "the turns before these");
 
-        var reported = ArtifactReconciler.Check(context);
+        var reported = ArtifactReconciler.Check(context, verifyContents: false);
 
         reported.Select(finding => finding.RelativePath).ShouldBe([replaced, missing]);
         reported.ShouldAllBe(finding => finding.State == ArtifactState.Superseded);
@@ -69,7 +69,7 @@ public class ArtifactReconcilerTests
         File.ReadAllText(CorpusFiles.Locate(corpus.Root, missing).FullName)
             .ShouldBe("the turns before these");
 
-        var left = ArtifactReconciler.Check(context).ShouldHaveSingleItem();
+        var left = ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem();
         left.State.ShouldBe(ArtifactState.Superseded);
         left.RelativePath.ShouldBe(missing);
     }
@@ -86,7 +86,7 @@ public class ArtifactReconcilerTests
             $"meetings/{meeting}/transcript.md.f00d{CorpusFiles.SupersededSuffix}",
             "somebody else's idea of a backup");
 
-        var finding = ArtifactReconciler.Check(context).ShouldHaveSingleItem();
+        var finding = ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem();
         finding.State.ShouldBe(ArtifactState.Unrecorded);
         finding.RelativePath.ShouldBe(theirs);
 
@@ -109,7 +109,7 @@ public class ArtifactReconcilerTests
 
         swept.Removed.ShouldBe([replaced]);
         swept.Left.ShouldBeEmpty("nothing has it open, so nothing is waiting on anything");
-        ArtifactReconciler.Check(context).ShouldBeEmpty();
+        ArtifactReconciler.Check(context, verifyContents: false).ShouldBeEmpty();
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public class ArtifactReconcilerTests
         var meeting = Recorded(context);
         var orphan = Drop(corpus, $"meetings/{meeting}/deepgram.json", "{\"paid\":true}");
 
-        var finding = ArtifactReconciler.Check(context).ShouldHaveSingleItem();
+        var finding = ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem();
         finding.State.ShouldBe(ArtifactState.Unrecorded);
         finding.RelativePath.ShouldBe(orphan);
 
@@ -152,7 +152,7 @@ public class ArtifactReconcilerTests
 
         CorpusFiles.Locate(corpus.Root, artifact.RelativePath).Delete();
 
-        var finding = ArtifactReconciler.Check(context).ShouldHaveSingleItem();
+        var finding = ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem();
         finding.State.ShouldBe(ArtifactState.Missing);
         finding.RelativePath.ShouldBe(artifact.RelativePath);
     }
@@ -167,7 +167,7 @@ public class ArtifactReconcilerTests
 
         File.WriteAllText(CorpusFiles.Locate(corpus.Root, artifact.RelativePath).FullName, "cut");
 
-        ArtifactReconciler.Check(context).ShouldHaveSingleItem()
+        ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem()
             .State.ShouldBe(ArtifactState.Changed);
     }
 
@@ -181,7 +181,7 @@ public class ArtifactReconcilerTests
 
         File.WriteAllText(CorpusFiles.Locate(corpus.Root, artifact.RelativePath).FullName, "a rewriting");
 
-        ArtifactReconciler.Check(context).ShouldBeEmpty();
+        ArtifactReconciler.Check(context, verifyContents: false).ShouldBeEmpty();
         ArtifactReconciler.Check(context, verifyContents: true).ShouldHaveSingleItem()
             .State.ShouldBe(ArtifactState.Changed);
     }
@@ -194,7 +194,7 @@ public class ArtifactReconcilerTests
         var meeting = Recorded(context);
         var block = Drop(corpus, $"spool/{meeting}/loopback.blocks", "pcm");
 
-        var finding = ArtifactReconciler.Check(context).ShouldHaveSingleItem();
+        var finding = ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem();
         finding.State.ShouldBe(ArtifactState.Spooled);
         finding.RelativePath.ShouldBe(block);
 
@@ -209,7 +209,7 @@ public class ArtifactReconcilerTests
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context);
 
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context,
             meeting,
             ArtifactKind.SpoolBlock,
@@ -236,7 +236,7 @@ public class ArtifactReconcilerTests
             Drop(corpus, $"spool/{meeting}/{mark}", string.Empty);
         }
 
-        var findings = ArtifactReconciler.Check(context);
+        var findings = ArtifactReconciler.Check(context, verifyContents: false);
 
         findings.Select(finding => finding.RelativePath).ShouldBe(carrying, ignoreOrder: true);
         findings.ShouldAllBe(finding => finding.State == ArtifactState.Spooled);
@@ -251,7 +251,7 @@ public class ArtifactReconcilerTests
         var blocks = Drop(corpus, $"spool/{meeting}/loopback.blocks", "pcm");
         var poured = Drop(corpus, $"spool/{meeting}/audio.wav", "riff");
 
-        var findings = ArtifactReconciler.Check(context);
+        var findings = ArtifactReconciler.Check(context, verifyContents: false);
 
         findings.ShouldAllBe(finding => finding.State == ArtifactState.Spooled);
         var aboutBlocks = findings.Single(finding => finding.RelativePath == blocks).Detail;
@@ -272,7 +272,7 @@ public class ArtifactReconcilerTests
         var card = Drop(corpus, $"spool/{meeting}/manifest.json", "{}");
         var changes = Drop(corpus, $"spool/{meeting}/changes.jsonl", "{}");
 
-        var findings = ArtifactReconciler.Check(context);
+        var findings = ArtifactReconciler.Check(context, verifyContents: false);
 
         findings.ShouldAllBe(finding => finding.State == ArtifactState.Spooled);
         var aboutCard = findings.Single(finding => finding.RelativePath == card).Detail;
@@ -287,7 +287,7 @@ public class ArtifactReconcilerTests
         aboutChanges.ShouldContain("what somebody moved");
 
         var pauses = Drop(corpus, $"spool/{meeting}/pauses.jsonl", "{}");
-        var aboutPauses = ArtifactReconciler.Check(context).Single(finding => finding.RelativePath == pauses).Detail;
+        var aboutPauses = ArtifactReconciler.Check(context, verifyContents: false).Single(finding => finding.RelativePath == pauses).Detail;
         aboutPauses.ShouldContain("holds no audio");
         aboutPauses.ShouldNotContain("only copy");
         aboutPauses.ShouldContain("paused");
@@ -301,7 +301,7 @@ public class ArtifactReconcilerTests
         var meeting = Recorded(context);
         var stray = Drop(corpus, $"spool/{meeting}/notes.txt", "what I have to ask about");
 
-        var finding = ArtifactReconciler.Check(context).ShouldHaveSingleItem();
+        var finding = ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem();
         finding.State.ShouldBe(ArtifactState.Unrecorded);
         finding.RelativePath.ShouldBe(stray);
         finding.Detail.ShouldContain("it may be the only copy");
@@ -317,7 +317,7 @@ public class ArtifactReconcilerTests
         var thrownCard = Drop(corpus, $"spool/.removing-{meeting}/{meeting}/manifest.json", "{}");
         var waiting = Drop(corpus, $"spool/{meeting}/loopback.blocks", "pcm");
 
-        var findings = ArtifactReconciler.Check(context);
+        var findings = ArtifactReconciler.Check(context, verifyContents: false);
 
         findings.ShouldHaveSingleItem().RelativePath.ShouldBe(waiting);
         findings.ShouldNotContain(
@@ -343,7 +343,7 @@ public class ArtifactReconcilerTests
             $"{thrown}/loopback.blocks.{Guid.NewGuid():n}{CorpusFiles.SupersededSuffix}",
             "the copy before this one");
 
-        var findings = ArtifactReconciler.Check(context);
+        var findings = ArtifactReconciler.Check(context, verifyContents: false);
 
         findings.Single(finding => finding.RelativePath == half)
             .State.ShouldBe(ArtifactState.Unfinished);
@@ -366,7 +366,7 @@ public class ArtifactReconcilerTests
         var restored = Drop(corpus, $"spool/{meeting}/before-the-reinstall/loopback.blocks", "pcm");
         var loose = Drop(corpus, "spool/audio.wav", "riff");
 
-        var findings = ArtifactReconciler.Check(context);
+        var findings = ArtifactReconciler.Check(context, verifyContents: false);
 
         findings.Select(finding => finding.RelativePath).ShouldBe([loose, restored], ignoreOrder: true);
         findings.ShouldAllBe(finding => finding.State == ArtifactState.Unrecorded);
@@ -404,7 +404,7 @@ public class ArtifactReconcilerTests
         string name,
         ArtifactKind kind,
         string text) =>
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context, meeting, kind, CorpusFiles.PathFor(meeting, name), When, text);
 
     private static Guid Recorded(CorpusDbContext context)

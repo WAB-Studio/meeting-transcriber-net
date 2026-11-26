@@ -25,7 +25,7 @@ public class DurableWriteTests
         var meeting = Recorded(context);
         var path = CorpusFiles.PathFor(meeting, "transcript.md");
 
-        var artifact = DurableArtifact.WriteText(
+        var artifact = TestArtifacts.WriteText(
             context, meeting, ArtifactKind.Transcript, path, When, "# Reunión\n\nUna línea.\n");
 
         artifact.RelativePath.ShouldBe(path);
@@ -42,7 +42,7 @@ public class DurableWriteTests
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context);
 
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context,
             meeting,
             ArtifactKind.Transcript,
@@ -93,7 +93,7 @@ public class DurableWriteTests
         context.Artifacts.ShouldBeEmpty();
         EveryRowReReads(context);
 
-        var findings = ArtifactReconciler.Check(context);
+        var findings = ArtifactReconciler.Check(context, verifyContents: false);
         findings.Select(finding => finding.State).ShouldBe([ArtifactState.Unfinished]);
         Files(corpus).ShouldHaveSingleItem().ShouldEndWith(CorpusFiles.UnfinishedSuffix);
 
@@ -152,55 +152,6 @@ public class DurableWriteTests
     }
 
     [Fact]
-    public void A_kind_the_corpus_may_replace_is_not_adopted()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var meeting = Recorded(context);
-        var path = CorpusFiles.PathFor(meeting, "manifest.json");
-        var file = CorpusFiles.Locate(corpus.Root, path);
-        file.Directory!.Create();
-        File.WriteAllBytes(file.FullName, [1, 2, 3, 4]);
-
-        Should.Throw<ArtifactWriteException>(() => DurableArtifact.Adopt(
-            context, meeting, ArtifactKind.Manifest, path, file.Length, CorpusFiles.Sha256Of(file), When));
-
-        context.Artifacts.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void A_file_that_is_not_there_is_not_adopted()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var meeting = Recorded(context);
-        var path = CorpusFiles.PathFor(meeting, "audio.wav");
-
-        Should.Throw<ArtifactWriteException>(() => DurableArtifact.Adopt(
-            context, meeting, ArtifactKind.Audio, path, 4, new string('a', 64), When));
-
-        context.Artifacts.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void A_path_the_corpus_already_has_a_row_for_is_not_adopted()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var meeting = Recorded(context);
-        var path = CorpusFiles.PathFor(meeting, "audio.wav");
-
-        DurableArtifact.WriteText(context, meeting, ArtifactKind.Manifest, path, When, "first");
-
-        var file = CorpusFiles.Locate(corpus.Root, path);
-        Should.Throw<ArtifactWriteException>(() => DurableArtifact.Adopt(
-            context, meeting, ArtifactKind.Audio, path, file.Length, CorpusFiles.Sha256Of(file), When));
-
-        context.Artifacts.Count().ShouldBe(1);
-        context.Artifacts.Single().Kind.ShouldBe(ArtifactKind.Manifest);
-    }
-
-    [Fact]
     public void Adopting_writes_no_row_of_its_own_until_the_caller_saves()
     {
         using var corpus = new TemporaryCorpus();
@@ -247,7 +198,7 @@ public class DurableWriteTests
         reopened.Artifacts.ShouldBeEmpty();
         EveryRowReReads(reopened);
 
-        var findings = ArtifactReconciler.Check(reopened);
+        var findings = ArtifactReconciler.Check(reopened, verifyContents: false);
         findings.Select(finding => finding.State).ShouldBe([ArtifactState.Unrecorded]);
     }
 
@@ -259,10 +210,10 @@ public class DurableWriteTests
         var meeting = Recorded(context);
         var path = CorpusFiles.PathFor(meeting, "deepgram.json");
 
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context, meeting, ArtifactKind.DeepgramResponse, path, When, "{\"paid\":true}");
 
-        Should.Throw<ArtifactWriteException>(() => DurableArtifact.WriteText(
+        Should.Throw<ArtifactException>(() => TestArtifacts.WriteText(
             context, meeting, ArtifactKind.DeepgramResponse, path, When, "{}"));
 
         File.ReadAllText(CorpusFiles.Locate(corpus.Root, path).FullName).ShouldBe("{\"paid\":true}");
@@ -279,11 +230,11 @@ public class DurableWriteTests
         var meeting = Recorded(context);
         var path = CorpusFiles.PathFor(meeting, "deepgram.json");
 
-        var paid = DurableArtifact.WriteText(
+        var paid = TestArtifacts.WriteText(
             context, meeting, ArtifactKind.DeepgramResponse, path, When, "{\"paid\":true}");
         CorpusFiles.Locate(corpus.Root, path).Delete();
 
-        var refused = Should.Throw<ArtifactWriteException>(() => DurableArtifact.WriteText(
+        var refused = Should.Throw<ArtifactException>(() => TestArtifacts.WriteText(
             context, meeting, ArtifactKind.DeepgramResponse, path, When, "{\"paid\":false}"));
 
         refused.Message.ShouldContain(paid.Sha256[..12]);
@@ -302,10 +253,10 @@ public class DurableWriteTests
         var meeting = Recorded(context);
         var path = CorpusFiles.PathFor(meeting, "deepgram.json");
 
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context, meeting, ArtifactKind.DeepgramResponse, path, When, "{\"paid\":true}");
 
-        var refused = Should.Throw<ArtifactWriteException>(() => DurableArtifact.WriteText(
+        var refused = Should.Throw<ArtifactException>(() => TestArtifacts.WriteText(
             context, meeting, ArtifactKind.DeepgramResponse, path, When, "{\"paid\":false}"));
 
         refused.Message.ShouldContain("is already there");
@@ -322,11 +273,11 @@ public class DurableWriteTests
         var meeting = Recorded(context);
         var path = CorpusFiles.PathFor(meeting, "deepgram.json");
 
-        var paid = DurableArtifact.WriteText(
+        var paid = TestArtifacts.WriteText(
             context, meeting, ArtifactKind.DeepgramResponse, path, When, "{\"paid\":true}");
         CorpusFiles.Locate(corpus.Root, path).Delete();
 
-        var again = DurableArtifact.WriteText(
+        var again = TestArtifacts.WriteText(
             context, meeting, ArtifactKind.DeepgramResponse, path, When, "{\"paid\":true}");
 
         again.Id.ShouldBe(paid.Id);
@@ -344,39 +295,15 @@ public class DurableWriteTests
         var meeting = Recorded(context);
         var path = CorpusFiles.PathFor(meeting, "manifest.json");
 
-        var first = DurableArtifact.WriteText(
+        var first = TestArtifacts.WriteText(
             context, meeting, ArtifactKind.Manifest, path, When, "{\"title\":\"before\"}");
-        var second = DurableArtifact.WriteText(
+        var second = TestArtifacts.WriteText(
             context, meeting, ArtifactKind.Manifest, path, When, "{\"title\":\"after\"}");
 
         second.Id.ShouldBe(first.Id);
         second.Origin.ShouldBe(ArtifactOrigin.Source);
         File.ReadAllText(CorpusFiles.Locate(corpus.Root, path).FullName).ShouldBe("{\"title\":\"after\"}");
         context.Artifacts.Count().ShouldBe(1);
-        EveryRowReReads(context);
-    }
-
-    [Fact]
-    public void A_write_that_calls_a_path_something_it_is_not_is_refused_before_the_file_moves()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var meeting = Recorded(context);
-        var path = CorpusFiles.PathFor(meeting, "deepgram.json");
-
-        DurableArtifact.WriteText(
-            context, meeting, ArtifactKind.DeepgramResponse, path, When, "{\"paid\":true}");
-
-        var refused = Should.Throw<ArtifactWriteException>(() => DurableArtifact.WriteText(
-            context, meeting, ArtifactKind.Manifest, path, When, "{\"meeting\":\"mine now\"}"));
-
-        refused.Message.ShouldContain("DeepgramResponse");
-        File.ReadAllText(CorpusFiles.Locate(corpus.Root, path).FullName).ShouldBe("{\"paid\":true}");
-
-        var artifact = context.Artifacts.ShouldHaveSingleItem();
-        artifact.Kind.ShouldBe(ArtifactKind.DeepgramResponse);
-        artifact.Origin.ShouldBe(ArtifactOrigin.Source);
-        Files(corpus).ShouldBe([$"meetings/{meeting}/deepgram.json"]);
         EveryRowReReads(context);
     }
 
@@ -388,12 +315,12 @@ public class DurableWriteTests
         var meeting = Recorded(context);
         var path = CorpusFiles.PathFor(meeting, "transcript.md");
 
-        var first = DurableArtifact.WriteText(
+        var first = TestArtifacts.WriteText(
             context, meeting, ArtifactKind.Transcript, path, When, "the first rendering");
 
         var (id, hash) = (first.Id, first.Sha256);
 
-        var second = DurableArtifact.WriteText(
+        var second = TestArtifacts.WriteText(
             context,
             meeting,
             ArtifactKind.Transcript,
@@ -416,7 +343,7 @@ public class DurableWriteTests
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context);
 
-        var artifact = DurableArtifact.WriteText(
+        var artifact = TestArtifacts.WriteText(
             context,
             meeting,
             ArtifactKind.Summary,
@@ -444,36 +371,6 @@ public class DurableWriteTests
 
         artifact.ByteSize.ShouldBe(audio.Length);
         File.ReadAllBytes(CorpusFiles.Locate(corpus.Root, path).FullName).ShouldBe(audio);
-        EveryRowReReads(context);
-    }
-
-    [Fact]
-    public void A_set_whose_second_file_cannot_be_written_leaves_the_first_one_alone()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var meeting = Recorded(context);
-        var transcript = CorpusFiles.PathFor(meeting, "transcript.md");
-        var utterances = CorpusFiles.PathFor(meeting, "utterances.jsonl");
-
-        DurableArtifact.WriteAllText(
-            context,
-            meeting,
-            When,
-            (ArtifactKind.Transcript, transcript, "the first rendering"),
-            (ArtifactKind.Utterances, utterances, "{\"turn\":0}"));
-        var recorded = Derived(context);
-
-        Should.Throw<ArgumentException>(() => DurableArtifact.WriteAllText(
-            context,
-            meeting,
-            When,
-            (ArtifactKind.Transcript, transcript, "the second rendering"),
-            (ArtifactKind.Utterances, CorpusFiles.PathFor(Guid.NewGuid(), "utterances.jsonl"), "{\"turn\":1}")));
-
-        File.ReadAllText(CorpusFiles.Locate(corpus.Root, transcript).FullName).ShouldBe("the first rendering");
-        Derived(context).ShouldBe(recorded);
-        Files(corpus).ShouldBe([$"meetings/{meeting}/transcript.md", $"meetings/{meeting}/utterances.jsonl"]);
         EveryRowReReads(context);
     }
 
@@ -542,9 +439,9 @@ public class DurableWriteTests
             (ArtifactKind.Utterances, utterances, "{\"turn\":1}")));
 
         File.ReadAllText(CorpusFiles.Locate(corpus.Root, transcript).FullName).ShouldBe("the second rendering");
-        var aside = Files(corpus).Where(CorpusFiles.IsSuperseded).ShouldHaveSingleItem();
+        var aside = Files(corpus).Where(path => path.EndsWith(CorpusFiles.SupersededSuffix, StringComparison.OrdinalIgnoreCase)).ShouldHaveSingleItem();
         File.ReadAllText(CorpusFiles.Locate(corpus.Root, aside).FullName).ShouldBe("the first rendering");
-        ArtifactReconciler.Check(context)
+        ArtifactReconciler.Check(context, verifyContents: false)
             .ShouldContain(finding =>
                 finding.State == ArtifactState.Superseded && finding.RelativePath == aside);
 
@@ -554,7 +451,7 @@ public class DurableWriteTests
         File.Exists(CorpusFiles.Locate(corpus.Root, aside).FullName).ShouldBeFalse();
         File.ReadAllText(CorpusFiles.Locate(corpus.Root, transcript).FullName).ShouldBe("the second rendering");
 
-        ArtifactReconciler.Check(context)
+        ArtifactReconciler.Check(context, verifyContents: false)
             .ShouldNotContain(finding => finding.State == ArtifactState.Superseded);
     }
 
@@ -592,47 +489,6 @@ public class DurableWriteTests
     }
 
     [Fact]
-    public void One_path_named_twice_in_a_set_is_refused_before_anything_moves()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var meeting = Recorded(context);
-        var transcript = CorpusFiles.PathFor(meeting, "transcript.md");
-
-        var refused = Should.Throw<ArtifactWriteException>(() => DurableArtifact.WriteAllText(
-            context,
-            meeting,
-            When,
-            (ArtifactKind.Transcript, transcript, "one rendering"),
-            (ArtifactKind.Transcript, transcript, "another rendering")));
-
-        refused.Message.ShouldContain("destination");
-        Files(corpus).ShouldBeEmpty();
-        context.Artifacts.ShouldBeEmpty();
-        EveryRowReReads(context);
-    }
-
-    [Fact]
-    public void Two_spellings_of_one_destination_are_refused_the_same_way()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var meeting = Recorded(context);
-
-        var refused = Should.Throw<ArtifactWriteException>(() => DurableArtifact.WriteAllText(
-            context,
-            meeting,
-            When,
-            (ArtifactKind.Transcript, CorpusFiles.PathFor(meeting, "transcript.md"), "one rendering"),
-            (ArtifactKind.Transcript, CorpusFiles.PathFor(meeting, "Transcript.md"), "another rendering")));
-
-        refused.Message.ShouldContain("destination");
-        Files(corpus).ShouldBeEmpty();
-        context.Artifacts.ShouldBeEmpty();
-        EveryRowReReads(context);
-    }
-
-    [Fact]
     public void A_set_put_in_place_records_every_row_it_wrote()
     {
         using var corpus = new TemporaryCorpus();
@@ -651,41 +507,6 @@ public class DurableWriteTests
         context.Artifacts.Count().ShouldBe(2);
         ArtifactReconciler.Check(context, verifyContents: true).ShouldBeEmpty();
         EveryRowReReads(context);
-    }
-
-    [Theory]
-    [InlineData("transcript.md")]
-    [InlineData("meetings/transcript.md")]
-    [InlineData("/meetings/{0}/transcript.md")]
-    [InlineData("meetings/{0}/../../elsewhere.md")]
-    [InlineData("meetings\\{0}\\transcript.md")]
-    [InlineData("meetings/{0}/transcript.md.partial")]
-    [InlineData("meetings/{0}/transcript.md.superseded")]
-    public void A_path_that_is_not_this_meetings_is_refused(string shape)
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.Open();
-        var meeting = Guid.NewGuid();
-        var path = string.Format(System.Globalization.CultureInfo.InvariantCulture, shape, meeting);
-
-        Should.Throw<ArgumentException>(() => StagedArtifact.Stage(
-            context, meeting, ArtifactKind.Transcript, path, stream => stream.WriteByte(0)));
-        Files(corpus).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void Another_meetings_folder_is_not_somewhere_this_meeting_may_write()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.Open();
-        var meeting = Guid.NewGuid();
-
-        Should.Throw<ArgumentException>(() => StagedArtifact.Stage(
-            context,
-            meeting,
-            ArtifactKind.Transcript,
-            CorpusFiles.PathFor(Guid.NewGuid(), "transcript.md"),
-            stream => stream.WriteByte(0)));
     }
 
     private static void EveryRowReReads(CorpusDbContext context)

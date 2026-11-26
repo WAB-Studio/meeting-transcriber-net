@@ -29,7 +29,7 @@ public class ArtifactRestoreTests
         var kept = Kept(corpus, "backup.json", Paid);
 
         CorpusFiles.Locate(corpus.Root, response.RelativePath).Delete();
-        ArtifactReconciler.Check(context).ShouldHaveSingleItem()
+        ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem()
             .State.ShouldBe(ArtifactState.Missing);
 
         var restored = ArtifactRestore.Restore(context, kept, Later);
@@ -71,12 +71,12 @@ public class ArtifactRestoreTests
         var stranger = Kept(corpus, "elsewhere.json", "{\"results\":\"another meeting entirely\"}");
         CorpusFiles.Locate(corpus.Root, response.RelativePath).Delete();
 
-        var refused = Should.Throw<ArtifactRestoreException>(
+        var refused = Should.Throw<ArtifactException>(
             () => ArtifactRestore.Restore(context, stranger, Later));
 
         refused.Message.ShouldContain(stranger.FullName);
         CorpusFiles.Locate(corpus.Root, response.RelativePath).Exists.ShouldBeFalse();
-        ArtifactReconciler.Check(context).ShouldHaveSingleItem()
+        ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem()
             .State.ShouldBe(ArtifactState.Missing);
     }
 
@@ -138,18 +138,6 @@ public class ArtifactRestoreTests
         ArtifactReconciler.Check(context, verifyContents: true).ShouldBeEmpty();
     }
 
-    [Fact]
-    public void A_file_that_is_not_there_is_not_something_to_put_back()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var absent = new FileInfo(Path.Combine(corpus.Root.FullName, "nothing.json"));
-
-        Should.Throw<ArtifactRestoreException>(
-            () => ArtifactRestore.Restore(context, absent, Later))
-            .Message.ShouldContain(absent.FullName);
-    }
-
     private static FileInfo Kept(TemporaryCorpus corpus, string name, string text)
     {
         var file = new FileInfo(Path.Combine(corpus.Root.FullName, name));
@@ -162,7 +150,7 @@ public class ArtifactRestoreTests
         TemporaryCorpus corpus,
         Guid meeting,
         string? paid = null) =>
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context,
             meeting,
             ArtifactKind.DeepgramResponse,

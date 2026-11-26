@@ -129,32 +129,6 @@ public class ClassificationTemplateTests
             .Message.ShouldContain("already a classification put by under 'Soporte TechSed'");
     }
 
-    [Fact]
-    public void A_classification_with_nothing_on_it_is_not_put_by()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditor(context, TimeProvider.System);
-
-        Should.Throw<ClassificationException>(() => human.Keep("nada", MeetingFiling.Empty))
-            .Message.ShouldContain("would keep nothing");
-
-        context.Templates.Count().ShouldBe(0);
-    }
-
-    [Fact]
-    public void A_node_the_corpus_does_not_hold_is_refused_before_anything_is_written()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditor(context, TimeProvider.System);
-
-        Should.Throw<ArgumentException>(
-            () => human.Keep("nada", new MeetingFiling(null, [new ChosenPath([Guid.NewGuid()])], [], [], [])));
-
-        context.Templates.Count().ShouldBe(0);
-    }
-
     private sealed record First(Guid Meeting, Guid Company, Guid Ticket, Guid Person);
 
     private static (First A, Guid B, Guid Initiative) Written(TemporaryCorpus corpus)

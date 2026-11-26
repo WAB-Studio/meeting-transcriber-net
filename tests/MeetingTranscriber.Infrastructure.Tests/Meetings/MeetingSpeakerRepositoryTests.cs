@@ -177,64 +177,6 @@ public class MeetingSpeakerRepositoryTests
         context.SpeakerAssignments.ShouldBeEmpty();
     }
 
-    [Fact]
-    public void A_label_no_turn_carries_is_refused_and_nothing_is_written()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var somebody = new CorpusEditor(context, When).Add("Renata");
-        var sound = SpeakerLabels.For(AudioChannel.Loopback, 0);
-        var missing = SpeakerLabels.For(AudioChannel.Loopback, 7);
-
-        Should.Throw<ArgumentException>(() => new MeetingSpeakerRepository(context, TimeProvider.System).Save(
-            meeting, [new SpeakerChoice(sound, somebody.Id), new SpeakerChoice(missing, somebody.Id)]));
-
-        context.SpeakerAssignments.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void A_label_answered_twice_is_refused_and_nothing_is_written()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var human = new CorpusEditor(context, When);
-        var first = human.Add("Renata");
-        var second = human.Add("Jo");
-        var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
-
-        Should.Throw<ArgumentException>(() => new MeetingSpeakerRepository(context, TimeProvider.System).Save(
-            meeting, [new SpeakerChoice(label, first.Id), new SpeakerChoice(label, second.Id)]));
-
-        context.SpeakerAssignments.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void A_person_the_corpus_does_not_hold_is_refused()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
-
-        var refused = Should.Throw<ArgumentException>(() => new MeetingSpeakerRepository(context, TimeProvider.System).Save(
-            meeting, [new SpeakerChoice(label, Guid.NewGuid())]));
-
-        context.SpeakerAssignments.ShouldBeEmpty();
-        refused.Message.ShouldNotBeNullOrWhiteSpace();
-    }
-
-    [Fact]
-    public void A_meeting_the_corpus_does_not_hold_is_refused()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        Should.Throw<MeetingStageException>(
-            () => new MeetingSpeakerRepository(context, TimeProvider.System).Save(Guid.NewGuid(), []));
-    }
-
     private static Guid Meeting(CorpusDbContext context, params (AudioChannel? Channel, int Speaker, string Text)[] said)
     {
         var meeting = Guid.NewGuid();

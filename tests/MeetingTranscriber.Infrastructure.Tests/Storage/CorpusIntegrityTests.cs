@@ -136,8 +136,8 @@ public class CorpusIntegrityTests
         Sql.Execute(context, $"DELETE FROM meetings WHERE id = '{MeetingId}';");
 
         CorpusIntegrity.Check(context).ShouldBeEmpty();
-        CorpusSearch.Find(context, "ventanal").ShouldBeEmpty();
-        CorpusSearch.Find(context, "veredas").ShouldBeEmpty();
+        CorpusSearch.Find(context, "ventanal", CorpusSearch.DefaultLimit).ShouldBeEmpty();
+        CorpusSearch.Find(context, "veredas", CorpusSearch.DefaultLimit).ShouldBeEmpty();
     }
 
     [Fact]
@@ -149,8 +149,8 @@ public class CorpusIntegrityTests
 
         Sql.Execute(context, $"UPDATE meetings SET title = 'la del alero' WHERE id = '{MeetingId}';");
 
-        CorpusSearch.Find(context, "alero").ShouldHaveSingleItem().Source.ShouldBe(SearchSource.Meeting);
-        CorpusSearch.Find(context, "ventanal").ShouldBeEmpty();
+        CorpusSearch.Find(context, "alero", CorpusSearch.DefaultLimit).ShouldHaveSingleItem().Source.ShouldBe(SearchSource.Meeting);
+        CorpusSearch.Find(context, "ventanal", CorpusSearch.DefaultLimit).ShouldBeEmpty();
         CorpusIntegrity.Check(context).ShouldBeEmpty();
     }
 
