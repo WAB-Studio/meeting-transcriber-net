@@ -17,10 +17,6 @@ public sealed partial class NodeDetailView : UserControl
 
     public NodeDetailViewModel ViewModel { get; }
 
-    public event EventHandler? Left;
-
-    public event EventHandler<Guid>? MeetingChosen;
-
     public string In(UiText text) => App.GetService<AppSession>().Text(text);
 
     public static Brush BulletFill(LeftKind kind) => (Brush)Application.Current.Resources[kind switch
@@ -35,10 +31,4 @@ public sealed partial class NodeDetailView : UserControl
         Bindings.Update();
         ViewModel.Refresh();
     }
-
-    public void GoBack() => Left?.Invoke(this, EventArgs.Empty);
-
-    private void OnStepClick(object sender, RoutedEventArgs e) => ViewModel.Show((Guid)((FrameworkElement)sender).Tag);
-
-    private void OnMeetingClick(object sender, RoutedEventArgs e) => MeetingChosen?.Invoke(this, (Guid)((FrameworkElement)sender).Tag);
 }

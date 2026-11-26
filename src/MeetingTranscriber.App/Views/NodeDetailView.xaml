@@ -30,8 +30,7 @@
                             <Button
                                 Style="{StaticResource PillButton}"
                                 Visibility="{x:Bind IsLink}"
-                                Tag="{x:Bind Id}"
-                                Click="OnStepClick">
+                                Command="{x:Bind Open}">
                                 <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Name}" />
                             </Button>
                         </Grid>
@@ -63,7 +62,7 @@
                         <DataTemplate x:DataType="vm:NodeMeeting">
                             <Border Style="{StaticResource Card}">
                                 <StackPanel Spacing="12">
-                                    <Button Style="{StaticResource TheRowItself}" Tag="{x:Bind Id}" Click="OnMeetingClick">
+                                    <Button Style="{StaticResource TheRowItself}" Command="{x:Bind Open}">
                                         <StackPanel Orientation="Horizontal" Spacing="10">
                                             <TextBlock Style="{StaticResource SectionText}" Text="{x:Bind Heading}" />
                                             <TextBlock Style="{StaticResource DataText}" Text="{x:Bind StartedAt}" />

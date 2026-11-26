@@ -8,19 +8,10 @@ using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Recording.Tests;
 
-/// <summary>
-/// Correcting a person's name, committed on its own, and rendering again every meeting whose voices
-/// name them, one meeting and one transaction at a time, so the transcripts say what the screens
-/// say.
-/// </summary>
-public class PersonRenamerTests
+public class PersonDirectoryTests
 {
     private static readonly UtcTimestamp When = UtcTimestamp.Parse("2026-09-25T09:00:00.000Z");
 
-    /// <summary>
-    /// Two meetings named on by the same person and a third that does not name them: the rename
-    /// reaches the first two transcripts and leaves the third's sha256 exactly where it was.
-    /// </summary>
     [Fact]
     public void Correcting_a_name_reaches_every_transcript_their_voice_is_on()
     {
@@ -60,7 +51,7 @@ public class PersonRenamerTests
             person = context.People.Single(row => row.Id == somebody);
         }
 
-        var renamed = new PersonRenamer(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida");
+        var renamed = new PersonDirectory(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida");
         renamed.ShouldNotBeNull();
 
         using var reading = corpus.OpenMigrated();
@@ -82,11 +73,6 @@ public class PersonRenamerTests
             .ShouldBe(untouchedTextBefore);
     }
 
-    /// <summary>
-    /// A render that cannot happen does not take the rename back with it: the rename already
-    /// committed on its own before any render was attempted, and stands, and the exception names
-    /// the meeting that is still showing the old name.
-    /// </summary>
     [Fact]
     public void A_render_that_is_refused_leaves_the_rename_standing_and_names_the_meeting()
     {
@@ -111,7 +97,7 @@ public class PersonRenamerTests
         }
 
         var thrown = Should.Throw<RenderException>(
-            () => new PersonRenamer(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida"));
+            () => new PersonDirectory(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida"));
         thrown.Message.ShouldContain(meeting.ToString());
         thrown.Meetings.ShouldBe([meeting]);
 
@@ -119,16 +105,6 @@ public class PersonRenamerTests
         reading.People.Single(row => row.Id == somebody).DisplayName.ShouldBe("Renata Corregida");
     }
 
-    /// <summary>
-    /// Two meetings named on by the same person, the older one refusing its render: the younger one
-    /// is still rendered with the new name, and only the older is named in the exception. Proof by
-    /// outcome and not by measuring the lock directly — a design that shared one context or one
-    /// transaction across both renders would corrupt the younger meeting's save with the older
-    /// one's failed change tracker and fail it too, exactly the failure this asserts does not
-    /// happen. That corruption is what a lock held across both renders would also make possible, so
-    /// a fact independent of that corruption is the fact reachable without a second connection
-    /// blocking mid-loop.
-    /// </summary>
     [Fact]
     public void Correcting_a_name_lets_go_of_the_lock_between_one_meeting_and_the_next()
     {
@@ -157,7 +133,7 @@ public class PersonRenamerTests
         }
 
         var thrown = Should.Throw<RenderException>(
-            () => new PersonRenamer(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida"));
+            () => new PersonDirectory(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida"));
         thrown.Message.ShouldContain(failing.ToString());
         thrown.Message.ShouldNotContain(succeeding.ToString());
 
@@ -166,7 +142,6 @@ public class PersonRenamerTests
         Transcript(reading, corpus.Root, succeeding).ShouldContain("## Renata Corregida");
     }
 
-    /// <summary>A person this corpus no longer holds is answered with nothing, and renders nothing.</summary>
     [Fact]
     public void A_person_this_corpus_no_longer_holds_is_answered_with_nothing()
     {
@@ -188,16 +163,10 @@ public class PersonRenamerTests
 
         var gone = new Person { Id = somebodyId, DisplayName = "Renata" };
 
-        new PersonRenamer(TimeProvider.System).Rename(corpus.Root, gone, "Renata Corregida")
+        new PersonDirectory(TimeProvider.System).Rename(corpus.Root, gone, "Renata Corregida")
             .ShouldBeNull();
     }
 
-    /// <summary>
-    /// A person may delete a meeting's transcript and keep the names they gave its voices. Renaming
-    /// the person then has no transcript to say the new name on, and must not report one it could not
-    /// render. Goes red with the turn filter taken out of <see cref="PersonRenamer.Rename"/>: the
-    /// render of a meeting with no response is refused.
-    /// </summary>
     [Fact]
     public void Renaming_somebody_named_on_a_meeting_with_no_transcript_renders_nothing_there()
     {
@@ -212,8 +181,6 @@ public class PersonRenamerTests
             somebodyId = somebody.Id;
             human.Assign(meeting, label, somebody);
 
-            // The recording this meeting would still have, which is what makes deleting only its
-            // transcript something a person is offered.
             context.Add(new Artifact
             {
                 Id = Guid.NewGuid(),
@@ -237,7 +204,7 @@ public class PersonRenamerTests
             person = context.People.Single(row => row.Id == somebodyId);
         }
 
-        new PersonRenamer(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida")
+        new PersonDirectory(TimeProvider.System).Rename(corpus.Root, person, "Renata Corregida")
             .ShouldNotBeNull();
 
         using var reading = corpus.OpenMigrated();

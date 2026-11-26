@@ -1,18 +1,41 @@
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
+using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Recording;
 
-public sealed class PersonRenamer(TimeProvider clock)
+public sealed class PersonDirectory(TimeProvider clock)
 {
+    public PeopleAround Around(DirectoryInfo root, OpenedOver openedOver)
+    {
+        using var context = CorpusDatabase.OpenReadOnly(root);
+        return KnownPeople.Around(context, openedOver);
+    }
+
+    public Guid Add(DirectoryInfo root, string name, Node? organization, UtcTimestamp? since)
+    {
+        using var context = CorpusDatabase.Open(root);
+        using var writing = context.Database.BeginTransaction();
+
+        var human = new HumanLayer(context, clock);
+        var person = human.Add(name);
+
+        if (organization is not null)
+        {
+            human.Join(person, organization, since);
+        }
+
+        writing.Commit();
+        return person.Id;
+    }
+
     public Person? Rename(DirectoryInfo root, Person person, string displayName)
     {
         Person? renamed;
         Guid[] ordered;
 
-        // The rename commits on its own so the renders after it do not hold the corpus write lock.
         using (var context = CorpusDatabase.Open(root))
         using (var renaming = context.Database.BeginTransaction())
         {

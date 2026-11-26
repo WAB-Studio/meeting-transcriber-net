@@ -6,7 +6,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
-using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Processing.Rendering;
 using MeetingTranscriber.Recording;
@@ -15,14 +14,14 @@ namespace MeetingTranscriber.App.ViewModels;
 
 public sealed record PersonSuggestion(Guid Id, string Label);
 
-public sealed partial class AddPersonDialogViewModel(AppSession session, PersonRenamer renamer, TimeProvider clock) : ObservableObject
+public sealed partial class AddPersonDialogViewModel(AppSession session, PersonDirectory people) : ObservableObject
 {
     private IReadOnlyList<Node> _organizations = [];
     private Person? _correcting;
     private PeopleAround _around = new([], []);
     private IReadOnlySet<Guid> _notOffered = new HashSet<Guid>();
 
-    public Guid? Made { get; set; }
+    public Guid? Made { get; private set; }
 
     public ObservableCollection<PersonSuggestion> Suggestions { get; } = [];
 
@@ -74,6 +73,8 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonR
         Offer();
     }
 
+    public void Choose(PersonSuggestion suggestion) => Made = suggestion.Id;
+
     public bool Save()
     {
         var name = Name?.Trim();
@@ -85,7 +86,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonR
 
         try
         {
-            Made = _correcting is { } correcting ? Rename(folder, correcting, name) : Add(folder, name);
+            Made = _correcting is { } correcting ? Rename(folder, correcting, name) : people.Add(folder, name, ChosenOrganization(), StartOfTheYear());
             return Made is not null;
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
@@ -108,8 +109,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonR
 
         try
         {
-            using var context = CorpusDatabase.OpenReadOnly(folder);
-            return KnownPeople.Around(context, openedOver);
+            return people.Around(folder, openedOver);
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
@@ -153,7 +153,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonR
     {
         try
         {
-            if (renamer.Rename(folder, correcting, name) is { } renamed)
+            if (people.Rename(folder, correcting, name) is { } renamed)
             {
                 return renamed.Id;
             }
@@ -165,23 +165,6 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonR
 
         Status = session.Text(UiTexts.ThatIsNoLongerHowItWas, correcting.DisplayName);
         return null;
-    }
-
-    private Guid Add(DirectoryInfo folder, string name)
-    {
-        using var context = CorpusDatabase.Open(folder);
-        using var writing = context.Database.BeginTransaction();
-
-        var human = new HumanLayer(context, clock);
-        var person = human.Add(name);
-
-        if (ChosenOrganization() is { } organization)
-        {
-            human.Join(person, organization, StartOfTheYear());
-        }
-
-        writing.Commit();
-        return person.Id;
     }
 
     private UtcTimestamp? StartOfTheYear() =>

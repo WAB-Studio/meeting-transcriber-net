@@ -24,22 +24,17 @@
             <TextBlock
                 Style="{StaticResource BodyText}"
                 Text="{x:Bind In(loc:UiTexts.IsItSomebodyAlreadyHere)}" />
-            <ItemsControl ItemsSource="{x:Bind ViewModel.Suggestions}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Spacing="6" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
+            <ListView
+                ItemsSource="{x:Bind ViewModel.Suggestions}"
+                SelectionMode="None"
+                IsItemClickEnabled="True"
+                ItemClick="OnSuggestionClick">
+                <ListView.ItemTemplate>
                     <DataTemplate x:DataType="vm:PersonSuggestion">
-                        <Button
-                            Style="{StaticResource PillButton}"
-                            Content="{x:Bind Label}"
-                            Tag="{x:Bind Id}"
-                            Click="OnSuggestionClick" />
+                        <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Label}" />
                     </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                </ListView.ItemTemplate>
+            </ListView>
         </StackPanel>
 
         <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.IsNewPerson, Mode=OneWay}">

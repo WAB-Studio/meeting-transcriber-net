@@ -51,9 +51,9 @@ public sealed partial class AddPersonDialog : ContentDialog
         }
     }
 
-    private void OnSuggestionClick(object sender, RoutedEventArgs e)
+    private void OnSuggestionClick(object sender, ItemClickEventArgs e)
     {
-        ViewModel.Made = (Guid)((FrameworkElement)sender).Tag;
+        ViewModel.Choose((PersonSuggestion)e.ClickedItem);
         Hide();
     }
 }

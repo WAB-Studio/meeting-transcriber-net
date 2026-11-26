@@ -1,26 +1,27 @@
 using System.Collections.ObjectModel;
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Infrastructure.Meetings;
-using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Presentation;
 using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.ViewModels;
 
-public sealed record NodeStep(Guid Id, string Name, bool IsLast)
+public sealed record NodeStep(string Name, bool IsLast, IRelayCommand Open)
 {
     public bool IsLink => !IsLast;
 }
 
 public sealed record NodeStatement(LeftKind Kind, string Says, string At);
 
-public sealed record NodeMeeting(Guid Id, string Heading, string StartedAt, IReadOnlyList<NodeStatement> Statements);
+public sealed record NodeMeeting(string Heading, string StartedAt, IReadOnlyList<NodeStatement> Statements, IRelayCommand Open);
 
-public sealed partial class NodeDetailViewModel(AppSession session, TimeProvider clock) : ObservableObject
+public sealed partial class NodeDetailViewModel(AppSession session, NodeReading reading, IMessenger messenger) : ObservableObject
 {
     private const int MostStatementsRead = 500;
 
@@ -73,9 +74,9 @@ public sealed partial class NodeDetailViewModel(AppSession session, TimeProvider
 
         try
         {
-            using var context = CorpusDatabase.Open(folder);
-            var path = new MeetingClassifying(context, clock).PathTo(node).Nodes;
-            var said = CorpusStatements.Under(context, node, MostStatementsRead + 1);
+            var read = reading.Read(folder, node, MostStatementsRead + 1);
+            var path = read.Path.Nodes;
+            var said = read.Said;
             var meetings = said.Take(MostStatementsRead).GroupBy(statement => statement.MeetingId).ToList();
 
             HasMore = said.Count > MostStatementsRead;
@@ -87,7 +88,8 @@ public sealed partial class NodeDetailViewModel(AppSession session, TimeProvider
 
             for (var index = 0; index < path.Count; index++)
             {
-                Path.Add(new NodeStep(path[index].Id, path[index].Name, index == path.Count - 1));
+                var step = path[index].Id;
+                Path.Add(new NodeStep(path[index].Name, index == path.Count - 1, new RelayCommand(() => Show(step))));
             }
 
             foreach (var meeting in meetings)
@@ -113,10 +115,10 @@ public sealed partial class NodeDetailViewModel(AppSession session, TimeProvider
         var first = meeting[0];
 
         return new NodeMeeting(
-            first.MeetingId,
             string.IsNullOrWhiteSpace(first.Title) ? session.Text(UiTexts.AMeetingNobodyHasNamed) : first.Title,
             DisplayFormatter.At(first.StartedAt),
-            [.. meeting.Select(statement => new NodeStatement(statement.Kind, statement.Says, DisplayFormatter.Long(statement.At)))]);
+            [.. meeting.Select(statement => new NodeStatement(statement.Kind, statement.Says, DisplayFormatter.Long(statement.At)))],
+            new RelayCommand(() => messenger.Send(new MeetingOpenRequest(first.MeetingId))));
     }
 
     private void Clear()
