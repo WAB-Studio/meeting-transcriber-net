@@ -505,7 +505,7 @@ public class CorpusSchemaTests
         InsertTranscriptionRun(context, id: "t0", job: $"'{JobId}'");
 
         var job = context.ProcessingJobs.Single();
-        job.RecoverAfterRestart().ShouldBeTrue();
+        job.RecoverAfterRestart();
         context.SaveChanges();
 
         Sql.Scalar(context, """

@@ -12,6 +12,7 @@ public static class JobRunner
 {
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
 
+    // Transcriptions run inline on the poll; summaries, which can take minutes, run beside it.
     public static async Task RunAsync(
         DirectoryInfo root,
         TimeProvider clock,
@@ -21,8 +22,8 @@ public static class JobRunner
         ISummaryProvider? summarise = null)
     {
         RunnerLease? lease = null;
-        var inFlight = new InFlightJob();
-        Task? summaries = null;
+        var recovered = false;
+        var summaries = Task.CompletedTask;
 
         try
         {
@@ -30,16 +31,18 @@ public static class JobRunner
             {
                 try
                 {
+                    // Recovery runs once per lease: while this process holds it every Running job is
+                    // its own, and any other was cut off by whoever held the lease before.
                     if (CorpusDatabase.HoldsACorpus(root)
                         && (lease ??= RunnerLease.TryTake(root)) is { } held
-                        && RestartRecovery.Recover(held, inFlight.Id).Left.Count == 0)
+                        && (recovered || (recovered = RestartRecovery.Recover(held).Left.Count == 0)))
                     {
                         _ = await RunDueAsync(held, clock, send, stopping).ConfigureAwait(false);
 
-                        if (summarise is not null && summaries is not { IsCompleted: false })
+                        if (summarise is not null && summaries.IsCompleted)
                         {
                             summaries = Task.Run(
-                                () => RunPassAsync(held, clock, send, stopping, summarise, transcriptions: false, inFlight),
+                                () => RunPassAsync(held, clock, send, summarise, [JobKind.Extract], stopping),
                                 CancellationToken.None);
                         }
                     }
@@ -50,6 +53,7 @@ public static class JobRunner
                 }
                 catch (Exception thrown) when (thrown is not OutOfMemoryException)
                 {
+                    // Tried again at the next poll; nothing but a stop ends the pump.
                 }
 
                 await Task.Delay(pollInterval, clock, stopping).ConfigureAwait(false);
@@ -60,15 +64,12 @@ public static class JobRunner
         }
         finally
         {
-            if (summaries is not null)
+            try
             {
-                try
-                {
-                    await summaries.ConfigureAwait(false);
-                }
-                catch (Exception thrown) when (thrown is not OutOfMemoryException)
-                {
-                }
+                await summaries.ConfigureAwait(false);
+            }
+            catch (Exception thrown) when (thrown is not OutOfMemoryException)
+            {
             }
 
             lease?.Dispose();
@@ -81,8 +82,15 @@ public static class JobRunner
         TranscriptionSender send,
         CancellationToken stopping = default,
         ISummaryProvider? summarise = null) =>
-        RunPassAsync(lease, clock, send, stopping, summarise, transcriptions: true, inFlight: null);
+        RunPassAsync(
+            lease,
+            clock,
+            send,
+            summarise,
+            summarise is null ? [JobKind.Transcribe] : [JobKind.Transcribe, JobKind.Extract],
+            stopping);
 
+    // Re-transcribing spends Deepgram credits again: only called once a person approved the cost.
     public static async Task<JobRunResult> SendAgainAsync(
         RunnerLease lease,
         Guid jobId,
@@ -111,10 +119,9 @@ public static class JobRunner
         RunnerLease lease,
         TimeProvider clock,
         TranscriptionSender send,
-        CancellationToken stopping,
         ISummaryProvider? summarise,
-        bool transcriptions,
-        InFlightJob? inFlight)
+        JobKind[] kinds,
+        CancellationToken stopping)
     {
         var root = lease.Root;
         var ran = new List<Guid>();
@@ -126,11 +133,7 @@ public static class JobRunner
             List<ProcessingJob> due;
             using (var context = CorpusDatabase.Open(root))
             {
-                due = transcriptions ? JobQueue.Due(context, JobKind.Transcribe, now) : [];
-                if (summarise is not null)
-                {
-                    due.AddRange(JobQueue.Due(context, JobKind.Extract, now));
-                }
+                due = [.. kinds.SelectMany(kind => JobQueue.Due(context, kind, now))];
             }
 
             foreach (var candidate in due)
@@ -140,39 +143,28 @@ public static class JobRunner
                     break;
                 }
 
-                var isSummary = candidate.Kind == JobKind.Extract;
-                if (isSummary && inFlight is not null)
+                // A person may have moved it since the read above.
+                if (JobQueue.TryStart(root, candidate.Id, UtcTimestamp.From(clock.GetUtcNow()), candidate.Kind)
+                    is not { } started)
                 {
-                    inFlight.Id = candidate.Id;
+                    continue;
                 }
 
-                try
-                {
-                    if (JobQueue.TryStart(root, candidate.Id, UtcTimestamp.From(clock.GetUtcNow()), candidate.Kind)
-                        is not { } started)
-                    {
-                        continue;
-                    }
-
-                    ran.Add(candidate.Id);
-                    left.AddRange(isSummary
-                        ? await SummaryJobHandler.RunAsync(root, started, summarise!, clock, stopping).ConfigureAwait(false)
-                        : await TranscriptionJobHandler.RunAsync(
-                                root,
-                                started,
-                                () => TranscriptionService.TranscribeAsync(root, candidate.Id, send, clock, stopping),
-                                clock,
-                                stopping)
-                            .ConfigureAwait(false));
-                }
-                finally
-                {
-                    inFlight?.Id = null;
-                }
+                ran.Add(candidate.Id);
+                left.AddRange(candidate.Kind == JobKind.Extract
+                    ? await SummaryJobHandler.RunAsync(root, started, summarise!, clock, stopping).ConfigureAwait(false)
+                    : await TranscriptionJobHandler.RunAsync(
+                            root,
+                            started,
+                            () => TranscriptionService.TranscribeAsync(root, candidate.Id, send, clock, stopping),
+                            clock,
+                            stopping)
+                        .ConfigureAwait(false));
             }
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
+            // A call cut off here stays Running; the next lease holder's recovery settles it.
             throw;
         }
         catch (Exception thrown) when (thrown is not OutOfMemoryException)
@@ -181,17 +173,5 @@ public static class JobRunner
         }
 
         return new JobRunResult(ran, left);
-    }
-
-    private sealed class InFlightJob
-    {
-        private readonly Lock _gate = new();
-        private Guid? _id;
-
-        public Guid? Id
-        {
-            get { lock (_gate) { return _id; } }
-            set { lock (_gate) { _id = value; } }
-        }
     }
 }

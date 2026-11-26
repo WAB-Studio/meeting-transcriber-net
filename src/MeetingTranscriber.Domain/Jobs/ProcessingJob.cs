@@ -110,16 +110,8 @@ public class ProcessingJob
 
     // A job still Running after a restart was cut off mid-attempt. Whether the call (and its
     // charge) went through cannot be known, so it stops on a person instead of being re-sent.
-    public bool RecoverAfterRestart()
-    {
-        if (State is not JobState.Running)
-        {
-            return false;
-        }
-
+    public void RecoverAfterRestart() =>
         AwaitUser($"A restart found this {Kind} job still running; whether attempt {Attempt} landed is unknown.");
-        return true;
-    }
 
     private void MoveTo(JobState next)
     {

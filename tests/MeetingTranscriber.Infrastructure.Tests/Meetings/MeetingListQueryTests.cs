@@ -77,7 +77,7 @@ public class MeetingListQueryTests
             Guid.NewGuid(), meeting, JobKind.Transcribe, $"{meeting}/1", Recorded);
 
         job.Start(Recorded);
-        job.RecoverAfterRestart().ShouldBeTrue();
+        job.RecoverAfterRestart();
 
         return job;
     }

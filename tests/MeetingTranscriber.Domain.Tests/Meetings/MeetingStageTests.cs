@@ -314,7 +314,7 @@ public class MeetingStageTests
     {
         var uncertain = Job(JobKind.Transcribe);
         uncertain.Start(Noon);
-        uncertain.RecoverAfterRestart().ShouldBeTrue();
+        uncertain.RecoverAfterRestart();
 
         var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [uncertain]);
 
@@ -330,7 +330,7 @@ public class MeetingStageTests
     {
         var interrupted = Job(JobKind.Capture);
         interrupted.Start(Noon);
-        interrupted.RecoverAfterRestart().ShouldBeTrue();
+        interrupted.RecoverAfterRestart();
 
         var owed = MeetingProgress.Of(TheMeeting, [], [interrupted]);
 

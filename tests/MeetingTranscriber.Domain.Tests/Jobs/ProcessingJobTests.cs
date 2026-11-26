@@ -73,7 +73,7 @@ public class ProcessingJobTests
         var job = NewJob();
         job.Start(Later(1));
 
-        job.RecoverAfterRestart().ShouldBeTrue();
+        job.RecoverAfterRestart();
 
         job.State.ShouldBe(JobState.AwaitingUser);
         job.AwaitingReason.ShouldNotBeNull();
@@ -84,22 +84,6 @@ public class ProcessingJobTests
         Should.Throw<InvalidOperationException>(() => job.Start(Later(100_000)));
 
         job.Attempt.ShouldBe(1);
-    }
-
-    [Fact]
-    public void A_restart_does_not_touch_a_job_that_was_not_running()
-    {
-        var queued = NewJob();
-        var finished = NewJob();
-        finished.Start(Later(1));
-        finished.Succeed(Later(2));
-
-        queued.RecoverAfterRestart().ShouldBeFalse();
-        finished.RecoverAfterRestart().ShouldBeFalse();
-
-        queued.State.ShouldBe(JobState.Pending);
-        queued.IsDue(Later(1)).ShouldBeTrue();
-        finished.State.ShouldBe(JobState.Succeeded);
     }
 
     [Fact]
@@ -203,7 +187,6 @@ public class ProcessingJobTests
         Should.Throw<InvalidOperationException>(() => job.Cancel(Later(20)));
         Should.Throw<InvalidOperationException>(() => job.AwaitUser("look at this"));
         Should.Throw<InvalidOperationException>(() => job.Requeue());
-        job.RecoverAfterRestart().ShouldBeFalse();
 
         job.State.ShouldBe(terminal);
     }

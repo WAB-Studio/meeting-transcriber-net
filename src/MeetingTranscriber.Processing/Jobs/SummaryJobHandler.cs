@@ -18,6 +18,8 @@ public static class SummaryJobHandler
     public static Duration RetryDelay(int attempt) =>
         Duration.FromTimeSpan(TimeSpan.FromMinutes(attempt == 1 ? 1 : 5));
 
+    // Spends Claude Code quota. A person stopping the job moves it out of Running; the watcher
+    // sees that within a second and cancels the call.
     internal static async Task<IReadOnlyList<string>> RunAsync(
         DirectoryInfo root, StartedJob started, ISummaryProvider provider, TimeProvider clock, CancellationToken stopping)
     {
@@ -120,12 +122,7 @@ public static class SummaryJobHandler
                 .AsNoTracking()
                 .Where(run => run.JobId == jobId && run.AcceptedAt != null && run.OutputArtifactId != null)
                 .Select(run => new { run.MeetingId, run.OutputArtifactId })
-                .FirstOrDefault();
-
-            if (accepted is null)
-            {
-                return [];
-            }
+                .First();
 
             var kept = context.Artifacts
                 .AsNoTracking()

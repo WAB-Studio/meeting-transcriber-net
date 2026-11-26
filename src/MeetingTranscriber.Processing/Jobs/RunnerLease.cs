@@ -1,5 +1,7 @@
 namespace MeetingTranscriber.Processing.Jobs;
 
+// Whoever holds this is the only process that may start a job in the corpus or settle one a
+// restart found running. Held-ness is what counts: a process that dies lets it go with its handle.
 public sealed class RunnerLease : IDisposable
 {
     public const string FileName = "runner.mark";
@@ -18,31 +20,25 @@ public sealed class RunnerLease : IDisposable
 
     public static RunnerLease? TryTake(DirectoryInfo root)
     {
-
-        var mark = new FileInfo(Path.Combine(root.FullName, FileName));
+        var mark = Path.Combine(root.FullName, FileName);
         var waitingSince = Environment.TickCount64;
 
         while (true)
         {
             try
             {
-                var handle = new FileStream(
-                    mark.FullName, FileMode.Create, FileAccess.Write, FileShare.Read, bufferSize: 1);
-                return new RunnerLease(root, handle);
+                return new RunnerLease(
+                    root, new FileStream(mark, FileMode.Create, FileAccess.Write, FileShare.Read, bufferSize: 1));
             }
+            catch (IOException held) when (held is not DirectoryNotFoundException)
+            {
+                // Waited out briefly, so something reading the mark in passing is not taken for a holder.
+                if (Environment.TickCount64 - waitingSince >= WaitsOutAQuestion.TotalMilliseconds)
+                {
+                    return null;
+                }
 
-            catch (DirectoryNotFoundException)
-            {
-                throw;
-            }
-            catch (IOException) when (
-                Environment.TickCount64 - waitingSince < WaitsOutAQuestion.TotalMilliseconds)
-            {
                 Thread.Sleep(25);
-            }
-            catch (IOException)
-            {
-                return null;
             }
         }
     }

@@ -107,7 +107,7 @@ public class MeetingJobsTests
 
         var uncertain = work.Take(meeting);
         uncertain.Start(UtcTimestamp.From(Clock.GetUtcNow()));
-        uncertain.RecoverAfterRestart().ShouldBeTrue();
+        uncertain.RecoverAfterRestart();
 
         var row = context.Meetings.Single(stored => stored.Id == meeting);
         row.LifecycleState = LifecycleState.Deleting;
@@ -134,7 +134,7 @@ public class MeetingJobsTests
         var interrupted = ProcessingJob.Queue(
             Guid.NewGuid(), meeting, JobKind.Capture, $"{meeting}/capture-1", Recorded);
         interrupted.Start(Recorded);
-        interrupted.RecoverAfterRestart().ShouldBeTrue();
+        interrupted.RecoverAfterRestart();
         Add(context, interrupted);
 
         var row = context.Meetings.Single(stored => stored.Id == meeting);
@@ -408,7 +408,7 @@ public class MeetingJobsTests
 
         var uncertain = work.Take(meeting);
         uncertain.Start(UtcTimestamp.From(Clock.GetUtcNow()));
-        uncertain.RecoverAfterRestart().ShouldBeTrue();
+        uncertain.RecoverAfterRestart();
         context.SaveChanges();
 
         var owed = work.On(meeting);
@@ -431,7 +431,7 @@ public class MeetingJobsTests
 
         var uncertain = work.Take(meeting);
         uncertain.Start(UtcTimestamp.From(Clock.GetUtcNow()));
-        uncertain.RecoverAfterRestart().ShouldBeTrue();
+        uncertain.RecoverAfterRestart();
         context.SaveChanges();
 
         var tried = work.TryAgain(meeting);
@@ -457,13 +457,13 @@ public class MeetingJobsTests
 
         var transcription = work.Take(meeting);
         transcription.Start(UtcTimestamp.From(Clock.GetUtcNow()));
-        transcription.RecoverAfterRestart().ShouldBeTrue();
+        transcription.RecoverAfterRestart();
         context.SaveChanges();
 
         var capture = ProcessingJob.Queue(
             Guid.NewGuid(), meeting, JobKind.Capture, $"{meeting}/capture-1", Recorded);
         capture.Start(Recorded);
-        capture.RecoverAfterRestart().ShouldBeTrue();
+        capture.RecoverAfterRestart();
         Add(context, capture);
 
         var tried = work.TryAgain(meeting);
@@ -735,7 +735,7 @@ public class MeetingJobsTests
 
         var capture = ProcessingJob.Queue(Guid.NewGuid(), meeting, JobKind.Capture, $"{meeting}/capture-1", Recorded);
         capture.Start(Recorded);
-        capture.RecoverAfterRestart().ShouldBeTrue();
+        capture.RecoverAfterRestart();
         Add(context, capture);
 
         var work = new MeetingJobs(context, Clock);
@@ -807,7 +807,7 @@ public class MeetingJobsTests
 
         var capture = ProcessingJob.Queue(Guid.NewGuid(), meeting, JobKind.Capture, $"{meeting}/capture-1", Recorded);
         capture.Start(Recorded);
-        capture.RecoverAfterRestart().ShouldBeTrue();
+        capture.RecoverAfterRestart();
         Add(context, capture);
 
         var work = new MeetingJobs(context, Clock);

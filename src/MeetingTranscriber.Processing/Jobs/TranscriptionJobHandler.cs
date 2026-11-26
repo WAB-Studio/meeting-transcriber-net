@@ -27,65 +27,20 @@ internal static class TranscriptionJobHandler
         }
         catch (Exception thrown) when (thrown is not OutOfMemoryException)
         {
+            // The audio may already have reached Deepgram: never re-sent on its own.
             ended = new TranscriptionResult(
                 TranscriptionOutcome.MayHaveBeenCharged,
                 $"The transcription stopped unexpectedly: {thrown.Message} Whether the provider charged "
                 + "for it cannot be told, so nothing is sent again on its own.");
         }
 
-        return Complete(root, started, ended, UtcTimestamp.From(clock.GetUtcNow()));
-    }
-
-    private static List<string> Complete(DirectoryInfo root, StartedJob started, TranscriptionResult ended, UtcTimestamp now)
-    {
+        var now = UtcTimestamp.From(clock.GetUtcNow());
         using var context = CorpusDatabase.Open(root);
         if (JobQueue.FindStillRunning(context, started) is not { } job)
         {
             return [JobQueue.Superseded(started.MeetingId, ended.Said)];
         }
 
-        Apply(job, ended, now);
-        var left = new List<string>();
-
-        try
-        {
-            context.SaveChanges();
-
-            if (ended.Outcome == TranscriptionOutcome.Filed)
-            {
-                QueueSummary(context, started.MeetingId, now, left);
-            }
-        }
-        catch (Exception refused) when (refused is not OutOfMemoryException)
-        {
-            left.Add($"{started.MeetingId}: the job's own move could not be written: {refused.Message}");
-        }
-
-        if (ended.Said is not null)
-        {
-            left.Add($"{started.MeetingId}: {ended.Said}");
-        }
-
-        return left;
-    }
-
-    private static void QueueSummary(CorpusDbContext context, Guid meetingId, UtcTimestamp now, List<string> left)
-    {
-        try
-        {
-            if (new CorpusSettings(context).WhenARecordingEnds() == PostRecordingAction.TranscribeAndSummarise)
-            {
-                _ = new MeetingJobs(context, now).TakeIfOffered(meetingId, JobKind.Extract);
-            }
-        }
-        catch (Exception refused) when (refused is not OutOfMemoryException)
-        {
-            left.Add($"{meetingId}: the summary could not be queued: {refused.Message}");
-        }
-    }
-
-    private static void Apply(ProcessingJob job, TranscriptionResult ended, UtcTimestamp now)
-    {
         switch (ended.Outcome)
         {
             case TranscriptionOutcome.Filed:
@@ -99,5 +54,33 @@ internal static class TranscriptionJobHandler
                 job.AwaitUser(ended.Said!);
                 break;
         }
+
+        var left = new List<string>();
+        try
+        {
+            context.SaveChanges();
+        }
+        catch (Exception refused) when (refused is not OutOfMemoryException)
+        {
+            return [$"{started.MeetingId}: the job's own move could not be written: {refused.Message}", .. Said(started, ended)];
+        }
+
+        try
+        {
+            if (ended.Outcome == TranscriptionOutcome.Filed
+                && new CorpusSettings(context).WhenARecordingEnds() == PostRecordingAction.TranscribeAndSummarise)
+            {
+                _ = new MeetingJobs(context, now).TakeIfOffered(started.MeetingId, JobKind.Extract);
+            }
+        }
+        catch (Exception refused) when (refused is not OutOfMemoryException)
+        {
+            left.Add($"{started.MeetingId}: the summary could not be queued: {refused.Message}");
+        }
+
+        return [.. left, .. Said(started, ended)];
     }
+
+    private static IEnumerable<string> Said(StartedJob started, TranscriptionResult ended) =>
+        ended.Said is null ? [] : [$"{started.MeetingId}: {ended.Said}"];
 }

@@ -5,9 +5,11 @@ namespace MeetingTranscriber.Processing.Jobs;
 
 public sealed record RecoveryResult(IReadOnlyList<Guid> Stopped, IReadOnlyList<string> Left);
 
+// A job found Running by whoever takes the lease was cut off mid-call. Whether Deepgram or
+// Claude Code already charged for it cannot be known, so it waits on a person (awaiting_user).
 public static class RestartRecovery
 {
-    public static RecoveryResult Recover(RunnerLease lease, Guid? runningHere = null)
+    public static RecoveryResult Recover(RunnerLease lease)
     {
         try
         {
@@ -17,10 +19,8 @@ public static class RestartRecovery
             var stopped = new List<Guid>();
             foreach (var job in context.ProcessingJobs.Where(job => job.State == JobState.Running))
             {
-                if (job.Id != runningHere && job.RecoverAfterRestart())
-                {
-                    stopped.Add(job.Id);
-                }
+                job.RecoverAfterRestart();
+                stopped.Add(job.Id);
             }
 
             context.SaveChanges();
