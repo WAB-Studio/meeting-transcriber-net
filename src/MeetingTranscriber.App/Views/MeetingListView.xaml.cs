@@ -773,7 +773,7 @@ public sealed partial class MeetingListView : UserControl
             var why = new TextBlock
             {
                 Text = failed is JobFailure.MemoryFileInTheWay
-                    && ClaudeCodeService.MemoryFileInTheWay() is { } inTheWay
+                    && App.GetService<ClaudeCodeService>().MemoryFileInTheWay() is { } inTheWay
                     ? TextLine.Says(UiTexts.NotSentMoveThisMemoryFile, inTheWay.FullName).In(_language)
                     : In(MeetingStatusFormatter.Failed(failed)),
                 Style = Chrome("MeetingFailed"),

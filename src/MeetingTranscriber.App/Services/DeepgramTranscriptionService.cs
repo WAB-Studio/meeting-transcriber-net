@@ -4,16 +4,10 @@ using MeetingTranscriber.Processing.Intake;
 
 namespace MeetingTranscriber.App.Services;
 
-internal static class DeepgramTranscriptionService
+public sealed class DeepgramTranscriptionService(DeepgramKey key)
 {
-    private static readonly HttpClient Client = new() { Timeout = DeepgramTranscription.LongEnoughForAWholeMeeting };
+    private readonly HttpClient _client = new() { Timeout = DeepgramTranscription.LongEnoughForAWholeMeeting };
 
-    public static SendingToTheProvider Sending() => async (audio, asked, response, stopping) =>
-    {
-        var key = DeepgramKey.OfThisInstall().Read();
-
-        return await new DeepgramTranscription(Client)
-            .SendAsync(audio, asked, key, response, stopping)
-            .ConfigureAwait(false);
-    };
+    public SendingToTheProvider Sending() => async (audio, asked, response, stopping) =>
+        await new DeepgramTranscription(_client).SendAsync(audio, asked, key.Read(), response, stopping).ConfigureAwait(false);
 }

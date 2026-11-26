@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:MeetingTranscriber.App.Controls"
     xmlns:loc="using:MeetingTranscriber.Presentation"
+    xmlns:helpers="using:MeetingTranscriber.App.Helpers"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
@@ -23,7 +24,7 @@
         <Style x:Key="TheExportGlyph" TargetType="Button" BasedOn="{StaticResource IconButton}" />
     </UserControl.Resources>
 
-    <Grid x:Name="Root" RowSpacing="18">
+    <Grid RowSpacing="18" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -37,10 +38,9 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock
-                x:Name="TitleText"
                 Grid.Column="1"
                 VerticalAlignment="Center"
-                Text="{x:Bind In(loc:UiTexts.Settings)}"
+                Text="{x:Bind ViewModel.Title, Mode=OneWay}"
                 Style="{StaticResource SubScreenTitleText}" />
         </Grid>
 
@@ -48,27 +48,22 @@
             <StackPanel Spacing="18" MaxWidth="1040" HorizontalAlignment="Left">
                 <Border Style="{StaticResource Card}" Padding="{StaticResource LargeCardPadding}">
                     <RadioButtons
-                        x:Name="AfterARecordingOptions"
+                        IsEnabled="{x:Bind ViewModel.PreferencesAreLive, Mode=OneWay}"
+                        SelectedIndex="{x:Bind ViewModel.AfterIndex, Mode=TwoWay}"
                         Header="{x:Bind In(loc:UiTexts.WhenARecordingEnds)}">
                         <RadioButton
-                            x:Name="AfterTranscribeAndSummarise"
                             Style="{StaticResource Option}"
-                            Checked="OnAfterARecordingChosen"
                             Content="{x:Bind In(loc:UiTexts.TranscribeItAndSummariseIt)}" />
                         <RadioButton
-                            x:Name="AfterTranscribe"
                             Style="{StaticResource Option}"
-                            Checked="OnAfterARecordingChosen"
                             Content="{x:Bind In(loc:UiTexts.OnlyTranscribeIt)}" />
                         <RadioButton
-                            x:Name="AfterNothing"
                             Style="{StaticResource Option}"
-                            Checked="OnAfterARecordingChosen"
                             Content="{x:Bind In(loc:UiTexts.DoNothingWhenItEnds)}" />
                     </RadioButtons>
                 </Border>
 
-                <Grid x:Name="EnginesRow" ColumnSpacing="18">
+                <Grid ColumnSpacing="18">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
@@ -102,12 +97,13 @@
                                 Foreground="{ThemeResource SecondaryTextBrush}" />
 
                             <controls:DropDown
-                                x:Name="SummaryModelPicker"
                                 HorizontalAlignment="Left"
+                                IsEnabled="{x:Bind ViewModel.PreferencesAreLive, Mode=OneWay}"
+                                ItemsSource="{x:Bind ViewModel.ModelOptions, Mode=OneWay}"
+                                SelectedIndex="{x:Bind ViewModel.ModelIndex, Mode=TwoWay}"
                                 MinWidth="180"
                                 Style="{StaticResource DropDown}"
-                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.SummariseWith)}"
-                                SelectionChanged="OnSummaryModelChosen" />
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.SummariseWith)}" />
 
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <TextBlock
@@ -116,11 +112,12 @@
                                     Style="{StaticResource BodyText}"
                                     Foreground="{ThemeResource SecondaryTextBrush}" />
                                 <controls:DropDown
-                                    x:Name="EffortPicker"
+                                    IsEnabled="{x:Bind ViewModel.PreferencesAreLive, Mode=OneWay}"
+                                    ItemsSource="{x:Bind ViewModel.EffortOptions, Mode=OneWay}"
+                                    SelectedIndex="{x:Bind ViewModel.EffortIndex, Mode=TwoWay}"
                                     MinWidth="120"
                                     Style="{StaticResource DropDown}"
-                                    AutomationProperties.Name="{x:Bind In(loc:UiTexts.Effort)}"
-                                    SelectionChanged="OnSummaryEffortChosen" />
+                                    AutomationProperties.Name="{x:Bind In(loc:UiTexts.Effort)}" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -135,33 +132,29 @@
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <PasswordBox
-                                x:Name="DeepgramKeyBox"
                                 MinWidth="320"
+                                Password="{x:Bind ViewModel.Key, Mode=TwoWay}"
                                 Style="{StaticResource TypedSecret}"
-                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.DeepgramKeyHeader)}"
-                                PasswordChanged="OnDeepgramKeyTyped" />
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.DeepgramKeyHeader)}" />
                             <Button
-                                x:Name="KeepTheKeyButton"
                                 VerticalAlignment="Bottom"
                                 Style="{StaticResource ButtonBesideAField}"
-                                Click="OnKeepTheKey"
-                                IsEnabled="False"
+                                Command="{x:Bind ViewModel.KeepKeyCommand}"
                                 AutomationProperties.Name="{x:Bind In(loc:UiTexts.SaveTheDeepgramKey)}"
                                 Content="{x:Bind In(loc:UiTexts.Save)}" />
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock
-                                x:Name="DeepgramKeyText"
                                 VerticalAlignment="Center"
+                                Text="{x:Bind ViewModel.KeyState, Mode=OneWay}"
                                 Style="{StaticResource BodyText}"
                                 Foreground="{ThemeResource SecondaryTextBrush}" />
                             <Button
-                                x:Name="RemoveTheKeyButton"
                                 VerticalAlignment="Center"
                                 Style="{StaticResource TheKeysRemovePress}"
-                                Click="OnRemoveTheKey"
-                                Visibility="Collapsed"
+                                Command="{x:Bind ViewModel.RemoveKeyCommand}"
+                                Visibility="{x:Bind ViewModel.KeyMayBeRemoved, Mode=OneWay}"
                                 AutomationProperties.Name="{x:Bind In(loc:UiTexts.RemoveTheDeepgramKey)}"
                                 Content="{x:Bind In(loc:UiTexts.Remove)}" />
                         </StackPanel>
@@ -177,22 +170,21 @@
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBox
-                                x:Name="WhoIsUsingThisBox"
                                 MinWidth="240"
+                                IsEnabled="{x:Bind ViewModel.HasFolder, Mode=OneWay}"
+                                Text="{x:Bind ViewModel.Me, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 Style="{StaticResource TypedField}"
-                                Header="{x:Bind In(loc:UiTexts.WhoIsUsingTheApplication)}"
-                                TextChanged="OnWhoIsUsingThisTyped" />
+                                Header="{x:Bind In(loc:UiTexts.WhoIsUsingTheApplication)}" />
                             <Button
-                                x:Name="WhoIsUsingThisButton"
                                 VerticalAlignment="Bottom"
                                 Style="{StaticResource ButtonBesideAField}"
-                                Click="OnKeepWhoIsUsingThis"
+                                Command="{x:Bind ViewModel.KeepMeCommand}"
                                 Content="{x:Bind In(loc:UiTexts.Save)}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
-                <Border x:Name="AppCard" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                <Border Visibility="{x:Bind ViewModel.IsWhole, Mode=OneWay}" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
                     <StackPanel Spacing="8">
                         <TextBlock
                             Text="{x:Bind In(loc:UiTexts.App)}"
@@ -206,11 +198,11 @@
                                 Style="{StaticResource BodyText}"
                                 Foreground="{ThemeResource SecondaryTextBrush}" />
                             <controls:DropDown
-                                x:Name="LanguagePicker"
+                                ItemsSource="{x:Bind ViewModel.LanguageOptions, Mode=OneWay}"
+                                SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}"
                                 MinWidth="150"
                                 Style="{StaticResource DropDown}"
-                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.Language)}"
-                                SelectionChanged="OnLanguageChosen" />
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.Language)}" />
 
                             <TextBlock
                                 Margin="12,0,0,0"
@@ -219,17 +211,17 @@
                                 Style="{StaticResource BodyText}"
                                 Foreground="{ThemeResource SecondaryTextBrush}" />
                             <controls:DropDown
-                                x:Name="ThemePicker"
+                                ItemsSource="{x:Bind ViewModel.ThemeOptions, Mode=OneWay}"
+                                SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}"
                                 MinWidth="150"
                                 Style="{StaticResource DropDown}"
-                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.Theme)}"
-                                SelectionChanged="OnThemeChosen" />
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.Theme)}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <Border
-                    x:Name="FolderCard"
+                    Visibility="{x:Bind ViewModel.IsWhole, Mode=OneWay}"
                     Style="{StaticResource Card}"
                     Padding="{StaticResource SmallCardPadding}"
                     ToolTipService.ToolTip="{x:Bind In(loc:UiTexts.WhatTheFolderKeeps)}">
@@ -249,57 +241,52 @@
                                 Style="{StaticResource BodyText}"
                                 Foreground="{ThemeResource SecondaryTextBrush}" />
                             <TextBlock
-                                x:Name="CorpusText"
+                                Text="{x:Bind ViewModel.CorpusPath, Mode=OneWay}"
                                 Style="{StaticResource BodyText}"
                                 TextWrapping="Wrap" />
                         </StackPanel>
 
                         <Button
-                            x:Name="ChangeWhereItIsKept"
                             Grid.Row="0"
                             Grid.Column="1"
                             VerticalAlignment="Bottom"
                             Style="{StaticResource PillButton}"
-                            Click="OnChangeWhereItIsKept"
+                            Command="{x:Bind ViewModel.ChangeFolderCommand}"
                             AutomationProperties.Name="{x:Bind In(loc:UiTexts.ChangeWhereTheCorpusIsKept)}"
                             Content="{x:Bind In(loc:UiTexts.Change)}" />
 
                         <StackPanel
-                            x:Name="MovePanel"
                             Grid.Row="1"
                             Grid.Column="0"
                             Grid.ColumnSpan="2"
                             Spacing="8"
-                            Visibility="Collapsed">
+                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.MoveText), Mode=OneWay}">
                             <TextBlock
-                                x:Name="MoveText"
+                                Text="{x:Bind ViewModel.MoveText, Mode=OneWay}"
                                 Style="{StaticResource BodyText}"
                                 TextWrapping="Wrap" />
                             <CheckBox
-                                x:Name="RemoveTheOldCopyTick"
                                 Style="{StaticResource Tick}"
-                                IsChecked="False"
+                                IsChecked="{x:Bind ViewModel.RemoveTheOldCopy, Mode=TwoWay}"
                                 Content="{x:Bind In(loc:UiTexts.RemoveTheOldCopy)}" />
                             <StackPanel
                                 Orientation="Horizontal"
                                 Spacing="8"
                                 HorizontalAlignment="Right">
                                 <Button
-                                    x:Name="CancelTheMove"
                                     Style="{StaticResource ButtonAtTheMargin}"
-                                    Click="OnCancelTheMove"
+                                    Command="{x:Bind ViewModel.CancelMoveCommand}"
                                     Content="{x:Bind In(loc:UiTexts.Cancel)}" />
                                 <Button
-                                    x:Name="MoveTheMeetings"
                                     Style="{StaticResource PillButton}"
-                                    Click="OnMoveTheMeetings"
+                                    Command="{x:Bind ViewModel.MoveCommand}"
                                     Content="{x:Bind In(loc:UiTexts.Move)}" />
                             </StackPanel>
                         </StackPanel>
                     </Grid>
                 </Border>
 
-                <Border x:Name="ExportCard" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                <Border Visibility="{x:Bind ViewModel.IsWhole, Mode=OneWay}" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
                     <StackPanel Spacing="8">
                         <TextBlock
                             Text="{x:Bind In(loc:UiTexts.Export)}"
@@ -308,32 +295,20 @@
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <CheckBox
-                                x:Name="ExportAudio"
                                 Style="{StaticResource Tick}"
-                                IsChecked="True"
-                                Checked="OnExportTicked"
-                                Unchecked="OnExportTicked"
+                                IsChecked="{x:Bind ViewModel.ExportAudio, Mode=TwoWay}"
                                 Content="{x:Bind In(loc:UiTexts.ExportsAudio)}" />
                             <CheckBox
-                                x:Name="ExportTranscripts"
                                 Style="{StaticResource Tick}"
-                                IsChecked="True"
-                                Checked="OnExportTicked"
-                                Unchecked="OnExportTicked"
+                                IsChecked="{x:Bind ViewModel.ExportTranscripts, Mode=TwoWay}"
                                 Content="{x:Bind In(loc:UiTexts.ExportsTranscripts)}" />
                             <CheckBox
-                                x:Name="ExportSummaries"
                                 Style="{StaticResource Tick}"
-                                IsChecked="True"
-                                Checked="OnExportTicked"
-                                Unchecked="OnExportTicked"
+                                IsChecked="{x:Bind ViewModel.ExportSummaries, Mode=TwoWay}"
                                 Content="{x:Bind In(loc:UiTexts.ExportsSummaries)}" />
                             <CheckBox
-                                x:Name="ExportHandCorrections"
                                 Style="{StaticResource Tick}"
-                                IsChecked="True"
-                                Checked="OnExportTicked"
-                                Unchecked="OnExportTicked"
+                                IsChecked="{x:Bind ViewModel.ExportHandCorrections, Mode=TwoWay}"
                                 Content="{x:Bind In(loc:UiTexts.ExportsHandCorrections)}" />
                         </StackPanel>
 
@@ -344,26 +319,27 @@
                             </Grid.ColumnDefinitions>
 
                             <TextBlock
-                                x:Name="LastExportText"
                                 Grid.Column="0"
+                                Text="{x:Bind ViewModel.LastExport, Mode=OneWay}"
                                 Style="{StaticResource BodyText}"
                                 Foreground="{ThemeResource SecondaryTextBrush}"
                                 TextWrapping="Wrap"
-                                Visibility="Collapsed" />
+                                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.LastExport), Mode=OneWay}" />
 
                             <Button
-                                x:Name="ExportButton"
                                 Grid.Column="1"
                                 VerticalAlignment="Top"
                                 Style="{StaticResource TheExportGlyph}"
-                                Click="OnExport">
+                                Command="{x:Bind ViewModel.ExportCommand}"
+                                AutomationProperties.Name="{x:Bind In(loc:UiTexts.ExportTheCorpusToAFolder)}"
+                                ToolTipService.ToolTip="{x:Bind In(loc:UiTexts.WhatAnExportIsFor)}">
                                 <FontIcon Glyph="&#xE896;" FontSize="{StaticResource BodySize}" />
                             </Button>
                         </Grid>
                     </StackPanel>
                 </Border>
 
-                <Border x:Name="ClaudeCodeCard" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                <Border Visibility="{x:Bind ViewModel.IsWhole, Mode=OneWay}" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -376,15 +352,15 @@
                                 Style="{StaticResource BodyText}"
                                 Foreground="{ThemeResource SecondaryTextBrush}" />
                             <TextBlock
-                                x:Name="ClaudeCodeText"
+                                Text="{x:Bind ViewModel.ClaudeCodePath, Mode=OneWay}"
                                 Style="{StaticResource BodyText}"
                                 TextWrapping="Wrap" />
                             <TextBlock
-                                x:Name="ClaudeCodeStatusText"
+                                Text="{x:Bind ViewModel.ClaudeCodeStatus, Mode=OneWay}"
                                 Style="{StaticResource BodyText}"
                                 Foreground="{ThemeResource SecondaryTextBrush}"
                                 TextWrapping="Wrap"
-                                Visibility="Collapsed" />
+                                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.ClaudeCodeStatus), Mode=OneWay}" />
                         </StackPanel>
 
                         <StackPanel
@@ -393,14 +369,12 @@
                             Spacing="8"
                             VerticalAlignment="Top">
                             <Button
-                                x:Name="TestClaudeCodeButton"
                                 Style="{StaticResource PillButton}"
-                                Click="OnTestClaudeCode"
+                                Command="{x:Bind ViewModel.TestClaudeCodeCommand}"
                                 Content="{x:Bind In(loc:UiTexts.Test)}" />
                             <Button
-                                x:Name="ChangeWhereClaudeCodeIs"
                                 Style="{StaticResource PillButton}"
-                                Click="OnChangeWhereClaudeCodeIs"
+                                Command="{x:Bind ViewModel.ChangeClaudeCodeCommand}"
                                 AutomationProperties.Name="{x:Bind In(loc:UiTexts.ChangeWhereClaudeCodeIs)}"
                                 Content="{x:Bind In(loc:UiTexts.Change)}" />
                         </StackPanel>
@@ -416,20 +390,19 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock
-                x:Name="StatusText"
                 Grid.Column="0"
+                Text="{x:Bind ViewModel.Status, Mode=OneWay}"
                 VerticalAlignment="Center"
                 Style="{StaticResource BodyText}"
                 Foreground="{ThemeResource PeakBrush}"
                 TextWrapping="Wrap"
-                Visibility="Collapsed" />
+                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Status), Mode=OneWay}" />
 
             <Button
-                x:Name="StartButton"
                 Grid.Column="1"
                 Style="{StaticResource PrincipalActButton}"
-                Click="OnStart"
-                Visibility="Collapsed"
+                Command="{x:Bind ViewModel.GoBackCommand}"
+                Visibility="{x:Bind ViewModel.IsFirstStep, Mode=OneWay}"
                 Content="{x:Bind In(loc:UiTexts.Start)}" />
         </Grid>
     </Grid>

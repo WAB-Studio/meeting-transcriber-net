@@ -27,6 +27,11 @@ public partial class App : Application
         InitializeComponent();
         _host = CreateHost();
 
+        var messenger = _host.Services.GetRequiredService<IMessenger>();
+        messenger.Register<App, LanguageChosen>(this, (app, chosen) => app.OnLanguageChosen(null, chosen.Language));
+        messenger.Register<App, CorpusChosen>(this, (app, _) => app.OnCorpusChosen());
+        messenger.Register<App, MeetingsMoved>(this, (app, moved) => app.OnMeetingsMoved(moved));
+
         UnhandledException += (_, thrown) => Crashes.Write("Application.UnhandledException", thrown.Exception, TimeProvider.System.GetUtcNow());
         AppDomain.CurrentDomain.UnhandledException += (_, thrown) =>
         {
@@ -61,6 +66,11 @@ public partial class App : Application
         services.AddSingleton<CorrectingWords>();
         services.AddSingleton<NamingTheVoices>();
         services.AddSingleton<MeetingClassificationService>();
+        services.AddSingleton<SettingsService>();
+        services.AddSingleton<ClaudeCodeService>();
+        services.AddSingleton<DeepgramTranscriptionService>();
+        services.AddSingleton<PickerService>();
+        services.AddTransient<ViewModels.SettingsViewModel>();
         services.AddTransient<ViewModels.MeetingClassificationViewModel>();
         services.AddTransient<ViewModels.AddPersonDialogViewModel>();
         services.AddTransient<ViewModels.NodeDetailViewModel>();
@@ -127,10 +137,7 @@ public partial class App : Application
 
         ThemeHelper.Apply(window, ChosenTheme());
         window.AppWindow.SetIcon(TheMark);
-        window.LanguageChosen += OnLanguageChosen;
         window.PackagingChecksAsked += OnPackagingChecksAsked;
-        window.CorpusChosen += OnCorpusChosen;
-        window.MeetingsMoved += OnMeetingsMoved;
         window.StopTheRunner = StopTheRunner;
 
         window.Closed += (sender, _) =>
@@ -145,7 +152,7 @@ public partial class App : Application
         _main.Activate();
     }
 
-    private void OnCorpusChosen(object? sender, EventArgs e)
+    private void OnCorpusChosen()
     {
         var corpus = Session.Corpus = Home.Corpus.Resolve();
 
@@ -184,9 +191,9 @@ public partial class App : Application
         };
     }
 
-    private async void OnMeetingsMoved(object? sender, MeetingsMoved moved)
+    private async void OnMeetingsMoved(MeetingsMoved moved)
     {
-        OnCorpusChosen(sender, EventArgs.Empty);
+        OnCorpusChosen();
 
         if (!moved.RemoveTheOld)
         {
@@ -218,10 +225,10 @@ public partial class App : Application
                 await JobRunner.PumpAsync(
                     folder,
                     TimeProvider.System,
-                    DeepgramTranscriptionService.Sending(),
+                    GetService<DeepgramTranscriptionService>().Sending(),
                     JobRunner.HowOftenTheQueueIsLookedAt,
                     work.Token,
-                    ClaudeCodeService.Provider()).ConfigureAwait(false);
+                    GetService<ClaudeCodeService>().Provider()).ConfigureAwait(false);
             });
         }
     }

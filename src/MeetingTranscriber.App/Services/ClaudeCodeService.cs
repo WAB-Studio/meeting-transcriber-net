@@ -4,12 +4,13 @@ using MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
 namespace MeetingTranscriber.App.Services;
 
-internal static class ClaudeCodeService
+public sealed class ClaudeCodeService(ApplicationHome home)
 {
-    public static FileInfo? WhereClaudeCodeIs() => ClaudeCodeExecutable.Find(
-        App.Home.ClaudeCode.Chosen(), Environment.GetEnvironmentVariable("PATH"));
+    public FileInfo? Executable() => ClaudeCodeExecutable.Find(home.ClaudeCode.Chosen(), Environment.GetEnvironmentVariable("PATH"));
 
-    public static ISummaryProvider Provider() => ClaudeCodeSummaries.OnThisMachine(WhereClaudeCodeIs);
+    public void Choose(FileInfo executable) => home.ClaudeCode.Choose(executable);
 
-    public static FileInfo? MemoryFileInTheWay() => ClaudeCodeSummaries.OnThisMachine(WhereClaudeCodeIs).MemoryFileInTheWay();
+    public ISummaryProvider Provider() => ClaudeCodeSummaries.OnThisMachine(Executable);
+
+    public FileInfo? MemoryFileInTheWay() => ClaudeCodeSummaries.OnThisMachine(Executable).MemoryFileInTheWay();
 }

@@ -152,12 +152,10 @@ public sealed partial class MainWindow : Window
         messenger.Register<MainWindow, WhoIsThisRequest>(this, (window, asked) =>
             asked.Reply(window._askingWhoTheyAre.AskAsync(window.Content.XamlRoot, asked.OpenedOver, asked.Organizations, asked.Correcting)));
 
-        Settings.Open(corpus, AppWindow.Id);
-        Settings.Left += OnLeftTheSettings;
-        Settings.LanguageChosen += OnLanguageChosenInTheSettings;
-        Settings.CorpusChosen += OnCorpusChosenInTheSettings;
-        Settings.MeetingsMoved += OnMeetingsMovedInTheSettings;
-        Settings.MayGoBackChanged += OnMayGoBackChanged;
+        messenger.Register<MainWindow, SettingsLeft>(this, (window, _) => window.OnLeftTheSettings());
+        messenger.Register<MainWindow, ThemeChosen>(this, (window, chosen) => ThemeHelper.Apply(window, chosen.Theme));
+
+        Settings.ViewModel.Open(AppWindow.Id);
 
         OnMeetingsMoved(Meetings, EventArgs.Empty);
 
@@ -266,18 +264,12 @@ public sealed partial class MainWindow : Window
 
     private IReadOnlyList<PixelRect> _caption = [];
 
-    public event EventHandler<UiLanguage>? LanguageChosen;
-
     public event EventHandler? PackagingChecksAsked;
-
-    public event EventHandler? CorpusChosen;
-
-    public event EventHandler<MeetingsMoved>? MeetingsMoved;
 
     public Func<Task<Action>>? StopTheRunner
     {
-        get => Settings.StopTheRunner;
-        set => Settings.StopTheRunner = value;
+        get => Settings.ViewModel.StopTheRunner;
+        set => Settings.ViewModel.StopTheRunner = value;
     }
 
     public void ReadIn(UiLanguage language)
@@ -296,7 +288,7 @@ public sealed partial class MainWindow : Window
         Classifying.ReadIn();
         Voices.ReadIn();
         Corrections.ReadIn();
-        Settings.ReadIn(language);
+        Settings.ReadIn();
         Refresh();
     }
 
@@ -338,7 +330,7 @@ public sealed partial class MainWindow : Window
 
     private SubScreen[] TheSubScreens() =>
     [
-        new(Settings, Settings.IsOpen, Settings.GoBack, Settings.MayGoBack),
+        new(Settings, Settings.ViewModel.IsOpen, Settings.ViewModel.GoBack, Settings.ViewModel.MayGoBack),
         new(Classifying, Classifying.ViewModel.IsOpen, Classifying.ViewModel.GoBack),
         new(Corrections, Corrections.ViewModel.IsOpen, LeaveTheCorrections, Corrections.ViewModel.MayGoBack),
         new(Voices, Voices.ViewModel.IsOpen, LeaveTheVoices),
@@ -360,7 +352,7 @@ public sealed partial class MainWindow : Window
     {
         var screen = Screen();
 
-        Settings.ARecordingIsUnderWay = screen.State is RecorderState.Starting
+        Settings.ViewModel.ARecordingIsUnderWay = screen.State is RecorderState.Starting
             or RecorderState.Recording or RecorderState.Paused or RecorderState.Finishing;
 
         RecordButton.IsEnabled = screen.Allows(RecorderPress.Start);
@@ -1076,9 +1068,6 @@ public sealed partial class MainWindow : Window
         TheSubScreens().FirstOrDefault(sub => sub.HasTheRoom).GoBack?.Invoke();
     }
 
-    private void OnMayGoBackChanged(object? sender, EventArgs e) =>
-        BackButton.IsEnabled = TheRoomMayBeLeft();
-
     private bool TheRoomMayBeLeft() =>
         TheSubScreens().FirstOrDefault(sub => sub.HasTheRoom) is not { Screen: not null } room || room.MayBeLeft;
 
@@ -1188,25 +1177,16 @@ public sealed partial class MainWindow : Window
 
     private void OnOpenSettings(object sender, RoutedEventArgs e)
     {
-        Settings.Show();
+        Settings.ViewModel.Show();
         Refresh();
     }
 
-    private void OnLeftTheSettings(object? sender, EventArgs e)
+    private void OnLeftTheSettings()
     {
-        Settings.Close();
+        Settings.ViewModel.Close();
         Meetings.Read();
         Refresh();
     }
-
-    private void OnLanguageChosenInTheSettings(object? sender, UiLanguage language) =>
-        LanguageChosen?.Invoke(this, language);
-
-    private void OnCorpusChosenInTheSettings(object? sender, EventArgs e) =>
-        CorpusChosen?.Invoke(this, EventArgs.Empty);
-
-    private void OnMeetingsMovedInTheSettings(object? sender, MeetingsMoved moved) =>
-        MeetingsMoved?.Invoke(this, moved);
 
     private void OnOpenPackagingChecks(object sender, RoutedEventArgs e) =>
         PackagingChecksAsked?.Invoke(this, EventArgs.Empty);
@@ -1804,7 +1784,7 @@ public sealed partial class MainWindow : Window
         App.GetService<IMessenger>().UnregisterAll(this);
         Corrections.ViewModel.Close();
 
-        Settings.Closing();
+        Settings.ViewModel.Closing();
 
         _devices?.Dispose();
 

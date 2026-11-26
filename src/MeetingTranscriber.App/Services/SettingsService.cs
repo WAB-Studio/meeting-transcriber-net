@@ -1,0 +1,66 @@
+using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Time;
+using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Processing.Export;
+
+namespace MeetingTranscriber.App.Services;
+
+public sealed record CorpusPreferences(AfterARecording AfterARecording, SummaryModel Model, SummaryEffort Effort, string Me, LastExport? LastExport)
+{
+    public static readonly CorpusPreferences Default = new(AfterARecording.DoNothing, SummaryModel.Sonnet, SummaryEffort.High, string.Empty, null);
+}
+
+public sealed class SettingsService(TimeProvider clock)
+{
+    private readonly SemaphoreSlim _writes = new(1, 1);
+
+    public UtcTimestamp Now() => UtcTimestamp.From(clock.GetUtcNow());
+
+    public CorpusPreferences Read(DirectoryInfo root)
+    {
+        if (!CorpusDatabase.HoldsACorpus(root))
+        {
+            return CorpusPreferences.Default;
+        }
+
+        using var context = CorpusDatabase.Open(root);
+        var settings = new CorpusSettings(context);
+        return new CorpusPreferences(
+            settings.WhenARecordingEnds(),
+            settings.SummaryModel(),
+            settings.SummaryEffort(),
+            new HumanLayer(context, clock).Me()?.DisplayName ?? string.Empty,
+            settings.LastExportMade());
+    }
+
+    public Task SaveAsync(DirectoryInfo root, Action<CorpusSettings, UtcTimestamp> write) =>
+        WriteAsync(root, context => write(new CorpusSettings(context), Now()));
+
+    public Task KeepMeAsync(DirectoryInfo root, string name) =>
+        WriteAsync(root, context => new HumanLayer(context, clock).ThisIsMe(name));
+
+    public async Task<CorpusExported> ExportAsync(DirectoryInfo root, string into, IReadOnlySet<ExportKind> kinds, UtcTimestamp at)
+    {
+        CorpusExported? exported = null;
+        await WriteAsync(root, context => exported = CorpusExport.Into(context, into, kinds, TimeZoneInfo.Local, at));
+        return exported!;
+    }
+
+    private async Task WriteAsync(DirectoryInfo root, Action<CorpusDbContext> write)
+    {
+        await _writes.WaitAsync();
+        try
+        {
+            await Task.Run(() =>
+            {
+                root.Create();
+                using var context = CorpusDatabase.OpenMigrated(root);
+                write(context);
+            });
+        }
+        finally
+        {
+            _writes.Release();
+        }
+    }
+}
