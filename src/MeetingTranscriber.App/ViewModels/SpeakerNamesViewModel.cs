@@ -133,7 +133,7 @@ public sealed partial class VoiceCard : ObservableObject
     private Task CorrectName() => _ask(this, Standing);
 }
 
-public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNamingService naming, INavigationService navigation, IDialogService dialogs) : ObservableObject, INavigationAware
+public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNamingService naming, INavigationService navigation, IDialogService dialogs, CommandGuard guard) : ObservableObject, INavigationAware
 {
     private static readonly TimeSpan HowOftenAClipIsChecked = TimeSpan.FromMilliseconds(100);
 
@@ -254,7 +254,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNa
                 clips.Length > 0 ? [.. voice.OtherStretches.Select(Clip)] : [],
                 playable && voice.Alone is null,
                 Chose,
-                AskAsync,
+                (card, correcting) => guard.RunAsync(() => AskAsync(card, correcting)),
                 words => CorrectWords(heard.Meeting.Id, words)));
         }
 

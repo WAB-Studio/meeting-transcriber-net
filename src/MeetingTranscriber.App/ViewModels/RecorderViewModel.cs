@@ -32,6 +32,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     private readonly AppSession _session;
     private readonly IRecordingService _recorder;
     private readonly IMessenger _messenger;
+    private readonly CommandGuard _guard;
     private readonly DispatcherQueue _dispatcher;
     private readonly DispatcherQueueTimer _watch;
     private readonly DispatcherQueueTimer _meters;
@@ -65,11 +66,12 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     private string _lastRefusedToListen = string.Empty;
     private IReadOnlyList<ChannelReading> _channels = [];
 
-    public RecorderViewModel(AppSession session, IRecordingService recorder, IMessenger messenger)
+    public RecorderViewModel(AppSession session, IRecordingService recorder, IMessenger messenger, CommandGuard guard)
     {
         _session = session;
         _recorder = recorder;
         _messenger = messenger;
+        _guard = guard;
         _dispatcher = DispatcherQueue.GetForCurrentThread();
         _watch = _dispatcher.CreateTimer();
         _watch.Interval = TimeSpan.FromSeconds(1);
@@ -615,7 +617,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     // Starts a meeting: channel 0 records the loopback (the whole machine or the program followed),
     // channel 1 the microphone. The preview lets both devices go before the recording opens them.
     [RelayCommand]
-    private async Task RecordAsync()
+    private Task RecordAsync() => _guard.RunAsync(async () =>
     {
         if (!IsChoosing || !IsSettled)
         {
@@ -675,7 +677,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
                 Refresh();
             }
         }
-    }
+    });
 
     [RelayCommand]
     private void PauseOrResume()
@@ -706,9 +708,10 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     }
 
     // Stops and saves both channels into the meeting, minutes of work for a long one; the list shows
-    // the meeting as being saved until it is done.
+    // the meeting as being saved until it is done. Whatever fails, the spool stays as it was and the
+    // recorder goes back to choosing.
     [RelayCommand]
-    private async Task StopAsync()
+    private Task StopAsync() => _guard.RunAsync(async () =>
     {
         if (!IsRecording)
         {
@@ -749,10 +752,10 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
 
             SavingMeeting = null;
         }
-    }
+    }, "Recorder_TheMeetingWasNotSavedButNothingIsLost".GetLocalized());
 
     [RelayCommand]
-    private async Task RecordTheWholeMachineAsync()
+    private Task RecordTheWholeMachineAsync() => _guard.RunAsync(async () =>
     {
         if (!CanRecordTheWholeMachine)
         {
@@ -784,7 +787,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
                 Refresh();
             }
         }
-    }
+    });
 
     [RelayCommand]
     private void ChooseAnotherProgram()
@@ -906,7 +909,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task TryTheMicrophoneAgainAsync()
+    private Task TryTheMicrophoneAgainAsync() => _guard.RunAsync(async () =>
     {
         if (!CanTryTheMicrophoneAgain)
         {
@@ -942,7 +945,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
                 Refresh();
             }
         }
-    }
+    });
 
     private void OnWatch()
     {

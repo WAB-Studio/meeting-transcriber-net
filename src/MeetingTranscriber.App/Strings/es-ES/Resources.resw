@@ -282,6 +282,9 @@
   <data name="Common_Settings" xml:space="preserve">
     <value>Configuración</value>
   </data>
+  <data name="Common_SomethingUnexpectedWentWrong" xml:space="preserve">
+    <value>Algo inesperado falló. Quedó escrito en el registro de fallos y la aplicación sigue.</value>
+  </data>
   <data name="Common_SpanishName" xml:space="preserve">
     <value>Español</value>
   </data>
@@ -959,6 +962,9 @@
   </data>
   <data name="Recorder_TheMeetingIsBeingSaved" xml:space="preserve">
     <value>Guardando</value>
+  </data>
+  <data name="Recorder_TheMeetingWasNotSavedButNothingIsLost" xml:space="preserve">
+    <value>No se pudo guardar la reunión, pero no se perdió nada de lo grabado: espera en la lista y se ofrece de nuevo la próxima vez que se abra la aplicación.</value>
   </data>
   <data name="Recorder_TheMeetingIsPaused" xml:space="preserve">
     <value>En pausa</value>

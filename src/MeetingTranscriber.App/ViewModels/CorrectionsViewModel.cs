@@ -31,7 +31,7 @@ public sealed record FixedItem(string Right, string Scope, string Forms);
 
 public sealed record CorrectionTarget(Guid Meeting, string? AsWritten);
 
-public sealed partial class CorrectionsViewModel(AppSession session, ICorrectionService words) : ObservableObject, INavigationAware
+public sealed partial class CorrectionsViewModel(AppSession session, ICorrectionService words, CommandGuard guard) : ObservableObject, INavigationAware
 {
     private const double TickedAtFirst = 0.8;
     private const int SuspectsShown = 3;
@@ -313,8 +313,8 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
                 DisplayFormatter.Beside(
                     string.Create(CultureInfo.InvariantCulture, $"{suspect.Times}×"),
                     string.Create(CultureInfo.InvariantCulture, $"{suspect.LooksLike} {suspect.LooksLikeTimes}×")),
-                new AsyncRelayCommand(() => SayItIsRightAsync(suspect)),
-                new AsyncRelayCommand(() => ItIsThatOneAsync(suspect))));
+                new AsyncRelayCommand(() => guard.RunAsync(() => SayItIsRightAsync(suspect))),
+                new AsyncRelayCommand(() => guard.RunAsync(() => ItIsThatOneAsync(suspect)))));
         }
 
         HasSuspects = Suspects.Count > 0;
@@ -370,7 +370,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
     // Corrections are stored apart and the meetings they touch are rendered again; the paid
     // deepgram.json is never written to.
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task SaveAsync()
+    private Task SaveAsync() => guard.RunAsync(async () =>
     {
         var right = Typed.Trim();
         var forms = FormsToSave(right);
@@ -432,7 +432,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         {
             await LoadAsync(generation, null);
         }
-    }
+    });
 
     private async Task SayItIsRightAsync(SuspectWord suspect)
     {

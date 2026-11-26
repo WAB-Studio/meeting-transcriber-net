@@ -21,7 +21,8 @@ public sealed partial class SettingsViewModel(
     IJobRunnerService jobRunner,
     INavigationService navigation,
     ILanguageService languages,
-    IMessenger messenger) : ObservableObject, INavigationAware
+    IMessenger messenger,
+    CommandGuard guard) : ObservableObject, INavigationAware
 {
     private static readonly AppTheme[] Themes = Enum.GetValues<AppTheme>();
     private static readonly SummaryModel[] Models = Enum.GetValues<SummaryModel>();
@@ -306,7 +307,7 @@ public sealed partial class SettingsViewModel(
     }
 
     [RelayCommand(CanExecute = nameof(CanKeepMe))]
-    private async Task KeepMeAsync()
+    private Task KeepMeAsync() => guard.RunAsync(async () =>
     {
         var name = Me.Trim();
 
@@ -323,7 +324,7 @@ public sealed partial class SettingsViewModel(
         _saved = (_saved ?? CorpusPreferences.Default) with { Me = name };
         Me = name;
         Status = "Settings_WhoIsUsingThisIsKept".GetLocalized(name);
-    }
+    });
 
     private bool CanKeepMe() => HasFolder && Me.Trim().Length > 0;
 
@@ -382,7 +383,7 @@ public sealed partial class SettingsViewModel(
 
     // A folder that holds a corpus is switched to; an empty one, over a corpus that opened, is offered a move.
     [RelayCommand]
-    private async Task ChangeFolderAsync()
+    private Task ChangeFolderAsync() => guard.RunAsync(async () =>
     {
         if (await PickFolderAsync() is not { } folder)
         {
@@ -419,7 +420,7 @@ public sealed partial class SettingsViewModel(
         }
 
         messenger.Send(new CorpusChanged());
-    }
+    });
 
     // Only into a folder that holds nothing at all, so a move cannot mix a corpus into somebody's files.
     private bool MayMoveInto(DirectoryInfo folder)
@@ -450,7 +451,7 @@ public sealed partial class SettingsViewModel(
     // folder being left. The setting points at the copy only once it is proven whole; on any failure the
     // old corpus stays in use and the runner starts again over it.
     [RelayCommand]
-    private async Task MoveAsync()
+    private Task MoveAsync() => guard.RunAsync(async () =>
     {
         if (_moveTo is not { } to || session.Corpus?.Folder is not { } from)
         {
@@ -485,10 +486,10 @@ public sealed partial class SettingsViewModel(
         Status = null;
         CancelMove();
         messenger.Send(new CorpusChanged(RemoveTheOldCopy ? (from, to) : null));
-    }
+    });
 
     [RelayCommand(CanExecute = nameof(CanExport))]
-    private async Task ExportAsync()
+    private Task ExportAsync() => guard.RunAsync(async () =>
     {
         if (session.Corpus?.Folder is not { } folder || await PickFolderAsync() is not { } into)
         {
@@ -525,7 +526,7 @@ public sealed partial class SettingsViewModel(
         {
             Status = "Settings_SomeFilesWereNotThere".GetLocalized(exported.LeftOut.Count, index);
         }
-    }
+    });
 
     private bool CanExport() => _corpusIsHeld && Ticked().Count > 0;
 
@@ -556,14 +557,14 @@ public sealed partial class SettingsViewModel(
     }
 
     [RelayCommand]
-    private async Task TestClaudeCodeAsync()
+    private Task TestClaudeCodeAsync() => guard.RunAsync(async () =>
     {
         _claudeCodeTested = true;
         await CheckClaudeCodeAsync();
-    }
+    });
 
     [RelayCommand]
-    private async Task ChangeClaudeCodeAsync()
+    private Task ChangeClaudeCodeAsync() => guard.RunAsync(async () =>
     {
         FileInfo? executable;
 
@@ -597,7 +598,7 @@ public sealed partial class SettingsViewModel(
         _claudeCodeTested = false;
         RenderClaudeCode();
         await CheckClaudeCodeAsync();
-    }
+    });
 
     private async Task CheckClaudeCodeAsync()
     {

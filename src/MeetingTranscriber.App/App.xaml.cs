@@ -26,10 +26,12 @@ public partial class App : Application
         InitializeComponent();
         _host = CreateHost();
 
+        // The last resort, for what got past every CommandGuard: written, then left unhandled so the
+        // process ends rather than go on over state a defect left half changed. A recording's spool
+        // outlives that and is offered again at the next start.
         UnhandledException += (_, thrown) => Crashes.Write("Application.UnhandledException", thrown.Exception, TimeProvider.System.GetUtcNow());
         AppDomain.CurrentDomain.UnhandledException += (_, thrown) => Crashes.Write("AppDomain.UnhandledException", (Exception)thrown.ExceptionObject, TimeProvider.System.GetUtcNow());
         TaskScheduler.UnobservedTaskException += (_, thrown) => Crashes.Write("TaskScheduler.UnobservedTaskException", thrown.Exception, TimeProvider.System.GetUtcNow());
-        SynchronizationContext.SetSynchronizationContext(new RecordedSynchronizationContext(SynchronizationContext.Current!, Crashes));
 
         var messenger = GetService<IMessenger>();
         messenger.Register<App, LanguageChosen>(this, (_, _) => OnLanguageChosen());
@@ -54,6 +56,7 @@ public partial class App : Application
         services.AddSingleton<AppSession>();
         services.AddSingleton(_ => ApplicationHome.FromLaunch(LaunchLine(), HomeName));
         services.AddSingleton(_ => CrashRecord.OfThisUser());
+        services.AddSingleton<CommandGuard>();
         services.AddSingleton(_ => ThemeChoice.OfThisUser());
         services.AddSingleton(_ => SourceChoiceStore.OfThisUser());
         services.AddSingleton<IDeepgramKey>(_ => DeepgramKey.OfThisInstall());

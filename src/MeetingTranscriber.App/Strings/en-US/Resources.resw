@@ -282,6 +282,9 @@
   <data name="Common_Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
+  <data name="Common_SomethingUnexpectedWentWrong" xml:space="preserve">
+    <value>Something unexpected went wrong. It was written to the crash record and the app carries on.</value>
+  </data>
   <data name="Common_SpanishName" xml:space="preserve">
     <value>Español</value>
   </data>
@@ -959,6 +962,9 @@
   </data>
   <data name="Recorder_TheMeetingIsBeingSaved" xml:space="preserve">
     <value>Saving</value>
+  </data>
+  <data name="Recorder_TheMeetingWasNotSavedButNothingIsLost" xml:space="preserve">
+    <value>The meeting could not be saved, but nothing recorded is lost: it waits in the list and is offered again the next time the app starts.</value>
   </data>
   <data name="Recorder_TheMeetingIsPaused" xml:space="preserve">
     <value>Paused</value>

@@ -52,18 +52,20 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     private readonly IMeetingDetailService _meetings;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
+    private readonly CommandGuard _guard;
     private readonly DispatcherQueueTimer _workWatch;
     private Guid? _meeting;
     private MeetingDetail? _detail;
     private string _name = string.Empty;
     private bool _askingTheWork;
 
-    public MeetingDetailViewModel(AppSession session, IMeetingDetailService meetings, INavigationService navigation, IDialogService dialogs, PlayerViewModel player)
+    public MeetingDetailViewModel(AppSession session, IMeetingDetailService meetings, INavigationService navigation, IDialogService dialogs, PlayerViewModel player, CommandGuard guard)
     {
         _session = session;
         _meetings = meetings;
         _navigation = navigation;
         _dialogs = dialogs;
+        _guard = guard;
         Player = player;
         _workWatch = DispatcherQueue.GetForCurrentThread().CreateTimer();
         _workWatch.Interval = TimeSpan.FromSeconds(2);
@@ -316,13 +318,13 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     }
 
     [RelayCommand]
-    private Task DeleteAudio() => DeleteAsync(MeetingPart.Audio, "Meeting_DeleteTheAudio".GetLocalized(), "Meeting_DeletingTheAudioLoses".GetLocalized());
+    private Task DeleteAudio() => _guard.RunAsync(() => DeleteAsync(MeetingPart.Audio, "Meeting_DeleteTheAudio".GetLocalized(), "Meeting_DeletingTheAudioLoses".GetLocalized()));
 
     [RelayCommand]
-    private Task DeleteTranscript() => DeleteAsync(MeetingPart.Transcript, "Meeting_DeleteTheTranscript".GetLocalized(), "Meeting_DeletingTheTranscriptLoses".GetLocalized());
+    private Task DeleteTranscript() => _guard.RunAsync(() => DeleteAsync(MeetingPart.Transcript, "Meeting_DeleteTheTranscript".GetLocalized(), "Meeting_DeletingTheTranscriptLoses".GetLocalized()));
 
     [RelayCommand]
-    private Task DeleteMeeting() => DeleteAsync(MeetingPart.Whole, "Meeting_DeleteTheMeeting".GetLocalized(), "Meeting_DeletingTheMeetingLoses".GetLocalized());
+    private Task DeleteMeeting() => _guard.RunAsync(() => DeleteAsync(MeetingPart.Whole, "Meeting_DeleteTheMeeting".GetLocalized(), "Meeting_DeletingTheMeetingLoses".GetLocalized()));
 
     // Deleting asks first and cannot be undone; a transcript was paid for and the audio is not recorded twice.
     private async Task DeleteAsync(MeetingPart part, string title, string loses)

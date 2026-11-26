@@ -86,6 +86,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     private readonly IClaudeCodeService _claude;
     private readonly INavigationService _navigation;
     private readonly IMessenger _messenger;
+    private readonly CommandGuard _guard;
     private readonly Dictionary<string, SurvivingRecording> _survived = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _asked = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _unreadable = new(StringComparer.OrdinalIgnoreCase);
@@ -99,13 +100,14 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     private int _search;
     private Guid? _savingMeeting;
 
-    public MeetingListViewModel(AppSession session, IMeetingListService meetings, IClaudeCodeService claude, INavigationService navigation, IMessenger messenger)
+    public MeetingListViewModel(AppSession session, IMeetingListService meetings, IClaudeCodeService claude, INavigationService navigation, IMessenger messenger, CommandGuard guard)
     {
         _session = session;
         _meetings = meetings;
         _claude = claude;
         _navigation = navigation;
         _messenger = messenger;
+        _guard = guard;
         _hadCorpus = session.Corpus?.HoldsACorpus ?? false;
 
         messenger.Register<MeetingListViewModel, SavingMeetingChanged>(this, (list, saving) =>
@@ -398,7 +400,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
             string.Format(CultureInfo.CurrentCulture, says, Because(recording)),
             surface,
             offered && IsAwaitingUser(standing) ? new RelayCommand(() => Discard(folder)) : null,
-            offered && _keeping is null && standing is Standing.Waiting ? new AsyncRelayCommand(() => KeepAsync(folder)) : null,
+            offered && _keeping is null && standing is Standing.Waiting ? new AsyncRelayCommand(() => _guard.RunAsync(() => KeepAsync(folder))) : null,
             folder);
     }
 
