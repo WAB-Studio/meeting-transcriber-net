@@ -35,6 +35,7 @@ public sealed record SpeechPastTheAudio(Duration SpeechEnds, Duration Audio);
 
 public sealed record RefusedResponseFiled(ReceivedMeeting Received, Guid RunId, string KeptPath);
 
+// Files a paid response into the corpus (never over one already there) and renders what it says.
 public static class MeetingIntake
 {
     public static ReceivedMeeting Receive(
@@ -43,7 +44,6 @@ public static class MeetingIntake
         MeetingDetails details,
         UtcTimestamp now)
     {
-
         using var bytes = Opened(response);
 
         var transcript = DeepgramTranscriptParser.Parse(bytes, details.Profile);
@@ -61,7 +61,6 @@ public static class MeetingIntake
             new NewMeeting(
                 meetingId,
                 details.StartedAt,
-
                 transcript.Audio,
                 details.Profile,
                 details.Language,
@@ -106,7 +105,6 @@ public static class MeetingIntake
                     Kind: ArtifactKind.DeepgramResponse,
                     FileName: ResponseVersions.First,
                     Contents: bytes.CopyTo,
-
                     Verb: "response filed",
                     Detail: $"the response at '{response.FullName}'"),
                 now);
@@ -159,13 +157,6 @@ public static class MeetingIntake
         FileInfo response,
         UtcTimestamp now)
     {
-
-        _ = context.Meetings.FirstOrDefault(row => row.Id == meetingId)
-            ?? throw new IntakeException(
-                $"There is no meeting {meetingId} in this corpus. A response is filed onto a "
-                + "meeting that is already here; a response for a meeting nothing knows about "
-                + "becomes a meeting of its own instead.");
-
         string hash;
         using (var opened = Opened(response))
         {
@@ -178,7 +169,7 @@ public static class MeetingIntake
             .ThenBy(row => row.Id)
             .AsEnumerable()
             .FirstOrDefault(candidate =>
-                StillAwaitingAPerson(context, candidate.JobId)
+                context.ProcessingJobs.First(row => row.Id == candidate.JobId).State == JobState.AwaitingUser
                 && KeptBytesMatch(context, meetingId, candidate.Id, hash));
 
         if (run is null)
@@ -204,8 +195,6 @@ public static class MeetingIntake
         return new RefusedResponseFiled(received, run.Id, keptPath);
     }
 
-    private static bool StillAwaitingAPerson(CorpusDbContext context, Guid jobId) =>
-        context.ProcessingJobs.FirstOrDefault(row => row.Id == jobId)?.State == JobState.AwaitingUser;
 
     private static bool KeptBytesMatch(CorpusDbContext context, Guid meetingId, Guid runId, string hash)
     {
@@ -235,7 +224,6 @@ public static class MeetingIntake
         UtcTimestamp now,
         Func<Meeting, Stream, ReceivedMeeting> whenNoRowMatches)
     {
-
         using var bytes = Opened(response);
 
         var meeting = context.Meetings.FirstOrDefault(row => row.Id == meetingId)

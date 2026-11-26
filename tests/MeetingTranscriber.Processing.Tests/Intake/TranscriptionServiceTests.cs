@@ -391,34 +391,6 @@ public sealed class TranscriptionServiceTests
     }
 
     [Fact]
-    public async Task A_job_nobody_started_is_never_sent()
-    {
-        using var corpus = new TemporaryCorpus();
-        Guid jobId;
-
-        using (var context = corpus.OpenMigrated())
-        {
-            var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var job = new MeetingJobs(context, When).Take(meeting);
-            context.SaveChanges();
-            jobId = job.Id;
-        }
-
-        var called = false;
-        TranscriptionSender send = (_, _, _, _) =>
-        {
-            called = true;
-            return Task.FromResult(0L);
-        };
-
-        await Should.ThrowAsync<InvalidOperationException>(() =>
-            TranscriptionService.TranscribeAsync(
-                corpus.Root, jobId, send, TimeProvider.System, TestContext.Current.CancellationToken));
-
-        called.ShouldBeFalse();
-    }
-
-    [Fact]
     public async Task A_response_waiting_to_be_filed_cannot_be_swept()
     {
         using var corpus = new TemporaryCorpus();

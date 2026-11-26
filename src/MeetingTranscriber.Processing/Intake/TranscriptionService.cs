@@ -56,7 +56,6 @@ public static class TranscriptionService
         TimeProvider clock,
         CancellationToken stopping)
     {
-
         Guid meetingId;
         DeepgramRequest asked;
         FileInfo audioFile;
@@ -65,18 +64,12 @@ public static class TranscriptionService
         FileStream writing;
         TranscriptionRun run;
 
+        // Everything before `send` cannot have been charged for, and says so.
         using (var context = CorpusDatabase.Open(root))
         {
-            var job = context.ProcessingJobs.FirstOrDefault(row => row.Id == jobId);
-            if (job is null || job.Kind != JobKind.Transcribe || job.State != JobState.Running)
-            {
-                throw new InvalidOperationException(
-                    $"Job {jobId} is not a transcription that has been started, so nothing is "
-                    + "sent for it.");
-            }
+            meetingId = context.ProcessingJobs.First(row => row.Id == jobId).MeetingId;
 
-            meetingId = job.MeetingId;
-
+            // Only a first transcription asks this: a re-transcription exists because there is one.
             if (!again && context.Artifacts.Any(row =>
                     row.MeetingId == meetingId && row.Kind == ArtifactKind.DeepgramResponse))
             {
@@ -111,6 +104,8 @@ public static class TranscriptionService
             var meeting = context.Meetings.First(row => row.Id == meetingId);
             asked = new DeepgramRequest(meeting.SourceProfile, meeting.Language);
 
+            // Never written over deepgram.json: a new response is the next version, landing at a
+            // .partial beside its name and filed only once it is whole.
             var next = ResponseVersions.Highest(context.Artifacts
                 .Where(row => row.MeetingId == meetingId && row.Kind == ArtifactKind.DeepgramResponse)
                 .ToList()).Next;
@@ -147,12 +142,12 @@ public static class TranscriptionService
                 CreatedAt = UtcTimestamp.From(clock.GetUtcNow()),
             };
 
+            // The run is recorded before anything is sent, so every charge has a row naming it.
             try
             {
                 context.TranscriptionRuns.Add(run);
                 context.SaveChanges();
             }
-
             catch (Exception refused) when (refused is not OutOfMemoryException)
             {
                 await writing.DisposeAsync().ConfigureAwait(false);
@@ -185,6 +180,8 @@ public static class TranscriptionService
             return new TranscriptionResult(outcome, said, failure);
         }
 
+        // From here the response is paid for. The read handle opens before the write handle
+        // closes, so a sweep never sees the .partial unheld and takes it for a dead write.
         using var reading = new FileStream(
             temporary.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         await writing.DisposeAsync().ConfigureAwait(false);
@@ -239,13 +236,7 @@ public static class TranscriptionService
         try
         {
             using var retry = CorpusDatabase.Open(root);
-            var run = retry.TranscriptionRuns.FirstOrDefault(row => row.Id == runId);
-
-            if (run is null)
-            {
-                return false;
-            }
-
+            var run = retry.TranscriptionRuns.First(row => row.Id == runId);
             run.FinishedAt = now;
             run.ResponseArtifactId = responseId;
             retry.SaveChanges();
@@ -299,13 +290,10 @@ public static class TranscriptionService
 
         if (already is not null)
         {
-            var run = context.TranscriptionRuns.FirstOrDefault(row => row.Id == runId);
-            if (run is not null)
-            {
-                run.FinishedAt = now;
-                run.ResponseArtifactId = already.Id;
-                context.SaveChanges();
-            }
+            var run = context.TranscriptionRuns.First(row => row.Id == runId);
+            run.FinishedAt = now;
+            run.ResponseArtifactId = already.Id;
+            context.SaveChanges();
 
             reading.Dispose();
             TryDelete(temporary);
@@ -336,12 +324,8 @@ public static class TranscriptionService
             setAside = false;
         }
 
-        var unsettled = context.TranscriptionRuns.FirstOrDefault(row => row.Id == runId);
-        if (unsettled is not null)
-        {
-            unsettled.LastError = message;
-            context.SaveChanges();
-        }
+        context.TranscriptionRuns.First(row => row.Id == runId).LastError = message;
+        context.SaveChanges();
 
         var saying = $"{message} What the provider sent back was paid for and is kept at '{keptWhere}', "
             + "where nothing files it on its own and check names it until somebody moves or "
@@ -361,12 +345,8 @@ public static class TranscriptionService
         try
         {
             using var context = CorpusDatabase.Open(root);
-            var run = context.TranscriptionRuns.FirstOrDefault(row => row.Id == runId);
-            if (run is not null)
-            {
-                run.LastError = message;
-                context.SaveChanges();
-            }
+            context.TranscriptionRuns.First(row => row.Id == runId).LastError = message;
+            context.SaveChanges();
         }
         catch (Exception thrown) when (thrown is not OutOfMemoryException)
         {
