@@ -1,4 +1,7 @@
+using System.Windows.Input;
+
 using MeetingTranscriber.Domain.Knowledge;
+using MeetingTranscriber.Presentation;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -9,9 +12,28 @@ using Windows.Foundation;
 
 namespace MeetingTranscriber.App.Controls;
 
-internal static class CorrectionPill
+public static class CorrectionPill
 {
+    public static readonly DependencyProperty CommandProperty = DependencyProperty.RegisterAttached(
+        "Command", typeof(ICommand), typeof(CorrectionPill), new PropertyMetadata(null, OnCommandChanged));
+
     private static Popup? _open;
+
+    public static ICommand? GetCommand(TextBlock words) => (ICommand?)words.GetValue(CommandProperty);
+
+    public static void SetCommand(TextBlock words, ICommand? value) => words.SetValue(CommandProperty, value);
+
+    private static void OnCommandChanged(DependencyObject owner, DependencyPropertyChangedEventArgs e)
+    {
+        if (owner is TextBlock words && e.OldValue is null)
+        {
+            OfferOver(
+                words,
+                (Style)Application.Current.Resources["PillButton"],
+                App.GetService<AppSession>().Text(UiTexts.CorrectThisWord),
+                chosen => GetCommand(words)?.Execute(chosen));
+        }
+    }
 
     public static void Dismiss()
     {
@@ -24,10 +46,6 @@ internal static class CorrectionPill
 
     public static void OfferOver(TextBlock words, Style pill, string label, Action<string> chose)
     {
-        ArgumentNullException.ThrowIfNull(words);
-        ArgumentNullException.ThrowIfNull(pill);
-        ArgumentNullException.ThrowIfNull(chose);
-
         string? held = null;
         Popup? popup = null;
 
@@ -50,7 +68,6 @@ internal static class CorrectionPill
         {
             Style = pill,
             Content = label,
-
             AllowFocusOnInteraction = false,
         };
 

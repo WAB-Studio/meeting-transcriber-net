@@ -5,96 +5,59 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:MeetingTranscriber.App.Controls"
     xmlns:views="using:MeetingTranscriber.App.Views"
-    xmlns:loc="using:MeetingTranscriber.Presentation"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    xmlns:helpers="using:MeetingTranscriber.App.Helpers"
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels"
+    xmlns:loc="using:MeetingTranscriber.Presentation">
 
-    <Grid x:Name="Root" RowSpacing="18">
-        <Grid.Resources>
+    <UserControl.Resources>
+        <Style x:Key="VoiceQuoted" TargetType="TextBlock" BasedOn="{StaticResource TranscriptText}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="MaxLines" Value="2" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="IsTextSelectionEnabled" Value="True" />
+            <Setter Property="SelectionHighlightColor" Value="{ThemeResource OliveBrush}" />
+        </Style>
 
-            <Style x:Key="VoiceCard" TargetType="Border" BasedOn="{StaticResource Card}" />
+        <Style x:Key="OnlyOneVoiceTag" TargetType="Border" BasedOn="{StaticResource Pill}">
+            <Setter Property="Background" Value="{ThemeResource OliveBrush}" />
+            <Setter Property="Height" Value="Auto" />
+            <Setter Property="Padding" Value="9,3,9,3" />
+        </Style>
 
-            <Style x:Key="VoiceCardUnnamed" TargetType="Border" BasedOn="{StaticResource VoiceCard}">
-                <Setter Property="BorderBrush" Value="{ThemeResource UnansweredBrush}" />
-                <Setter Property="BorderThickness" Value="1.5" />
-            </Style>
+        <Style x:Key="Picker" TargetType="controls:DropDown" BasedOn="{StaticResource DropDown}">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="MinWidth" Value="180" />
+            <Setter Property="FontSize" Value="{StaticResource TranscriptSize}" />
+        </Style>
 
-            <Style x:Key="VoiceHeading" TargetType="TextBlock" BasedOn="{StaticResource SectionText}" />
+        <Style x:Key="CorrectTheirName" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}">
+            <Setter Property="Height" Value="{StaticResource ControlHeight}" />
+            <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+        </Style>
 
-            <Style x:Key="VoiceData" TargetType="TextBlock" BasedOn="{StaticResource DataText}" />
+        <Style x:Key="ClipButton" TargetType="Button" BasedOn="{StaticResource RowButtonOnCard}">
+            <Setter Property="Padding" Value="10,0,10,0" />
+            <Setter Property="MinWidth" Value="0" />
+        </Style>
 
-            <Style x:Key="VoiceQuoted" TargetType="TextBlock" BasedOn="{StaticResource TranscriptText}">
-                <Setter Property="TextWrapping" Value="Wrap" />
-                <Setter Property="MaxLines" Value="2" />
-                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                <Setter Property="IsTextSelectionEnabled" Value="True" />
-                <Setter Property="SelectionHighlightColor" Value="{ThemeResource OliveBrush}" />
-            </Style>
+        <DataTemplate x:Key="ClipLine" x:DataType="vm:VoiceClip">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Style="{StaticResource ClipButton}" Command="{x:Bind ToggleCommand}" Content="{x:Bind Press, Mode=OneWay}" />
+                <TextBlock Style="{StaticResource DataText}" VerticalAlignment="Center" Text="{x:Bind Range}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
 
-            <Style x:Key="TheSelectionsPress" TargetType="Button" BasedOn="{StaticResource PillButton}" />
-
-            <Style x:Key="OnlyOneVoiceTag" TargetType="Border" BasedOn="{StaticResource Pill}">
-                <Setter Property="Background" Value="{ThemeResource OliveBrush}" />
-                <Setter Property="Height" Value="Auto" />
-                <Setter Property="Padding" Value="9,3,9,3" />
-            </Style>
-
-            <Style x:Key="OnlyOneVoiceTagSays" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-                <Setter Property="Foreground" Value="{ThemeResource PaperBrush}" />
-            </Style>
-
-            <Style x:Key="TheirName" TargetType="Border" BasedOn="{StaticResource Pill}" />
-
-            <Style x:Key="TheirNameSays" TargetType="TextBlock" BasedOn="{StaticResource TranscriptText}" />
-
-            <Style x:Key="Picker" TargetType="controls:DropDown" BasedOn="{StaticResource DropDown}">
-                <Setter Property="HorizontalAlignment" Value="Left" />
-                <Setter Property="MinWidth" Value="180" />
-                <Setter Property="FontSize" Value="{StaticResource TranscriptSize}" />
-            </Style>
-
-            <Style x:Key="CorrectTheirName" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}">
-                <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-                <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
-            </Style>
-
-            <Style x:Key="NoAudio" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-                <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
-                <Setter Property="TextWrapping" Value="Wrap" />
-            </Style>
-
-            <Style x:Key="ClipButton" TargetType="Button" BasedOn="{StaticResource RowButtonOnCard}">
-                <Setter Property="Padding" Value="10,0,10,0" />
-                <Setter Property="MinWidth" Value="0" />
-            </Style>
-
-            <Style x:Key="ClipRange" TargetType="TextBlock" BasedOn="{StaticResource DataText}" />
-
-            <Style x:Key="OtherStretchesSay" TargetType="TextBlock" BasedOn="{StaticResource DataText}" />
-
-            <Style x:Key="NeverHeardAloneSays" TargetType="TextBlock" BasedOn="{StaticResource DataText}" />
-        </Grid.Resources>
-
+    <Grid RowSpacing="18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <StackPanel Grid.Column="1" Spacing="1">
-                <TextBlock
-                    Style="{StaticResource SubScreenTitleText}"
-                    Text="{x:Bind In(loc:UiTexts.WhoIsWho)}" />
-
-                <TextBlock x:Name="WhichMeetingText" Style="{StaticResource DataText}" />
-            </StackPanel>
-        </Grid>
+        <StackPanel Spacing="1">
+            <TextBlock Style="{StaticResource SubScreenTitleText}" Text="{x:Bind In(loc:UiTexts.WhoIsWho)}" />
+            <TextBlock Style="{StaticResource DataText}" Text="{x:Bind ViewModel.WhichMeeting, Mode=OneWay}" />
+        </StackPanel>
 
         <Border Grid.Row="1" Style="{StaticResource Card}" Padding="{StaticResource LargeCardPadding}">
             <Grid RowSpacing="12">
@@ -106,44 +69,118 @@
                 </Grid.RowDefinitions>
 
                 <TextBlock
-                    x:Name="NoAudioText"
-                    Grid.Row="0"
-                    Style="{StaticResource NoAudio}"
-                    Visibility="Collapsed" />
+                    Style="{StaticResource BodyText}"
+                    Foreground="{ThemeResource TertiaryTextBrush}"
+                    TextWrapping="Wrap"
+                    Text="{x:Bind ViewModel.NoAudio, Mode=OneWay}"
+                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.NoAudio), Mode=OneWay}" />
 
                 <ScrollViewer Grid.Row="1">
-                    <StackPanel x:Name="TheVoices" Spacing="12" />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Voices}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="12" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:VoiceCard">
+                                <Border
+                                    Style="{StaticResource Card}"
+                                    BorderBrush="{ThemeResource UnansweredBrush}"
+                                    BorderThickness="{x:Bind views:SpeakerNamesView.Edge(IsUnnamed), Mode=OneWay}">
+                                    <Grid ColumnSpacing="16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Spacing="6">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Style="{StaticResource SectionText}" Text="{x:Bind Handle}" />
+                                                <Border
+                                                    Style="{StaticResource OnlyOneVoiceTag}"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="{x:Bind IsTheMicrophonesOwn}">
+                                                    <TextBlock
+                                                        Style="{StaticResource BodyText}"
+                                                        Foreground="{ThemeResource PaperBrush}"
+                                                        Text="{x:Bind helpers:Ui.Say(loc:UiTexts.OnlyOneVoice)}" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource DataText}" Text="{x:Bind TurnsSaid}" />
+                                            <TextBlock
+                                                Style="{StaticResource VoiceQuoted}"
+                                                Text="{x:Bind Quoted}"
+                                                controls:CorrectionPill.Command="{x:Bind CorrectWordsCommand}" />
+                                            <TextBlock
+                                                Style="{StaticResource DataText}"
+                                                Visibility="{x:Bind NeverHeardAlone}"
+                                                Text="{x:Bind helpers:Ui.Say(loc:UiTexts.NeverHeardAlone)}" />
+                                            <ItemsControl ItemsSource="{x:Bind Clips}" ItemTemplate="{StaticResource ClipLine}" />
+                                            <StackPanel Spacing="4" Visibility="{x:Bind HasOtherClips}">
+                                                <TextBlock Style="{StaticResource DataText}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.OtherStretches)}" />
+                                                <ItemsControl ItemsSource="{x:Bind OtherClips}" ItemTemplate="{StaticResource ClipLine}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Spacing="4" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </StackPanel>
+
+                                        <Border
+                                            Grid.Column="1"
+                                            Style="{StaticResource Pill}"
+                                            VerticalAlignment="Top"
+                                            Visibility="{x:Bind IsSettled}">
+                                            <TextBlock Style="{StaticResource TranscriptText}" Text="{x:Bind SettledName}" />
+                                        </Border>
+
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            Orientation="Horizontal"
+                                            Spacing="7"
+                                            Visibility="{x:Bind IsOpen}">
+                                            <controls:DropDown
+                                                Style="{StaticResource Picker}"
+                                                VerticalAlignment="Top"
+                                                PlaceholderText="{x:Bind helpers:Ui.Say(loc:UiTexts.ChooseSomebody)}"
+                                                AutomationProperties.Name="{x:Bind Handle}"
+                                                ItemsSource="{x:Bind Choices}"
+                                                SelectedIndex="{x:Bind Chosen, Mode=TwoWay}" />
+                                            <Button
+                                                Style="{StaticResource CorrectTheirName}"
+                                                VerticalAlignment="Top"
+                                                Visibility="{x:Bind CanCorrectName, Mode=OneWay}"
+                                                Command="{x:Bind CorrectNameCommand}"
+                                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.CorrectThisName)}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </ScrollViewer>
 
                 <TextBlock
-                    x:Name="StatusText"
                     Grid.Row="2"
                     Style="{StaticResource BodyText}"
                     Foreground="{ThemeResource PeakBrush}"
                     TextWrapping="Wrap"
-                    Visibility="Collapsed" />
+                    Text="{x:Bind ViewModel.Status, Mode=OneWay}"
+                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Status), Mode=OneWay}" />
 
-                <Grid Grid.Row="3" ColumnSpacing="10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
+                <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
                     <Button
-                        x:Name="CancelButton"
-                        Grid.Column="0"
-                        HorizontalAlignment="Right"
                         Style="{StaticResource ButtonAtTheMargin}"
-                        Click="OnLeave"
+                        Command="{x:Bind ViewModel.LeaveCommand}"
                         Content="{x:Bind In(loc:UiTexts.Cancel)}" />
-
                     <Button
-                        x:Name="SaveVoicesButton"
-                        Grid.Column="1"
                         Style="{StaticResource PrincipalActButton}"
-                        Click="OnSave"
+                        Command="{x:Bind ViewModel.SaveCommand}"
                         Content="{x:Bind In(loc:UiTexts.Save)}" />
-                </Grid>
+                </StackPanel>
             </Grid>
         </Border>
 
