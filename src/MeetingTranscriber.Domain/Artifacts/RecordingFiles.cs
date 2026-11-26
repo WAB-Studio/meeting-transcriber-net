@@ -26,8 +26,6 @@ public static class RecordingFiles
 
     public static SpoolFile Classify(string fileName)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-
         if (Named(fileName, Audio))
         {
             return SpoolFile.Audio;

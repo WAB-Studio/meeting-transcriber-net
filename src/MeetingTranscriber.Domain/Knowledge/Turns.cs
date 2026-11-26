@@ -8,8 +8,6 @@ public static class Turns
 
     public static IReadOnlyList<Turn> Group(IEnumerable<SpeechSegment> segments)
     {
-        ArgumentNullException.ThrowIfNull(segments);
-
         var turns = new List<Turn>();
         var certainty = new List<Certainty>();
         var ordered = segments

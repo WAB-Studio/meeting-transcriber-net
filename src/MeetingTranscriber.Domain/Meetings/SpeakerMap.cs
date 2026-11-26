@@ -13,9 +13,6 @@ public sealed record SpeakerMap(IReadOnlyList<Voice> Voices)
     public static SpeakerMap Of(
         SourceProfile profile, IReadOnlyList<Turn> turns, IReadOnlyList<VoiceAssignment> assigned)
     {
-        ArgumentNullException.ThrowIfNull(turns);
-        ArgumentNullException.ThrowIfNull(assigned);
-
         var segments = turns
             .Select(turn => new SpeechSegment(
                 turn.Start, turn.End, turn.Channel, turn.SpeakerLabel, turn.Text, turn.Confidence))

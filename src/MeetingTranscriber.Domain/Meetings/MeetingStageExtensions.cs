@@ -42,9 +42,6 @@ public static class MeetingStageExtensions
 
     public static MeetingStage Of(IEnumerable<ArtifactKind> artifacts, IEnumerable<JobKind> succeeded)
     {
-        ArgumentNullException.ThrowIfNull(artifacts);
-        ArgumentNullException.ThrowIfNull(succeeded);
-
         var has = artifacts.ToHashSet();
         var landed = succeeded.ToHashSet();
 
@@ -63,8 +60,6 @@ public static class MeetingStageExtensions
 
     public static StageStanding StandingOf(IEnumerable<JobState> states)
     {
-        ArgumentNullException.ThrowIfNull(states);
-
         var seen = states.ToHashSet();
 
         if (seen.Contains(JobState.Running))

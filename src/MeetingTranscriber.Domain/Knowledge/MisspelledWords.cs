@@ -16,9 +16,6 @@ public static class MisspelledWords
 
     public static IReadOnlyList<WrittenForm> LikeTyped(string typed, IEnumerable<TurnText> turns)
     {
-        ArgumentNullException.ThrowIfNull(typed);
-        ArgumentNullException.ThrowIfNull(turns);
-
         var typedWords = Spellings.WordsOf(typed);
         var k = typedWords.Count;
         if (k is 0)
@@ -86,8 +83,6 @@ public static class MisspelledWords
 
     public static IReadOnlyList<HeardWord> Tally(IEnumerable<WordAsHeard> heard)
     {
-        ArgumentNullException.ThrowIfNull(heard);
-
         return
         [
             .. heard
@@ -102,9 +97,6 @@ public static class MisspelledWords
     public static IReadOnlyList<SuspectWord> Unprompted(
         IEnumerable<HeardWord> heard, IEnumerable<string> alreadyAnswered)
     {
-        ArgumentNullException.ThrowIfNull(heard);
-        ArgumentNullException.ThrowIfNull(alreadyAnswered);
-
         var words = heard.ToList();
         var corrected = alreadyAnswered
             .Select(wrong => wrong.ToLowerInvariant())
@@ -149,9 +141,6 @@ public static class MisspelledWords
     public static IReadOnlyList<SuspectWord> HeardIn(
         IEnumerable<SuspectWord> suspects, IEnumerable<HeardWord> thisMeeting)
     {
-        ArgumentNullException.ThrowIfNull(suspects);
-        ArgumentNullException.ThrowIfNull(thisMeeting);
-
         var here = thisMeeting.ToDictionary(word => word.Word, word => word.Times, StringComparer.Ordinal);
 
         return

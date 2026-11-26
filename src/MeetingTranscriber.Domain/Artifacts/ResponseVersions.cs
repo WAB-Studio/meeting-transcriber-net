@@ -9,23 +9,12 @@ public static class ResponseVersions
     private const string Prefix = "deepgram.v";
     private const string Suffix = ".json";
 
-    public static string Named(int version)
-    {
-        if (version < 1)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(version), version, "There is no version below the first.");
-        }
-
-        return version == 1
-            ? First
-            : $"{Prefix}{version.ToString(CultureInfo.InvariantCulture)}{Suffix}";
-    }
+    public static string Named(int version) => version == 1
+        ? First
+        : $"{Prefix}{version.ToString(CultureInfo.InvariantCulture)}{Suffix}";
 
     public static int? VersionOf(string fileName)
     {
-        ArgumentNullException.ThrowIfNull(fileName);
-
         if (string.Equals(fileName, First, StringComparison.OrdinalIgnoreCase))
         {
             return 1;
@@ -82,8 +71,6 @@ public static class ResponseVersions
 
     public static int? VersionOf(Artifact response)
     {
-        ArgumentNullException.ThrowIfNull(response);
-
         var path = response.RelativePath;
         var slash = path.LastIndexOf('/');
         return VersionOf(slash < 0 ? path : path[(slash + 1)..]);

@@ -42,11 +42,7 @@ public sealed record MeetingProgress(Guid MeetingId, MeetingStage Stage, StageSt
             && Stage.OffersAgain() is JobKind.Extract
             && Standing is StageStanding.Running or StageStanding.Underway);
 
-    public static Expression<Func<ProcessingJob, bool>> IsJobAwaitingUser { get; } = Rule();
-
-    private static readonly Func<ProcessingJob, bool> Stopped = Rule().Compile();
-
-    private static Expression<Func<ProcessingJob, bool>> Rule() =>
+    public static Expression<Func<ProcessingJob, bool>> IsJobAwaitingUser { get; } =
         job => job.State == JobState.AwaitingUser;
 
     public bool IsAwaitingUser => Standing is StageStanding.AwaitingUser;
@@ -60,17 +56,7 @@ public sealed record MeetingProgress(Guid MeetingId, MeetingStage Stage, StageSt
 
     public static MeetingProgress Of(Guid meetingId, IEnumerable<ArtifactKind> artifacts, IEnumerable<ProcessingJob> jobs)
     {
-        ArgumentNullException.ThrowIfNull(artifacts);
-        ArgumentNullException.ThrowIfNull(jobs);
-
         var mine = jobs.ToArray();
-
-        if (Array.Find(mine, job => job.MeetingId != meetingId) is { } stray)
-        {
-            throw new ArgumentException(
-                $"A {stray.Kind} job of meeting {stray.MeetingId} was passed as meeting {meetingId}'s.",
-                nameof(jobs));
-        }
 
         var stage = MeetingStageExtensions.Of(
             artifacts,
@@ -80,7 +66,7 @@ public sealed record MeetingProgress(Guid MeetingId, MeetingStage Stage, StageSt
         var again = stage.OffersAgain();
         var ofNext = (next ?? again) is { } kind ? mine.Where(job => job.Kind == kind).ToArray() : [];
 
-        var standing = mine.Any(Stopped)
+        var standing = mine.Any(job => job.State == JobState.AwaitingUser)
             ? StageStanding.AwaitingUser
             : next is not null
                 ? MeetingStageExtensions.StandingOf(ofNext.Select(job => job.State))

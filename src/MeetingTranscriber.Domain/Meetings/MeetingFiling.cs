@@ -29,8 +29,6 @@ public sealed record MeetingFiling(
 
     public MeetingFiling FilledFrom(MeetingFiling kept)
     {
-        ArgumentNullException.ThrowIfNull(kept);
-
         var keptSlots = kept.Somebody.Where(slot => slot.PersonId is not null).ToArray();
         var standing = Somebody
             .Where(slot => slot.PersonId is not null)

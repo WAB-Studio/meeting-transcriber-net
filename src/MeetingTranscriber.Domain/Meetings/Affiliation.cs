@@ -30,9 +30,6 @@ public class Affiliation
         UtcTimestamp? from = null,
         UtcTimestamp? until = null)
     {
-        ArgumentNullException.ThrowIfNull(person);
-        ArgumentNullException.ThrowIfNull(organization);
-
         if (organization.Kind is not NodeKind.Organization)
         {
             throw new ClassificationException(

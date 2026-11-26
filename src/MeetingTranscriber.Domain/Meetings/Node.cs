@@ -47,7 +47,6 @@ public class Node
 
     public static Node Under(Guid id, Node parent, NodeKind kind, string name, UtcTimestamp now)
     {
-        ArgumentNullException.ThrowIfNull(parent);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         if (Holds(parent.Kind) != kind)

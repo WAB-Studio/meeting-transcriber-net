@@ -13,8 +13,6 @@ public sealed record MeetingInsights(
 
     public static IReadOnlyList<Insight> InSpokenOrder(IEnumerable<Insight> things)
     {
-        ArgumentNullException.ThrowIfNull(things);
-
         return [.. things
             .OrderBy(thing => thing.At.Milliseconds)
             .ThenBy(thing => thing.Kind)

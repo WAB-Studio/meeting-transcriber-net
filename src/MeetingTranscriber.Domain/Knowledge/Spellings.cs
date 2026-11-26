@@ -7,8 +7,6 @@ public static class Spellings
 {
     public static string Folded(string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
-
         var built = new StringBuilder(text.Length);
         foreach (var character in text.ToLowerInvariant().Normalize(NormalizationForm.FormD))
         {
@@ -64,8 +62,6 @@ public static class Spellings
 
     public static IReadOnlyList<string> WordsOf(string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
-
         var words = new List<string>();
         var from = -1;
         for (var index = 0; index <= text.Length; index++)
