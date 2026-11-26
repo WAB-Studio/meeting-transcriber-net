@@ -525,15 +525,6 @@ public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
         return correction;
     }
 
-    public void Recorrect(TerminologyCorrection correction, string correctText, TerminologyMatchMode matchMode)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(correctText);
-
-        correction.CorrectText = correctText;
-        correction.MatchMode = matchMode;
-        context.SaveChanges();
-    }
-
     public void Drop(TerminologyCorrection correction)
     {
         context.TerminologyCorrections.Remove(correction);

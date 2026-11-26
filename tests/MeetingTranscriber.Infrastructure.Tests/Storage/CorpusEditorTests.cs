@@ -515,26 +515,6 @@ public class CorpusEditorTests
     }
 
     [Fact]
-    public void A_correction_is_edited_without_becoming_a_second_one()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
-
-        var correction = human.Correct("quati", "Coaty");
-        human.Recorrect(correction, "Coati", TerminologyMatchMode.IgnoreCase);
-
-        var stored = context.TerminologyCorrections.Single();
-        stored.Id.ShouldBe(correction.Id);
-        stored.WrongText.ShouldBe("quati");
-        stored.CorrectText.ShouldBe("Coati");
-        stored.MatchMode.ShouldBe(TerminologyMatchMode.IgnoreCase);
-
-        human.Drop(stored);
-        context.TerminologyCorrections.ShouldBeEmpty();
-    }
-
-    [Fact]
     public void Renaming_somebody_leaves_them_on_the_meetings_that_named_them()
     {
         using var corpus = new TemporaryCorpus();

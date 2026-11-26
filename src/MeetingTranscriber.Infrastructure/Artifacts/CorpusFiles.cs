@@ -19,9 +19,6 @@ public static class CorpusFiles
     public static string PathFor(Guid meetingId, string name) =>
         $"{Meetings}/{meetingId}/{Named(name)}";
 
-    public static string SpoolPathFor(Guid meetingId, string name) =>
-        $"{Spool}/{meetingId}/{Named(name)}";
-
     public static DirectoryInfo SpoolFolderFor(DirectoryInfo root, Guid meetingId)
     {
         return new DirectoryInfo(Path.Combine(root.FullName, Spool, meetingId.ToString()));

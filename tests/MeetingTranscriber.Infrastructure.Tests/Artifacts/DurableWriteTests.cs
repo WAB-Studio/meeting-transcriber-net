@@ -89,7 +89,6 @@ public class DurableWriteTests
             path,
             stream => stream.Write(Encoding.UTF8.GetBytes("a whole transcript")));
 
-        staged.IsPending.ShouldBeTrue();
         CorpusFiles.Locate(corpus.Root, path).Exists.ShouldBeFalse();
         context.Artifacts.ShouldBeEmpty();
         EveryRowReReads(context);
@@ -243,7 +242,6 @@ public class DurableWriteTests
         Should.Throw<DbUpdateException>(() => staged.Commit(When));
 
         CorpusFiles.Locate(corpus.Root, path).Exists.ShouldBeTrue();
-        staged.IsPending.ShouldBeFalse();
 
         using var reopened = corpus.Open();
         reopened.Artifacts.ShouldBeEmpty();

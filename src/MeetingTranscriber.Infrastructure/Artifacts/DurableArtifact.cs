@@ -154,8 +154,6 @@ public sealed class StagedArtifact : IDisposable
 
     public string Sha256 { get; }
 
-    public bool IsPending => _temporary is not null;
-
     public static StagedArtifact Stage(
         CorpusDbContext corpus,
         Guid meetingId,

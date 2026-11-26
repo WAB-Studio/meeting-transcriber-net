@@ -81,10 +81,6 @@ public sealed class CorpusLocation
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
     ];
 
-    public static string PackageContainerOfThisUser() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        "AppData", "Local", "Packages");
-
     public static bool GoesWhenThePackageDoes(string path) =>
         GoesWhenThePackageDoes(path, ApplicationDataFolders());
 
@@ -99,10 +95,7 @@ public sealed class CorpusLocation
             LinksFollowed);
     }
 
-    public static CorpusLocation At(DirectoryInfo folder)
-    {
-        return new CorpusLocation(folder);
-    }
+    public static CorpusLocation At(DirectoryInfo folder) => new(folder);
 
     public static CorpusFolder Inspect(DirectoryInfo folder)
     {

@@ -14,6 +14,9 @@ public class CorpusLocationTests
     private static readonly UtcTimestamp When =
         UtcTimestamp.From(new DateTimeOffset(2026, 8, 18, 10, 0, 0, TimeSpan.Zero));
 
+    private static readonly string PackageContainer = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "Local", "Packages");
+
     [Fact]
     public void Under_a_folder_the_pointer_and_the_first_corpus_are_in_it()
     {
@@ -44,7 +47,7 @@ public class CorpusLocationTests
         var location = CorpusLocation.OfThisUser();
 
         foreach (var doomed in
-            CorpusLocation.ApplicationDataFolders().Append(CorpusLocation.PackageContainerOfThisUser()))
+            CorpusLocation.ApplicationDataFolders().Append(PackageContainer))
         {
             CorpusLocation.GoesWhenThePackageDoes(doomed)
                 .ShouldBeTrue($"A corpus in '{doomed}' goes when the package does.");
@@ -106,7 +109,7 @@ public class CorpusLocationTests
     {
         var applicationData = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData");
-        var container = CorpusLocation.PackageContainerOfThisUser();
+        var container = PackageContainer;
 
         foreach (var doomed in new[]
         {
@@ -152,7 +155,7 @@ public class CorpusLocationTests
         using var elsewhere = new CorpusOutsideApplicationData("corpus-location");
         var link = Path.Combine(elsewhere.Root.FullName, "corpus");
         var inside = Path.Combine(
-            CorpusLocation.PackageContainerOfThisUser(),
+            PackageContainer,
             $"MeetingTranscriber.Fabricated_{Guid.NewGuid():n}",
             "LocalCache");
 
@@ -169,7 +172,7 @@ public class CorpusLocationTests
         var first = Path.Combine(elsewhere.Root.FullName, "corpus");
         var second = Path.Combine(elsewhere.Root.FullName, "company-data");
         var inside = Path.Combine(
-            CorpusLocation.PackageContainerOfThisUser(),
+            PackageContainer,
             $"MeetingTranscriber.Fabricated_{Guid.NewGuid():n}",
             "LocalCache");
 

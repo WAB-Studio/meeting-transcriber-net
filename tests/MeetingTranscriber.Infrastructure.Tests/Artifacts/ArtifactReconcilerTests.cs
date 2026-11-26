@@ -213,7 +213,7 @@ public class ArtifactReconcilerTests
             context,
             meeting,
             ArtifactKind.SpoolBlock,
-            CorpusFiles.SpoolPathFor(meeting, "000001.block"),
+            $"{CorpusFiles.Spool}/{meeting}/000001.block",
             When,
             "pcm");
 
