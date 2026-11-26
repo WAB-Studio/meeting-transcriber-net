@@ -288,7 +288,6 @@ public static class Cli
         // the line does.
         or ClassificationException
         or AudioCaptureException
-        or CorpusIntegrityException
 
         // The screens already answer a meeting whose stage refuses what was asked with a sentence
         // of their own, and never let it reach `ScreenFailures` — which is why the two lists differ

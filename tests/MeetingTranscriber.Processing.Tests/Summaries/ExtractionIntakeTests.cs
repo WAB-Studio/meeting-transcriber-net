@@ -40,9 +40,9 @@ public class ExtractionIntakeTests
         context.ProcessingJobs.Single(row => row.Id == jobId).State.ShouldBe(JobState.Succeeded);
 
         var read = new MeetingReading(context, TimeProvider.System).Of(meeting);
-        read.Owed.Stage.ShouldBe(MeetingStage.Summarised);
-        read.Left.Abstract.ShouldBe("Se decidio la fecha de lanzamiento.");
-        read.Left.Things.Select(thing => thing.Says).ShouldBe(["Lanzar el viernes."]);
+        read.Progress.Stage.ShouldBe(MeetingStage.Summarised);
+        read.Insights.Abstract.ShouldBe("Se decidio la fecha de lanzamiento.");
+        read.Insights.Things.Select(thing => thing.Says).ShouldBe(["Lanzar el viernes."]);
 
         var citation = context.Decisions.Single(row => row.ExtractionRunId == received.RunId).Evidence;
         citation.SourceArtifactSha256.ShouldBe(prepared.TranscribedFrom);
@@ -112,8 +112,8 @@ public class ExtractionIntakeTests
         second.Accepted.ShouldBeFalse();
 
         var read = new MeetingReading(context, TimeProvider.System).Of(meeting);
-        read.Left.Abstract.ShouldBe("Se decidio la fecha de lanzamiento.");
-        read.Left.Things.Select(thing => thing.Says).ShouldBe(["Lanzar el viernes."]);
+        read.Insights.Abstract.ShouldBe("Se decidio la fecha de lanzamiento.");
+        read.Insights.Things.Select(thing => thing.Says).ShouldBe(["Lanzar el viernes."]);
     }
 
     /// <summary>ISC-143.</summary>
@@ -139,7 +139,7 @@ public class ExtractionIntakeTests
 
         var screen = new MeetingReading(context, TimeProvider.System).Of(meeting);
 
-        screen.WhyTheSummaryWasRefused.ShouldBe(
+        screen.SummaryRefusal.ShouldBe(
             new ExtractionRefusal(ExtractionCondition.NoEvidence, "decisions[0]", "Lanzar el viernes."));
     }
 

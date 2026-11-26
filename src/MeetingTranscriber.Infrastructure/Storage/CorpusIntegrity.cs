@@ -9,12 +9,6 @@ public sealed record CorpusProblem(string Check, string? Table, string Detail)
         Table is null ? $"{Check}: {Detail}" : $"{Check}: {Table}: {Detail}";
 }
 
-public sealed class CorpusIntegrityException(IReadOnlyList<CorpusProblem> problems)
-    : Exception($"The corpus is not sound:{Environment.NewLine}{string.Join(Environment.NewLine, problems)}")
-{
-    public IReadOnlyList<CorpusProblem> Problems { get; } = problems;
-}
-
 public static class CorpusIntegrity
 {
     public static IReadOnlyList<string> SearchIndexes { get; } =
@@ -36,15 +30,6 @@ public static class CorpusIntegrity
         problems.AddRange(EveryReferencePointsAtSomething(context));
         problems.AddRange(SearchMatchesWhatItIndexes(context));
         return problems;
-    }
-
-    public static void Ensure(CorpusDbContext context)
-    {
-        var problems = Check(context);
-        if (problems.Count > 0)
-        {
-            throw new CorpusIntegrityException(problems);
-        }
     }
 
     public static void Compact(CorpusDbContext context)

@@ -25,7 +25,7 @@ public sealed class MeetingDetailService(TimeProvider clock)
             read,
             new MeetingClassificationRepository(context, clock).Filing(meeting),
             new MeetingVoices(context, clock).Heard(meeting),
-            read.Owed.Stage is MeetingStage.Transcribed or MeetingStage.Summarised ? MeetingRenderer.AsReadMarked(context, meeting) : [],
+            read.Progress.Stage is MeetingStage.Transcribed or MeetingStage.Summarised ? MeetingRenderer.AsReadMarked(context, meeting) : [],
             Enum.GetValues<MeetingPart>().Where(part => removal.WhyNot(meeting, part) is null).ToHashSet());
     }
 

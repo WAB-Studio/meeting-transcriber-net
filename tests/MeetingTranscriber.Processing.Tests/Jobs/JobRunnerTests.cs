@@ -863,7 +863,7 @@ public sealed class JobRunnerTests
             .ShouldBe("Se decidio la fecha de lanzamiento.");
         reopened.Decisions.Count(row => row.ExtractionRunId == firstRun.Id).ShouldBe(1);
 
-        new MeetingReading(reopened, clock).Of(meeting).Left.Abstract
+        new MeetingReading(reopened, clock).Of(meeting).Insights.Abstract
             .ShouldBe("Se movio la fecha de lanzamiento.");
     }
 

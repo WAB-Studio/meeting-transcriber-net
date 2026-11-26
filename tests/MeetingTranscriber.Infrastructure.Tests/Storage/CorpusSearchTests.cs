@@ -514,7 +514,7 @@ public class CorpusSearchTests
     }
 
     private static string Decided(MeetingReading reading, Guid meetingId) =>
-        reading.Of(meetingId).Left.Things
+        reading.Of(meetingId).Insights.Things
             .Single(thing => thing.Kind == InsightKind.Decision)
             .Says;
 

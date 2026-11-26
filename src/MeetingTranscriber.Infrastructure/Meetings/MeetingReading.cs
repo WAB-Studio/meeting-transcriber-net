@@ -12,12 +12,12 @@ namespace MeetingTranscriber.Infrastructure.Meetings;
 
 public sealed record MeetingAsRead(
     Meeting Meeting,
-    MeetingProgress Owed,
-    MeetingInsights Left,
-    AudioAvailability TheRecording,
+    MeetingProgress Progress,
+    MeetingInsights Insights,
+    AudioAvailability AudioState,
     FileInfo? Audio,
-    ExtractionRefusal? WhyTheSummaryWasRefused,
-    IReadOnlyList<SummaryVersion> EverySummary);
+    ExtractionRefusal? SummaryRefusal,
+    IReadOnlyList<SummaryVersion> Summaries);
 
 public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
 {

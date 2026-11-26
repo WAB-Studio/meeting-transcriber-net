@@ -114,7 +114,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         get
         {
             var when = _detail is { } detail ? DisplayFormatter.When(detail.Read.Meeting) : string.Empty;
-            var status = Status ?? (_detail is { } read ? (MeetingStatusFormatter.Status(read.Read.Owed.Status)) : string.Empty);
+            var status = Status ?? (_detail is { } read ? (MeetingStatusFormatter.Status(read.Read.Progress.Status)) : string.Empty);
             return when.Length == 0 ? status : status.Length == 0 ? when : DisplayFormatter.Beside(when, status);
         }
     }
@@ -482,7 +482,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             var owed = await Task.Run(() => _meetings.Work(folder, meeting));
 
             if (_workWatch.IsRunning && _meeting == meeting && _detail is { } detail
-                && (owed.Stage, owed.Status) != (detail.Read.Owed.Stage, detail.Read.Owed.Status) && CommitTheName())
+                && (owed.Stage, owed.Status) != (detail.Read.Progress.Stage, detail.Read.Progress.Status) && CommitTheName())
             {
                 Refresh();
             }
@@ -574,8 +574,8 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         }
 
         var read = detail.Read;
-        var owed = read.Owed;
-        var left = read.Left;
+        var owed = read.Progress;
+        var left = read.Insights;
         var written = owed.Stage is not MeetingStage.Recording;
         var underWay = owed.Standing is StageStanding.Running or StageStanding.Underway;
 
@@ -608,7 +608,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             : "Meeting_NotRecorded".GetLocalized();
 
         var lastFailed = IsSummarised ? owed.Failed : null;
-        SummaryFailed = (IsSummarised, read.WhyTheSummaryWasRefused, lastFailed) switch
+        SummaryFailed = (IsSummarised, read.SummaryRefusal, lastFailed) switch
         {
             (false, { } refusal, _) => Refused(refusal, "Meeting_SummaryNotAcceptedOn".GetLocalized(), "Meeting_SummaryNotAccepted".GetLocalized()),
             (_, { } refusal, JobFailure.ExtractionRefused) => Refused(refusal, "Meeting_TheLastSummaryWasNotAcceptedOn".GetLocalized(), "Meeting_TheLastSummaryWasNotAccepted".GetLocalized()),
@@ -616,8 +616,8 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             _ => null,
         };
 
-        Summaries = read.EverySummary.Count > 1
-            ? [.. read.EverySummary.Select(given => new SummaryChoice(
+        Summaries = read.Summaries.Count > 1
+            ? [.. read.Summaries.Select(given => new SummaryChoice(
                 DisplayFormatter.Beside(given.WrittenBy, DisplayFormatter.At(given.AcceptedAt)),
                 given.IsShown,
                 new RelayCommand(() => ShowSummary(given))))]
@@ -675,7 +675,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
 
         if (theRecordingToo)
         {
-            Player.Open(read.Audio, read.TheRecording, left.Markers);
+            Player.Open(read.Audio, read.AudioState, left.Markers);
         }
         else
         {

@@ -27,7 +27,6 @@ public class CorpusIntegrityTests
         Project(context, turns: 4);
 
         CorpusIntegrity.Check(context).ShouldBeEmpty();
-        Should.NotThrow(() => CorpusIntegrity.Ensure(context));
     }
 
     [Fact]
@@ -55,23 +54,6 @@ public class CorpusIntegrityTests
         problem.Table.ShouldBe("utterances");
         problem.Check.ShouldBe("foreign_key_check");
         problem.Detail.ShouldContain("meetings");
-    }
-
-    [Fact]
-    public void A_corpus_that_is_not_sound_throws_saying_what_is_wrong_with_it()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        Project(context, turns: 1);
-        WithoutForeignKeys(context, $"""
-            INSERT INTO utterances (id, meeting_id, ordinal, start_ms, end_ms, channel, speaker_label, text)
-            VALUES ('orphan', '{Orphan}', 99, 0, 1, 0, 'ch0:speaker_0', 'palabra suelta');
-            """);
-
-        var failure = Should.Throw<CorpusIntegrityException>(() => CorpusIntegrity.Ensure(context));
-
-        failure.Problems.ShouldHaveSingleItem().Table.ShouldBe("utterances");
-        failure.Message.ShouldContain("utterances");
     }
 
     [Fact]
