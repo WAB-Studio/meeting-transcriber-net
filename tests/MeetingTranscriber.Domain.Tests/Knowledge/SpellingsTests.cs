@@ -2,7 +2,6 @@ using MeetingTranscriber.Domain.Knowledge;
 
 namespace MeetingTranscriber.Domain.Tests.Knowledge;
 
-/// <summary>The one measure of how alike two spellings are, and the one rule for what a word is.</summary>
 public class SpellingsTests
 {
     [Fact]
@@ -49,8 +48,6 @@ public class SpellingsTests
     [Fact]
     public void A_word_is_cut_where_a_correction_cuts_it()
     {
-        // Decomposed on purpose: the mark that rides on the o is a character of its own, and a
-        // rule that left it out would cut "sesión" in two.
         var decomposed = "(quati), c++ y sesión.";
 
         Spellings.WordsOf(decomposed).ShouldBe(["quati", "c", "y", "sesión"]);

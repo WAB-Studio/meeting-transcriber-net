@@ -2,7 +2,6 @@ using MeetingTranscriber.Domain.Knowledge;
 
 namespace MeetingTranscriber.Domain.Tests.Knowledge;
 
-/// <summary>Finding the words a transcript gets wrong from what the corpus already holds.</summary>
 public class MisspelledWordsTests
 {
     private static readonly Guid One = Guid.NewGuid();
@@ -23,8 +22,6 @@ public class MisspelledWordsTests
 
         var forms = MisspelledWords.LikeTyped("Nubeko", turns);
 
-        // Four occurrences over three meetings — counting turns would say three — and ahead of
-        // the nine "nubes", which resemble it less.
         forms[0].Text.ShouldBe("nubeco");
         forms[0].Times.ShouldBe(4);
         forms[0].Meetings.ShouldBe(3);

@@ -5,11 +5,6 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Tests.Meetings;
 
-/// <summary>
-/// Who spoke in one meeting, built out of its turns and whatever has already been settled: the
-/// microphone's own voice first, every other voice numbered by when it first spoke, and what each
-/// is quoted by.
-/// </summary>
 public class WhoIsWhoTests
 {
     private static readonly Guid Somebody = Guid.NewGuid();
@@ -44,8 +39,6 @@ public class WhoIsWhoTests
 
         var voices = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices;
 
-        // Labelled by ordinal — speaker_0 sorts before speaker_1 — but heard second, so a numbering
-        // by label alone would put it first.
         voices.Select(voice => voice.Label).ShouldBe(["ch1:speaker_0", "ch0:speaker_1", "ch0:speaker_0"]);
         voices[1].Number.ShouldBe(1);
         voices[2].Number.ShouldBe(2);

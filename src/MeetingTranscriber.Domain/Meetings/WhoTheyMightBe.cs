@@ -69,6 +69,5 @@ public static class WhoTheyMightBe
                 .Any(word => Spellings.Folded(word).Equals(typedFolded, StringComparison.Ordinal));
     }
 
-    // Epsilon so 0.9 computed as 1 - 1/10 lands on its own tenth.
     private static int Tenths(PossiblySame possible) => (int)Math.Floor((possible.Resemblance * 10) + 1e-9);
 }

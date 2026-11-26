@@ -85,16 +85,13 @@ public class ProcessingJobTests
         job.RecoverAfterRestart().ShouldBeTrue();
 
         job.State.ShouldBe(JobState.AwaitingUser);
-        // Why it is waiting, and not what went wrong: nothing did.
         job.AwaitingReason.ShouldNotBeNull();
         job.LastError.ShouldBeNull();
-        // Nothing is scheduled, so no amount of time passing makes the runner take it.
         job.NextAttemptAt.ShouldBeNull();
         job.IsDue(Later(1)).ShouldBeFalse();
         job.IsDue(Later(100_000)).ShouldBeFalse();
         Should.Throw<JobTransitionException>(() => job.Start(Later(100_000)));
 
-        // And the attempt that was cut off is not counted twice.
         job.Attempt.ShouldBe(1);
     }
 
@@ -153,10 +150,6 @@ public class ProcessingJobTests
         job.IsDue(Later(100)).ShouldBeFalse();
     }
 
-    /// <summary>
-    /// A cost still to approve is not a failure, and the error column is what a screen reads to
-    /// say what happened. Writing the reason there made every job waiting on a person look broken.
-    /// </summary>
     [Fact]
     public void Waiting_for_a_person_is_not_written_down_as_an_error()
     {
@@ -168,7 +161,6 @@ public class ProcessingJobTests
         job.LastError.ShouldBeNull();
     }
 
-    /// <summary>The two are kept apart in both directions: a real failure is not a reason to wait.</summary>
     [Fact]
     public void A_job_that_failed_and_then_stopped_on_a_person_says_both_things()
     {
@@ -182,10 +174,6 @@ public class ProcessingJobTests
         job.AwaitingReason.ShouldBe("four attempts in a row failed");
     }
 
-    /// <summary>
-    /// And a job somebody released stops saying it is waiting. Left behind, it would show up as
-    /// waiting on any screen reading the column instead of the state.
-    /// </summary>
     [Fact]
     public void A_job_that_stopped_waiting_no_longer_says_why_it_was()
     {

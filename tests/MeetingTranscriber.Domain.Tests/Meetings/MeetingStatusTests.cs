@@ -5,11 +5,6 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Tests.Meetings;
 
-/// <summary>
-/// The one status a meeting is in, which a card and the meeting's own screen both print: one fact
-/// per row of the mapping, over <see cref="OwedWork.Of"/> and the job rows it reads, never over a
-/// stage and a standing written by hand.
-/// </summary>
 public class MeetingStatusTests
 {
     private static readonly UtcTimestamp Noon =
@@ -102,8 +97,6 @@ public class MeetingStatusTests
     [Fact]
     public void A_capture_stopped_on_a_person_reads_as_stopped_on_a_meeting_with_no_audio()
     {
-        // The stop outranks "no audio": a charge that may already have happened is the one thing
-        // no other word may cover.
         var owed = OwedWork.Of(TheMeeting, [], [Stopped(JobKind.Capture)]);
 
         owed.Stage.ShouldBe(MeetingStage.Recording);

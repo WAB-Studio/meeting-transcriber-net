@@ -34,14 +34,6 @@ public class DomainAssemblyTests
                  || name.Contains("WinUI", StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>
-    /// Everything this suite can reach, not only what it names: the shared test support reaches
-    /// Infrastructure because a temporary corpus is a database, and a helper it grew that wrapped
-    /// the parser but returned domain types would be invisible to a check of direct references.
-    /// A domain rule proved against the parser's own output only proves the two agree, and the
-    /// domain cannot reference the parser, which is what makes that worth a test rather than a
-    /// convention. The set is exact so a layer entering this suite's reach is a decision.
-    /// </summary>
     [Fact]
     public void Nothing_the_domain_suite_reaches_knows_how_a_response_is_parsed()
     {

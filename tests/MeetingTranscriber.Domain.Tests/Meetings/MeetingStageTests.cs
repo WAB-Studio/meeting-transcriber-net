@@ -5,11 +5,6 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Tests.Meetings;
 
-/// <summary>
-/// ISC-82 and ISC-147 over the rule itself: which stage a meeting is at, what the application
-/// would do to it next, and what its jobs say about that. That the answer survives the
-/// application closing is a corpus's to prove and is in `MeetingWorkTests`.
-/// </summary>
 public class MeetingStageTests
 {
     private static readonly UtcTimestamp Noon =
@@ -20,8 +15,6 @@ public class MeetingStageTests
     [Fact]
     public void Every_stage_says_what_the_application_would_do_next()
     {
-        // Without this the table can grow a stage nobody wired up, and the first meeting to reach
-        // it throws on a screen instead of showing a button.
         foreach (var stage in Enum.GetValues<MeetingStage>())
         {
             Should.NotThrow(() => stage.Offers());
@@ -114,9 +107,6 @@ public class MeetingStageTests
     [Fact]
     public void Nothing_the_application_offers_is_work_it_could_do_for_nothing()
     {
-        // The card's second sentence, as a rule rather than as a habit. Rendering the transcript's
-        // files costs nothing and can be produced again, so it is never something a person is
-        // asked about; every action that does reach a button spends money or quota.
         var offered = Enum.GetValues<MeetingStage>()
             .Select(stage => stage.Offers())
             .OfType<JobKind>()
@@ -129,9 +119,6 @@ public class MeetingStageTests
     [Fact]
     public void A_meeting_with_no_audio_yet_is_never_offered_for_transcription()
     {
-        // A meeting's row and folder exist before its first sample, so a meeting being recorded
-        // right now is in the corpus with nothing under it. Offering to pay a provider to
-        // transcribe it is the one mistake here that costs money.
         var owed = Owed([]);
 
         owed.Stage.ShouldBe(MeetingStage.Recording);
@@ -278,9 +265,6 @@ public class MeetingStageTests
     [Fact]
     public void The_rendered_files_move_a_meeting_nowhere()
     {
-        // They are derived, so a meeting that has them and a meeting that has lost them are owed
-        // the same thing. A ladder that read them would show a meeting as further along for
-        // having files anybody can make again.
         var owed = Owed([ArtifactKind.Audio, ArtifactKind.Transcript, ArtifactKind.Utterances, ArtifactKind.Summary]);
 
         owed.Stage.ShouldBe(MeetingStage.Recorded);
@@ -290,9 +274,6 @@ public class MeetingStageTests
     [Fact]
     public void A_meeting_that_arrived_already_summarised_is_not_offered_the_stage_underneath()
     {
-        // An import can bring a summary without the response it came from. Reading the ladder
-        // from the bottom would stop at the missing rung and offer to pay for a transcription
-        // whose output is already there.
         var owed = Owed([ArtifactKind.Audio, ArtifactKind.Extraction]);
 
         owed.Stage.ShouldBe(MeetingStage.Summarised);
@@ -302,8 +283,6 @@ public class MeetingStageTests
     [Fact]
     public void A_transcription_whose_job_landed_is_not_offered_again_because_its_file_is_missing()
     {
-        // The corpus disagreeing with itself must not cost money. Offered again, the second press
-        // is a second charge for work that already went through.
         var landed = Job(JobKind.Transcribe);
         landed.Start(Noon);
         landed.Succeed(Noon);
@@ -317,8 +296,6 @@ public class MeetingStageTests
     [Fact]
     public void A_stage_with_work_queued_cannot_be_asked_for_again_and_can_still_be_left()
     {
-        // The press that spends money must not be the one with no way back. Nothing has run, so
-        // nothing has been paid for, and somebody who asked can still say never mind.
         var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [Job(JobKind.Transcribe)]);
 
         owed.Standing.ShouldBe(StageStanding.Underway);
@@ -330,9 +307,6 @@ public class MeetingStageTests
     [Fact]
     public void A_stage_whose_work_has_been_sent_can_neither_be_asked_for_again_nor_left()
     {
-        // Once the job is running, what it sends may already have been charged for: taking it
-        // again would be paying twice, and leaving it would throw away the only record that a
-        // charge might have happened.
         var sent = Job(JobKind.Transcribe);
         sent.Start(Noon);
 
@@ -346,9 +320,6 @@ public class MeetingStageTests
     [Fact]
     public void Work_sent_is_shown_over_work_queued_beside_it()
     {
-        // A re-offer of a stage whose first attempt is already out leaves two rows of one kind:
-        // one running and one still waiting behind it. The running one is asked first, or a card
-        // drawn over both would read as merely queued while a call is out spending money.
         var running = Job(JobKind.Transcribe);
         running.Start(Noon);
 
@@ -360,8 +331,6 @@ public class MeetingStageTests
     [Fact]
     public void A_stage_stopped_on_a_person_is_said_so_and_offers_no_press()
     {
-        // The state with money on it: a charge that may already have happened. Anything that let
-        // this read as offered would put the press that pays a second time back on the screen.
         var uncertain = Job(JobKind.Transcribe);
         uncertain.Start(Noon);
         uncertain.RecoverAfterRestart().ShouldBeTrue();
@@ -372,17 +341,12 @@ public class MeetingStageTests
         owed.WaitsOnSomebody.ShouldBeTrue();
         owed.MayBeTaken.ShouldBeFalse();
 
-        // Nor left. What is unsettled is whether a charge already happened, and dropping the job
-        // throws away the only record that it might have.
         owed.MayBeLeft.ShouldBeFalse();
     }
 
     [Fact]
     public void A_meeting_stopped_on_a_person_says_so_whatever_stage_it_is_at()
     {
-        // The card's third paragraph is about the meeting, not about one of its stages. A capture
-        // a restart stopped sits under a meeting with no audio, whose stage offers nothing — and
-        // this screen is the only place in the application that shows a job stopped on a person.
         var interrupted = Job(JobKind.Capture);
         interrupted.Start(Noon);
         interrupted.RecoverAfterRestart().ShouldBeTrue();
@@ -397,9 +361,6 @@ public class MeetingStageTests
     [Fact]
     public void An_unsettled_charge_on_a_stage_already_passed_still_withholds_the_next_one()
     {
-        // A transcription left unsettled by a restart whose response then turned up. Reading the
-        // standing off the next stage's kind alone would show it as waiting to be told, with an
-        // accent button offering to spend again on a meeting that may already have been charged.
         var uncertain = Job(JobKind.Transcribe);
         uncertain.Start(Noon);
         uncertain.RecoverAfterRestart();
@@ -414,9 +375,6 @@ public class MeetingStageTests
     [Fact]
     public void A_stage_whose_attempt_failed_for_good_is_owed_and_offered_exactly_as_before()
     {
-        // Work that did not happen leaves the stage where it was. What a person is told about the
-        // failure belongs beside whatever produced it, and that is what runs it — OwedWork.Failed
-        // is how a screen learns it.
         var lost = Job(JobKind.Transcribe);
         lost.Start(Noon);
         lost.FailPermanently(JobFailure.KeyRefused, "Deepgram would not accept this machine's key.", Noon);
@@ -432,9 +390,6 @@ public class MeetingStageTests
     [Fact]
     public void A_failure_an_answer_came_after_is_not_said_again()
     {
-        // A restart, or a person, that produced a later attempt of the same kind is what
-        // OwedWork.Of orders on: the newest attempt decides, and a failure an answer came after is
-        // not the one a screen shows.
         var failed = ProcessingJob.Queue(Guid.NewGuid(), TheMeeting, JobKind.Transcribe, "a", Noon);
         failed.Start(Noon);
         failed.FailPermanently(JobFailure.KeyRefused, "Deepgram would not accept this machine's key.", Noon);
@@ -450,8 +405,6 @@ public class MeetingStageTests
     [Fact]
     public void A_failure_of_another_kind_is_not_the_stages()
     {
-        // A Recorded meeting's next stage is Transcribe. A failed Extract job is not what that
-        // offer is shown against.
         var strayed = Job(JobKind.Extract);
         strayed.Start(Noon);
         strayed.FailPermanently(JobFailure.OutOfCredit, "an extraction failed", Noon);
@@ -466,9 +419,6 @@ public class MeetingStageTests
     [Fact]
     public void A_declined_stage_stays_where_it_was_and_keeps_its_action()
     {
-        // ISC-147. Ignoring is not final: the meeting has not moved, the same action is still
-        // there to press, and what stopped is the application counting it among what it is
-        // waiting on.
         var declined = Job(JobKind.Transcribe);
         declined.Cancel(Noon);
 
@@ -484,8 +434,6 @@ public class MeetingStageTests
     [Fact]
     public void A_stage_declined_and_then_taken_reads_as_underway_rather_than_as_declined()
     {
-        // Two rows of the same kind against one meeting, which is what a re-offer is. Asking
-        // which is newer would make the answer turn on two timestamps; the precedence does not.
         var declined = Job(JobKind.Transcribe);
         declined.Cancel(Noon);
 
@@ -512,22 +460,10 @@ public class MeetingStageTests
     [Fact]
     public void Waiting_on_somebody_is_exactly_the_job_row_a_query_can_look_for()
     {
-        // `MeetingWork.Listed` narrows in the database with `StopsOnAPerson` and decides on the
-        // answer, so the narrowing owes exactly one thing: never to miss a meeting the rule would
-        // keep. That is this. Missing one costs the only screen that says *which* meeting carries
-        // a charge nobody has settled — `status` counts them and never names them.
-        //
-        // Both axes the two sides could drift on, because they drift differently. State is the
-        // one they share an expression over; scope is which of a meeting's rows are looked at,
-        // and there they share nothing — a stop rule tidied to read only the stage's own kind
-        // would still pass every single-kind case.
         var looksFor = OwedWork.StopsOnAPerson.Compile();
 
         foreach (var state in Enum.GetValues<JobState>())
         {
-            // Transcribe is what a recorded meeting is offered. A capture is a job of the same
-            // meeting that its stage has nothing to say about, and it is the real case: a
-            // recording a restart stopped sits under a meeting whose stage offers nothing.
             foreach (var kind in new[] { JobKind.Transcribe, JobKind.Capture })
             {
                 var job = In(kind, state);
@@ -542,8 +478,6 @@ public class MeetingStageTests
     [Fact]
     public void A_job_of_another_stage_says_nothing_about_this_one()
     {
-        // A meeting waiting to be transcribed with a cancelled summary against it is offered its
-        // transcription, not shown as having declined it.
         var declinedSummary = Job(JobKind.Extract);
         declinedSummary.Cancel(Noon);
 
@@ -568,12 +502,6 @@ public class MeetingStageTests
     private static ProcessingJob Job(JobKind kind) =>
         ProcessingJob.Queue(Guid.NewGuid(), TheMeeting, kind, $"{TheMeeting}/{Guid.NewGuid()}", Noon);
 
-    /// <summary>
-    /// One job of this kind sitting in the state asked for, by one of the routes that reach it —
-    /// one route per state, not every route, so a test turning on how a job got there wants more
-    /// than this. A state it cannot produce throws rather than being skipped, so a state added to
-    /// the enum arrives here as a failure instead of as a case nothing covered.
-    /// </summary>
     private static ProcessingJob In(JobKind kind, JobState state)
     {
         var job = Job(kind);

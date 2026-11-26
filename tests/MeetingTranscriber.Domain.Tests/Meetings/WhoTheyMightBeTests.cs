@@ -3,10 +3,6 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Tests.Meetings;
 
-/// <summary>
-/// Who a name being typed might already be, judged by the spelling alone and ranked by what holds of
-/// each person against the meeting being filed.
-/// </summary>
 public class WhoTheyMightBeTests
 {
     private static readonly Guid Nubeko = Guid.NewGuid();
@@ -44,10 +40,6 @@ public class WhoTheyMightBeTests
     public void Nothing_typed_offers_nobody() =>
         Offered("   ", Somebody("Marina Robles")).ShouldBeEmpty();
 
-    /// <summary>
-    /// Both at 0.81: two letters off over eleven. The one who sorts later by name comes first, so
-    /// it is the signal that moved her and not the ordering underneath it.
-    /// </summary>
     [Fact]
     public void Of_two_alike_the_one_who_shares_an_organization_comes_first()
     {
@@ -66,7 +58,6 @@ public class WhoTheyMightBeTests
         Offered("Elena Prat", plain, met)[0].Person.Id.ShouldBe(met.Person.Id);
     }
 
-    /// <summary>0.92 with nothing against 0.86 with both: the signals rank only near-equals.</summary>
     [Fact]
     public void A_closer_spelling_comes_before_a_further_one_with_every_signal()
     {
@@ -98,11 +89,6 @@ public class WhoTheyMightBeTests
         Offered("Marina Robles", many).Count.ShouldBe(WhoTheyMightBe.MostOffered);
     }
 
-    /// <summary>
-    /// <c>Marina</c> against <c>Marina Robles</c> resembles it by about 0.46, far under the line, so
-    /// resemblance alone offers nobody — and a first name is the commonest way a duplicate person is
-    /// typed.
-    /// </summary>
     [Fact]
     public void A_first_name_offers_the_full_name_already_held()
     {
@@ -119,10 +105,6 @@ public class WhoTheyMightBeTests
         Offered("Robles", held).Select(possible => possible.Person.Id).ShouldBe([held.Person.Id]);
     }
 
-    /// <summary>
-    /// Both come up for <c>Marina</c>: <c>Marinna</c> by resemblance and <c>Marina Robles</c> only as
-    /// containing it. The closer spelling is first, though the other holds both signals.
-    /// </summary>
     [Fact]
     public void A_part_comes_after_every_closer_spelling()
     {

@@ -2,9 +2,6 @@ using MeetingTranscriber.Domain.Artifacts;
 
 namespace MeetingTranscriber.Domain.Tests.Artifacts;
 
-/// <summary>
-/// The one rule that says which version a response's file name is, and the one it is not.
-/// </summary>
 public class ResponseVersionsTests
 {
     [Theory]

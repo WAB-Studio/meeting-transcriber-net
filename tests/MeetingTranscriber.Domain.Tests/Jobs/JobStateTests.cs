@@ -2,10 +2,6 @@ using MeetingTranscriber.Domain.Jobs;
 
 namespace MeetingTranscriber.Domain.Tests.Jobs;
 
-/// <summary>
-/// The transition table on its own. What a job does with a move is <see cref="ProcessingJobTests"/>;
-/// here it is only which moves exist at all.
-/// </summary>
 public class JobStateTests
 {
     [Fact]

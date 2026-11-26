@@ -29,10 +29,6 @@ public class SourceProfileTests
         Should.Throw<AudioContractException>(() => profile.EnsureChannelCount(channelCount));
     }
 
-    /// <summary>
-    /// Which channel the user's own microphone lands on, and nothing about how many voices are on
-    /// it. A single track has no channel to point at, so it has no microphone channel either.
-    /// </summary>
     [Fact]
     public void Only_a_multichannel_capture_has_a_channel_of_its_own_for_the_microphone()
     {
@@ -40,10 +36,6 @@ public class SourceProfileTests
         SourceProfile.Diarize.MicrophoneChannel().ShouldBeNull();
     }
 
-    /// <summary>
-    /// Both profiles diarize. Turning it off for multichannel would leave the channel carrying
-    /// the room with one label for everybody on it.
-    /// </summary>
     [Theory]
     [InlineData(SourceProfile.Multichannel)]
     [InlineData(SourceProfile.Diarize)]

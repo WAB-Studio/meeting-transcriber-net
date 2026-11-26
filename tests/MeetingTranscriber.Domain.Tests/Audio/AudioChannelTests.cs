@@ -7,7 +7,6 @@ public class AudioChannelTests
     [Fact]
     public void The_loopback_is_channel_zero_and_the_microphone_is_channel_one()
     {
-        // The numbers are the contract Deepgram answers with, not an implementation detail.
         ((int)AudioChannel.Loopback).ShouldBe(0);
         ((int)AudioChannel.Microphone).ShouldBe(1);
 
