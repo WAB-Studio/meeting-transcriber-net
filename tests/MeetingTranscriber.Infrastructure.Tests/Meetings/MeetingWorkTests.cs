@@ -9,28 +9,14 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 
-/// <summary>
-/// ISC-82, ISC-147 and ISC-148 against a corpus on disk. What the rule says is
-/// `MeetingStageTests`; what this adds is the half no pure test can reach — that the answer comes
-/// back the same through a connection that never saw the one that wrote it, which is what closing
-/// and reopening the application is — and the order it comes back in, which is a promise about
-/// something SQLite is otherwise free to decide either way.
-/// </summary>
 public class MeetingWorkTests
 {
     private static readonly UtcTimestamp Recorded =
         UtcTimestamp.From(new DateTimeOffset(2026, 8, 19, 9, 0, 0, TimeSpan.Zero));
 
-    /// <summary>An hour after <see cref="Recorded"/>, and the only instant on the list that differs.</summary>
     private static readonly UtcTimestamp Later =
         UtcTimestamp.From(new DateTimeOffset(2026, 8, 19, 10, 0, 0, TimeSpan.Zero));
 
-    /// <summary>
-    /// Two meetings that started in the same millisecond, in ascending id, and one that started an
-    /// hour later whose id sorts after both. Fixed rather than <see cref="Guid.NewGuid"/>, because
-    /// what is claimed about them is an order and a random id has none — and the later meeting's
-    /// id sorting last is what keeps a list that lost the instant from being accidentally right.
-    /// </summary>
     private static readonly Guid Tied = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
     private static readonly Guid AlsoTied = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -58,9 +44,6 @@ public class MeetingWorkTests
     [Fact]
     public void A_meeting_being_recorded_is_listed_and_offered_nothing()
     {
-        // Its row and folder exist before the first sample, so it is in the corpus with no audio
-        // under it. It shows, because it is a meeting; it offers nothing, because there is
-        // nothing yet to transcribe.
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         Add(context, NewMeeting(Guid.NewGuid()));
@@ -78,23 +61,6 @@ public class MeetingWorkTests
     public void Meetings_are_listed_newest_first_and_ties_by_id_however_they_were_written(
         bool newestWrittenFirst)
     {
-        // The order `MeetingsWatch` depends on, said the only way SQLite cannot pass by accident.
-        // Two meetings that started in the same millisecond leave the engine free to answer in
-        // either order, and what it does is read off the file: `ORDER BY started_at DESC` over
-        // `ix_meetings_started_at` is cheapest as a reverse scan of that index, which — being
-        // non-unique on a rowid table, so carrying the rowid as its implicit last key column —
-        // hands ties back in descending insertion order. A sorter over a full scan hands them
-        // back ascending instead. So the claim is made twice over two corpora that differ in
-        // nothing but the order the rows were written: whichever way the engine leans, one of the
-        // two is the way round that only the tie-breaker corrects.
-        //
-        // Those two corpora are two different files only because `Add` below commits one row per
-        // call. Batching the three into a single `SaveChanges` would hand the insert order to EF,
-        // which orders by entity type rather than by call, and would collapse both cases onto one
-        // physical order — leaving a theory that is green whether or not the tie-breaker is there.
-        //
-        // `Newest` is here for the other half: with `.OrderByDescending` gone, id alone puts it
-        // last instead of first and both cases fall.
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
@@ -134,18 +100,6 @@ public class MeetingWorkTests
     [Fact]
     public void A_meeting_on_its_way_out_stopped_on_a_person_is_listed_and_offers_nothing()
     {
-        // The card's third sentence held against the exclusion above it. Somebody asks to delete a
-        // meeting whose transcription a restart left unsettled: there may be a charge that already
-        // happened, nobody has established whether there was, and this list is the only place that
-        // says which meeting it was. Dropping it would make the deletion the thing that hid the
-        // charge.
-        //
-        // And the exclusion loses nothing, which is why both rules can be kept whole: this meeting
-        // comes back with neither answer on offer, so nothing is ever offered on a meeting somebody
-        // asked to get rid of. That pair is the last two assertions, and they are the ones that
-        // would have to go red for this to be a hole rather than an exception. What the standing
-        // itself means is `MeetingStageTests`' and the unsettled-charge test below — not repeated
-        // here, which leaves this test holding only what is new: the lifecycle, and that it shows.
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
@@ -173,11 +127,6 @@ public class MeetingWorkTests
     [Fact]
     public void A_meeting_on_its_way_out_is_listed_for_a_charge_its_own_stage_says_nothing_about()
     {
-        // The composition the list performs, which neither half proves alone: the database
-        // narrows on a job row and the rule decides on the answer. A capture a restart stopped is
-        // not the transcription this meeting's stage would offer, so either side tidied to read
-        // only the stage's own kind drops it — and it is a meeting on its way out, so nothing
-        // else will ever mention it again.
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
@@ -216,15 +165,6 @@ public class MeetingWorkTests
         job.StartedAt.ShouldBeNull();
     }
 
-    /// <summary>
-    /// Built on an instant rather than a clock, every row carries that instant.
-    /// </summary>
-    /// <remarks>
-    /// The caller this is for is a stop: a job created because a recording ended is created at the
-    /// moment the recording ended, and the finish that queues it already holds that instant because
-    /// somebody pressed a button at it. Every other caller is a press on a screen, which has none
-    /// and reads the clock — which is what the test above is over.
-    /// </remarks>
     [Fact]
     public void A_work_built_on_an_instant_writes_every_row_at_it()
     {
@@ -237,20 +177,9 @@ public class MeetingWorkTests
 
         job.CreatedAt.ShouldBe(stopped);
 
-        // And not the machine's own clock, which is what every other caller gets and is what the
-        // instant exists to keep off this path.
         job.CreatedAt.ShouldNotBe(UtcTimestamp.From(TimeProvider.System.GetUtcNow()));
     }
 
-    /// <summary>
-    /// A stage taken only if it is offered queues it once and answers nothing the second time.
-    /// </summary>
-    /// <remarks>
-    /// The whole reason it exists rather than a caller reading <c>On</c> and then calling
-    /// <c>Take</c>: the caller is a recording being finished, a finish runs again over a meeting it
-    /// already finished, and the second run must come back with the meeting finished rather than
-    /// with a <see cref="MeetingStageException"/> thrown after the audio was committed.
-    /// </remarks>
     [Fact]
     public void A_stage_taken_only_if_it_is_offered_is_queued_once_and_refuses_nothing()
     {
@@ -270,11 +199,6 @@ public class MeetingWorkTests
         context.ProcessingJobs.Count(job => job.MeetingId == meeting).ShouldBe(1);
     }
 
-    /// <summary>
-    /// O-20260916-13. A caller already holding a transaction gets its queueing inside it, so rolling
-    /// that transaction back takes the job row with it rather than leaving it queued over whatever
-    /// the caller undid.
-    /// </summary>
     [Fact]
     public void Queueing_inside_a_transaction_the_caller_opened_joins_it_rather_than_refusing()
     {
@@ -293,15 +217,6 @@ public class MeetingWorkTests
         reopened.ProcessingJobs.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// A stage that is not the one the meeting is offering is not queued in its place.
-    /// </summary>
-    /// <remarks>
-    /// The direction that would spend money on the wrong thing. A caller deciding
-    /// <see cref="JobKind.Extract"/> over a meeting whose next stage is transcription must get
-    /// nothing, not a transcription and not an extraction — the stage table is what says which one
-    /// a meeting is at, and a queue written past it is a job whose input does not exist.
-    /// </remarks>
     [Fact]
     public void A_stage_the_meeting_is_not_offering_is_not_queued_in_its_place()
     {
@@ -317,8 +232,6 @@ public class MeetingWorkTests
     [Fact]
     public void A_stage_already_taken_is_not_offered_a_second_time()
     {
-        // The press that would pay twice. A screen drawn before the first press is exactly the
-        // screen that would make it, which is why the answer is re-read rather than trusted.
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
@@ -334,9 +247,6 @@ public class MeetingWorkTests
     [Fact]
     public void A_stage_whose_work_has_been_sent_can_be_neither_taken_nor_left()
     {
-        // Once a call is out, neither answer is the application's to give: taking it again would
-        // pay twice, and leaving it would throw away the only record that a charge may already
-        // have happened.
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
@@ -359,8 +269,6 @@ public class MeetingWorkTests
     [Fact]
     public void A_stage_asked_for_and_not_yet_run_can_be_taken_back()
     {
-        // Otherwise the one press that spends money is the only one on the screen with no way
-        // back, which is exactly backwards. Nothing has run, so nothing has been paid for.
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
@@ -372,8 +280,6 @@ public class MeetingWorkTests
         left.Id.ShouldBe(queued.Id);
         left.State.ShouldBe(JobState.Cancelled);
 
-        // The same row taken back rather than a second one written over the top of it: a queue
-        // nothing drains would otherwise keep the first job forever.
         context.ProcessingJobs.Count(job => job.MeetingId == meeting).ShouldBe(1);
 
         var owed = work.On(meeting);
@@ -384,8 +290,6 @@ public class MeetingWorkTests
     [Fact]
     public void Declining_a_stage_leaves_the_meeting_where_it_was_with_the_same_action()
     {
-        // ISC-147, as far as one connection can show it. The stage has not moved and the button
-        // is there; what changed is that the application is no longer waiting to be told.
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
@@ -405,9 +309,6 @@ public class MeetingWorkTests
     [Fact]
     public void A_stage_declined_can_be_taken_later()
     {
-        // ISC-147 the whole way. One ignored today is transcribed next month, and the two answers
-        // are two rows against the same meeting and the same kind — which is what the key has to
-        // survive.
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
@@ -440,8 +341,6 @@ public class MeetingWorkTests
     [Fact]
     public void What_a_meeting_is_waiting_for_is_the_same_after_the_application_is_reopened()
     {
-        // ISC-148. Every meeting is read back through a connection that never saw the one that
-        // answered, which is the whole of what closing and opening the application is here.
         using var corpus = new TemporaryCorpus();
         Guid untouched;
         Guid declined;
@@ -502,8 +401,6 @@ public class MeetingWorkTests
     [Fact]
     public void A_meeting_with_an_unsettled_charge_offers_nothing_and_says_why()
     {
-        // The meetings list is the only place one shows, and what settles it there is somebody
-        // trying it again — never the press that took the stage.
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
@@ -545,7 +442,6 @@ public class MeetingWorkTests
         tried[0].AwaitingReason.ShouldBeNull();
         tried[0].NextAttemptAt.ShouldBeNull();
 
-        // Unchanged: this is another attempt at the same job, not a fresh one.
         tried[0].Attempt.ShouldBe(1);
 
         work.On(meeting).Standing.ShouldBe(StageStanding.Underway);
@@ -554,9 +450,6 @@ public class MeetingWorkTests
     [Fact]
     public void Trying_again_requeues_every_job_waiting_on_a_person_not_only_the_stage_it_offers()
     {
-        // MeetingProgress.IsJobAwaitingUser is meeting-wide and not stage-scoped: a capture a restart
-        // stopped and a transcription a restart stopped can both be waiting on the same meeting
-        // at once, and one press settles every one of them.
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
@@ -634,7 +527,6 @@ public class MeetingWorkTests
 
         Should.Throw<MeetingStageException>(() => work.StopTheSummary(meeting));
 
-        // Queued and not yet running refuses too: stopping is not the same press as ignoring.
         work.Take(meeting);
         Should.Throw<MeetingStageException>(() => work.StopTheSummary(meeting));
     }
@@ -894,12 +786,6 @@ public class MeetingWorkTests
         context.ProcessingJobs.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// Two of the five refusals at once, to pin the order rather than trust that each was tested in
-    /// isolation: a meeting whose own rows are not sound is refused for that before anything asks
-    /// whether a person needs to settle something on it, because the "settle that one first"
-    /// sentence presupposes a meeting worth reasoning about.
-    /// </summary>
     [Fact]
     public void An_unsound_response_name_is_refused_ahead_of_a_meeting_stopped_on_a_person()
     {
@@ -930,11 +816,6 @@ public class MeetingWorkTests
             .Message.ShouldContain("not a name in the series");
     }
 
-    /// <summary>
-    /// A meeting recorded, transcribed once with its job <see cref="JobState.Succeeded"/>, and
-    /// ready to be sent again — unlike <see cref="MeetingRows.Transcribed"/>, whose job is left
-    /// <see cref="JobState.Pending"/>, which the "already queued" rule refuses.
-    /// </summary>
     private static Guid Transcribed(CorpusDbContext context)
     {
         var meeting = Record(context);
@@ -959,7 +840,6 @@ public class MeetingWorkTests
         return meeting;
     }
 
-    /// <summary>Transcribed, with an accepted summary and the job that made it succeeded.</summary>
     private static Guid Summarised(CorpusDbContext context)
     {
         var meeting = Transcribed(context);

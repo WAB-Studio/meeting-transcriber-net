@@ -13,19 +13,8 @@ using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 
-/// <summary>
-/// Table names, column names and stored enum values all come out of conventions, which means a
-/// rename in C# silently changes what is on disk. These tests spell every one of them out, so
-/// that rename shows up as a failure instead of as a corpus nobody can read.
-/// </summary>
 public partial class CorpusNamingTests
 {
-    /// <summary>
-    /// Every stored value, spelled out. It is also read back by
-    /// <see cref="Every_enum_the_model_stores_is_spelled_out_here"/>, so an enum the model persists
-    /// and this list has not heard of fails rather than going uncovered — which is how the
-    /// classification, the newest and least settled of them, was the one missing.
-    /// </summary>
     private static readonly (object Value, string Stored)[] Names =
     [
         (SourceProfile.Multichannel, "multichannel"),
@@ -90,9 +79,6 @@ public partial class CorpusNamingTests
         (ExtractionCondition.QuoteNotInTheTurn, "quote_not_in_the_turn"),
         (ExtractionCondition.CitedAgainElsewhere, "cited_again_elsewhere"),
 
-        // The classification vocabulary, closed against the thirteen meetings arquitectura.md §5.3
-        // lists. A rename changes what is on disk and the CHECK behind it at the same time, and
-        // neither the migration nor a test elsewhere would notice.
         (NodeKind.Organization, "organization"),
         (NodeKind.Initiative, "initiative"),
         (NodeKind.Topic, "topic"),
@@ -124,19 +110,6 @@ public partial class CorpusNamingTests
         StoredName(value).ShouldBe(expected);
     }
 
-    /// <summary>
-    /// Two enums are spelled twice: the profile, because it is what the provider is asked for, and
-    /// the capture mode, because a recording's own folder says how its channel 0 was obtained and
-    /// is read with no database open. One spelling is this convention, mechanical over every
-    /// member; the other is a switch in the domain, written by hand. They have to keep agreeing or
-    /// one recording is two different recordings depending which of them was asked.
-    /// </summary>
-    /// <remarks>
-    /// Every member rather than the ones there are today, and that is the whole point of the shape:
-    /// the convention widens the corpus's CHECK for a member added tomorrow on its own, while the
-    /// hand-written half would first say so by throwing at the moment a card is written — which is
-    /// after both devices are open and a meeting is already being recorded.
-    /// </remarks>
     [Fact]
     public void The_conventions_that_are_spelled_twice_agree_with_the_domain()
     {
@@ -176,10 +149,6 @@ public partial class CorpusNamingTests
             ignoreOrder: true);
     }
 
-    /// <summary>
-    /// The one column of a run that is a person's word and not the run's record, named for what it
-    /// records: when the summary was put back, not when it was accepted.
-    /// </summary>
     [Fact]
     public void A_summary_put_back_is_stored_under_chosen_at()
     {
@@ -201,11 +170,6 @@ public partial class CorpusNamingTests
             ignoreOrder: true);
     }
 
-    /// <summary>
-    /// The two columns that hold when something was settled rather than when its row appeared.
-    /// Both were <c>created_at</c> and both were written over on a row that already existed, so
-    /// they are spelled out here beside the rule that now makes that impossible.
-    /// </summary>
     [Fact]
     public void A_timestamp_that_moves_is_named_for_what_it_records()
     {
@@ -236,12 +200,6 @@ public partial class CorpusNamingTests
             ignoreOrder: true);
     }
 
-    /// <summary>
-    /// <c>created_at</c> is a promise about the row and not a place to keep the latest of
-    /// anything, and the model holds every table to it at once rather than each writer holding
-    /// itself to it. Read off the model because that is what the promise covers: a table added
-    /// later is checked without anybody remembering to come back here.
-    /// </summary>
     [Fact]
     public void No_created_at_anywhere_can_be_written_over_a_row_that_exists()
     {
@@ -262,10 +220,6 @@ public partial class CorpusNamingTests
         }
     }
 
-    /// <summary>
-    /// And that the rule is a refusal rather than a note in the model: a person is the table with
-    /// both columns, so moving the wrong one is exactly the mistake being caught.
-    /// </summary>
     [Fact]
     public void Moving_a_created_at_on_a_stored_row_fails_instead_of_being_written()
     {
@@ -278,11 +232,6 @@ public partial class CorpusNamingTests
         Should.Throw<InvalidOperationException>(() => context.SaveChanges());
     }
 
-    /// <summary>
-    /// Evidence is an owned type, so EF would prefix its columns with the navigation and call
-    /// them Evidence_UtteranceOrdinal. They are the citation fields arquitectura.md §7.3 lists,
-    /// named by the same pass as everything else — including any field added to a citation later.
-    /// </summary>
     [Fact]
     public void Evidence_keeps_the_column_names_a_citation_is_defined_by()
     {
@@ -303,11 +252,6 @@ public partial class CorpusNamingTests
         }
     }
 
-    /// <summary>
-    /// The meeting half of a citation is the owner's own column, not a copy of it. Two would let a
-    /// claim say it belongs to one meeting and cites a turn of another, and the pass that names
-    /// columns is what would quietly produce the second one.
-    /// </summary>
     [Fact]
     public void A_citation_shares_the_meeting_of_the_claim_it_belongs_to()
     {
@@ -322,16 +266,6 @@ public partial class CorpusNamingTests
         }
     }
 
-    /// <summary>
-    /// Which enums to spell out is read off the model rather than remembered. The list above was
-    /// hand-written, so what it missed was whatever went in last — and what went in last was the
-    /// classification, the one vocabulary that had not been settled yet.
-    /// </summary>
-    /// <remarks>
-    /// It reads enums off the model's properties, so a name stored as the text of a
-    /// <c>settings</c> row is invisible to it — <c>after-a-recording</c>'s three are spelled out
-    /// in <c>CorpusSettingsTests</c> instead, and that is where a fourth one goes.
-    /// </remarks>
     [Fact]
     public void Every_enum_the_model_stores_is_spelled_out_here()
     {
@@ -343,8 +277,6 @@ public partial class CorpusNamingTests
             .SelectMany(entity => entity.GetProperties())
             .Select(property => Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType)
             .Where(type => type.IsEnum)
-            // The channel is the one enum stored as its number, because that number is the
-            // contract: it is what the provider answers with. It has its own tests.
             .Where(type => type != typeof(AudioChannel))
             .Distinct();
 
@@ -357,19 +289,12 @@ public partial class CorpusNamingTests
         }
     }
 
-    /// <summary>
-    /// The convention covers every column of every table, so a property added anywhere lands in
-    /// snake_case without anybody remembering to name it. Checked against the convention and not
-    /// against lowercase: <c>awaitingreason</c> is lowercase too, and it is not what is on disk.
-    /// </summary>
     [Fact]
     public void Every_column_anywhere_is_named_by_the_convention()
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
-        // EF's own bookkeeping is out: the history table it was told to call schema_migrations,
-        // and __EFMigrationsLock, which has no name to give it. Neither holds corpus data.
         var tables = Sql.Strings(
             context,
             $"""
@@ -390,7 +315,6 @@ public partial class CorpusNamingTests
         }
     }
 
-    /// <summary>Anything holding a Duration says so in the column name.</summary>
     [Fact]
     public void A_length_is_stored_in_a_column_that_names_its_unit()
     {
@@ -402,14 +326,6 @@ public partial class CorpusNamingTests
         Sql.Strings(context, "SELECT name FROM pragma_table_info('meetings');").ShouldContain("duration_ms");
     }
 
-    /// <summary>
-    /// Channel 0 is a process loopback either way round, so no endpoint feeds it and there is
-    /// nothing of a device for a run to name — <c>others_device_id</c> and
-    /// <c>others_device_name</c> are the two absences this list is for. Spelled out whole rather
-    /// than as two refusals, because SQLite rebuilds this table for any change to it, and a
-    /// rebuild that quietly loses a column it was not asked about is the failure a list catches
-    /// and a refusal does not.
-    /// </summary>
     [Fact]
     public void A_capture_run_is_stored_under_exactly_these_columns()
     {
@@ -458,12 +374,6 @@ public partial class CorpusNamingTests
             ignoreOrder: true);
     }
 
-    /// <summary>
-    /// The mode and the program are one fact in two columns: channel 0 following a program names
-    /// it, and channel 0 on the whole machine names nothing. A row where they disagree describes a
-    /// recording that did not happen, so the corpus refuses it rather than trusting the one caller
-    /// that writes it.
-    /// </summary>
     [Theory]
     [InlineData(CaptureMode.WholeMachine, "teams (pid 8124)")]
     [InlineData(CaptureMode.OneProgram, null)]
@@ -504,10 +414,6 @@ public partial class CorpusNamingTests
             .InnerException!.Message.ShouldContain("ck_capture_runs_others_process");
     }
 
-    /// <summary>
-    /// Lowercase words joined by single underscores, which is what the naming pass produces —
-    /// unlike "not uppercase", which <c>awaitingreason</c> also satisfies.
-    /// </summary>
     [GeneratedRegex("^[a-z][a-z0-9]*(_[a-z0-9]+)*$")]
     private static partial Regex SnakeCase();
 

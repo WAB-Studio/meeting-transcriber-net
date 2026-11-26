@@ -5,67 +5,29 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Storage;
 
-/// <summary>
-/// Where in a meeting a typed word was found, best first. A meeting is listed under the best band
-/// it reaches and under no other.
-/// </summary>
 public enum SearchBand
 {
-    /// <summary>What somebody filed or said the meeting is: a node, a person, its title or its note.</summary>
     Filing = 1,
 
-    /// <summary>What the summary says: its text, a decision, an action or an open question.</summary>
     Summary = 2,
 
-    /// <summary>What was said in it: a turn, or a voice that was recognised.</summary>
     Transcript = 3,
 
-    /// <summary>
-    /// A word in a transcript that is like the one typed and not the one typed, so a word the
-    /// provider heard wrongly still leads to its meeting.
-    /// </summary>
     Similar = 4,
 }
 
-/// <summary>A meeting search found, and the best band it was found in.</summary>
 public sealed record MeetingFound(Meeting Meeting, SearchBand Band);
 
-/// <summary>
-/// What somebody typing into the meetings list is asking: which meetings hold these words, and
-/// where. It answers meetings and never places in them, which is what keeps each keystroke cheap.
-/// </summary>
-/// <remarks>
-/// <para>
-/// What is typed is words and never FTS5 syntax. <see cref="CorpusSearch"/> takes the syntax,
-/// because its caller is an agent that knows it; a person typing <c>C++</c> or a stray quote would
-/// be refused by it. Here every word becomes a quoted term, all of them required, and only the last
-/// is a prefix, and only once it has <see cref="ShortestPrefix"/> letters, so a half-typed word
-/// finds what it is becoming without every two-letter start matching half the corpus.
-/// </para>
-/// <para>
-/// The bands are by which of the nine sources answered. Inside a band the newest meeting comes
-/// first, because BM25 does not compare across indexes and a band mixes them.
-/// </para>
-/// <para>
-/// The fourth band reads the index's own list of words, <c>utterances_fts_terms</c>, and never the
-/// turns: what a near spelling costs is a pass over the vocabulary, which grows with the words
-/// the corpus holds and not with the hours it holds them for.
-/// </para>
-/// </remarks>
 public static class MeetingSearch
 {
-    /// <summary>How many meetings come back, at most.</summary>
     public const int Limit = 50;
 
-    /// <summary>How many near words the fourth band looks for, closest first.</summary>
     public const int SimilarWordsAsked = 5;
 
-    /// <summary>How many letters the last word needs before it matches as a start of one.</summary>
     public const int ShortestPrefix = 3;
 
     private static readonly string Active = WireNames<LifecycleState>.Of(LifecycleState.Active);
 
-    /// <summary>The meetings whose words match what was typed, in band order and then newest first.</summary>
     public static IReadOnlyList<MeetingFound> Find(CorpusDbContext context, string typed)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -129,10 +91,6 @@ public static class MeetingSearch
         ];
     }
 
-    /// <summary>
-    /// What is typed as the FTS5 query that runs, or nothing when it holds no word at all.
-    /// Public only so a test can name it: this repository carries no <c>InternalsVisibleTo</c>.
-    /// </summary>
     public static string? AsTyped(string typed)
     {
         var words = Spellings.WordsOf(typed);
@@ -150,9 +108,6 @@ public static class MeetingSearch
         return string.Join(' ', terms);
     }
 
-    /// <summary>
-    /// Which band an answering source puts a meeting in. Public only so a test can name it.
-    /// </summary>
     public static SearchBand BandOf(SearchSource source) => source switch
     {
         SearchSource.Node or SearchSource.Person or SearchSource.Meeting => SearchBand.Filing,
@@ -161,11 +116,6 @@ public static class MeetingSearch
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, "No band holds this source."),
     };
 
-    /// <summary>
-    /// The meetings whose transcripts hold a word like the one typed, when exactly one long enough
-    /// word was typed. The words close to it come off the index's own vocabulary, and only then is
-    /// a turn looked up, by the index, for those few.
-    /// </summary>
     private static IReadOnlyList<Guid> SimilarOnly(CorpusDbContext context, string typed)
     {
         var words = Spellings.WordsOf(typed);
@@ -180,8 +130,6 @@ public static class MeetingSearch
             return [];
         }
 
-        // Resemblance is one minus the distance over the longer length, so a term can only reach
-        // the bar when its length is within the bar's reach of this one.
         var shortest = (int)Math.Floor(folded.Length * MisspelledWords.CloseEnough);
         var longest = (int)Math.Ceiling(folded.Length / MisspelledWords.CloseEnough);
 

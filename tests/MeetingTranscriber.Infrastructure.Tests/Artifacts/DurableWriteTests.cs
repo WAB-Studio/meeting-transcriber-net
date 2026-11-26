@@ -12,23 +12,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Artifacts;
 
-/// <summary>
-/// The write sequence, cut at every step it can be cut at.
-/// </summary>
-/// <remarks>
-/// <para>
-/// A crash is simulated by stopping the sequence at a step boundary rather than by killing a
-/// process, and that is not a shortcut: steps two, three and four leave the same thing on disk —
-/// a temporary and nothing else — because reading a file and hashing it change nothing. So the
-/// states a cut can leave are four, all of them reachable here: nothing, a temporary, a file the
-/// corpus has no row for, and a finished artifact.
-/// </para>
-/// <para>
-/// Every one of them is followed by <see cref="EveryRowReReads"/>, which is the invariant the
-/// whole design is for and the thing that would be quietly false if the order of the last two
-/// steps were ever swapped.
-/// </para>
-/// </remarks>
 public class DurableWriteTests
 {
     private static readonly UtcTimestamp When =
@@ -52,10 +35,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// Written whole somewhere else and then put in place, which is the difference between a
-    /// reader seeing the old artifact or the new one and a reader seeing half of one.
-    /// </summary>
     [Fact]
     public void A_finished_write_leaves_nothing_beside_the_artifact()
     {
@@ -75,11 +54,6 @@ public class DurableWriteTests
         ArtifactReconciler.Check(context, verifyContents: true).ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// Cut inside step one. Producing the content is the caller's code and it is allowed to fail
-    /// halfway — a renderer that throws on the last turn, a stream that ends early — and what it
-    /// must never do is leave something a later run would read as an artifact.
-    /// </summary>
     [Fact]
     public void A_write_cut_while_its_content_is_produced_leaves_nothing_at_all()
     {
@@ -100,19 +74,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// Cut at steps two, three or four: the temporary is written and the machine stops. Nothing
-    /// disposes anything, which is what makes this a crash and not a handled failure.
-    /// </summary>
-    /// <remarks>
-    /// What a sweep then does with it is not asked here, and cannot be: a crash leaves the temporary
-    /// with nothing holding it, and this process is holding it for as long as the write is stopped
-    /// rather than over. That half is
-    /// <see cref="ArtifactReconcilerTests.An_unfinished_write_is_named_for_what_it_is_and_swept"/>,
-    /// over a file on disk and no writer at all — which is what a process that died leaves. The
-    /// disposal at the end is not part of the cut: everything asserted has already been asserted,
-    /// and without it the handle outlives the corpus folder somebody has to delete.
-    /// </remarks>
     [Fact]
     public void A_write_cut_before_it_is_put_in_place_is_an_unfinished_write_and_no_more()
     {
@@ -140,28 +101,6 @@ public class DurableWriteTests
         staged.Dispose();
     }
 
-    /// <summary>
-    /// A sweep running beside a write that is still being made leaves it alone, and the write it
-    /// arrived in the middle of still lands.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Not a hypothetical: <c>sweep</c> is a command somebody runs in a terminal, and the
-    /// application it runs beside is rendering meetings. A sweep deletes a <c>.partial</c> on sight
-    /// with no age and no second thought, and the temporary of a write in flight is spelled exactly
-    /// that. What separates the two is the handle — a staged artifact holds its temporary from the
-    /// moment it exists until the moment it is renamed — so the sweep is refused it and leaves it.
-    /// </para>
-    /// <para>
-    /// Taken, it would be worse than a lost render: inside a set the moves run after every
-    /// destination has been emptied, and nothing puts a destination back from there.
-    /// </para>
-    /// <para>
-    /// It says which ones it left rather than only how many it took, because this is the ordinary
-    /// outcome of running the command beside a working application: reported as a count of nothing
-    /// removed, a corpus whose every write is live and a corpus with nothing in it read the same.
-    /// </para>
-    /// </remarks>
     [Fact]
     public void A_sweep_running_beside_a_write_leaves_the_write_alone()
     {
@@ -188,10 +127,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// A file already sitting where its name says it is gets a row rather than a write — the size
-    /// and the hash the caller already read, and never a byte read or written here.
-    /// </summary>
     [Fact]
     public void A_file_already_in_place_is_recorded_with_the_size_and_the_hash_it_was_given()
     {
@@ -217,10 +152,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// A kind the corpus may freely replace is never adopted: the safety argument for trusting a
-    /// caller's word about a file's bytes only holds for a kind never rewritten.
-    /// </summary>
     [Fact]
     public void A_kind_the_corpus_may_replace_is_not_adopted()
     {
@@ -238,10 +169,6 @@ public class DurableWriteTests
         context.Artifacts.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The existence check <see cref="DurableArtifact.Adopt"/> still owes the invariant: a row
-    /// naming a file that is not there is the one direction this whole type exists to refuse.
-    /// </summary>
     [Fact]
     public void A_file_that_is_not_there_is_not_adopted()
     {
@@ -256,10 +183,6 @@ public class DurableWriteTests
         context.Artifacts.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// A row already there means this is not an adoption, and the caller has asked the wrong
-    /// question rather than found a file with nothing naming it.
-    /// </summary>
     [Fact]
     public void A_path_the_corpus_already_has_a_row_for_is_not_adopted()
     {
@@ -278,15 +201,6 @@ public class DurableWriteTests
         context.Artifacts.Single().Kind.ShouldBe(ArtifactKind.Manifest);
     }
 
-    /// <summary>
-    /// Adopting writes no row of its own: the row lands in whatever unit of work the caller is
-    /// holding, and a caller with none has to save it.
-    /// </summary>
-    /// <remarks>
-    /// Red with a <c>SaveChanges</c> inside <see cref="DurableArtifact.Adopt"/>, which is the
-    /// defect that would put the row outside a caller's own transaction — the one thing this method
-    /// exists to let a caller compose over.
-    /// </remarks>
     [Fact]
     public void Adopting_writes_no_row_of_its_own_until_the_caller_saves()
     {
@@ -310,19 +224,12 @@ public class DurableWriteTests
         reopened.Artifacts.ShouldHaveSingleItem();
     }
 
-    /// <summary>
-    /// Cut between step five and step six, which is the one the order was chosen for. The file is
-    /// in place and the corpus has not recorded it — so the corpus says less than the truth, which
-    /// is recoverable, instead of more, which is not.
-    /// </summary>
     [Fact]
     public void A_write_cut_after_the_file_is_in_place_leaves_a_file_and_no_row()
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
-        // A meeting that is not in the corpus: the row cannot be written, and the foreign key is
-        // what refuses it, which is the same failure a process death between the two steps is.
         var unrecorded = Guid.NewGuid();
         var path = CorpusFiles.PathFor(unrecorded, "deepgram.json");
 
@@ -346,11 +253,6 @@ public class DurableWriteTests
         findings.Select(finding => finding.State).ShouldBe([ArtifactState.Unrecorded]);
     }
 
-    /// <summary>
-    /// The paid artifact rule, enforced by the move itself rather than by looking first: between a
-    /// check and a rename there is a window, and what would fit through it is the only copy of a
-    /// response somebody was charged for.
-    /// </summary>
     [Fact]
     public void A_source_is_never_written_over()
     {
@@ -371,16 +273,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// The file and the row are two different questions, and a disk that lost a file only answers
-    /// one of them. Somebody whose <c>deepgram.json</c> went missing hands a different response
-    /// over; the corpus still records what was paid for at that path, and the bytes disagreeing
-    /// with the row is the whole of the refusal.
-    /// </summary>
-    /// <remarks>
-    /// The message names the recorded hash and not only the path, because the one thing somebody in
-    /// this state needs is which file to go and find in a backup.
-    /// </remarks>
     [Fact]
     public void A_source_whose_file_is_gone_is_still_refused_when_the_corpus_records_other_bytes()
     {
@@ -404,12 +296,6 @@ public class DurableWriteTests
         Files(corpus).ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The same state with the file still there gets the sentence about the file, and that is what
-    /// decides the order of the two refusals. A message telling somebody their file went missing
-    /// while it is sitting there would send them to <c>restore</c>, which refuses a path that has a
-    /// file — so the row is only ever asked about once the file is gone.
-    /// </summary>
     [Fact]
     public void A_source_still_on_disk_is_refused_for_the_file_and_not_for_the_row()
     {
@@ -430,13 +316,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// The case the hash comparison must not refuse, and the reason it is a comparison and not a
-    /// bare <i>the row exists</i>: over a file somebody lost, the same bytes handed over again are
-    /// the one thing that puts the corpus back the way it was. It is only reachable with the file
-    /// gone — with the file there, the refusal above turns identical bytes away too, because
-    /// nothing needs writing.
-    /// </summary>
     [Fact]
     public void The_same_source_filed_again_over_a_missing_file_puts_it_back()
     {
@@ -459,12 +338,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// The one source that rule does not reach, and the reason the question is asked as *can this
-    /// be produced again* rather than *is this a source*. The card is regenerated from the meetings
-    /// row every time it is written, so refusing to replace it would protect nothing and cost the
-    /// only thing it is for: a card that can be put right, and put back when it is gone.
-    /// </summary>
     [Fact]
     public void The_recovery_card_is_the_source_a_second_write_replaces()
     {
@@ -485,12 +358,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// What keeps the replaceable kinds from reaching a file that is not theirs. Whether a write
-    /// may replace is decided by the kind the caller names, and the destination is named by the
-    /// same caller — so on their own the two say nothing about each other, and a manifest addressed
-    /// at the response would put the corpus's regenerable file over its paid one.
-    /// </summary>
     [Fact]
     public void A_write_that_calls_a_path_something_it_is_not_is_refused_before_the_file_moves()
     {
@@ -515,10 +382,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// A derivative is the other half of that rule: re-rendering replaces it, and the corpus keeps
-    /// one row for one file because the row is what a backup and a rebuild walk.
-    /// </summary>
     [Fact]
     public void A_derivative_is_replaced_and_stays_one_row()
     {
@@ -530,8 +393,6 @@ public class DurableWriteTests
         var first = DurableArtifact.WriteText(
             context, meeting, ArtifactKind.Transcript, path, When, "the first rendering");
 
-        // Read off the entity now: the second write updates this same row, so afterwards there is
-        // no first hash left to compare against.
         var (id, hash) = (first.Id, first.Sha256);
 
         var second = DurableArtifact.WriteText(
@@ -588,17 +449,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// A set whose second file cannot even be written leaves the first one where it was, because
-    /// steps one to four happen for every file before step five happens for any of them.
-    /// </summary>
-    /// <remarks>
-    /// This is the half of the window that is the whole of it in practice. Putting a file in place
-    /// is one rename; producing the next one is rendering it, writing it, flushing it to the disk,
-    /// hashing it and reading it back — which is where a full disk, an I/O error or a caller that
-    /// throws halfway actually lands. Written one whole write after the next, all of that happened
-    /// with the first file already replaced and its row already saved.
-    /// </remarks>
     [Fact]
     public void A_set_whose_second_file_cannot_be_written_leaves_the_first_one_alone()
     {
@@ -616,9 +466,6 @@ public class DurableWriteTests
             (ArtifactKind.Utterances, utterances, "{\"turn\":0}"));
         var recorded = Derived(context);
 
-        // The second file addressed at another meeting's folder, which is refused where a file is
-        // written rather than where one is put in place. Any refusal from steps one to four does
-        // this; this one is the only one a test can ask for.
         Should.Throw<ArgumentException>(() => DurableArtifact.WriteAllText(
             context,
             meeting,
@@ -632,23 +479,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// A set whose second destination cannot be taken leaves the first one where it was, and the
-    /// row still describing it.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// The other half of the sequence, and the one the set exists for. The test above stops in
-    /// staging, before anything could have moved; this one gets past staging with both files
-    /// written and checked, and is refused at the replace — where, one whole write after another,
-    /// the first file was already in place and its row already saved.
-    /// </para>
-    /// <para>
-    /// A program holding the file open is what a sync client, an editor or a backup does to it, and
-    /// it is the condition the set is emptied against: the destinations are renamed out of the way
-    /// first, so the one that cannot be renamed refuses while the one that could is put back.
-    /// </para>
-    /// </remarks>
     [Fact]
     public void A_set_whose_second_destination_cannot_be_taken_leaves_the_first_one_where_it_was()
     {
@@ -687,30 +517,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// A replace stopped in the middle of its moves leaves the copy it emptied out of the way, and
-    /// a sweep finishes the tidy-up the replace did not reach.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// The state the naming exists for, reached rather than described. Standing in for the machine
-    /// dying inside the run of renames is a folder where the second file goes: a directory is not a
-    /// file, so nothing vacates it and the move meets it and is refused — after the first file has
-    /// been emptied and moved, and before the tidy-up at the end that removes what was emptied.
-    /// </para>
-    /// <para>
-    /// So a copy of the first file's old rendering is on disk under a name a sweep does not take on
-    /// sight, which is the whole point of the naming: at no moment between the emptying and the
-    /// move was it safe to take. What makes it safe now is on disk beside it — the destination it
-    /// came out of, holding the second rendering — and nothing is ever coming back for the copy,
-    /// because the only thing that would have is the put-back, which gives up before a move.
-    /// </para>
-    /// <para>
-    /// The row is a generation behind both, since the save never ran, and that is the half of this
-    /// state a sweep is not for: `check --verify-contents` is what reports it, and a rebuild is
-    /// what settles it.
-    /// </para>
-    /// </remarks>
     [Fact]
     public void A_replace_that_stopped_partway_leaves_a_copy_the_sweep_finishes_with()
     {
@@ -737,8 +543,6 @@ public class DurableWriteTests
             (ArtifactKind.Transcript, transcript, "the second rendering"),
             (ArtifactKind.Utterances, utterances, "{\"turn\":1}")));
 
-        // The first file was emptied and moved before the second was refused, so its new rendering
-        // is in place and the copy of the old one is beside it.
         File.ReadAllText(CorpusFiles.Locate(corpus.Root, transcript).FullName).ShouldBe("the second rendering");
         var aside = Files(corpus).Where(CorpusFiles.IsSuperseded).ShouldHaveSingleItem();
         File.ReadAllText(CorpusFiles.Locate(corpus.Root, aside).FullName).ShouldBe("the first rendering");
@@ -756,18 +560,6 @@ public class DurableWriteTests
             .ShouldNotContain(finding => finding.State == ArtifactState.Superseded);
     }
 
-    /// <summary>
-    /// A destination somebody may delete and not write is still replaced, because what asks is the
-    /// rename the replace itself performs and not a look at whether the file could be written.
-    /// </summary>
-    /// <remarks>
-    /// The two questions come apart, and a corpus restored from a backup or living under a policy
-    /// is where they do. Asked as "can this be opened for writing", a deny-write rule refuses every
-    /// derived file of every meeting and a rebuild reports the disk as the problem; asked as the
-    /// rename, it does not come up, because deleting is what a replace needs and deleting is
-    /// allowed. Standing in for the rule here is a read-only file, which Windows refuses a write
-    /// handle on and renames without complaint.
-    /// </remarks>
     [Fact]
     public void A_destination_that_cannot_be_opened_for_writing_is_still_replaced()
     {
@@ -801,10 +593,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// One path named twice in a set is refused before anything moves, because the save that would
-    /// have caught it comes after both files are already in place.
-    /// </summary>
     [Fact]
     public void One_path_named_twice_in_a_set_is_refused_before_anything_moves()
     {
@@ -826,17 +614,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// Two spellings of one path are one destination, so the same refusal reaches them: the guard
-    /// asks which file a path resolves to and not which string it is.
-    /// </summary>
-    /// <remarks>
-    /// The corpus is a folder on a Windows filesystem, where these two are one file. Compared
-    /// exactly they are two, so both writes would go to one destination — the second over the first
-    /// — and then both rows would reach a unique index that compares them the same exact way and
-    /// takes them both. That is a corpus with two artifacts recorded over one file's bytes, which
-    /// is the ordering the guard exists to make unreachable, arrived at through it.
-    /// </remarks>
     [Fact]
     public void Two_spellings_of_one_destination_are_refused_the_same_way()
     {
@@ -857,10 +634,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// A set that goes in whole is one save, so the rows of a meeting's derived files arrive
-    /// together in whatever unit of work the caller has and not one after the other.
-    /// </summary>
     [Fact]
     public void A_set_put_in_place_records_every_row_it_wrote()
     {
@@ -882,10 +655,6 @@ public class DurableWriteTests
         EveryRowReReads(context);
     }
 
-    /// <summary>
-    /// The stored path is what a backup walks and what the reconciler scans, and both start from
-    /// the meeting's folder. A file written anywhere else has a row nothing will ever look at.
-    /// </summary>
     [Theory]
     [InlineData("transcript.md")]
     [InlineData("meetings/transcript.md")]
@@ -921,10 +690,6 @@ public class DurableWriteTests
             stream => stream.WriteByte(0)));
     }
 
-    /// <summary>
-    /// The invariant every cut above is measured against: a row always names a file that is there
-    /// and reads back as what the row says it is.
-    /// </summary>
     private static void EveryRowReReads(CorpusDbContext context)
     {
         foreach (var artifact in context.Artifacts.AsNoTracking().ToList())
@@ -937,7 +702,6 @@ public class DurableWriteTests
         }
     }
 
-    /// <summary>Every derived row, by what it says about the file it names.</summary>
     private static List<string> Derived(CorpusDbContext context) =>
     [
         .. context.Artifacts.AsNoTracking()
@@ -947,7 +711,6 @@ public class DurableWriteTests
             .Select(artifact => $"{artifact.RelativePath}|{artifact.ByteSize}|{artifact.Sha256}"),
     ];
 
-    /// <summary>Everything under the corpus root, as stored paths, in a stable order.</summary>
     private static List<string> Files(TemporaryCorpus corpus) =>
         [.. new[] { CorpusFiles.Meetings, CorpusFiles.Spool }
             .Select(folder => new DirectoryInfo(Path.Combine(corpus.Root.FullName, folder)))

@@ -11,10 +11,6 @@ using MeetingTranscriber.Testing;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 
-/// <summary>
-/// The corpus side of the screen that names voices: the voices a meeting's turns carry, everybody
-/// who could be put on one, and the one thing that screen writes back.
-/// </summary>
 public class MeetingVoicesTests
 {
     private static readonly UtcTimestamp When =
@@ -35,14 +31,6 @@ public class MeetingVoicesTests
         read.Everybody.Select(person => person.Id).ShouldContain(somebody.Id);
     }
 
-    /// <summary>
-    /// Who the meeting already names comes first, then whoever the corpus names most, then by name.
-    /// </summary>
-    /// <remarks>
-    /// The one place the order matters is the picker over a voice: the person most likely to be on
-    /// it is somebody this meeting already has, and after that somebody who comes up often — and an
-    /// alphabetical list puts Zoe, who is on every meeting, under every Aaron who is on none.
-    /// </remarks>
     [Fact]
     public void The_people_this_meeting_names_come_first()
     {
@@ -205,10 +193,6 @@ public class MeetingVoicesTests
         context.SpeakerAssignments.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// A label answered twice in one save refuses the whole save, before anything about it is
-    /// written — the same rule as a label no turn carries, over a different mistake.
-    /// </summary>
     [Fact]
     public void A_label_answered_twice_is_refused_and_nothing_is_written()
     {

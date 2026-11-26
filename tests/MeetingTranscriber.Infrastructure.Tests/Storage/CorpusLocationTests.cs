@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
@@ -9,17 +9,6 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 
-/// <summary>
-/// Which folder the corpus is in, which is the question nothing in the application could answer
-/// before this and every screen has to have answered before it can show anything.
-/// </summary>
-/// <remarks>
-/// The claim these are all really about is the one no test on a build agent can run: that a corpus
-/// an installed build wrote is still there after the package is uninstalled. What is provable
-/// without a package is everything that decides where the writing happens — so these stand at the
-/// folder rather than at the uninstall, and the one about the source tree stands at the API that
-/// would quietly send it somewhere else.
-/// </remarks>
 public class CorpusLocationTests
 {
     private static readonly UtcTimestamp When =
@@ -49,17 +38,6 @@ public class CorpusLocationTests
         location.Setting.FullName.ShouldBe(Path.Combine(expected, CorpusLocation.SettingName));
     }
 
-    /// <summary>
-    /// The load-bearing one, and the reason it is an assertion rather than a comment: the folder
-    /// this application would put a corpus in has to be one that outlives the package, and every
-    /// candidate reads alike everywhere except here.
-    /// </summary>
-    /// <remarks>
-    /// Held against the folders Windows itself names rather than against the rule alone, so it
-    /// still catches an application data folder that has been redirected somewhere the rule's own
-    /// anchor would not reach. Both halves are asserted of each: that a corpus there would be
-    /// refused, and that neither the corpus nor the file saying where it is is under it.
-    /// </remarks>
     [Fact]
     public void No_folder_the_application_would_write_a_corpus_in_is_under_app_data()
     {
@@ -80,13 +58,6 @@ public class CorpusLocationTests
         CorpusLocation.GoesWhenThePackageDoes(location.Setting.Directory!.FullName).ShouldBeFalse();
     }
 
-    /// <summary>
-    /// Which folders are refused, rather than that the ones on this machine happen to be. On an
-    /// ordinary profile every application data folder is already inside the profile's own, so a
-    /// rule anchored only there passes every assertion above while leaving somebody whose
-    /// application data was moved off the profile — a redirected folder, a roaming profile — with
-    /// no protection at all. Their corpus would be the one that goes.
-    /// </summary>
     [Fact]
     public void The_folders_refused_are_the_ones_Windows_itself_names()
     {
@@ -101,12 +72,6 @@ public class CorpusLocationTests
             ignoreOrder: true);
     }
 
-    /// <summary>
-    /// And that being in the list is what refuses a folder, asked of a tree this machine does not
-    /// have: a stand-in for the application data of somebody whose profile keeps it elsewhere.
-    /// Asserting it against the real folders could not tell the two rules apart, because on this
-    /// machine they name the same tree.
-    /// </summary>
     [Fact]
     public void An_application_data_folder_kept_off_the_profile_is_refused_like_any_other()
     {
@@ -119,11 +84,6 @@ public class CorpusLocationTests
             Path.Combine(elsewhere.Root.FullName, "Meetings"), moved).ShouldBeFalse();
     }
 
-    /// <summary>
-    /// The folder this branch itself fell back to until the packaging question was answered, which
-    /// makes this the test that would have caught it. Nothing is created: the folder is refused
-    /// before anything is asked of the disk, so a first corpus is never put there.
-    /// </summary>
     [Fact]
     public void A_first_corpus_is_never_put_under_app_data()
     {
@@ -141,20 +101,6 @@ public class CorpusLocationTests
         resolved.Folder.ShouldBeNull();
     }
 
-    /// <summary>
-    /// Built under this machine's own profile rather than written out literally, because that is
-    /// what the check is anchored on — a literal <c>C:\Users\someone\...</c> is nobody's
-    /// application data on the machine the test runs on, and asserting about it would prove
-    /// nothing.
-    /// </summary>
-    /// <remarks>
-    /// Two ways to the same loss, which is why one rule covers both. What is under the container
-    /// an uninstall deletes outright. What is elsewhere under application data a packaged build
-    /// never writes to at all: the writes are redirected into that same container, under a path
-    /// that reads back exactly as it was asked for. The temp folder is in the list because it is
-    /// <c>%LOCALAPPDATA%\Temp</c>, which is where a test would most easily put a corpus by
-    /// accident.
-    /// </remarks>
     [Fact]
     public void A_folder_under_the_users_application_data_goes_when_the_package_does()
     {
@@ -180,12 +126,6 @@ public class CorpusLocationTests
         }
     }
 
-    /// <summary>
-    /// The other side of it, and the decoys are the point. A folder goes with the package for being
-    /// under this user's own application data, not for being spelled like it: somebody whose corpus
-    /// sits on another disk in a folder that happens to be spelled that way keeps it. The first is
-    /// where the application actually puts one.
-    /// </summary>
     [Fact]
     public void A_folder_outside_it_survives_the_package()
     {
@@ -206,12 +146,6 @@ public class CorpusLocationTests
         }
     }
 
-    /// <summary>
-    /// Where a path is written and where it leads are two questions, and the uninstall answers the
-    /// second. A folder on any disk that is a link into the container is deleted with the package
-    /// exactly like a folder spelled that way, so a check that only read the spelling would hand
-    /// somebody's paid responses to the next uninstall.
-    /// </summary>
     [Fact]
     public void A_folder_that_only_leads_into_the_container_goes_with_it_too()
     {
@@ -222,20 +156,12 @@ public class CorpusLocationTests
             $"MeetingTranscriber.Fabricated_{Guid.NewGuid():n}",
             "LocalCache");
 
-        // A junction rather than a symbolic link: a symbolic link needs a privilege a build agent
-        // does not have. The target is never created, so no test writes into a real package's
-        // folder — and a link into a folder that is not there is exactly what an uninstall leaves.
         Junction(link, inside);
 
         CorpusLocation.GoesWhenThePackageDoes(link).ShouldBeTrue();
         Naming(elsewhere, link).Resolve().Refusal.ShouldBe(CorpusRefusal.GoesWhenThePackageDoes);
     }
 
-    /// <summary>
-    /// One link was followed and the next was not, so a corpus reached through a disk somebody
-    /// moved and then through a folder somebody else moved was accepted while its files were in
-    /// the container all along. Three reviewers found it independently.
-    /// </summary>
     [Fact]
     public void A_folder_that_leads_into_the_container_through_another_link_goes_with_it_too()
     {
@@ -247,7 +173,6 @@ public class CorpusLocationTests
             $"MeetingTranscriber.Fabricated_{Guid.NewGuid():n}",
             "LocalCache");
 
-        // Neither target is ever created, so nothing is written inside a real package's folder.
         Junction(second, inside);
         Junction(first, second);
 
@@ -255,11 +180,6 @@ public class CorpusLocationTests
         Naming(elsewhere, first).Resolve().Refusal.ShouldBe(CorpusRefusal.GoesWhenThePackageDoes);
     }
 
-    /// <summary>
-    /// What following a chain costs if nothing remembers where it has been: two links pointing at
-    /// each other, which is a start-up that never finishes rather than a wrong answer. The
-    /// assertion is that it answers at all.
-    /// </summary>
     [Fact]
     public void A_loop_of_links_is_answered_rather_than_followed()
     {
@@ -288,10 +208,6 @@ public class CorpusLocationTests
         resolved.Folder!.FullName.ShouldBe(corpus.FullName);
     }
 
-    /// <summary>
-    /// Read back through a second <see cref="CorpusLocation"/> over the same file, so what is
-    /// proved is what is on disk and not what the object that wrote it remembers.
-    /// </summary>
     [Fact]
     public void The_same_folder_opens_again_the_next_time_the_application_starts()
     {
@@ -318,11 +234,6 @@ public class CorpusLocationTests
         resolved.Folder.ShouldBeNull();
     }
 
-    /// <summary>
-    /// The failure the whole refusal is here to stop. Somebody's corpus is on a disk that is not
-    /// plugged in, and the application answers by making a new empty one — after which they are
-    /// looking at no meetings and nothing is wrong.
-    /// </summary>
     [Fact]
     public void A_folder_that_is_not_there_never_becomes_a_second_empty_corpus()
     {
@@ -350,11 +261,6 @@ public class CorpusLocationTests
         File.Exists(Path.Combine(empty.Root.FullName, CorpusDatabase.DatabaseName)).ShouldBeFalse();
     }
 
-    /// <summary>
-    /// The trap a folder picker has to not fall into: a folder a person names is held to the same
-    /// rules a folder the setting names already is, because both paths run through
-    /// <see cref="CorpusLocation.Inspect"/> and neither is a second opinion of its own.
-    /// </summary>
     [Fact]
     public void A_folder_a_person_picks_is_held_to_the_same_rules_as_one_the_setting_names()
     {
@@ -384,11 +290,6 @@ public class CorpusLocationTests
         }
     }
 
-    /// <summary>
-    /// A folder named directly — <c>--corpus</c>, and never a setting file this location has none
-    /// of — is held to the exact rules a picked one already is: a refusal, and which one, agrees
-    /// with <see cref="CorpusLocation.Inspect"/> every time, and so does a folder that holds one.
-    /// </summary>
     [Fact]
     public void A_named_folder_is_held_to_what_a_picked_one_is()
     {
@@ -415,11 +316,6 @@ public class CorpusLocationTests
         }
     }
 
-    /// <summary>
-    /// A <c>corpus.db</c> of no bytes is what a create cut off part way leaves, and it is neither
-    /// a corpus nor nothing: SQLite will not put it into WAL, so the migration that would make it
-    /// a corpus is refused as a write to a read-only database.
-    /// </summary>
     [Fact]
     public void A_corpus_file_of_no_bytes_is_not_a_corpus()
     {
@@ -431,18 +327,6 @@ public class CorpusLocationTests
             .ShouldBe(CorpusRefusal.NoCorpusInTheFolder);
     }
 
-    /// <summary>
-    /// Where a folder is is asked before anything else, so a corpus that is really there and really
-    /// opens is still refused for being somewhere an uninstall would take it.
-    /// </summary>
-    /// <remarks>
-    /// A real folder under this user's real <c>%LOCALAPPDATA%</c>, named for this test and removed
-    /// again at the end. Nowhere else can carry it: the rule is about that tree in particular, and
-    /// a fabricated one on another disk is a folder no uninstall would ever touch. It stands beside
-    /// the package container rather than inside it — a fabricated package family in a folder
-    /// Windows owns is litter a failed cleanup leaves somewhere nobody would look, and the
-    /// redirected half of the rule is the half worth probing against a corpus that is really there.
-    /// </remarks>
     [Fact]
     public void A_corpus_under_the_users_application_data_is_refused_though_it_is_there_and_whole()
     {
@@ -454,8 +338,6 @@ public class CorpusLocationTests
 
         try
         {
-            // Migrating is what puts a corpus in the folder, which is what makes the refusal below
-            // about where it is rather than about there being nothing there.
             using (CorpusDatabase.OpenMigrated(doomed))
             {
             }
@@ -477,18 +359,10 @@ public class CorpusLocationTests
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                // Same call CorpusOutsideApplicationData makes, for the same two Windows
-                // refusals.
             }
         }
     }
 
-    /// <summary>
-    /// Where this parts company with the language preference beside it, which reads an unreadable
-    /// file as nobody having chosen. The costs are nothing alike: one is a preference somebody
-    /// re-picks in a click, the other is a corpus of meetings on another disk that the application
-    /// would walk away from.
-    /// </summary>
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -521,17 +395,6 @@ public class CorpusLocationTests
         resolved.Folder!.FullName.ShouldBe(location.Fallback.FullName);
     }
 
-    /// <summary>
-    /// The gap an adversarial review found, and the only route left to the failure the whole
-    /// refusal is built against. Somebody drags their corpus folder somewhere else in Explorer
-    /// rather than through the application. There is no setting to refuse — nobody ever chose —
-    /// so resolution lands on the folder the application would have used, which is now empty.
-    /// </summary>
-    /// <remarks>
-    /// What stops it is that resolution never says "open this" without also saying whether there
-    /// is a corpus there. Making one is then something whoever opens it was told about, not
-    /// something nothing objected to — so an empty list is always preceded by a sentence.
-    /// </remarks>
     [Fact]
     public void Somewhere_the_application_would_put_a_corpus_says_whether_one_is_there_yet()
     {
@@ -551,8 +414,6 @@ public class CorpusLocationTests
         {
             location.Resolve().HoldsACorpus.ShouldBeTrue();
 
-            // And the drag: the folder goes, and the next start says there is nothing there rather
-            // than opening it as though there had never been anything.
             CorpusDatabase.ClearPoolsFor(location.Fallback);
             Directory.Delete(location.Fallback.FullName, recursive: true);
 
@@ -566,11 +427,6 @@ public class CorpusLocationTests
         }
     }
 
-    /// <summary>
-    /// A corpus somebody moved through the application is a folder that answers and holds one, and
-    /// it says so — the other half of the signal above, which no caller should have to infer from
-    /// the absence of a refusal.
-    /// </summary>
     [Fact]
     public void A_corpus_the_setting_names_says_it_is_already_there()
     {
@@ -584,10 +440,6 @@ public class CorpusLocationTests
         location.Resolve().HoldsACorpus.ShouldBeTrue();
     }
 
-    /// <summary>
-    /// The pointer is written beside itself and moved into place, so a machine that stops during
-    /// the write leaves the corpus somebody already has still pointed at.
-    /// </summary>
     [Fact]
     public void Recording_where_the_corpus_is_leaves_no_half_written_pointer()
     {
@@ -604,11 +456,6 @@ public class CorpusLocationTests
             .ShouldBe([CorpusLocation.SettingName]);
     }
 
-    /// <summary>
-    /// A location <c>At</c> built never reads or writes a setting file, and <c>Choose</c> refuses
-    /// rather than silently writing one into the named folder itself, where nothing would ever read
-    /// it back.
-    /// </summary>
     [Fact]
     public void A_named_location_refuses_to_have_a_choice_recorded_on_it()
     {
@@ -620,10 +467,6 @@ public class CorpusLocationTests
         Should.Throw<InvalidOperationException>(() => location.Choose(whole.Root));
     }
 
-    /// <summary>
-    /// One rule, asked twice. A folder written down and then refused at every start afterwards is
-    /// a corpus somebody can neither reach nor correct.
-    /// </summary>
     [Fact]
     public void A_folder_the_next_start_would_refuse_cannot_be_recorded_as_where_the_corpus_is()
     {
@@ -636,22 +479,9 @@ public class CorpusLocationTests
         File.Exists(location.Setting.FullName).ShouldBeFalse();
     }
 
-    /// <summary>
-    /// The corpus moved somewhere else and every path the corpus recorded still reaches its file.
-    /// A second temp folder rather than a second drive, which no build agent has — what the claim
-    /// turns on is that a stored path is relative to whichever folder the corpus is opened as, and
-    /// that is what changes here.
-    /// </summary>
-    /// <remarks>
-    /// Moved and not copied, and that is the assertion rather than an incidental choice: a copy
-    /// would leave the files where they were, so a path that had been stored absolute would still
-    /// find them and this would go green over the one mistake it exists to catch. Only the old
-    /// folder ceasing to exist makes a stale path fail.
-    /// </remarks>
     [Fact]
     public void A_corpus_moved_somewhere_else_keeps_every_path_it_recorded()
     {
-        // Not TemporaryCorpus, whose disposal deletes the folder this one has to move instead.
         using var before = new CorpusOutsideApplicationData("corpus-location");
         using var after = new CorpusOutsideApplicationData("corpus-location");
         var origin = new DirectoryInfo(Path.Combine(before.Root.FullName, "corpus"));
@@ -667,8 +497,6 @@ public class CorpusLocationTests
             response = Written(context, meeting, "deepgram.json", ArtifactKind.DeepgramResponse, "{\"paid\":true}");
         }
 
-        // The folder cannot move while a pooled connection holds the database open, and it cannot
-        // move while anything else has a file under it open either — see Folders for the second.
         CorpusDatabase.ClearPoolsFor(origin);
         Folders.MoveWaitingOutWhoeverHasIt(origin, destination);
 
@@ -691,12 +519,6 @@ public class CorpusLocationTests
         }
     }
 
-    /// <summary>
-    /// The trap the whole card is about, and the only form of it a test can stand at: the two ways
-    /// of asking Windows for a folder read alike in a debugger and one of them is the package's own
-    /// folder, which uninstalling deletes. Nothing the product is built out of may ask that way, so
-    /// the source tree is swept rather than the behaviour argued about.
-    /// </summary>
     [Fact]
     public void Nothing_the_application_is_built_out_of_asks_the_package_where_to_write()
     {
@@ -722,21 +544,11 @@ public class CorpusLocationTests
             + "under this user's application data.");
     }
 
-    /// <summary>
-    /// What the file does, with what it says about itself left out. The sweep has to run over the
-    /// one file whose whole job is to name the API nothing may call — excusing that file instead
-    /// would leave the sweep blind exactly where the mistake is most likely to be made.
-    /// </summary>
     private static string Code(FileInfo file) => string.Join(
         Environment.NewLine,
         File.ReadLines(file.FullName)
             .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));
 
-    /// <summary>
-    /// A directory junction, made the one way that needs no privilege a build agent lacks. .NET
-    /// can create a symbolic link and not a junction, and a symbolic link needs Developer Mode or
-    /// an elevated process — neither of which a test may assume.
-    /// </summary>
     private static void Junction(string link, string target)
     {
         using var mklink = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"")
@@ -758,12 +570,10 @@ public class CorpusLocationTests
             || file.FullName.Contains($"{separator}bin{separator}", StringComparison.Ordinal);
     }
 
-    /// <summary>A location whose setting and fallback are both inside a folder of this test's own.</summary>
     private static CorpusLocation At(CorpusOutsideApplicationData folder) => new(
         new FileInfo(Path.Combine(folder.Root.FullName, CorpusLocation.SettingName)),
         new DirectoryInfo(Path.Combine(folder.Root.FullName, CorpusLocation.ApplicationFolderName)));
 
-    /// <summary>The same, with the setting already written by hand — including what Choose refuses.</summary>
     private static CorpusLocation Naming(CorpusOutsideApplicationData folder, string path)
     {
         var location = At(folder);
@@ -771,11 +581,6 @@ public class CorpusLocationTests
         return location;
     }
 
-    /// <summary>
-    /// A corpus in a folder of this test's own. Not <c>TemporaryCorpus</c>, which makes one under
-    /// <c>Path.GetTempPath()</c> — <c>%LOCALAPPDATA%\Temp</c> on Windows, inside the one tree this
-    /// rule refuses — so a corpus there would prove the refusal and never the thing being asserted.
-    /// </summary>
     private static DirectoryInfo Corpus(CorpusOutsideApplicationData folder)
     {
         using (CorpusDatabase.OpenMigrated(folder.Root))
@@ -785,7 +590,6 @@ public class CorpusLocationTests
         return folder.Root;
     }
 
-    /// <summary>Whether this path is that folder or inside it, asked of paths and not of disks.</summary>
     private static bool Under(string path, string root)
     {
         var relative = Path.GetRelativePath(Path.GetFullPath(root), Path.GetFullPath(path));

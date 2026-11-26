@@ -4,16 +4,6 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 
-/// <summary>
-/// ISC-157.1's corpus half: what somebody settled about a recording that ends comes back the same
-/// after the application was closed and reopened, and a corpus that cannot say answers the one way
-/// that spends nothing.
-/// </summary>
-/// <remarks>
-/// Against a corpus on disk and read back through a second connection, for the reason
-/// <c>MeetingWorkTests</c> gives: what is claimed is that the answer survives the process, and an
-/// object still sitting in a context's tracker proves none of it.
-/// </remarks>
 public class CorpusSettingsTests
 {
     private static readonly UtcTimestamp Chosen =
@@ -59,9 +49,6 @@ public class CorpusSettingsTests
 
         using var reopened = corpus.Open();
 
-        // One row, and it is the second answer. A preference is not a history: two rows under one
-        // key is not something `settings` can hold, and a reader that found the first would have
-        // this application transcribing something nobody asked it to.
         var stored = reopened.Settings.Single();
         stored.Key.ShouldBe(CorpusSettings.AfterARecordingKey);
         stored.UpdatedAt.ShouldBe(Chosen + Duration.FromSeconds(30));
@@ -88,28 +75,9 @@ public class CorpusSettingsTests
 
         using var reopened = corpus.Open();
 
-        // Answered and not thrown, and the answer is the one that spends nothing. A build that
-        // threw here would take the settings screen down over a row, and one that guessed would
-        // spend the user's own Deepgram credit on a word it did not understand.
         new CorpusSettings(reopened).WhenARecordingEnds().ShouldBe(PostRecordingAction.DoNothing);
     }
 
-    /// <summary>
-    /// The three names this preference is stored under, spelled out.
-    /// </summary>
-    /// <remarks>
-    /// Here and not in the naming suite, and that is deliberate twice over.
-    /// <c>CorpusNamingTests.Every_enum_the_model_stores_is_spelled_out_here</c> sweeps
-    /// <c>context.Model.GetEntityTypes()</c>, and this is not one of them — it is a string in
-    /// <c>Setting.Value</c>, so that sweep would never have reached these three whatever else was
-    /// true. And the file it lives in belongs to another piece of work this batch.
-    /// <para>
-    /// Spelled out because <c>WireNames</c> derives them from the member names: renaming a member of
-    /// <see cref="PostRecordingAction"/> silently changes what is on disk, and a corpus answered before
-    /// the rename would come back reading as <see cref="PostRecordingAction.DoNothing"/> — which is the
-    /// preference quietly forgetting itself rather than failing.
-    /// </para>
-    /// </remarks>
     [Theory]
     [InlineData(PostRecordingAction.DoNothing, "do_nothing")]
     [InlineData(PostRecordingAction.Transcribe, "transcribe")]
@@ -149,8 +117,6 @@ public class CorpusSettingsTests
         {
             var settings = new CorpusSettings(writing);
 
-            // Another model first, so the answer read back is the rewrite of one row and not the
-            // only row there was.
             settings.SummaryModel(SummaryModel.Sonnet == chosen ? SummaryModel.Haiku : SummaryModel.Sonnet, Chosen);
             settings.SummaryModel(chosen, Chosen + Duration.FromSeconds(5));
         }
@@ -181,11 +147,6 @@ public class CorpusSettingsTests
         new CorpusSettings(reopened).SummaryModel().ShouldBe(SummaryModel.Sonnet);
     }
 
-    /// <summary>
-    /// The four names the summary model is stored under, spelled out for the reason
-    /// <see cref="The_names_on_disk"/> gives. They are also what Claude Code's <c>--model</c> takes,
-    /// so a renamed member would change what is asked of the provider as well as what is stored.
-    /// </summary>
     [Theory]
     [InlineData(SummaryModel.Sonnet, "sonnet")]
     [InlineData(SummaryModel.Opus, "opus")]
@@ -225,8 +186,6 @@ public class CorpusSettingsTests
         {
             var settings = new CorpusSettings(writing);
 
-            // Another effort first, so the answer read back is the rewrite of one row and not the
-            // only row there was.
             settings.SummaryEffort(SummaryEffort.High == chosen ? SummaryEffort.Low : SummaryEffort.High, Chosen);
             settings.SummaryEffort(chosen, Chosen + Duration.FromSeconds(5));
         }
@@ -257,11 +216,6 @@ public class CorpusSettingsTests
         new CorpusSettings(reopened).SummaryEffort().ShouldBe(SummaryEffort.High);
     }
 
-    /// <summary>
-    /// The three names the effort is stored under, which are also the levels Claude Code's
-    /// <c>--effort</c> takes: a renamed member would change what is asked of the provider as well as
-    /// what is stored.
-    /// </summary>
     [Theory]
     [InlineData(SummaryEffort.High, "high")]
     [InlineData(SummaryEffort.Medium, "medium")]
@@ -303,7 +257,6 @@ public class CorpusSettingsTests
 
         using var reopened = corpus.Open();
 
-        // One row, rewritten: what the screen says is the last export and not a history.
         reopened.Settings.Single().Key.ShouldBe(CorpusSettings.LastExportKey);
         var last = new CorpusSettings(reopened).LastExportMade().ShouldNotBeNull();
         last.At.ShouldBe(Chosen);
@@ -312,11 +265,6 @@ public class CorpusSettingsTests
         last.Folder.ShouldBe(made.Folder);
     }
 
-    /// <summary>
-    /// The four names an export kind is stored under, spelled out, for the reason the names above
-    /// are: the kinds are stored only inside the <c>last-export</c> value, so the sweep in
-    /// <c>CorpusNamingTests</c> never reaches them.
-    /// </summary>
     [Fact]
     public void Each_kind_an_export_can_carry_is_stored_under_exactly_this_name()
     {

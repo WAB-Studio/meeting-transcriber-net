@@ -10,15 +10,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 
-/// <summary>
-/// The screen one meeting is read from, against a corpus on disk.
-/// </summary>
-/// <remarks>
-/// What the screen decides is `MeetingScreenTests`; what this adds is everything that needs rows
-/// and files — that a recorded meeting finds its audio, that every thing an extraction left comes
-/// back carrying where it was said, that one accepted extraction is read and the others are not,
-/// and that a name typed here reaches the folder as well as the database.
-/// </remarks>
 public class MeetingReadingTests
 {
     private static readonly UtcTimestamp Recorded =
@@ -66,12 +57,7 @@ public class MeetingReadingTests
 
         var read = new MeetingReading(context, Clock).Of(meeting);
 
-        // The stage still says the audio was filed, because the row says so. What the screen gets
-        // is no file — a play button over a path that is not there is one that does nothing.
         read.Owed.Stage.ShouldBe(MeetingStage.Recorded);
-        // The player is the file's answer and not the stage's, so a row over a missing file is a
-        // meeting that reads as recorded and does not play — and says which of the two absences it
-        // is, because a recording the corpus records and cannot find is a source gone.
         read.TheRecording.ShouldBe(AudioAvailability.NotWhereTheCorpusSaysItIs);
         read.Audio.ShouldBeNull();
     }
@@ -84,7 +70,6 @@ public class MeetingReadingTests
         var meeting = MeetingRows.Recorded(context, Recorded, ["turn 0"]);
         var asked = new MeetingReading(context, Clock);
 
-        // Nobody recorded any: the same absence on the disk, and not the same thing to say.
         asked.Of(meeting).TheRecording.ShouldBe(AudioAvailability.NoneYet);
 
         context.Meetings.Where(row => row.Id == meeting)
@@ -117,7 +102,6 @@ public class MeetingReadingTests
         left.Of(InsightKind.Action).Single().Says.ShouldBe("what the meeting was about, to do");
         left.Of(InsightKind.Question).Single().Says.ShouldBe("what the meeting was about, unresolved");
 
-        // Earliest in the meeting first, which is the order a meeting is read in.
         left.Markers.ShouldBe([
             Duration.FromMilliseconds(1_000),
             Duration.FromMilliseconds(2_000),
@@ -210,14 +194,6 @@ public class MeetingReadingTests
         left.Things.Count.ShouldBe(3);
     }
 
-    /// <summary>
-    /// The two instants are pulled apart on purpose. Accepting is a person's act and it does not
-    /// happen in the order the runs were made — somebody reads the newer extraction, does not take
-    /// it, and accepts the older one afterwards — so an ordering that read <c>created_at</c> first
-    /// would put on screen the very extraction they looked at and refused. Every other test in this
-    /// suite creates and accepts a run in the same instant, which leaves the first step of that
-    /// ordering unprobed on both readers.
-    /// </summary>
     [Fact]
     public void The_run_read_is_the_one_accepted_last_even_where_it_was_created_first()
     {
@@ -226,7 +202,6 @@ public class MeetingReadingTests
         var meeting = MeetingRows.Recorded(
             context, Recorded, ["turn 0", "turn 1", "turn 2"], root: corpus.Root);
 
-        // The older extraction, accepted after the newer one — somebody read both and kept the first.
         MeetingRows.Extracted(
             context,
             meeting,
@@ -326,8 +301,6 @@ public class MeetingReadingTests
         var middle = MeetingRows.Extracted(context, meeting, Hour(2), accepted: Hour(2), "middle");
         var newest = MeetingRows.Extracted(context, meeting, Hour(3), accepted: Hour(3), "newest");
 
-        // Each press a minute after the one before, because a summary put back at the same instant
-        // as another has no later word than it.
         var minute = 0;
         foreach (var (chosen, abstractIs) in new[] { (oldest, "oldest"), (middle, "middle"), (newest, "newest") })
         {
@@ -357,7 +330,6 @@ public class MeetingReadingTests
         new MeetingReading(context, Clock).ShowSummary(meeting, first);
         new MeetingReading(context, Clock).Of(meeting).Left.Abstract.ShouldBe("the first go");
 
-        // Accepted after the 12:00 the first was put back at.
         var later = UtcTimestamp.From(Clock.GetUtcNow().AddMinutes(30));
         MeetingRows.Extracted(context, meeting, later, accepted: later, "the third go");
 
@@ -385,8 +357,6 @@ public class MeetingReadingTests
 
         var read = new MeetingReading(context, Clock).Of(meeting);
 
-        // A paid response and no audio: this meeting never had a recording, and the corpus records
-        // none. Not the same news as one whose file the disk has lost.
         read.Owed.Stage.ShouldBe(MeetingStage.Transcribed);
         read.TheRecording.ShouldBe(AudioAvailability.NoneYet);
     }
@@ -425,7 +395,6 @@ public class MeetingReadingTests
         wrote.TranscribedAt.ShouldBeNull();
     }
 
-    /// <summary>ISC-143.</summary>
     [Fact]
     public void A_meeting_left_without_a_summary_says_which_condition_failed_and_on_which_statement()
     {
@@ -441,10 +410,6 @@ public class MeetingReadingTests
         screen.WhyTheSummaryWasRefused.ShouldBe(refusal);
     }
 
-    /// <summary>
-    /// #121. Both runs share one <c>CreatedAt</c>, which every fixed test clock leaves them with —
-    /// so what says which one a person reads is <c>CorrectsRunId</c> and neither time nor id.
-    /// </summary>
     [Fact]
     public void A_meeting_whose_correction_was_refused_says_what_the_correction_was_refused_for()
     {
@@ -509,10 +474,6 @@ public class MeetingReadingTests
             new ExtractionRefusal(ExtractionCondition.CitedAgainElsewhere, "actions[0]", "Lanzar el viernes."));
     }
 
-    /// <summary>
-    /// The runner's retries leave one uncorrected run per attempt, and the newest is the one that
-    /// failed the job. The earlier is inserted first: unordered, SQLite would return it.
-    /// </summary>
     [Fact]
     public void A_meeting_refused_on_a_later_attempt_says_what_that_attempt_was_refused_for()
     {
@@ -564,11 +525,6 @@ public class MeetingReadingTests
             new ExtractionRefusal(ExtractionCondition.CitedAgainElsewhere, "decisions[0]", "Lanzar el viernes."));
     }
 
-    /// <summary>
-    /// The self-referencing <c>corrects_run_id</c> foreign key cascades cleanly on top of the
-    /// table's own <c>meeting_id</c> cascade, rather than the two conflicting the way
-    /// <c>docs/migrations.md</c> warns a self-referencing foreign key can.
-    /// </summary>
     [Fact]
     public void Deleting_a_meeting_takes_a_refused_run_and_its_correction_together()
     {
@@ -608,11 +564,6 @@ public class MeetingReadingTests
         };
         MeetingRows.Add(context, correction);
 
-        // Raw SQL and not a tracked Remove: this suite's meeting also carries a transcription
-        // whose own job EF's client-side cascade would try to sever at the same time, over a
-        // relationship that is NO ACTION rather than cascading — a confusion the database itself
-        // does not have. The literal is upper-cased because that is the case SQLite actually
-        // stores a GUID column under; a lower-case literal here would silently match no row.
         Sql.Execute(context, $"DELETE FROM meetings WHERE id = '{meeting.ToString().ToUpperInvariant()}';");
 
         Sql.Scalar(context, "SELECT count(*) FROM extraction_runs;").ShouldBe(0L);
@@ -712,8 +663,6 @@ public class MeetingReadingTests
 
         context.Meetings.Single(row => row.Id == meeting).Title.ShouldBe("Entrevista — Marina Robles");
 
-        // The folder as well as the database. A rename that reached only one of them leaves the
-        // card beside the audio saying something else until the next rebuild.
         var card = MeetingManifest.Read(
             CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, MeetingManifest.FileName)));
 
@@ -731,8 +680,6 @@ public class MeetingReadingTests
         reading.Name(meeting, "something");
         reading.Name(meeting, "   ");
 
-        // Null and never the empty string, which on a list looks exactly like a blank title and
-        // reads to a screen reader as nothing at all.
         context.Meetings.Single(row => row.Id == meeting).Title.ShouldBeNull();
     }
 
@@ -805,17 +752,6 @@ public class MeetingReadingTests
         Should.Throw<MeetingStageException>(() => reading.Name(nobody, "anything"));
     }
 
-    /// <summary>
-    /// A stretch of a meeting is the turns that began inside it, closed at the bottom and open at
-    /// the top.
-    /// </summary>
-    /// <remarks>
-    /// Red the day the top of the window is made inclusive, which is not a rounding difference: two
-    /// calls walking a meeting back to back would each answer with the turn on the boundary, and an
-    /// agent reading a meeting in stretches would quote it twice with nothing downstream able to
-    /// tell that from a thing that really was said twice. The second half — that the two halves
-    /// together are the whole — is what says the window loses nothing either.
-    /// </remarks>
     [Fact]
     public void Turns_between_two_offsets_are_the_ones_said_in_that_stretch()
     {
@@ -826,7 +762,6 @@ public class MeetingReadingTests
 
         var reading = new MeetingReading(context, Clock);
 
-        // The turns start at 1000, 2000, 3000 and 4000 ms.
         var stretch = reading.Between(
             meeting, Duration.FromMilliseconds(2_000), Duration.FromMilliseconds(4_000), 10);
 
@@ -840,16 +775,6 @@ public class MeetingReadingTests
         after.Select(turn => turn.Ordinal).ShouldBe([1, 2, 3]);
     }
 
-    /// <summary>
-    /// The bound is applied to the read and not to what comes back from it.
-    /// </summary>
-    /// <remarks>
-    /// The stretch a caller asks for can be the whole of a three-hour meeting, so a bound taken
-    /// after the read is every turn of one materialised to hand back two hundred. Red against a
-    /// <c>Take</c> moved out of the query — which answers the same rows and so cannot be seen in
-    /// what comes back, only in how many the meeting had to give up to produce it. The earliest
-    /// turns and not any two: what a bounded stretch means is the start of it.
-    /// </remarks>
     [Fact]
     public void A_stretch_longer_than_the_bound_comes_back_as_its_first_turns()
     {
@@ -864,17 +789,6 @@ public class MeetingReadingTests
             .ShouldBe([0, 1]);
     }
 
-    /// <summary>
-    /// A transcript says which paid response its turns were projected from, off the turn source and
-    /// not off the newest response filed against the meeting.
-    /// </summary>
-    /// <remarks>
-    /// The two come apart exactly where it matters. A meeting transcribed a second time has a newer
-    /// response on disk from the moment the job confirms it, and its turns are still the first
-    /// response's until the projection is rendered again — so answering from the newest artifact
-    /// hands a reader a hash the quotation is not in, which is a corpus inconsistency that does not
-    /// exist. Red the day this reads the newest response artifact instead of the turn source.
-    /// </remarks>
     [Fact]
     public void A_transcript_says_which_response_its_turns_were_projected_from()
     {
@@ -885,8 +799,6 @@ public class MeetingReadingTests
         var produced = new string('7', 64);
         MeetingRows.Transcribed(context, meeting, Recorded, produced);
 
-        // A second response, paid for and filed later, whose own run has not come back. The turns
-        // on disk are still the first one's.
         MeetingRows.Add(context, new Artifact
         {
             Id = Guid.NewGuid(),
@@ -902,10 +814,6 @@ public class MeetingReadingTests
         new MeetingReading(context, Clock).TranscribedFrom(meeting).ShouldBe(produced);
     }
 
-    /// <summary>
-    /// A meeting whose turns came from no response anybody paid for says so, rather than saying
-    /// nothing or guessing.
-    /// </summary>
     [Fact]
     public void A_meeting_with_no_paid_response_behind_it_names_none()
     {

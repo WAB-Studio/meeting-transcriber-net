@@ -4,10 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 
-/// <summary>
-/// The check that runs before anything copies the corpus, and the compaction that is not allowed
-/// to leave search answering with the wrong rows.
-/// </summary>
 public class CorpusIntegrityTests
 {
     private const string MeetingId = "11111111-1111-1111-1111-111111111111";
@@ -43,11 +39,6 @@ public class CorpusIntegrityTests
         CorpusIntegrity.Check(context).ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The row the schema says cannot exist. It gets in the way any real one would: through a
-    /// connection with foreign keys off, which is SQLite's default and therefore one forgotten
-    /// pragma away from being every connection.
-    /// </summary>
     [Fact]
     public void A_row_pointing_at_a_meeting_that_is_not_there_fails_and_names_the_table()
     {
@@ -83,11 +74,6 @@ public class CorpusIntegrityTests
         failure.Message.ShouldContain("utterances");
     }
 
-    /// <summary>
-    /// An index that has stopped matching the table it indexes. Search still answers, still
-    /// reports nothing, and quietly leaves rows out — which is why the check has to compare the
-    /// two rather than ask the index whether it feels consistent.
-    /// </summary>
     [Fact]
     public void A_search_index_that_no_longer_matches_its_table_fails_and_names_the_index()
     {
@@ -116,11 +102,6 @@ public class CorpusIntegrityTests
         Search(context, "comun").Count.ShouldBe(4);
     }
 
-    /// <summary>
-    /// The one the whole class is here for. Compacting is allowed to renumber the rowids both
-    /// indexes key on, so it is paired with the rebuild rather than left to a caller to remember,
-    /// and what search returns is the same on both sides of it.
-    /// </summary>
     [Fact]
     public void Compacting_leaves_search_answering_exactly_what_it_answered_before()
     {
@@ -128,7 +109,6 @@ public class CorpusIntegrityTests
         using var context = corpus.OpenMigrated();
         Project(context, turns: 200);
 
-        // Holes in the middle, so compacting has something to close up.
         Sql.Execute(context, "DELETE FROM utterances WHERE ordinal % 2 = 0;");
         var before = Search(context, "comun");
 
@@ -138,16 +118,6 @@ public class CorpusIntegrityTests
         CorpusIntegrity.Check(context).ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The half of compacting that is easy to leave out, pinned on its own.
-    /// </summary>
-    /// <remarks>
-    /// The test above cannot see it: this SQLite keeps the rowids across a vacuum, so a compaction
-    /// that skipped the rebuild would answer the same and pass. Starting from an index that is
-    /// already wrong is what makes the rebuild the only thing that can produce the result — and
-    /// it is a fair starting point, since a corpus is compacted precisely when nobody has been
-    /// watching it closely.
-    /// </remarks>
     [Fact]
     public void Compacting_puts_the_indexes_back_and_not_only_the_pages()
     {
@@ -162,10 +132,6 @@ public class CorpusIntegrityTests
         Search(context, "comun").Count.ShouldBe(4);
     }
 
-    /// <summary>
-    /// Search is answered out of the index and not out of the table, so a test that compares two
-    /// lists of rows would pass even with the index switched off entirely.
-    /// </summary>
     [Fact]
     public void Search_is_the_index_answering_and_not_the_table()
     {
@@ -178,19 +144,6 @@ public class CorpusIntegrityTests
         Search(context, "inexistente").ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// A meeting deleted for good takes its rows out of every index with it, and the corpus is
-    /// still sound afterwards.
-    /// </summary>
-    /// <remarks>
-    /// The rows under a meeting go by <c>ON DELETE CASCADE</c> rather than by a statement of their
-    /// own, and whether that fires the child table's <c>AFTER DELETE</c> trigger is not obvious:
-    /// <c>recursive_triggers</c> is off, which is what a reader assumes governs it. It does fire,
-    /// and this is what says so — with the trigger dropped, the same delete leaves the index holding
-    /// rows the table no longer has and the check answers <c>database disk image is malformed</c>.
-    /// Worth a test rather than a comment, because the alternative is search answering with somebody
-    /// else's words after an ordinary deletion.
-    /// </remarks>
     [Fact]
     public void A_meeting_deleted_takes_its_rows_out_of_every_index_with_it()
     {
@@ -205,10 +158,6 @@ public class CorpusIntegrityTests
         CorpusSearch.Find(context, "veredas").ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// Renaming a meeting is the update trigger, which nothing else exercises. What search answers
-    /// afterwards is the new name, and the old one stops answering at all.
-    /// </summary>
     [Fact]
     public void Renaming_a_meeting_is_what_search_answers_afterwards()
     {
@@ -223,12 +172,6 @@ public class CorpusIntegrityTests
         CorpusIntegrity.Check(context).ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The list and the corpus, held to each other. An index created by a migration and not added to
-    /// <see cref="CorpusIntegrity.SearchIndexes"/> is one nothing rebuilds after a VACUUM and
-    /// nothing checks against its table — and both of those failures are silent, which is why this
-    /// is a test and not a convention.
-    /// </summary>
     [Fact]
     public void Every_index_in_the_corpus_is_one_this_list_knows()
     {
@@ -243,7 +186,6 @@ public class CorpusIntegrityTests
             .ShouldBe(CorpusIntegrity.SearchIndexes.Order(StringComparer.Ordinal));
     }
 
-    /// <summary>What the index would answer, which is the thing a rebuild has to leave alone.</summary>
     private static List<string> Search(CorpusDbContext context, string term) => Sql.Strings(
         context,
         $"""
@@ -252,27 +194,12 @@ public class CorpusIntegrityTests
         ORDER BY turn.ordinal;
         """);
 
-    /// <summary>
-    /// Takes one turn out of the index and leaves it in the table. It is what a vacuum that
-    /// renumbered the rowids would look like from the outside, without depending on a particular
-    /// SQLite build choosing to renumber them.
-    /// </summary>
     private static void ForgetOneTurnInTheIndex(CorpusDbContext context) => Sql.Execute(context, """
         INSERT INTO utterances_fts (utterances_fts, rowid, text)
         VALUES ('delete', (SELECT rowid FROM utterances ORDER BY ordinal LIMIT 1),
                           (SELECT text FROM utterances ORDER BY ordinal LIMIT 1));
         """);
 
-    /// <summary>
-    /// Writes with the constraint switched off, the way a corpus acquires an orphan in the first
-    /// place.
-    /// </summary>
-    /// <remarks>
-    /// The connection is held open across both statements on purpose. The pragma is per connection,
-    /// and EF takes one out of the pool per command and hands it back — so setting it and then
-    /// writing lands the write on a different connection, where the interceptor has already turned
-    /// foreign keys on. Which is the same reason the interceptor exists.
-    /// </remarks>
     private static void WithoutForeignKeys(CorpusDbContext context, string sql)
     {
         context.Database.OpenConnection();
@@ -288,10 +215,6 @@ public class CorpusIntegrityTests
         }
     }
 
-    /// <summary>
-    /// One meeting with a row in every table an index covers, so that deleting it exercises all
-    /// eight at once.
-    /// </summary>
     private static void EverythingUnderOneMeeting(CorpusDbContext context)
     {
         Project(context, turns: 1, title: "la del ventanal");

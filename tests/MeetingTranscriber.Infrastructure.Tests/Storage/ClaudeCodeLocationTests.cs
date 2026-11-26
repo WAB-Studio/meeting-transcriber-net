@@ -2,10 +2,6 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 
-/// <summary>
-/// Which executable this user chose as their own Claude Code, kept the way <c>CorpusLocation</c>
-/// keeps where the corpus is.
-/// </summary>
 public class ClaudeCodeLocationTests
 {
     [Fact]
@@ -38,7 +34,6 @@ public class ClaudeCodeLocationTests
         location.Chosen()!.FullName.ShouldBe(executable.FullName);
     }
 
-    /// <summary>Goes red with a later choice appended to the setting file instead of replacing it.</summary>
     [Fact]
     public void Choosing_again_replaces_what_was_chosen_before()
     {
@@ -53,11 +48,6 @@ public class ClaudeCodeLocationTests
         location.Chosen()!.FullName.ShouldBe(second.FullName);
     }
 
-    /// <summary>
-    /// A setting file naming something other than a full path — the same refusal
-    /// <c>CorpusLocation</c>'s own read gives a relative or malformed one — is nothing chosen
-    /// rather than a path resolved against a working directory this process did not pick.
-    /// </summary>
     [Fact]
     public void A_setting_file_that_names_no_full_path_reads_as_nothing_chosen()
     {

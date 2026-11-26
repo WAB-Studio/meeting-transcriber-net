@@ -5,20 +5,9 @@ using MeetingTranscriber.Infrastructure.Tests.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 
-/// <summary>
-/// The rows <see cref="PersonMatcher"/> ranks by, read from a real corpus: who has met whom, and
-/// which organizations a meeting stands under, as the screen holds it.
-/// </summary>
-/// <remarks>
-/// Rows are written with raw SQL so the CHECKs decide whether each is a legal one, the way
-/// <c>CorpusSearchTests</c> does.
-/// </remarks>
 public class KnownPeopleTests
 {
     private const string When = "2026-03-04T14:00:00.000Z";
-
-    // Every id is written in the upper case EF writes a Guid in, because the readers under test
-    // compare what they are given against text as stored, and a lower-case row would never match.
 
     private static readonly Guid MeetingA = Guid.Parse("aaaaaaaa-0000-0000-0000-00000000000a");
 
@@ -60,18 +49,15 @@ public class KnownPeopleTests
         using var corpus = new TemporaryCorpus();
         using var context = Corpus(corpus);
 
-        // Through meeting_people: P and Q on B, Q on A.
         Named(context, MeetingB, P);
         Named(context, MeetingB, Q);
         Named(context, MeetingA, Q);
         MetSomebodyHere(KnownPeople.Around(context, Over(MeetingA)), P).ShouldBeTrue();
 
-        // Through speaker_assignments: the same, with Q only a voice on A.
         Sql.Execute(context, $"DELETE FROM meeting_people WHERE meeting_id = '{Upper(MeetingA)}';");
         Voice(context, MeetingA, Q);
         MetSomebodyHere(KnownPeople.Around(context, Over(MeetingA)), P).ShouldBeTrue();
 
-        // And on B only as a voice: P a voice, Q named on A.
         Sql.Execute(context, $"DELETE FROM meeting_people WHERE meeting_id = '{Upper(MeetingB)}';");
         Voice(context, MeetingB, P);
         Voice(context, MeetingB, Q);
@@ -154,13 +140,6 @@ public class KnownPeopleTests
         KnownPeople.Around(context, Over(MeetingA)).Organizations.ShouldBe([Company]);
     }
 
-    /// <summary>
-    /// A source scan and not an assembly reference: the layering already forbids <c>Infrastructure</c>
-    /// and <c>Domain</c> referencing <c>Processing</c>, so a check on references could never go red.
-    /// The three files that find a person and offer them are read without their prose, and none may
-    /// name what summarises. It goes red with a <c>using MeetingTranscriber.Processing.Summaries;</c>
-    /// added to any of them.
-    /// </summary>
     [Fact]
     public void Who_somebody_might_be_is_found_by_code_that_reaches_nothing_that_summarises()
     {

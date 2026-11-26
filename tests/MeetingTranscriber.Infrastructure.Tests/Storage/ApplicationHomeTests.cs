@@ -2,10 +2,6 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 
-/// <summary>
-/// The folder the application keeps its two pointers and its first corpus in, which the UI probe
-/// changes on the launch line so a walk never touches the owner's.
-/// </summary>
 public class ApplicationHomeTests
 {
     [Fact]
@@ -53,11 +49,6 @@ public class ApplicationHomeTests
     public void A_home_with_nothing_usable_after_it_is_refused(string line) =>
         Should.Throw<ArgumentException>(() => ApplicationHome.FromLaunch(line));
 
-    /// <summary>
-    /// The confirmation the probe refuses a start on. A launch that was told its home writes the
-    /// report there; a launch whose line never arrived resolves the owner's home, writes nothing,
-    /// and so is never confirmed.
-    /// </summary>
     [Fact]
     public void A_launch_that_was_told_its_home_reports_it_and_one_that_was_not_does_not()
     {
@@ -65,12 +56,9 @@ public class ApplicationHomeTests
         var probeHome = ApplicationHome.Under(folder.Folder);
         probeHome.HasBeenReported().ShouldBeFalse();
 
-        // The line arrives: the application reports the home it resolved.
         ApplicationHome.FromLaunch(ApplicationHome.LaunchArgumentsFor(folder.Folder)).ReportIfAsked();
         probeHome.HasBeenReported().ShouldBeTrue();
 
-        // The line is dropped: a home nobody named is resolved (a stand-in folder here, never the
-        // owner's) and nothing is written to it or to the probe's, so the start is refused.
         probeHome.ForgetReport();
         ApplicationHome.FromLaunch(string.Empty).Asked.ShouldBeFalse();
         using var standIn = new TemporaryFolder();

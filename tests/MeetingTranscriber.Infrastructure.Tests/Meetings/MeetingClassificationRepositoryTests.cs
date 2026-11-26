@@ -7,29 +7,8 @@ using MeetingTranscriber.Infrastructure.Tests.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 
-/// <summary>
-/// The screen that files a meeting, against a real corpus: what it reads, and what pressing
-/// <em>Guardar</em> leaves on disk.
-/// </summary>
-/// <remarks>
-/// <para>
-/// The first test is #105's own Proof — each of the thirteen filed from the screen and the corpus
-/// read back — and it is held to exactly what <c>ClassificationStoriesTests</c> already stores, so
-/// what the screen writes and what ISC-13 closed on are the same rows.
-/// </para>
-/// <para>
-/// Every assertion after a save reads through a <em>fresh context on the same corpus</em>, and that
-/// is not tidiness. <c>HumanLayer.Link</c> adds the entity and then saves; when a transaction rolls
-/// back the rows are gone from the database and the added entities are still tracked, so asserting
-/// on the context that threw reads the change tracker and passes with no transaction at all.
-/// </para>
-/// </remarks>
 public class MeetingClassificationRepositoryTests
 {
-    /// <summary>
-    /// Each of the thirteen, filed from the screen rather than written into the corpus, and the
-    /// corpus holding exactly what the stories hold.
-    /// </summary>
     [Fact]
     public void Each_of_the_thirteen_saved_from_the_screen_leaves_the_corpus_holding_what_the_stories_hold()
     {
@@ -65,13 +44,6 @@ public class MeetingClassificationRepositoryTests
         }
     }
 
-    /// <summary>
-    /// The person using this install is drawn on every meeting and stored on none.
-    /// </summary>
-    /// <remarks>
-    /// A row saying the owner of the corpus was at their own meeting says nothing, and thirteen of
-    /// them would move the counts ISC-13 closed on.
-    /// </remarks>
     [Fact]
     public void The_person_using_this_install_is_no_row_on_any_meeting()
     {
@@ -86,16 +58,6 @@ public class MeetingClassificationRepositoryTests
         stories.PersonId("Renée").ShouldBe(me.Id);
     }
 
-    /// <summary>
-    /// Somebody carries the affiliation that held the day the meeting happened, and never the one
-    /// that holds today.
-    /// </summary>
-    /// <remarks>
-    /// The card's sixth decision and the reason <see cref="Affiliation"/> has a period. All
-    /// thirteen stories start at <c>Stories.Now</c>, by which time the candidate has been hired, so
-    /// the interview day is not in the fixture and this writes a meeting of its own on it rather
-    /// than moving any of the thirteen.
-    /// </remarks>
     [Fact]
     public void A_person_carries_the_affiliation_that_held_the_day_the_meeting_happened()
     {
@@ -127,13 +89,6 @@ public class MeetingClassificationRepositoryTests
             .ShouldBe(["Orchard", "TechSed"], ignoreOrder: true);
     }
 
-    /// <summary>
-    /// A path is read from the deepest node up to its root, which is what a column draws.
-    /// </summary>
-    /// <remarks>
-    /// The support story is the one that reaches three levels, so it is the one where returning
-    /// the linked node alone — a ticket with no company above it — reads as a whole answer.
-    /// </remarks>
     [Fact]
     public void A_path_is_read_from_the_deepest_node_up_to_its_root()
     {
@@ -155,10 +110,6 @@ public class MeetingClassificationRepositoryTests
             .ShouldBe(["Orchard"]);
     }
 
-    /// <summary>
-    /// The places a correction can hold in are every node on every path the meeting is filed
-    /// under, root first and each once.
-    /// </summary>
     [Fact]
     public void The_places_a_meeting_can_be_corrected_in_run_root_first_each_once()
     {
@@ -180,10 +131,6 @@ public class MeetingClassificationRepositoryTests
         places.Select(place => place.Node).Distinct().Count().ShouldBe(places.Count);
     }
 
-    /// <summary>
-    /// <see cref="MeetingClassificationRepository.PathTo(Guid)"/>, read by a node's own id rather than by a
-    /// meeting's filing — the story screen's read and not the filing screen's.
-    /// </summary>
     [Fact]
     public void A_nodes_path_comes_back_root_first()
     {
@@ -230,14 +177,6 @@ public class MeetingClassificationRepositoryTests
         held.ShouldBe(drawn);
     }
 
-    /// <summary>
-    /// Saving the same classification twice writes nothing the second time, which ISC-15 is the
-    /// claim about.
-    /// </summary>
-    /// <remarks>
-    /// Read off <c>CreatedAt</c>, which is what a delete-and-re-add would move: <c>HumanLayer.Link</c>
-    /// finds the row first and hands back the one that is there.
-    /// </remarks>
     [Fact]
     public void Saving_the_same_classification_twice_writes_nothing_the_second_time()
     {
@@ -280,15 +219,6 @@ public class MeetingClassificationRepositoryTests
             .ShouldBe(["Coati"]);
     }
 
-    /// <summary>
-    /// Nothing is filed when somebody on the screen is not in the corpus.
-    /// </summary>
-    /// <remarks>
-    /// This is the test the transaction exists for, and its value is entirely in the order inside
-    /// <c>Save</c>: the link is written and saved before the people are resolved, so without the
-    /// boundary the node link stays on disk and this meeting ends up half filed. Read through a
-    /// fresh context, for the reason this class's own remark gives.
-    /// </remarks>
     [Fact]
     public void Nothing_is_filed_when_somebody_on_the_screen_is_not_in_the_corpus()
     {
@@ -310,15 +240,6 @@ public class MeetingClassificationRepositoryTests
         reading.MeetingNodes.Count(link => link.MeetingId == daily).ShouldBe(0);
     }
 
-    /// <summary>
-    /// A node the corpus does not hold is refused rather than linked.
-    /// </summary>
-    /// <remarks>
-    /// Green with or without the transaction — the refusal happens before any write — so it is the
-    /// one above and not this one that proves the boundary. What this holds is the refusal itself:
-    /// resolved with a <c>FirstOrDefault</c>, the null would reach <c>HumanLayer.Link</c> and throw
-    /// an <see cref="ArgumentNullException"/> that says nothing about which node.
-    /// </remarks>
     [Fact]
     public void A_node_the_corpus_does_not_hold_is_refused_rather_than_linked()
     {
@@ -336,13 +257,6 @@ public class MeetingClassificationRepositoryTests
         reading.MeetingNodes.Count(link => link.MeetingId == daily).ShouldBe(0);
     }
 
-    /// <summary>
-    /// Leaving a meeting unclassified takes everything off that meeting and nothing off any other.
-    /// </summary>
-    /// <remarks>
-    /// There is no <c>Unclassify</c> to test: an empty filing through the same walk is it, which is
-    /// what keeps one rule in one place.
-    /// </remarks>
     [Fact]
     public void Leaving_it_unclassified_takes_every_link_and_every_naming_off_that_meeting_and_no_other()
     {
@@ -395,14 +309,6 @@ public class MeetingClassificationRepositoryTests
         chosen.Named.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// A meeting this corpus does not have is refused rather than half filed.
-    /// </summary>
-    /// <remarks>
-    /// Asked before anything is written, so a filing aimed at a meeting that is not there leaves
-    /// nothing behind — where a foreign key would refuse the first link out of the middle of the
-    /// walk, naming a constraint rather than the meeting.
-    /// </remarks>
     [Fact]
     public void A_meeting_this_corpus_does_not_have_is_not_filed_either()
     {
@@ -422,11 +328,6 @@ public class MeetingClassificationRepositoryTests
         reading.MeetingNodes.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The card's Proof, corpus side: a name typed wrong is corrected in place, and the meeting
-    /// filed under it is still filed under it and reads the new name. A node keeps its identity
-    /// through a rename, so nothing has to be filed again.
-    /// </summary>
     [Fact]
     public void A_meeting_filed_under_a_misspelt_node_reads_the_corrected_name()
     {
@@ -457,10 +358,6 @@ public class MeetingClassificationRepositoryTests
         read.Tree.Single(node => node.Id == coati).Name.ShouldBe("Coatí");
     }
 
-    /// <summary>
-    /// Which person a meeting names, and which way, is changed after the fact by saving again —
-    /// which is the whole of it, because <c>Save</c> writes the difference both ways.
-    /// </summary>
     [Fact]
     public void Which_person_a_meeting_names_and_which_way_is_changed_after_the_fact()
     {
@@ -495,16 +392,6 @@ public class MeetingClassificationRepositoryTests
         named.Subject.ShouldBeTrue();
     }
 
-    /// <summary>
-    /// A body of work belonging to nobody in particular stands at the top of a tree of its own, and
-    /// a meeting files under it in one pill.
-    /// </summary>
-    /// <remarks>
-    /// The corpus always allowed it and nothing could produce one: until the second entry at the top
-    /// of the tree existed, every root the application could write was an organization. This is the
-    /// corpus end of what that entry now reaches, and it is here rather than beside the tree's own
-    /// rules because what it asserts is a meeting filed under such a root reading back whole.
-    /// </remarks>
     [Fact]
     public void An_initiative_stands_as_a_root()
     {
@@ -529,14 +416,6 @@ public class MeetingClassificationRepositoryTests
         read.Tree.Single(node => node.Id == coati).Kind.ShouldBe(NodeKind.Initiative);
     }
 
-    /// <summary>
-    /// How often a node was filed under, in each role, is what the screen orders a pill's list by.
-    /// </summary>
-    /// <remarks>
-    /// By the pair and not by the node: the same organization is the employer of one meeting and the
-    /// client of another, and a list that offered it first in both columns on the strength of the
-    /// sum would be answering a question nobody asked.
-    /// </remarks>
     [Fact]
     public void How_often_a_node_was_used_under_a_role_is_read()
     {
@@ -564,13 +443,6 @@ public class MeetingClassificationRepositoryTests
         read.NodesUsed.ContainsKey((once.Id, MeetingNodeRole.WorkOf)).ShouldBeFalse();
     }
 
-    /// <summary>
-    /// How many meetings name somebody, in either way, is what the screen orders the people by.
-    /// </summary>
-    /// <remarks>
-    /// Somebody who attended and is what the meeting was about is two rows and one meeting, so the
-    /// count is of meetings: a person named twice in one is not twice as likely to be the one wanted.
-    /// </remarks>
     [Fact]
     public void How_often_somebody_was_named_is_read()
     {
@@ -595,10 +467,6 @@ public class MeetingClassificationRepositoryTests
         read.PeopleUsed[passing.Id].ShouldBe(1);
     }
 
-    /// <summary>
-    /// A corpus holding the thirteen, every one of them filed through the screen's own save rather
-    /// than written in.
-    /// </summary>
     private static Stories Fill(TemporaryCorpus corpus)
     {
         using var context = corpus.OpenMigrated();
@@ -608,7 +476,6 @@ public class MeetingClassificationRepositoryTests
         return stories;
     }
 
-    /// <summary>Every one of the thirteen, saved from a filing built the way the screen builds it.</summary>
     private static void Refile(CorpusDbContext context, Stories stories)
     {
         var classifying = new MeetingClassificationRepository(context, TimeProvider.System);
@@ -619,10 +486,6 @@ public class MeetingClassificationRepositoryTests
         }
     }
 
-    /// <summary>
-    /// One story as the screen would be holding it: a path per link and a slot per person, with
-    /// somebody named twice standing on one row carrying both toggles.
-    /// </summary>
     private static MeetingFiling AsTheScreenWouldHoldIt(string title, Stories stories)
     {
         IReadOnlyList<ChosenPath> Column(MeetingNodeRole role) =>
@@ -648,7 +511,6 @@ public class MeetingClassificationRepositoryTests
             ]);
     }
 
-    /// <summary>Every link and naming in the corpus with the instant it was written at.</summary>
     private static string[] Rows(TemporaryCorpus corpus)
     {
         using var context = corpus.Open();
@@ -665,13 +527,6 @@ public class MeetingClassificationRepositoryTests
         ];
     }
 
-    /// <summary>
-    /// A meeting of this test's own, held the day of the interview, with the candidate on it.
-    /// </summary>
-    /// <remarks>
-    /// The thirteen all start at <c>Stories.Now</c>, and moving one of them to make this case exist
-    /// would change the fixture ISC-13 closed against.
-    /// </remarks>
     private static Guid TheDayOfTheInterview(CorpusDbContext context)
     {
         var meeting = new Meeting
