@@ -26,7 +26,7 @@ public partial class App : Application
 
         var messenger = GetService<IMessenger>();
         messenger.Register<App, LanguageChosen>(this, (_, _) => OnLanguageChosen());
-        messenger.Register<App, CorpusChanged>(this, (_, changed) => _ = OnCorpusChangedAsync(changed));
+        messenger.Register<App, CorpusChanged>(this, (app, changed) => _ = OnCorpusChangedAsync(changed));
     }
 
     public static string IconPath { get; } = Path.Combine(AppContext.BaseDirectory, "Assets", "MeetingTranscriber.ico");

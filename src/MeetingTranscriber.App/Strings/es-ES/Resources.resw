@@ -285,6 +285,9 @@
   <data name="Common_SpanishName" xml:space="preserve">
     <value>Español</value>
   </data>
+  <data name="Common_TheDeviceWindowsUsesByDefault" xml:space="preserve">
+    <value>{0} (predeterminado)</value>
+  </data>
   <data name="Common_ThatDidNotGoThrough" xml:space="preserve">
     <value>No se pudo: {0}</value>
   </data>
@@ -869,9 +872,6 @@
   </data>
   <data name="Recorder_Language.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Idioma</value>
-  </data>
-  <data name="Recorder_LanguageNotRemembered" xml:space="preserve">
-    <value>No se pudo recordar el idioma; la próxima vez se abrirá en el de Windows.</value>
   </data>
   <data name="Recorder_LettingBothSourcesGo" xml:space="preserve">
     <value>Cerrando la grabación…</value>

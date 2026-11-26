@@ -36,6 +36,8 @@ public sealed record PersonBadge(string Text, bool IsOn, IRelayCommand Flip);
 public sealed partial class Picker(IReadOnlyList<string> options, int selected, string placeholder, string name, string id, IRelayCommand? correct, Action<int> picked)
     : ObservableObject
 {
+    private readonly int _initial = selected;
+
     public IReadOnlyList<string> Options { get; } = options;
 
     public string Placeholder { get; } = placeholder;
@@ -55,7 +57,7 @@ public sealed partial class Picker(IReadOnlyList<string> options, int selected, 
 
     partial void OnSelectedIndexChanged(int value)
     {
-        if (value >= 0 && value != selected)
+        if (value >= 0 && value != _initial)
         {
             picked(value);
         }

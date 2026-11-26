@@ -188,7 +188,7 @@
                                                                 VerticalAlignment="Top"
                                                                 Style="{StaticResource WhenItWasSaid}"
                                                                 Content="{x:Bind At}"
-                                                                Command="{x:Bind Open}" />
+                                                                Command="{x:Bind OpenCommand}" />
                                                         </Grid>
                                                         <ItemsControl
                                                             Margin="0,8,0,0"

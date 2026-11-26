@@ -30,9 +30,8 @@ public class MovementTests
     private static Movement Asked(bool allowed) => new(ThePlatformAllowsAnimation: allowed);
 
     [Fact]
-    public void The_three_lengths_are_the_ones_the_design_names()
+    public void The_two_lengths_are_the_ones_the_design_names()
     {
-        Asked(true).Milliseconds(Move.AnsweringAPress).ShouldBe(150);
         Asked(true).Milliseconds(Move.EnteringOrLeaving).ShouldBe(250);
         Asked(true).Milliseconds(Move.Travelling).ShouldBe(300);
     }

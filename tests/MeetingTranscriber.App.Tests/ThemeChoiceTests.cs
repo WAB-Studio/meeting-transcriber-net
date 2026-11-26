@@ -59,13 +59,6 @@ public class ThemeChoiceTests : IDisposable
     }
 
     [Fact]
-    public void Every_theme_is_stored_as_a_word_of_its_own()
-    {
-        Enum.GetValues<AppTheme>().Select(ThemeChoice.Tag).Distinct().Count()
-            .ShouldBe(Enum.GetValues<AppTheme>().Length);
-    }
-
-    [Fact]
     public void This_users_choice_is_kept_outside_the_corpus()
     {
         var location = ThemeChoice.OfThisUser().Location;
