@@ -89,8 +89,3 @@ public static class ResponseVersions
         return VersionOf(slash < 0 ? path : path[(slash + 1)..]);
     }
 }
-
-public sealed record ResponseSeries(Artifact? Highest, int HighestVersion, Artifact? Unplaced)
-{
-    public int Next => HighestVersion + 1;
-}

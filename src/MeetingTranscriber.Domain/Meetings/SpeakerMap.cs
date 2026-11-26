@@ -4,22 +4,6 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Meetings;
 
-public sealed record VoiceAssignment(string Label, Guid PersonId, string PersonName, SpeakerAssignmentSource By);
-
-public sealed record SoloClip(Duration From, Duration To);
-
-public sealed record Voice(
-    string Label,
-    bool IsTheMicrophonesOwn,
-    int Number,
-    int TurnsSaid,
-    Turn Quoted,
-    SoloClip? Alone,
-    IReadOnlyList<SoloClip> OtherStretches,
-    Guid? PersonId,
-    string? PersonName,
-    bool SettledByTheRecording);
-
 public sealed record SpeakerMap(IReadOnlyList<Voice> Voices)
 {
     public static Duration LongestClip { get; } = Duration.FromMilliseconds(15_000);

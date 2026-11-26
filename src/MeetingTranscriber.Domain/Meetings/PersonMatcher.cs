@@ -2,20 +2,6 @@ using MeetingTranscriber.Domain.Knowledge;
 
 namespace MeetingTranscriber.Domain.Meetings;
 
-public sealed record PersonCandidate(Person Person, IReadOnlyList<Guid> Organizations, bool MetSomebodyHere);
-
-public sealed record PersonMatch(
-    Person Person,
-    double Resemblance,
-    bool SharesAnOrganization,
-    bool MetSomebodyHere);
-
-public sealed record PersonLookupContext(
-    Guid Meeting,
-    IReadOnlyCollection<Guid> PeopleOnTheDraft,
-    IReadOnlyCollection<Guid> NodesOnTheDraft,
-    IReadOnlySet<Guid> NotOffered);
-
 public static class PersonMatcher
 {
     public const double Alike = 0.75;

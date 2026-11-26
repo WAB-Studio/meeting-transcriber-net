@@ -1,20 +1,6 @@
-using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Meetings;
-
-public class Person
-{
-    public Guid Id { get; set; }
-
-    public required string DisplayName { get; set; }
-
-    public bool IsMe { get; set; }
-
-    public UtcTimestamp CreatedAt { get; set; }
-
-    public UtcTimestamp UpdatedAt { get; set; }
-}
 
 public class Affiliation
 {
@@ -83,58 +69,4 @@ public class Affiliation
 
     public bool Held(UtcTimestamp at) =>
         (StartedAt is not { } start || start <= at) && (EndedAt is not { } end || at < end);
-}
-
-public class MeetingPerson
-{
-    public Guid MeetingId { get; set; }
-
-    public Guid PersonId { get; set; }
-
-    public MeetingPersonRole Role { get; set; } = MeetingPersonRole.Attended;
-
-    public UtcTimestamp CreatedAt { get; set; }
-}
-
-public class SpeakerAssignment
-{
-    public Guid MeetingId { get; set; }
-
-    public required string SpeakerLabel { get; set; }
-
-    public Guid PersonId { get; set; }
-
-    public SpeakerAssignmentSource AssignedBy { get; set; }
-
-    public UtcTimestamp AssignedAt { get; set; }
-}
-
-public class ActionItemProgress : IExtractionPosition
-{
-    public Guid ExtractionRunId { get; set; }
-
-    public int Ordinal { get; set; }
-
-    public ActionItemState State { get; set; } = ActionItemState.Open;
-
-    public Guid? OwnerPersonId { get; set; }
-
-    public UtcTimestamp UpdatedAt { get; set; }
-}
-
-public class TerminologyCorrection
-{
-    public Guid Id { get; set; }
-
-    public Guid? NodeId { get; set; }
-
-    public Guid? MeetingId { get; set; }
-
-    public required string WrongText { get; set; }
-
-    public required string CorrectText { get; set; }
-
-    public TerminologyMatchMode MatchMode { get; set; }
-
-    public UtcTimestamp CreatedAt { get; set; }
 }

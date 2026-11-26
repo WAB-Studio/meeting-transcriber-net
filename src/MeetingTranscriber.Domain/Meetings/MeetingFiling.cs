@@ -1,31 +1,5 @@
 namespace MeetingTranscriber.Domain.Meetings;
 
-public sealed record ChosenPath(IReadOnlyList<Guid> Nodes)
-{
-    public static readonly ChosenPath Empty = new([]);
-
-    public Guid? Deepest => Nodes.Count == 0 ? null : Nodes[^1];
-}
-
-public sealed record ChosenPerson(Guid? PersonId, bool Attended, bool Subject)
-{
-    public static readonly ChosenPerson Empty = new(null, Attended: true, Subject: false);
-
-    public bool Carries(MeetingPersonRole role) => role switch
-    {
-        MeetingPersonRole.Attended => Attended,
-        MeetingPersonRole.Subject => Subject,
-        _ => throw new InvalidOperationException($"A place for somebody has no answer for '{role}'."),
-    };
-
-    public ChosenPerson Flipped(MeetingPersonRole role) => role switch
-    {
-        MeetingPersonRole.Attended => this with { Attended = !Attended },
-        MeetingPersonRole.Subject => this with { Subject = !Subject },
-        _ => throw new InvalidOperationException($"A place for somebody has no answer for '{role}'."),
-    };
-}
-
 public sealed record MeetingFiling(
     MeetingShape? Shape,
     IReadOnlyList<ChosenPath> WorkOf,

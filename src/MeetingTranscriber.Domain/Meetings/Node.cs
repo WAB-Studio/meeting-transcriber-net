@@ -2,31 +2,6 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Meetings;
 
-public enum NodeKind
-{
-    Organization = 1,
-
-    Initiative = 2,
-
-    Topic = 3,
-}
-
-public enum MeetingNodeRole
-{
-    WorkOf = 1,
-
-    Counterpart = 2,
-
-    About = 3,
-}
-
-public enum MeetingPersonRole
-{
-    Attended = 1,
-
-    Subject = 2,
-}
-
 public class Node
 {
     public const int MaxDepth = 2;
@@ -110,42 +85,4 @@ public class Node
     };
 
     public static bool CanBeRoot(NodeKind kind) => Holds(kind) is not null;
-}
-
-public class MeetingNode
-{
-    public Guid MeetingId { get; set; }
-
-    public Guid NodeId { get; set; }
-
-    public MeetingNodeRole Role { get; set; }
-
-    public UtcTimestamp CreatedAt { get; set; }
-}
-
-public class MeetingTemplate
-{
-    public Guid Id { get; set; }
-
-    public required string Name { get; set; }
-
-    public UtcTimestamp CreatedAt { get; set; }
-}
-
-public class TemplateNode
-{
-    public Guid TemplateId { get; set; }
-
-    public Guid NodeId { get; set; }
-
-    public MeetingNodeRole Role { get; set; }
-}
-
-public class TemplatePerson
-{
-    public Guid TemplateId { get; set; }
-
-    public Guid PersonId { get; set; }
-
-    public MeetingPersonRole Role { get; set; }
 }

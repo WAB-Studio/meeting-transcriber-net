@@ -1,16 +1,5 @@
 namespace MeetingTranscriber.Domain.Knowledge;
 
-public sealed record TurnText(Guid Meeting, string Text);
-
-public sealed record WrittenForm(string Text, int Times, int Meetings, double Resemblance);
-
-public sealed record WordAsHeard(string Written, double Confidence);
-
-public sealed record HeardWord(string Word, int Times, double MeanConfidence);
-
-public sealed record SuspectWord(
-    string Word, int Times, double MeanConfidence, string LooksLike, int LooksLikeTimes);
-
 public static class MisspelledWords
 {
     public const double CloseEnough = 0.6;
