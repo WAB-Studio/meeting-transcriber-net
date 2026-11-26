@@ -16,8 +16,8 @@ namespace MeetingTranscriber.Cli.Tests;
 /// same way <see cref="LiveDeepgramTests"/> proves <c>deepgram-live</c>.
 /// </summary>
 /// <remarks>
-/// Every fact drives the public four-argument
-/// <see cref="DeepgramCommands.TranscribeAgain(Arguments, TextWriter, Func{string}, TranscriptionSender)"/>
+/// Every fact drives the public
+/// <see cref="DeepgramCommands.TranscribeAgain(Corpus, Guid, TextWriter, Func{string}, TranscriptionSender)"/>
 /// with a keyboard and a <see cref="TranscriptionSender"/> of its own, except the three refusals
 /// that happen before the prompt is ever reached, which drive <see cref="CommandLine.Of"/> instead —
 /// <see cref="CommandLine.Of"/> reaches the console keyboard, which answers null under a redirected
@@ -36,13 +36,13 @@ public sealed class TranscribingAgainTests
         var asked = 0;
 
         var code = DeepgramCommands.TranscribeAgain(
-            Args(meeting, corpus), output, () => "59", (_, _, _, _) =>
+            new Corpus(corpus.Root), meeting, output, () => "59", (_, _, _, _) =>
             {
                 asked++;
                 throw new InvalidOperationException("nothing here may reach the network");
             });
 
-        code.ShouldBe(Cli.Ok);
+        code.ShouldBe(ExitCode.Ok);
         asked.ShouldBe(0);
         output.ToString().ShouldContain("not sent");
 
@@ -63,7 +63,7 @@ public sealed class TranscribingAgainTests
         var asked = 0;
 
         DeepgramCommands.TranscribeAgain(
-            Args(meeting, corpus), output, () => "not a number", (_, _, _, _) =>
+            new Corpus(corpus.Root), meeting, output, () => "not a number", (_, _, _, _) =>
             {
                 asked++;
                 throw new InvalidOperationException("nothing here may reach the network");
@@ -81,9 +81,9 @@ public sealed class TranscribingAgainTests
         using var output = new StringWriter();
 
         var code = DeepgramCommands.TranscribeAgain(
-            Args(meeting, corpus), output, () => "60", FixtureBody(DeepgramFixtures.TwoChannelOneVoiceMe));
+            new Corpus(corpus.Root), meeting, output, () => "60", FixtureBody(DeepgramFixtures.TwoChannelOneVoiceMe));
 
-        code.ShouldBe(Cli.Ok);
+        code.ShouldBe(ExitCode.Ok);
         new Run(code, output.ToString(), string.Empty).Value("version").ShouldBe("2");
 
         using var reopened = corpus.Open();
@@ -132,7 +132,7 @@ public sealed class TranscribingAgainTests
 
         var run = CommandLine.Of("transcribe-again", meeting.ToString(), "--corpus", corpus.Root.FullName);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain("has not been transcribed yet");
     }
 
@@ -146,7 +146,7 @@ public sealed class TranscribingAgainTests
 
         var run = CommandLine.Of("transcribe-again", meeting.ToString(), "--corpus", corpus.Root.FullName);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain("only one may send at a time");
 
         using var reopened = corpus.Open();
@@ -172,7 +172,7 @@ public sealed class TranscribingAgainTests
 
         var run = CommandLine.Of("transcribe-again", meeting.ToString(), "--corpus", corpus.Root.FullName);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain("stopped waiting for a person");
     }
 
@@ -197,9 +197,9 @@ public sealed class TranscribingAgainTests
         using var output = new StringWriter();
 
         var code = DeepgramCommands.TranscribeAgain(
-            Args(meeting, corpus), output, () => "60", FixtureBody(DeepgramFixtures.TwoChannelOneVoiceMe));
+            new Corpus(corpus.Root), meeting, output, () => "60", FixtureBody(DeepgramFixtures.TwoChannelOneVoiceMe));
 
-        code.ShouldBe(Cli.Ok);
+        code.ShouldBe(ExitCode.Ok);
         var report = output.ToString();
         report.ShouldContain("1 voice(s) carry a name somebody gave them");
         report.ShouldContain("0 of 1 name(s) are still on a voice");
@@ -217,9 +217,6 @@ public sealed class TranscribingAgainTests
             context, meeting, new FileInfo(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelShort)), When);
         return meeting;
     }
-
-    private static Arguments Args(Guid meeting, TemporaryCorpus corpus) =>
-        Arguments.Parse([meeting.ToString(), "--corpus", corpus.Root.FullName]);
 
     private static TranscriptionSender FixtureBody(string fixture) => async (_, _, response, stopping) =>
     {

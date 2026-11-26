@@ -15,7 +15,7 @@ namespace MeetingTranscriber.Cli.Tests;
 /// <remarks>
 /// Every fact drives <see cref="CommandLine.Of"/>. This door has nothing to hold back from a
 /// prompt — it spends nothing and asks nobody — so there is no reason to reach for
-/// <see cref="MeetingCommands.ImportResponse"/> directly the way <see cref="TranscribingAgainTests"/>
+/// a handler directly the way <see cref="TranscribingAgainTests"/>
 /// does for the door that talks to the console keyboard. The arrangement is what O-20260925-21
 /// calls "an unfinished <c>transcription_runs</c> row of that meeting with a kept refused file": a
 /// meeting already transcribed once, and a second call whose filing the corpus refused, left with
@@ -38,7 +38,7 @@ public sealed class FilingARefusedResponseTests
             "--meeting", meeting.ToString(),
             "--as-next-version");
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Output.ShouldContain("settled: nothing is waiting on a person");
 
         using var reopened = corpus.Open();
@@ -75,7 +75,7 @@ public sealed class FilingARefusedResponseTests
             "--meeting", meeting.ToString(),
             "--as-next-version");
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
 
         using var reopened = corpus.Open();
         reopened.Artifacts
@@ -95,14 +95,14 @@ public sealed class FilingARefusedResponseTests
             "--corpus", corpus.Root.FullName,
             "--meeting", meeting.ToString(),
             "--as-next-version");
-        first.Code.ShouldBe(Cli.Ok, first.Error);
+        first.Code.ShouldBe(ExitCode.Ok, first.Error);
 
         var second = CommandLine.Of(
             "import-response", file,
             "--corpus", corpus.Root.FullName,
             "--meeting", meeting.ToString(),
             "--as-next-version");
-        second.Code.ShouldBe(Cli.Refused);
+        second.Code.ShouldBe(ExitCode.Refused);
 
         using var reopened = corpus.Open();
         reopened.Artifacts.Count(row => row.MeetingId == meeting && row.Kind == ArtifactKind.DeepgramResponse)
@@ -120,7 +120,7 @@ public sealed class FilingARefusedResponseTests
             "--profile", "multichannel",
             "--as-next-version");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--as-next-version");
     }
 
@@ -172,7 +172,7 @@ public sealed class FilingARefusedResponseTests
             "--meeting", meeting.ToString(),
             "--as-next-version");
 
-        run2.Code.ShouldBe(Cli.Ok, run2.Error);
+        run2.Code.ShouldBe(ExitCode.Ok, run2.Error);
 
         using var reopened = corpus.Open();
 

@@ -1,3 +1,5 @@
+using System.CommandLine;
+
 using MeetingTranscriber.Infrastructure.Storage;
 
 using Microsoft.Data.Sqlite;
@@ -15,7 +17,19 @@ public sealed class Corpus(DirectoryInfo root)
 
     public string DatabasePath => CorpusDatabase.PathIn(Root);
 
-    public static Corpus At(Arguments arguments) => new(new DirectoryInfo(arguments.Required(Option)));
+    public static Option<DirectoryInfo> Given() => new(Option)
+    {
+        Description = "the folder the corpus is in",
+        Required = true,
+    };
+
+    // A command that reads nothing but the corpus it is pointed at.
+    public static Command Over(string name, string description, Func<Corpus, TextWriter, ExitCode> run)
+    {
+        var given = Given();
+        return new Command(name, description) { given }
+            .Does((parsed, output) => run(new Corpus(parsed.GetRequiredValue(given)), output));
+    }
 
     // Read-only and allowed to be behind, so `status` can say why everything else refuses.
     public CorpusDbContext Inspect() => CorpusDatabase.OpenReadOnly(Existing());

@@ -1,3 +1,5 @@
+using System.CommandLine;
+
 namespace MeetingTranscriber.UiProbe;
 
 // Starts the application, drives its windows and reports what they said: as a script
@@ -17,13 +19,23 @@ internal static class Program
                 "Windows would not let this process see real pixels, so every picture it took "
                 + "would be the wrong size on any display that is not at 100%.");
 
-            return CommandLine.BadProbe;
+            return (int)ExitCode.BadProbe;
         }
 
         using var windows = UiThread.Start();
 
-        return args is ["--mcp"]
-            ? await McpHost.RunAsync(windows)
-            : await windows.RunAsync(() => CommandLine.Run(args));
+        // An instruction's words are the script's, never a response file.
+        var parsed = CommandLine.Root(windows).Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
+        if (parsed.Errors.Count > 0)
+        {
+            foreach (var wrong in parsed.Errors)
+            {
+                Console.Error.WriteLine(wrong.Message);
+            }
+
+            return (int)ExitCode.BadScript;
+        }
+
+        return await parsed.InvokeAsync();
     }
 }

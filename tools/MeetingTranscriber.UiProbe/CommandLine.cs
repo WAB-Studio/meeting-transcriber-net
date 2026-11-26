@@ -1,27 +1,28 @@
+using System.CommandLine;
 using System.Diagnostics;
 using System.IO;
 
 namespace MeetingTranscriber.UiProbe;
+
+internal enum ExitCode
+{
+    Ran = 0,
+    BadScreen = 1,
+    BadScript = 2,
+    BadProbe = 3,
+}
 
 // The script host: a whole walk in one process, repeatable and pasteable, with an exit code a
 // script can branch on. Freshness is checked once at Session.Open and not per verb, unlike the
 // server: a script edits nothing, so a run's trees are evidence about the commit it started at.
 internal static class CommandLine
 {
-    private const int BadScreen = 1;
-
-    private const int BadScript = 2;
-
-    internal const int BadProbe = 3;
-
     // A hold notices a crashed application within one slice.
     private static readonly TimeSpan SleepSlice = TimeSpan.FromSeconds(1);
 
     private const string Usage = """
-        usage: dotnet run --project tools/MeetingTranscriber.UiProbe -- --out <folder> <instruction>...
-               dotnet run --project tools/MeetingTranscriber.UiProbe -- --mcp
-
-          --refused-corpus   start the application over a corpus that will not open
+        dotnet run --project tools/MeetingTranscriber.UiProbe -- --out <folder> <instruction>...
+        dotnet run --project tools/MeetingTranscriber.UiProbe -- --mcp
 
           see <name>          write <name>.tree.txt and <name>.png of the screen
           press <element>     do to it what pressing it does
@@ -69,40 +70,42 @@ internal static class CommandLine
         3 the probe broke.
         """;
 
-    internal static int Run(string[] args)
+    internal static RootCommand Root(UiThread windows)
     {
-        string? folder = null;
-        var refusedCorpus = false;
-        var words = new List<string>();
+        var mcp = new Option<bool>("--mcp") { Description = "serve the verbs over the Model Context Protocol instead" };
+        var folder = new Option<string?>("--out") { Description = "the folder the trees and pictures land in" };
+        var refusedCorpus = new Option<bool>("--refused-corpus")
+        {
+            Description = "start the application over a corpus that will not open",
+        };
+        var words = new Argument<string[]>("instruction") { Arity = ArgumentArity.ZeroOrMore };
+
+        var root = new RootCommand(Usage) { mcp, folder, refusedCorpus, words };
+        root.Validators.Add(line =>
+        {
+            var given = line.GetResult(folder) is not null;
+            var instructed = line.GetValue(words) is { Length: > 0 };
+            var server = line.GetValue(mcp);
+            if (server ? given || instructed || line.GetValue(refusedCorpus) : !given || !instructed)
+            {
+                line.AddError("Either --mcp alone, or --out <folder> and at least one instruction.");
+            }
+        });
+
+        root.SetAction(async (parsed, _) => parsed.GetValue(mcp)
+            ? await McpHost.RunAsync(windows)
+            : (int)await windows.RunAsync(() => Run(
+                parsed.GetRequiredValue(folder)!, parsed.GetValue(refusedCorpus), parsed.GetRequiredValue(words))));
+
+        return root;
+    }
+
+    private static ExitCode Run(string folder, bool refusedCorpus, IReadOnlyList<string> words)
+    {
         IReadOnlyList<Instruction> script;
 
         try
         {
-            for (var at = 0; at < args.Length; at++)
-            {
-                switch (args[at])
-                {
-                    case "--out":
-                        folder = ++at < args.Length ? args[at] : throw new ProbeException("--out wants a value after it.");
-                        break;
-                    case "--refused-corpus":
-                        refusedCorpus = true;
-                        break;
-                    case "--help" or "-h":
-                        Console.WriteLine(Usage);
-                        return BadScript;
-                    default:
-                        words.Add(args[at]);
-                        break;
-                }
-            }
-
-            if (folder is null || words.Count == 0)
-            {
-                Console.Error.WriteLine(Usage);
-                return BadScript;
-            }
-
             script = Instruction.Read(words);
 
             // Before anything starts, so a bad --out is the script being wrong.
@@ -111,19 +114,19 @@ internal static class CommandLine
         catch (ProbeException wrong)
         {
             Console.Error.WriteLine(wrong.Message);
-            return BadScript;
+            return ExitCode.BadScript;
         }
 
         try
         {
             RunScript(folder, script, refusedCorpus);
-            return 0;
+            return ExitCode.Ran;
         }
         catch (ProbeException failure)
         {
             Console.Error.WriteLine();
             Console.Error.WriteLine(failure.Message);
-            return BadScreen;
+            return ExitCode.BadScreen;
         }
         catch (Exception broke)
         {
@@ -131,7 +134,7 @@ internal static class CommandLine
             // would terminate the process at the throw.
             Console.Error.WriteLine();
             Console.Error.WriteLine($"The probe broke rather than finding anything: {broke}");
-            return BadProbe;
+            return ExitCode.BadProbe;
         }
     }
 

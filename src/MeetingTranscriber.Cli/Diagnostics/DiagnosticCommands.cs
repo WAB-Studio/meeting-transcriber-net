@@ -1,3 +1,5 @@
+using System.CommandLine;
+
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Meetings;
@@ -11,24 +13,49 @@ namespace MeetingTranscriber.Cli.Diagnostics;
 // Questions and safe repairs for a corpus, including one the application will not open.
 public static class DiagnosticCommands
 {
-    public static int Migrate(Arguments arguments, TextWriter output)
+    internal static IEnumerable<Command> Commands()
     {
-        var corpus = Corpus.At(arguments);
-        arguments.EnsureNothingLeftOver();
+        yield return Corpus.Over("migrate", "make the corpus if there is none and bring its schema up to this build", Migrate);
+        yield return Corpus.Over("status", "what the corpus holds", Status);
 
+        var corpus = Corpus.Given();
+
+        // Off by default: hashing every artifact grows with the corpus.
+        var verifyContents = new Option<bool>("--verify-contents") { Description = "hash every artifact as well" };
+        yield return new Command("check", "whether it is sound, and what the database and the disk disagree about")
+        {
+            corpus,
+            verifyContents,
+        }.Does((parsed, output) => Check(new Corpus(parsed.GetRequiredValue(corpus)), parsed.GetValue(verifyContents), output));
+
+        yield return Corpus.Over("sweep", "remove the writes that never finished, which were never artifacts", Sweep);
+
+        var restoring = Corpus.Given();
+        var offered = new Argument<FileInfo>("file") { Description = "the file to put back" };
+        yield return new Command(
+            "restore", "put a file the corpus records and the disk has lost back, from bytes it already describes")
+        {
+            offered,
+            restoring,
+        }.Does((parsed, output) => Restore(
+            new Corpus(parsed.GetRequiredValue(restoring)), parsed.GetRequiredValue(offered), output));
+
+        yield return Corpus.Over(
+            "compact", "reclaim space and put the search indexes back, which is never one without the other", Compact);
+    }
+
+    public static ExitCode Migrate(Corpus corpus, TextWriter output)
+    {
         var made = !File.Exists(corpus.DatabasePath);
         using var context = corpus.Migrate();
 
         Report.Line(output, "corpus", made ? $"{corpus.Root.FullName} (made)" : corpus.Root.FullName);
         Report.Line(output, "schema", context.Database.GetAppliedMigrations().LastOrDefault() ?? "none");
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
-    public static int Status(Arguments arguments, TextWriter output)
+    public static ExitCode Status(Corpus corpus, TextWriter output)
     {
-        var corpus = Corpus.At(arguments);
-        arguments.EnsureNothingLeftOver();
-
         // The one command that opens a corpus behind this build, to say why the others refuse.
         using var context = corpus.Inspect();
         var pending = corpus.Pending(context);
@@ -43,7 +70,7 @@ public static class DiagnosticCommands
                 "schema",
                 $"{pending.Count} migration(s) behind this build, the first being '{pending[0]}'. "
                 + "'migrate' brings it up, and what it holds is counted then.");
-            return Cli.Ok;
+            return ExitCode.Ok;
         }
 
         Report.Line(output, "schema", context.Database.GetAppliedMigrations().LastOrDefault() ?? "none");
@@ -65,17 +92,11 @@ public static class DiagnosticCommands
             .ToArray()
             .Select(row => (WireNames<JobState>.Of(row.Key), row.Count))));
 
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
-    public static int Check(Arguments arguments, TextWriter output)
+    public static ExitCode Check(Corpus corpus, bool verifyContents, TextWriter output)
     {
-        var corpus = Corpus.At(arguments);
-
-        // Off by default: hashing every artifact grows with the corpus.
-        var verifyContents = arguments.Flag("--verify-contents");
-        arguments.EnsureNothingLeftOver();
-
         // Not read-only: FTS5's integrity check is written as an INSERT.
         using var context = corpus.Write();
 
@@ -97,20 +118,17 @@ public static class DiagnosticCommands
             output.WriteLine(verifyContents
                 ? "Sound, and every artifact is the one its row describes."
                 : "Sound, and every artifact is where its row says and the size it says.");
-            return Cli.Ok;
+            return ExitCode.Ok;
         }
 
         output.WriteLine(
             $"{problems.Count} problem(s) with the corpus, {findings.Count} thing(s) the disk and "
             + "the database disagree about.");
-        return Cli.Refused;
+        return ExitCode.Refused;
     }
 
-    public static int Sweep(Arguments arguments, TextWriter output)
+    public static ExitCode Sweep(Corpus corpus, TextWriter output)
     {
-        var corpus = Corpus.At(arguments);
-        arguments.EnsureNothingLeftOver();
-
         // The sweep is all filesystem, but it deletes, so the folder must open as a corpus first.
         using var context = corpus.Inspect();
         _ = corpus.Pending(context);
@@ -136,16 +154,12 @@ public static class DiagnosticCommands
                 + "it has finished takes whatever it left.");
         }
 
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
     // Puts back a file whose row is still there, identified by its contents alone.
-    public static int Restore(Arguments arguments, TextWriter output)
+    public static ExitCode Restore(Corpus corpus, FileInfo offered, TextWriter output)
     {
-        var corpus = Corpus.At(arguments);
-        var offered = new FileInfo(arguments.Only("The file to put back"));
-        arguments.EnsureNothingLeftOver();
-
         using var context = corpus.Write();
         var restored = ArtifactRestore.Restore(context, offered, Clock.Now());
 
@@ -161,21 +175,18 @@ public static class DiagnosticCommands
         }
 
         output.WriteLine($"{restored.PutBack.Count} file(s) put back, {restored.AlreadyThere.Count} already in place.");
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
-    public static int Compact(Arguments arguments, TextWriter output)
+    public static ExitCode Compact(Corpus corpus, TextWriter output)
     {
-        var corpus = Corpus.At(arguments);
-        arguments.EnsureNothingLeftOver();
-
         using var context = corpus.Write();
         var before = new FileInfo(corpus.DatabasePath).Length;
         CorpusIntegrity.Compact(context);
         var after = new FileInfo(corpus.DatabasePath).Length;
 
         output.WriteLine($"{before} bytes before, {after} after, and both search indexes were put back.");
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
     private static string Tally(IEnumerable<(string Name, int Count)> counted)

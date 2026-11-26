@@ -13,7 +13,7 @@ namespace MeetingTranscriber.Cli.Tests;
 /// <see cref="DeepgramKey.OfThisInstall"/>, so it is used only where the command refuses before the
 /// store is reached — which is safe because constructing a <see cref="DeepgramKey"/> touches
 /// nothing, and it is the only way to prove the exit code somebody actually gets. Everything else
-/// drives the four-argument overload with a key on a target of its own.
+/// drives the overload that takes the store and the keyboard with a key on a target of its own.
 /// </para>
 /// <para>
 /// No test drives <c>key</c> with no flags through <see cref="CommandLine.Of"/>: that would ask
@@ -38,15 +38,6 @@ public class KeyCommandTests : IDisposable
 
     private readonly DeepgramKey kept = new(TestVault.ATargetOfItsOwn());
 
-    /// <summary>The line as this command's own table entry has it parsed.</summary>
-    /// <remarks>
-    /// Not <c>Arguments.Parse(...)</c> bare. What stops a refusal repeating a key back is a
-    /// sentence <c>Cli</c>'s table hands the parser, so a test that parsed without it would be
-    /// driving a different command line from the one somebody types.
-    /// </remarks>
-    private static Arguments Typed(params string[] arguments) =>
-        Arguments.Parse(arguments, KeyCommands.SecretLineMessage);
-
     public void Dispose()
     {
         kept.Forget();
@@ -58,9 +49,9 @@ public class KeyCommandTests : IDisposable
     {
         using var output = new StringWriter();
 
-        var code = KeyCommands.Key(Typed("--set"), output, kept, () => NotAKey);
+        var code = KeyCommands.Key(set: true, forget: false, output, kept, () => NotAKey);
 
-        code.ShouldBe(Cli.Ok);
+        code.ShouldBe(ExitCode.Ok);
         kept.Read().ShouldBe(NotAKey);
         output.ToString().ShouldContain("kept");
         output.ToString().ShouldNotContain(NotAKey);
@@ -68,7 +59,7 @@ public class KeyCommandTests : IDisposable
     }
 
     /// <summary>
-    /// The trap this command is about. <see cref="Arguments.Flag"/> quotes what it got, so
+    /// The trap this command is about. a flag that quoted what it got, so
     /// <c>--set</c> read through it would put the key on the screen and into whatever is capturing
     /// this program's error stream — which is the one thing this command exists to prevent.
     /// </summary>
@@ -77,7 +68,7 @@ public class KeyCommandTests : IDisposable
     {
         var run = CommandLine.Of("key", "--set", NotAKey);
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--set");
         run.Error.ShouldContain("at the prompt");
         run.Error.ShouldNotContain(NotAKey);
@@ -86,15 +77,14 @@ public class KeyCommandTests : IDisposable
 
     /// <summary>
     /// And with no flag at all, where what would otherwise answer is
-    /// <see cref="Arguments.EnsureNothingLeftOver"/> — whose sentence lists every positional it was
-    /// handed.
+    /// the parser's own refusal — which names every token it did not expect.
     /// </summary>
     [Fact]
     public void A_key_typed_with_no_flag_at_all_is_refused_without_being_repeated()
     {
         var run = CommandLine.Of("key", NotAKey);
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("at the prompt");
         run.Error.ShouldNotContain(NotAKey);
         run.Error.ShouldNotContain(ItsTail);
@@ -102,10 +92,8 @@ public class KeyCommandTests : IDisposable
 
     /// <summary>
     /// The spelling a guard on one reader does not reach, and the reason the rule is a property of
-    /// the whole line. This grammar takes a whole <c>--</c> token as an option name, so
-    /// <c>--set=&lt;key&gt;</c> is an option <em>named</em> <c>--set=&lt;key&gt;</c> that no reader
-    /// of this command ever asks for — it walks past both flags and comes back out of
-    /// <see cref="Arguments.EnsureNothingLeftOver"/>, which names every option nothing read.
+    /// the whole line. The parser reads <c>--set=&lt;key&gt;</c> as <c>--set</c> given a value it
+    /// cannot read as a flag, and its own refusal quotes that value.
     /// </summary>
     /// <remarks>
     /// <c>--flag=value</c> is the GNU spelling, so somebody reading <c>key [--set | --forget]</c>
@@ -117,14 +105,14 @@ public class KeyCommandTests : IDisposable
     {
         var run = CommandLine.Of("key", $"--set={NotAKey}");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("at the prompt");
         run.Error.ShouldNotContain(NotAKey);
         run.Error.ShouldNotContain(ItsTail);
     }
 
     /// <summary>
-    /// The same, for the refusal <see cref="Arguments.Parse"/> itself makes. Every message this
+    /// The same, for an option given twice. Every message this
     /// command's line can produce is the one sentence, including the ones no reader of this command
     /// asks for.
     /// </summary>
@@ -133,7 +121,7 @@ public class KeyCommandTests : IDisposable
     {
         var run = CommandLine.Of("key", $"--set={NotAKey}", $"--set={NotAKey}");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldNotContain(NotAKey);
         run.Error.ShouldNotContain(ItsTail);
     }
@@ -147,7 +135,7 @@ public class KeyCommandTests : IDisposable
     {
         var run = CommandLine.Of("key", "status");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("takes nothing of its own");
     }
 
@@ -157,11 +145,11 @@ public class KeyCommandTests : IDisposable
         using var output = new StringWriter();
 
         Should.Throw<CommandException>(
-            () => KeyCommands.Key(Typed("--set"), output, kept, () => null));
+            () => KeyCommands.Key(set: true, forget: false, output, kept, () => null));
         kept.IsThere.ShouldBeFalse();
 
         Should.Throw<CommandException>(
-            () => KeyCommands.Key(Typed("--set"), output, kept, () => "   "));
+            () => KeyCommands.Key(set: true, forget: false, output, kept, () => "   "));
         kept.IsThere.ShouldBeFalse();
     }
 
@@ -174,20 +162,20 @@ public class KeyCommandTests : IDisposable
     public void Asking_what_this_machine_holds_says_kept_or_not_kept_and_nothing_else()
     {
         using var output = new StringWriter();
-        KeyCommands.Key(Typed("--set"), output, kept, () => NotAKey);
+        KeyCommands.Key(set: true, forget: false, output, kept, () => NotAKey);
 
         using var holding = new StringWriter();
-        KeyCommands.Key(Typed(), holding, kept, Nobody);
+        KeyCommands.Key(set: false, forget: false, holding, kept, Nobody);
         holding.ToString().ShouldContain("kept");
         holding.ToString().ShouldNotContain("not kept");
         holding.ToString().ShouldNotContain(ItsTail);
 
         using var forgetting = new StringWriter();
-        KeyCommands.Key(Typed("--forget"), forgetting, kept, Nobody);
+        KeyCommands.Key(set: false, forget: true, forgetting, kept, Nobody);
         forgetting.ToString().ShouldContain("forgotten");
 
         using var empty = new StringWriter();
-        KeyCommands.Key(Typed(), empty, kept, Nobody);
+        KeyCommands.Key(set: false, forget: false, empty, kept, Nobody);
         empty.ToString().ShouldContain("not kept");
         empty.ToString().ShouldNotContain(ItsTail);
     }
@@ -203,7 +191,7 @@ public class KeyCommandTests : IDisposable
         kept.Keep(NotAKey);
 
         Should.Throw<UsageException>(
-            () => KeyCommands.Key(Typed("--set", "--forget"), output, kept, Nobody));
+            () => KeyCommands.Key(set: true, forget: true, output, kept, Nobody));
 
         kept.Read().ShouldBe(NotAKey);
     }

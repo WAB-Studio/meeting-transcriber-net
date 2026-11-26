@@ -33,7 +33,7 @@ public sealed class ImportAudioCommandTests : IDisposable
         using var corpus = new TemporaryCorpus();
         var root = corpus.Root.FullName;
 
-        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(ExitCode.Ok);
 
         var run = CommandLine.Of(
             "import-audio", Wav("call.wav", channels: 2).FullName,
@@ -42,7 +42,7 @@ public sealed class ImportAudioCommandTests : IDisposable
             "--language", "es",
             "--title", "Kickoff");
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Value("profile").ShouldBe("diarize (mixed down to one track)");
         run.Value("length").ShouldBe("0:00:01");
 
@@ -55,13 +55,13 @@ public sealed class ImportAudioCommandTests : IDisposable
         AudioFiles.Read(audio).Format.Channels.ShouldBe(AudioFiles.OneTrack);
 
         var status = CommandLine.Of("status", "--corpus", root);
-        status.Code.ShouldBe(Cli.Ok, status.Error);
+        status.Code.ShouldBe(ExitCode.Ok, status.Error);
         status.Value("meetings").ShouldBe("1 active");
 
         // And it is sound afterwards, hashes included: the audio the corpus records is the audio
         // on the disk, which is the one thing a mix down on the way in could have broken.
         var sound = CommandLine.Of("check", "--corpus", root, "--verify-contents");
-        sound.Code.ShouldBe(Cli.Ok, sound.Error);
+        sound.Code.ShouldBe(ExitCode.Ok, sound.Error);
     }
 
     /// <summary>A file that is already one track goes in as it is.</summary>
@@ -71,14 +71,14 @@ public sealed class ImportAudioCommandTests : IDisposable
         using var corpus = new TemporaryCorpus();
         var root = corpus.Root.FullName;
 
-        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(ExitCode.Ok);
 
         var run = CommandLine.Of(
             "import-audio", Wav("phone.wav", channels: 1).FullName,
             "--corpus", root,
             "--started-at", StartedAt);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Value("profile").ShouldBe("diarize");
     }
 
@@ -93,7 +93,7 @@ public sealed class ImportAudioCommandTests : IDisposable
         using var corpus = new TemporaryCorpus();
         var root = corpus.Root.FullName;
 
-        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(ExitCode.Ok);
 
         var run = CommandLine.Of(
             "import-audio", Wav("call.wav", channels: 2).FullName,
@@ -101,7 +101,7 @@ public sealed class ImportAudioCommandTests : IDisposable
             "--started-at", StartedAt,
             "--profile", "multichannel");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--profile");
 
         var status = CommandLine.Of("status", "--corpus", root);
@@ -118,7 +118,7 @@ public sealed class ImportAudioCommandTests : IDisposable
         using var corpus = new TemporaryCorpus();
         var root = corpus.Root.FullName;
 
-        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(ExitCode.Ok);
         var file = Wav("call.wav", channels: 2).FullName;
 
         var first = CommandLine.Of(
@@ -126,8 +126,8 @@ public sealed class ImportAudioCommandTests : IDisposable
         var again = CommandLine.Of(
             "import-audio", file, "--corpus", root, "--started-at", StartedAt);
 
-        first.Code.ShouldBe(Cli.Ok, first.Error);
-        again.Code.ShouldBe(Cli.Ok, again.Error);
+        first.Code.ShouldBe(ExitCode.Ok, first.Error);
+        again.Code.ShouldBe(ExitCode.Ok, again.Error);
         again.Value("meeting").ShouldBe($"{first.Value("meeting")} (this audio was already here)");
 
         CommandLine.Of("status", "--corpus", root).Value("meetings").ShouldBe("1 active");
@@ -144,12 +144,12 @@ public sealed class ImportAudioCommandTests : IDisposable
         using var corpus = new TemporaryCorpus();
         var root = corpus.Root.FullName;
 
-        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(ExitCode.Ok);
         var file = Wav("call.wav", channels: 2).FullName;
 
         var first = CommandLine.Of(
             "import-audio", file, "--corpus", root, "--started-at", StartedAt);
-        first.Code.ShouldBe(Cli.Ok, first.Error);
+        first.Code.ShouldBe(ExitCode.Ok, first.Error);
 
         var audio = first.Value("audio");
         File.Delete(Path.Combine(root, audio));
@@ -157,12 +157,12 @@ public sealed class ImportAudioCommandTests : IDisposable
         var again = CommandLine.Of(
             "import-audio", file, "--corpus", root, "--started-at", StartedAt);
 
-        again.Code.ShouldBe(Cli.Ok, again.Error);
+        again.Code.ShouldBe(ExitCode.Ok, again.Error);
         again.Value("put back").ShouldBe(audio);
 
         // And the corpus is sound afterwards, which is what the file coming back was for.
         var sound = CommandLine.Of("check", "--corpus", root, "--verify-contents");
-        sound.Code.ShouldBe(Cli.Ok, sound.Error);
+        sound.Code.ShouldBe(ExitCode.Ok, sound.Error);
     }
 
     /// <summary>
@@ -175,7 +175,7 @@ public sealed class ImportAudioCommandTests : IDisposable
         using var corpus = new TemporaryCorpus();
         var root = corpus.Root.FullName;
 
-        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(ExitCode.Ok);
 
         var run = CommandLine.Of(
             "import-audio", Wav("call.wav", channels: 2).FullName,
@@ -183,7 +183,7 @@ public sealed class ImportAudioCommandTests : IDisposable
             "--started-at", StartedAt,
             "--language", " ");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--language");
     }
 
@@ -198,12 +198,12 @@ public sealed class ImportAudioCommandTests : IDisposable
         using var second = new TemporaryCorpus();
         var folder = WroteAFolder(first, "--started-at", StartedAt, "--language", "en", "--title", "Kickoff");
 
-        CommandLine.Of("migrate", "--corpus", second.Root.FullName).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("migrate", "--corpus", second.Root.FullName).Code.ShouldBe(ExitCode.Ok);
 
         var run = CommandLine.Of(
             "import-audio", MeetingAudio.In(folder).FullName, "--corpus", second.Root.FullName);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
 
         using var context = second.Open();
         var meeting = context.Meetings.Single();
@@ -223,14 +223,14 @@ public sealed class ImportAudioCommandTests : IDisposable
         using var second = new TemporaryCorpus();
         var folder = WroteAFolder(first, "--started-at", StartedAt, "--language", "en");
 
-        CommandLine.Of("migrate", "--corpus", second.Root.FullName).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("migrate", "--corpus", second.Root.FullName).Code.ShouldBe(ExitCode.Ok);
 
         var run = CommandLine.Of(
             "import-audio", MeetingAudio.In(folder).FullName,
             "--corpus", second.Root.FullName,
             "--started-at", "2026-06-01T09:00:00Z");
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain("2026-05-04T14:00:00.000Z");
         run.Error.ShouldContain("2026-06-01T09:00:00.000Z");
         CommandLine.Of("status", "--corpus", second.Root.FullName).Value("meetings").ShouldBe("none");
@@ -246,11 +246,11 @@ public sealed class ImportAudioCommandTests : IDisposable
         using var corpus = new TemporaryCorpus();
         var root = corpus.Root.FullName;
 
-        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(ExitCode.Ok);
 
         var run = CommandLine.Of("import-audio", Wav("call.wav", channels: 2).FullName, "--corpus", root);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain("says when the meeting started");
         CommandLine.Of("status", "--corpus", root).Value("meetings").ShouldBe("none");
     }
@@ -265,7 +265,7 @@ public sealed class ImportAudioCommandTests : IDisposable
         using var corpus = new TemporaryCorpus();
         var root = corpus.Root.FullName;
 
-        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(ExitCode.Ok);
 
         var file = new FileInfo(Path.Combine(elsewhere.FullName, "meeting.m4a"));
         File.WriteAllBytes(file.FullName, [0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70]);
@@ -273,7 +273,7 @@ public sealed class ImportAudioCommandTests : IDisposable
         var run = CommandLine.Of(
             "import-audio", file.FullName, "--corpus", root, "--started-at", StartedAt);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain("meeting.m4a");
     }
 
@@ -284,11 +284,11 @@ public sealed class ImportAudioCommandTests : IDisposable
     private DirectoryInfo WroteAFolder(TemporaryCorpus from, params string[] flags)
     {
         var root = from.Root.FullName;
-        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("migrate", "--corpus", root).Code.ShouldBe(ExitCode.Ok);
 
         var made = CommandLine.Of(
             ["import-audio", Wav("phone.wav", channels: 1).FullName, "--corpus", root, .. flags]);
-        made.Code.ShouldBe(Cli.Ok, made.Error);
+        made.Code.ShouldBe(ExitCode.Ok, made.Error);
 
         var filed = new DirectoryInfo(Path.Combine(root, "meetings", made.Value("meeting")));
         var copied = new DirectoryInfo(Path.Combine(elsewhere.FullName, "restored"));

@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Globalization;
 
 using MeetingTranscriber.Cli.Meetings;
@@ -14,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Cli.Deepgram;
 
-public delegate int LiveRunSender(LiveRun run, DirectoryInfo into, string language, TextWriter output);
+public delegate ExitCode LiveRunSender(LiveRun run, DirectoryInfo into, string language, TextWriter output);
 
 // Sends one file and writes the response body to `wrote`; returns how many bytes came back.
 public delegate Task<long> FileTranscriber(LiveAudio sent, Stream wrote, CancellationToken stopping);
@@ -22,29 +23,61 @@ public delegate Task<long> FileTranscriber(LiveAudio sent, Stream wrote, Cancell
 // The two commands that spend Deepgram credits. Nothing is sent, and the key is not even read,
 // until somebody has typed the minutes back. The public overloads take the keyboard and the
 // sender so tests can drive every refusal without a socket; the only senders that spend are
-// private here and bound by the internal overloads the command table uses.
+// private here and bound only by the commands built here.
 public static class DeepgramCommands
 {
-    internal static int Live(Arguments arguments, TextWriter output) =>
-        Live(arguments, output, ReadConfirmation, SendWithMachineKey);
-
-    public static int Live(Arguments arguments, TextWriter output, Func<string?> typed, LiveRunSender send)
+    internal static IEnumerable<Command> Commands()
     {
-        var audio = new DirectoryInfo(arguments.Required("--audio"));
+        var audio = new Option<DirectoryInfo>("--audio") { Description = "the folder of known audio to send", Required = true };
 
         // No default ceiling: the default would be somebody's bill.
-        var ceiling = arguments.Number("--ceiling-minutes", 0);
-        if (ceiling == 0)
+        var ceiling = Syntax.Positive(
+            "--ceiling-minutes",
+            "how much audio one run may send; there is no default, because the default would be somebody's bill");
+        ceiling.Required = true;
+        var into = new Option<DirectoryInfo>("--out") { Description = "the folder the responses land in", Required = true };
+        var language = Syntax.Language(
+            "--language", $"what the audio is spoken in, {MeetingCommands.DefaultLanguage} unless said");
+        yield return new Command(
+            "deepgram-live",
+            "send known audio to the real Deepgram, under a ceiling somebody typed back, and check what comes back "
+            + "against the contract rather than against words")
         {
-            throw new UsageException(
-                "--ceiling-minutes says how much audio one run may send. There is no default, "
-                + "because the default would be somebody's bill.");
-        }
+            audio,
+            ceiling,
+            into,
+            language,
+        }.Does((parsed, output) => Live(
+            parsed.GetRequiredValue(audio),
+            parsed.GetValue(ceiling),
+            parsed.GetRequiredValue(into),
+            parsed.GetValue(language) ?? MeetingCommands.DefaultLanguage,
+            output,
+            ReadConfirmation,
+            SendWithMachineKey));
 
-        var into = new DirectoryInfo(arguments.Required("--out"));
-        var language = arguments.Language("--language", MeetingCommands.DefaultLanguage);
-        arguments.EnsureNothingLeftOver();
+        var corpus = Corpus.Given();
+        var meeting = new Argument<Guid>("meeting-id") { Description = "the meeting to transcribe again" };
+        yield return new Command(
+            "transcribe-again",
+            "send a meeting's audio to Deepgram again once its minutes are typed back, and file what comes back "
+            + "beside what was already paid for")
+        {
+            meeting,
+            corpus,
+        }.Does((parsed, output) => TranscribeAgain(
+            new Corpus(parsed.GetRequiredValue(corpus)), parsed.GetValue(meeting), output, ReadConfirmation, MachineKeySender()));
+    }
 
+    public static ExitCode Live(
+        DirectoryInfo audio,
+        int ceiling,
+        DirectoryInfo into,
+        string language,
+        TextWriter output,
+        Func<string?> typed,
+        LiveRunSender send)
+    {
         into.Refresh();
         if (!into.Exists)
         {
@@ -69,7 +102,7 @@ public static class DeepgramCommands
                 "not sent",
                 "every .wav in that folder already has a response where responses land, so there "
                 + "was nothing left to send.");
-            return Cli.Ok;
+            return ExitCode.Ok;
         }
 
         if (!run.UnderTheCeiling)
@@ -82,24 +115,18 @@ public static class DeepgramCommands
         if (!run.Confirmed(output, typed))
         {
             Report.Line(output, "not sent", "nobody typed the number, so no audio left this machine.");
-            return Cli.Ok;
+            return ExitCode.Ok;
         }
 
         return send(run, into, language, output);
     }
 
-    internal static int TranscribeAgain(Arguments arguments, TextWriter output) =>
-        TranscribeAgain(arguments, output, ReadConfirmation, MachineKeySender());
-
     // Every refusal that needs no person comes before the cost is shown. The corpus's runner lease
     // is held throughout, so nothing else sends from this corpus meanwhile. No Ctrl+C handler: a
     // kill mid-call leaves the job running, and the next lease holder hands it to a person.
-    public static int TranscribeAgain(Arguments arguments, TextWriter output, Func<string?> typed, TranscriptionSender send)
+    public static ExitCode TranscribeAgain(
+        Corpus corpus, Guid meeting, TextWriter output, Func<string?> typed, TranscriptionSender send)
     {
-        var corpus = Corpus.At(arguments);
-        var meeting = Arguments.Meeting(arguments.Only("The meeting to transcribe again"));
-        arguments.EnsureNothingLeftOver();
-
         // Before the lease: TryTake throws on a folder with no corpus.
         using var context = corpus.Write();
 
@@ -163,7 +190,7 @@ public static class DeepgramCommands
         if (!CostConfirmation.Ask(minutes, output, typed))
         {
             Report.Line(output, "not sent", "nobody typed the number, so no audio left this machine.");
-            return Cli.Ok;
+            return ExitCode.Ok;
         }
 
         var approvedAt = Clock.Now();
@@ -200,7 +227,7 @@ public static class DeepgramCommands
                 + "with labels the new response does not have.");
         }
 
-        return finished.State == JobState.Succeeded ? Cli.Ok : Cli.Refused;
+        return finished.State == JobState.Succeeded ? ExitCode.Ok : ExitCode.Refused;
     }
 
     // Sends files in order. Nothing retries and the first failure or broken invariant ends the
@@ -208,7 +235,7 @@ public static class DeepgramCommands
     // contradicts its audio means the rest should not be bought. Bytes go to a `.partial` name and
     // are renamed only once whole and checked. `stopping` (Ctrl+C) is the only bound on a provider
     // that sends headers and then goes quiet.
-    public static async Task<int> SendAsync(
+    public static async Task<ExitCode> SendAsync(
         LiveRun run, DirectoryInfo into, TextWriter output, FileTranscriber transcribe, CancellationToken stopping)
     {
         var stamp = LiveRun.StampOf(Clock.Now());
@@ -332,7 +359,7 @@ public static class DeepgramCommands
             + "tests/fixtures/deepgram/README.md, and there is no tool that does it to a response "
             + "from here. Nothing happens to these files automatically.");
 
-        return held && !stopped ? Cli.Ok : Cli.Refused;
+        return held && !stopped ? ExitCode.Ok : ExitCode.Refused;
     }
 
     private static int CountPersonNames(CorpusDbContext context, Guid meeting) => context
@@ -355,7 +382,7 @@ public static class DeepgramCommands
     // Spends. The key is read only here, after confirmation. Ctrl+C cancels the body read so the
     // fragment on disk gets named instead of a kill leaving it mid-write; the handler removes
     // itself, so a second Ctrl+C kills the process as usual.
-    private static int SendWithMachineKey(LiveRun run, DirectoryInfo into, string language, TextWriter output)
+    private static ExitCode SendWithMachineKey(LiveRun run, DirectoryInfo into, string language, TextWriter output)
     {
         using var http = new HttpClient { Timeout = DeepgramTranscription.LongEnoughForAWholeMeeting };
         var transcription = new DeepgramTranscription(http);

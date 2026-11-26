@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+using System.CommandLine;
+using System.Globalization;
 
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Audio.Capture;
@@ -15,10 +16,71 @@ namespace MeetingTranscriber.Cli.Audio;
 // hours without a window, and how a folder left by a crash is decided about.
 public static class AudioCommands
 {
-    public static int Devices(Arguments arguments, TextWriter output)
+    internal static IEnumerable<Command> Commands()
     {
-        arguments.EnsureNothingLeftOver();
+        yield return new Command("devices", "what this machine can record from, under the names Windows gives them")
+            .Does((_, output) => Devices(output));
 
+        var folder = new Option<DirectoryInfo>("--out") { Description = "the folder to record into", Required = true };
+        var seconds = Syntax.Positive("--seconds", "how long to record for");
+        seconds.Required = true;
+        var meeting = new Option<Guid?>("--meeting") { Description = "the meeting the recording is of" };
+        var microphone = new Option<string?>("--microphone") { Description = "the microphone, by name or id" };
+        var program = new Option<string?>("--process") { Description = "the one program channel 0 follows, by name or pid" };
+        var wholeMachineAt = Syntax.Positive("--whole-machine-at", "the second to take the offer of the whole machine's audio");
+        var thenMicrophone = new Option<string?>("--then-microphone") { Description = "the microphone channel 1 moves onto" };
+        var thenMicrophoneAt = Syntax.Positive("--then-microphone-at", "the second channel 1 moves");
+        var thenProcess = new Option<string?>("--then-process") { Description = "the program channel 0 moves onto" };
+        var thenProcessAt = Syntax.Positive("--then-process-at", "the second channel 0 moves");
+        yield return new Command(
+            "capture", "record what the machine plays, or one program, and what the microphone hears at once")
+        {
+            folder,
+            seconds,
+            meeting,
+            microphone,
+            program,
+            wholeMachineAt,
+            thenMicrophone,
+            thenMicrophoneAt,
+            thenProcess,
+            thenProcessAt,
+        }.Does((parsed, output) => Capture(
+            parsed.GetRequiredValue(folder),
+            parsed.GetValue(seconds),
+            parsed.GetValue(meeting) ?? Guid.NewGuid(),
+            parsed.GetValue(microphone),
+            parsed.GetValue(program),
+            parsed.GetValue(wholeMachineAt),
+            parsed.GetValue(thenMicrophone),
+            parsed.GetValue(thenMicrophoneAt),
+            parsed.GetValue(thenProcess),
+            parsed.GetValue(thenProcessAt),
+            output));
+
+        var spool = new Option<DirectoryInfo>("--spool") { Description = "the folder recordings are spooled in", Required = true };
+        yield return new Command("recordings", "which recordings nobody got to stop are waiting, and what each one is")
+        {
+            spool,
+        }.Does((parsed, output) => Recordings(parsed.GetRequiredValue(spool), output));
+
+        var recording = new Option<DirectoryInfo>("--in") { Description = "the one recording's folder", Required = true };
+        var keep = new Option<bool>("--keep") { Description = "make the recording beside the blocks" };
+        var into = new Option<DirectoryInfo?>("--export") { Description = "take each source out into this folder" };
+        var discard = new Option<bool>("--discard") { Description = "throw the recording away" };
+        yield return new Command(
+            "recover", "the same for one folder and no corpus: the recording beside the blocks, never a meeting")
+        {
+            recording,
+            keep,
+            into,
+            discard,
+        }.Does((parsed, output) => Recover(
+            parsed.GetRequiredValue(recording), parsed.GetValue(keep), parsed.GetValue(into), parsed.GetValue(discard), output));
+    }
+
+    public static ExitCode Devices(TextWriter output)
+    {
         var playback = AudioDevices.DefaultPlayback();
         Report.Line(output, "playback", playback.ToString());
         Report.Line(output, "id", playback.Id);
@@ -38,32 +100,26 @@ public static class AudioCommands
             Report.Line(output, "id", microphone.Id);
         }
 
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
     // Records both sources, metering once a second, then materialises the recording and reads each
     // spool back through the recovery path. Ctrl+C stops early and still reports; a kill leaves
     // the spools. The --*-at seconds stand in for a person choosing a move at a stopwatch;
     // --whole-machine-at only takes an offer the silence rule has already made.
-    public static int Capture(Arguments arguments, TextWriter output)
+    public static ExitCode Capture(
+        DirectoryInfo folder,
+        int seconds,
+        Guid meeting,
+        string? wanted,
+        string? program,
+        int wholeMachineAt,
+        string? thenMicrophone,
+        int thenMicrophoneAt,
+        string? thenProcess,
+        int thenProcessAt,
+        TextWriter output)
     {
-        var folder = new DirectoryInfo(arguments.Required("--out"));
-        var seconds = arguments.Number("--seconds", 0);
-        var wanted = arguments.Optional("--microphone");
-        var program = arguments.Optional("--process");
-        var wholeMachineAt = arguments.Number("--whole-machine-at", 0);
-        var thenMicrophone = arguments.Optional("--then-microphone");
-        var thenMicrophoneAt = arguments.Number("--then-microphone-at", 0);
-        var thenProcess = arguments.Optional("--then-process");
-        var thenProcessAt = arguments.Number("--then-process-at", 0);
-        var meeting = arguments.Optional("--meeting") is { } typed ? Arguments.Meeting(typed) : Guid.NewGuid();
-        arguments.EnsureNothingLeftOver();
-
-        if (seconds == 0)
-        {
-            throw new UsageException("--seconds is needed, and it takes a whole number above zero.");
-        }
-
         if (wholeMachineAt > 0 && program is null)
         {
             throw new UsageException(
@@ -207,15 +263,12 @@ public static class AudioCommands
             Report.Line(output, $"{ChannelName(channel)} played back", playedBack);
         }
 
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
     // Lists what a crash left in a spool folder. Reads and removes nothing.
-    public static int Recordings(Arguments arguments, TextWriter output)
+    public static ExitCode Recordings(DirectoryInfo root, TextWriter output)
     {
-        var root = new DirectoryInfo(arguments.Required("--spool"));
-        arguments.EnsureNothingLeftOver();
-
         Report.Line(output, "spool", root.FullName);
 
         var waiting = UnfinishedRecordings.In(root);
@@ -234,19 +287,13 @@ public static class AudioCommands
                 recording.NothingToDecideYet is { } yet ? $"nothing yet — {yet}" : "keep, export or discard");
         }
 
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
     // Keep, export or discard one spool folder. There is no default: a spool may be the only copy
     // of a meeting.
-    public static int Recover(Arguments arguments, TextWriter output)
+    public static ExitCode Recover(DirectoryInfo folder, bool keep, DirectoryInfo? into, bool discard, TextWriter output)
     {
-        var folder = new DirectoryInfo(arguments.Required("--in"));
-        var keep = arguments.Flag("--keep");
-        var into = arguments.Optional("--export");
-        var discard = arguments.Flag("--discard");
-        arguments.EnsureNothingLeftOver();
-
         if (new[] { keep, into is not null, discard }.Count(chosen => chosen) != 1)
         {
             throw new UsageException(
@@ -265,12 +312,12 @@ public static class AudioCommands
         {
             recording.Discard();
             Report.Line(output, "thrown away", recording.Folder.FullName);
-            return Cli.Ok;
+            return ExitCode.Ok;
         }
 
         if (into is not null)
         {
-            var taken = recording.Export(new DirectoryInfo(into));
+            var taken = recording.Export(into);
 
             foreach (var exported in taken.Exported)
             {
@@ -293,7 +340,7 @@ public static class AudioCommands
             }
 
             // Refused when any source could not be taken out, so a partial export is not silent.
-            return taken.Whole ? Cli.Ok : Cli.Refused;
+            return taken.Whole ? ExitCode.Ok : ExitCode.Refused;
         }
 
         // One mark over making the recording and Keep, so no discard can land between them.
@@ -320,7 +367,7 @@ public static class AudioCommands
                     + $"{survivor.Lost.Milliseconds} ms lost{Discarded(survivor.Discarded)}"));
         }
 
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
     // Makes the recording the spools become and reports its length, levels and gaps: a silent

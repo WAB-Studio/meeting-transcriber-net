@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Globalization;
 
 using MeetingTranscriber.Audio.Capture;
@@ -12,22 +13,62 @@ namespace MeetingTranscriber.Cli.Audio;
 // Recording into a corpus, and deciding about the recordings a crash left in it.
 public static class RecordingCommands
 {
-    public static int Record(Arguments arguments, TextWriter output)
+    internal static IEnumerable<Command> Commands()
     {
-        var corpus = Corpus.At(arguments);
-        var seconds = arguments.Number("--seconds", 0);
-        var language = arguments.Required("--language");
-        var wanted = arguments.Optional("--microphone");
-        var program = arguments.Optional("--process");
-        var pauseAt = arguments.Number("--pause-at", 0);
-        var resumeAt = arguments.Number("--resume-at", 0);
-        arguments.EnsureNothingLeftOver();
-
-        if (seconds == 0)
+        var corpus = Corpus.Given();
+        var language = Syntax.Language("--language", "what the meeting is spoken in");
+        language.Required = true;
+        var seconds = Syntax.Positive("--seconds", "how long to record for");
+        seconds.Required = true;
+        var microphone = new Option<string?>("--microphone") { Description = "the microphone, by name or id" };
+        var program = new Option<string?>("--process") { Description = "the one program channel 0 follows, by name or pid" };
+        var pauseAt = Syntax.Positive("--pause-at", "the second to pause at");
+        var resumeAt = Syntax.Positive("--resume-at", "the second to resume at");
+        yield return new Command(
+            "record", "record a meeting into the corpus, pausing if asked, and stop — which starts nothing")
         {
-            throw new UsageException("--seconds is needed, and it takes a whole number above zero.");
-        }
+            corpus,
+            language,
+            seconds,
+            microphone,
+            program,
+            pauseAt,
+            resumeAt,
+        }.Does((parsed, output) => Record(
+            new Corpus(parsed.GetRequiredValue(corpus)),
+            parsed.GetValue(seconds),
+            parsed.GetRequiredValue(language),
+            parsed.GetValue(microphone),
+            parsed.GetValue(program),
+            parsed.GetValue(pauseAt),
+            parsed.GetValue(resumeAt),
+            output));
 
+        var deciding = Corpus.Given();
+        var meeting = new Option<Guid?>("--meeting") { Description = "the recording to decide about, by its meeting" };
+        var keep = new Option<bool>("--keep") { Description = "make it a meeting" };
+        var into = new Option<DirectoryInfo?>("--export") { Description = "take each source out into this folder" };
+        var discard = new Option<bool>("--discard") { Description = "throw it away" };
+        yield return new Command(
+            "recovery", "what a start after a crash finds waiting, and which of the three happens to one of them")
+        {
+            deciding,
+            meeting,
+            keep,
+            into,
+            discard,
+        }.Does((parsed, output) => Recovery(
+            new Corpus(parsed.GetRequiredValue(deciding)),
+            parsed.GetValue(meeting),
+            parsed.GetValue(keep),
+            parsed.GetValue(into),
+            parsed.GetValue(discard),
+            output));
+    }
+
+    public static ExitCode Record(
+        Corpus corpus, int seconds, string language, string? wanted, string? program, int pauseAt, int resumeAt, TextWriter output)
+    {
         if ((pauseAt > 0) != (resumeAt > 0))
         {
             throw new UsageException("--pause-at and --resume-at are given together or not at all.");
@@ -69,22 +110,15 @@ public static class RecordingCommands
             "queued",
             finished.Queued.Count == 0 ? "nothing — transcribing is a separate press" : string.Join(", ", finished.Queued));
 
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
     // Without --meeting it lists what a crash left and touches nothing. With it, one of keep,
     // export or discard must be typed: there is no default, a spool may be the only copy.
-    public static int Recovery(Arguments arguments, TextWriter output)
+    public static ExitCode Recovery(Corpus corpus, Guid? meetingId, bool keep, DirectoryInfo? into, bool discard, TextWriter output)
     {
-        var corpus = Corpus.At(arguments);
-        var named = arguments.Optional("--meeting");
-        var keep = arguments.Flag("--keep");
-        var into = arguments.Optional("--export");
-        var discard = arguments.Flag("--discard");
-        arguments.EnsureNothingLeftOver();
-
         var chosen = new[] { keep, into is not null, discard }.Count(picked => picked);
-        if (named is null)
+        if (meetingId is null)
         {
             if (chosen > 0)
             {
@@ -104,8 +138,6 @@ public static class RecordingCommands
                 + "happens to a recording is a decision, so this command does not have a default.");
         }
 
-        var meetingId = Arguments.Meeting(named);
-
         using var context = corpus.Write();
         var recording = WaitingRecordings.In(context).FirstOrDefault(waiting => waiting.MeetingId == meetingId)
             ?? throw new CommandException(
@@ -118,12 +150,12 @@ public static class RecordingCommands
         {
             recording.Spooled.Discard();
             Report.Line(output, "thrown away", recording.Folder.FullName);
-            return Cli.Ok;
+            return ExitCode.Ok;
         }
 
         if (into is not null)
         {
-            var taken = recording.Spooled.Export(new DirectoryInfo(into));
+            var taken = recording.Spooled.Export(into);
 
             foreach (var exported in taken.Exported)
             {
@@ -140,7 +172,7 @@ public static class RecordingCommands
                 Report.Line(output, $"{ChannelName(damaged.Channel)} taken out", $"not read: {damaged.Why}");
             }
 
-            return taken.Whole ? Cli.Ok : Cli.Refused;
+            return taken.Whole ? ExitCode.Ok : ExitCode.Refused;
         }
 
         var recovered = WaitingRecordings.Recover(context, recording, Clock.Now());
@@ -151,10 +183,10 @@ public static class RecordingCommands
         Report.Line(output, "sha256", recovered.Audio.Sha256);
         Report.Line(output, "size", Report.Megabytes(recovered.Audio.ByteSize));
 
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
-    private static int List(IReadOnlyList<WaitingRecording> waiting, TextWriter output)
+    private static ExitCode List(IReadOnlyList<WaitingRecording> waiting, TextWriter output)
     {
         if (waiting.Count == 0)
         {
@@ -193,7 +225,7 @@ public static class RecordingCommands
             Report.Line(output, "choices", Choices(recording));
         }
 
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
     private static string Choices(WaitingRecording recording)

@@ -1,7 +1,7 @@
 namespace MeetingTranscriber.Cli.Tests;
 
 /// <summary>What one command line did: the exit code, and everything it wrote.</summary>
-public sealed record Run(int Code, string Output, string Error)
+public sealed record Run(ExitCode Code, string Output, string Error)
 {
     /// <summary>
     /// What a labelled line of the report says, which is how a test reads a meeting id or a turn
@@ -43,7 +43,7 @@ public static class CommandLine
     {
         using var output = new StringWriter();
         using var error = new StringWriter();
-        var code = Cli.Run(arguments, output, error);
+        var code = (ExitCode)Cli.Run(arguments, output, error);
         return new Run(code, output.ToString(), error.ToString());
     }
 }

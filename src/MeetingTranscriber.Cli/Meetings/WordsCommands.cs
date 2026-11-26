@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Globalization;
 
 using MeetingTranscriber.Processing.Corrections;
@@ -7,19 +8,30 @@ namespace MeetingTranscriber.Cli.Meetings;
 // Which words the transcripts keep getting wrong. Read-only, and no model reads anything.
 public static class WordsCommands
 {
-    public static int Words(Arguments arguments, TextWriter output)
+    internal static Command Command()
     {
-        var corpus = Corpus.At(arguments);
-        var like = arguments.Optional("--like");
-        var meeting = arguments.Optional("--meeting");
-        arguments.EnsureNothingLeftOver();
+        var corpus = Corpus.Given();
+        var like = new Option<string?>("--like") { Description = "how the corpus wrote something like this term" };
+        var meeting = new Option<Guid?>("--meeting") { Description = "the words one meeting seems to keep getting wrong" };
 
-        if (like is not null && meeting is not null)
+        return new Command(
+            "words",
+            "how the corpus wrote something like a term, or the words it seems to keep getting wrong — in the whole "
+            + "corpus or in one meeting — and no model reads anything")
+        {
+            corpus,
+            like,
+            meeting,
+        }.Does((parsed, output) => Words(
+            new Corpus(parsed.GetRequiredValue(corpus)), parsed.GetValue(like), parsed.GetValue(meeting), output));
+    }
+
+    public static ExitCode Words(Corpus corpus, string? like, Guid? meetingId, TextWriter output)
+    {
+        if (like is not null && meetingId is not null)
         {
             throw new UsageException("--like and --meeting ask two different questions; give one.");
         }
-
-        var meetingId = meeting is null ? (Guid?)null : Arguments.Meeting(meeting);
 
         using var context = corpus.Read();
         if (like is not null)
@@ -36,7 +48,7 @@ public static class WordsCommands
             }
 
             output.WriteLine($"{forms.Count} {Plural(forms.Count, "way")} it was written.");
-            return Cli.Ok;
+            return ExitCode.Ok;
         }
 
         var found = meetingId is { } id ? CorrectionFinder.FindSuspects(context, id) : CorrectionFinder.Unprompted(context);
@@ -58,7 +70,7 @@ public static class WordsCommands
             Report.Line(output, "not read", $"{unread}: its response could not be read");
         }
 
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
     private static string Times(int count) => $"{count} {Plural(count, "time")}";

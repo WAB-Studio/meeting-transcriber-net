@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Text;
 
 using MeetingTranscriber.Infrastructure.Storage;
@@ -10,26 +11,33 @@ public delegate ConsoleKeyInfo Keystroke(bool intercept);
 // an empty key are DeepgramKey.Keep's. Nothing here ever writes the key or anything derived from it.
 public static class KeyCommands
 {
+    public const string Name = "key";
+
     // Replaces every refusal on this command's line, so a key typed as an argument is never echoed.
     public const string SecretLineMessage =
         "This command takes nothing of its own. A Deepgram key is typed at the prompt and never on "
         + "the command line, where it would be in this machine's history and in the process list. "
         + "Run 'meeting-transcriber key --set' on its own.";
 
-    public static int Key(Arguments arguments, TextWriter output) =>
-        Key(arguments, output, DeepgramKey.OfThisInstall(), ReadHidden);
-
-    public static int Key(Arguments arguments, TextWriter output, DeepgramKey kept, Func<string?> typed)
+    internal static Command Command()
     {
-        var set = arguments.Flag("--set");
-        var forget = arguments.Flag("--forget");
+        var set = new Option<bool>("--set") { Description = "put a key on this machine, typed at the prompt" };
+        var forget = new Option<bool>("--forget") { Description = "take this machine's key away" };
 
+        return new Command(Name, "whether this machine holds a Deepgram key, and putting one there or taking it away")
+        {
+            set,
+            forget,
+        }.Does((parsed, output) => Key(
+            parsed.GetValue(set), parsed.GetValue(forget), output, DeepgramKey.OfThisInstall(), ReadHidden));
+    }
+
+    public static ExitCode Key(bool set, bool forget, TextWriter output, DeepgramKey kept, Func<string?> typed)
+    {
         if (set && forget)
         {
             throw new UsageException("--set puts a key on this machine and --forget takes one away. Ask for one of them.");
         }
-
-        arguments.EnsureNothingLeftOver();
 
         if (set)
         {
@@ -43,18 +51,18 @@ public static class KeyCommands
 
             kept.Keep(secret);
             Report.Line(output, "deepgram key", "kept");
-            return Cli.Ok;
+            return ExitCode.Ok;
         }
 
         if (forget)
         {
             kept.Forget();
             Report.Line(output, "deepgram key", "forgotten");
-            return Cli.Ok;
+            return ExitCode.Ok;
         }
 
         Report.Line(output, "deepgram key", kept.IsThere ? "kept" : "not kept");
-        return Cli.Ok;
+        return ExitCode.Ok;
     }
 
     // Piped input is read as a line, so a key can come from a secret store without being an argument.

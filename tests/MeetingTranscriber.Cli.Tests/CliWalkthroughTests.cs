@@ -47,12 +47,12 @@ public class CliWalkthroughTests
         var root = corpus.Root.FullName;
 
         var made = CommandLine.Of("migrate", "--corpus", root);
-        made.Code.ShouldBe(Cli.Ok, made.Error);
+        made.Code.ShouldBe(ExitCode.Ok, made.Error);
         made.Output.ShouldContain("(made)");
         File.Exists(corpus.DatabasePath).ShouldBeTrue();
 
         var imported = Import(root);
-        imported.Code.ShouldBe(Cli.Ok, imported.Error);
+        imported.Code.ShouldBe(ExitCode.Ok, imported.Error);
         var meeting = imported.Value("meeting");
         Guid.TryParse(meeting, out _).ShouldBeTrue(meeting);
         var turns = int.Parse(imported.Value("turns"), CultureInfo.InvariantCulture);
@@ -69,7 +69,7 @@ public class CliWalkthroughTests
         File.ReadAllText(card.FullName).ShouldContain(meeting);
 
         var status = CommandLine.Of("status", "--corpus", root);
-        status.Code.ShouldBe(Cli.Ok, status.Error);
+        status.Code.ShouldBe(ExitCode.Ok, status.Error);
         status.Value("meetings").ShouldBe("1 active");
         status.Value("turns").ShouldBe($"{turns}");
 
@@ -77,16 +77,16 @@ public class CliWalkthroughTests
         // the index happened to keep.
         var spoken = Words.SaidIn(utterances);
         var found = CommandLine.Of("search", spoken, "--corpus", root);
-        found.Code.ShouldBe(Cli.Ok, found.Error);
+        found.Code.ShouldBe(ExitCode.Ok, found.Error);
         found.Output.ShouldContain(meeting);
         found.Output.ShouldContain("turn #");
 
         var rendered = CommandLine.Of("render", meeting, "--corpus", root);
-        rendered.Code.ShouldBe(Cli.Ok, rendered.Error);
+        rendered.Code.ShouldBe(ExitCode.Ok, rendered.Error);
         rendered.Value("turns").ShouldBe($"{turns}");
 
         var rebuilt = CommandLine.Of("rebuild", "--corpus", root);
-        rebuilt.Code.ShouldBe(Cli.Ok, rebuilt.Error);
+        rebuilt.Code.ShouldBe(ExitCode.Ok, rebuilt.Error);
         rebuilt.Output.ShouldContain("1 meetings");
 
         // The same question after everything was produced again, which is the property a rebuild
@@ -94,7 +94,7 @@ public class CliWalkthroughTests
         CommandLine.Of("search", spoken, "--corpus", root).Output.ShouldBe(found.Output);
 
         var sound = CommandLine.Of("check", "--corpus", root, "--verify-contents");
-        sound.Code.ShouldBe(Cli.Ok, sound.Error);
+        sound.Code.ShouldBe(ExitCode.Ok, sound.Error);
         sound.Output.ShouldContain("Sound");
     }
 
@@ -113,7 +113,7 @@ public class CliWalkthroughTests
         var first = Import(root);
         var second = Import(root);
 
-        second.Code.ShouldBe(Cli.Ok, second.Error);
+        second.Code.ShouldBe(ExitCode.Ok, second.Error);
         second.Value("meeting").ShouldStartWith(first.Value("meeting"));
         second.Output.ShouldContain("already here");
         second.Value("turns").ShouldBe(first.Value("turns"));
@@ -139,18 +139,18 @@ public class CliWalkthroughTests
         CommandLine.Of("migrate", "--corpus", root);
 
         var first = Import(root);
-        first.Code.ShouldBe(Cli.Ok, first.Error);
+        first.Code.ShouldBe(ExitCode.Ok, first.Error);
 
         var response = first.Value("response");
         File.Delete(Path.Combine(root, response));
 
         var again = Import(root);
 
-        again.Code.ShouldBe(Cli.Ok, again.Error);
+        again.Code.ShouldBe(ExitCode.Ok, again.Error);
         again.Value("put back").ShouldBe(response);
 
         var sound = CommandLine.Of("check", "--corpus", root, "--verify-contents");
-        sound.Code.ShouldBe(Cli.Ok, sound.Error);
+        sound.Code.ShouldBe(ExitCode.Ok, sound.Error);
     }
 
     /// <summary>
@@ -176,7 +176,7 @@ public class CliWalkthroughTests
             "--profile",
             SourceProfile.Diarize.ToWireName());
 
-        refused.Code.ShouldBe(Cli.Refused);
+        refused.Code.ShouldBe(ExitCode.Refused);
         refused.Error.ShouldContain(SourceProfile.Diarize.ToWireName());
         CommandLine.Of("status", "--corpus", root).Value("meetings").ShouldBe("none");
         Directory.Exists(Path.Combine(root, "meetings")).ShouldBeFalse();
@@ -199,7 +199,7 @@ public class CliWalkthroughTests
         var root = corpus.Root.FullName;
 
         var made = CommandLine.Of("migrate", "--corpus", root);
-        made.Code.ShouldBe(Cli.Ok, made.Error);
+        made.Code.ShouldBe(ExitCode.Ok, made.Error);
 
         // Somebody else's WAV, in a folder of its own so nothing about the corpus vouches for it.
         var elsewhere = Directory.CreateTempSubdirectory("meeting-transcriber-tests-");
@@ -218,7 +218,7 @@ public class CliWalkthroughTests
                 "--started-at", StartedAt,
                 "--title", "la del jueves");
 
-            brought.Code.ShouldBe(Cli.Ok, brought.Error);
+            brought.Code.ShouldBe(ExitCode.Ok, brought.Error);
             var meeting = brought.Value("meeting");
             Guid.TryParse(meeting, out _).ShouldBeTrue(meeting);
             brought.Value("profile").ShouldBe("diarize (mixed down to one track)");
@@ -230,7 +230,7 @@ public class CliWalkthroughTests
                 "--corpus", root,
                 "--meeting", meeting);
 
-            filed.Code.ShouldBe(Cli.Ok, filed.Error);
+            filed.Code.ShouldBe(ExitCode.Ok, filed.Error);
 
             // No "already here" suffix: these bytes are new, and the meeting is the one that has
             // the audio rather than one this filing minted.
@@ -244,7 +244,7 @@ public class CliWalkthroughTests
 
             // The card: one meeting, not two, and its turns are the corpus's turns.
             var status = CommandLine.Of("status", "--corpus", root);
-            status.Code.ShouldBe(Cli.Ok, status.Error);
+            status.Code.ShouldBe(ExitCode.Ok, status.Error);
             status.Value("meetings").ShouldBe("1 active");
             status.Value("turns").ShouldBe($"{turns}");
 
@@ -252,12 +252,12 @@ public class CliWalkthroughTests
             // filing that minted its own would break.
             var spoken = Words.SaidIn(new FileInfo(Path.Combine(root, filed.Value("utterances"))));
             var found = CommandLine.Of("search", spoken, "--corpus", root);
-            found.Code.ShouldBe(Cli.Ok, found.Error);
+            found.Code.ShouldBe(ExitCode.Ok, found.Error);
             found.Output.ShouldContain(meeting);
             found.Output.ShouldContain("turn #");
 
             var sound = CommandLine.Of("check", "--corpus", root, "--verify-contents");
-            sound.Code.ShouldBe(Cli.Ok, sound.Error);
+            sound.Code.ShouldBe(ExitCode.Ok, sound.Error);
             sound.Output.ShouldContain("Sound");
         }
         finally

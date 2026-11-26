@@ -18,8 +18,8 @@ namespace MeetingTranscriber.Cli.Tests;
 /// parsing, in <see cref="SendLock.Take"/> or in <see cref="LiveRun.Of"/>. What matters is the
 /// ordering and not the list: the key is read inside the <see cref="LiveRunSender"/> the table binds, and
 /// nothing on this side of the confirmation has reached it. Everything past that point drives the
-/// four-argument
-/// <see cref="DeepgramCommands.Live(Arguments, TextWriter, Func{string}, LiveRunSender)"/> with a
+/// overload
+/// <see cref="DeepgramCommands.Live(DirectoryInfo, int, DirectoryInfo, string, TextWriter, Func{string}, LiveRunSender)"/> with a
 /// keyboard and a <see cref="LiveRunSender"/> of its own.
 /// </para>
 /// <para>
@@ -81,7 +81,7 @@ public sealed class LiveDeepgramTests : IDisposable
         var run = CommandLine.Of(
             "deepgram-live", "--audio", audio.FullName, "--out", into.FullName);
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--ceiling-minutes");
     }
 
@@ -97,7 +97,7 @@ public sealed class LiveDeepgramTests : IDisposable
 
         var run = Line("--ceiling-minutes", "5");
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain("8");
         run.Error.ShouldContain("5");
         Landed().ShouldBeEmpty();
@@ -115,7 +115,7 @@ public sealed class LiveDeepgramTests : IDisposable
 
         var run = Line("--ceiling-minutes", "5");
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain("array.wav");
         run.Error.ShouldContain("6");
         Landed().ShouldBeEmpty();
@@ -126,7 +126,7 @@ public sealed class LiveDeepgramTests : IDisposable
     {
         var run = Line("--ceiling-minutes", "5");
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain(audio.FullName);
     }
 
@@ -142,7 +142,7 @@ public sealed class LiveDeepgramTests : IDisposable
 
         var run = Line("--ceiling-minutes", "5");
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain("empty.wav");
         Landed().ShouldBeEmpty();
     }
@@ -159,12 +159,19 @@ public sealed class LiveDeepgramTests : IDisposable
         var asked = 0;
 
         var code = DeepgramCommands.Live(
-            Typed("--ceiling-minutes", "5"),
+            audio,
+            5,
+            into,
+            "es",
             output,
             () => null,
-            (_, _, _, _) => ++asked);
+            (_, _, _, _) =>
+            {
+                asked++;
+                return ExitCode.Ok;
+            });
 
-        code.ShouldBe(Cli.Ok);
+        code.ShouldBe(ExitCode.Ok);
         asked.ShouldBe(0);
         output.ToString().ShouldContain("not sent");
         Landed().ShouldBeEmpty();
@@ -187,17 +194,20 @@ public sealed class LiveDeepgramTests : IDisposable
         LiveRun? sent = null;
 
         var code = DeepgramCommands.Live(
-            Typed("--ceiling-minutes", "5"),
+            audio,
+            5,
+            into,
+            "es",
             output,
             () => "1",
             (run, _, language, _) =>
             {
                 sent = run;
                 language.ShouldBe("es");
-                return Cli.Ok;
+                return ExitCode.Ok;
             });
 
-        code.ShouldBe(Cli.Ok);
+        code.ShouldBe(ExitCode.Ok);
         sent.ShouldNotBeNull();
         sent!.Audio.Select(one => one.File.Name).ShouldBe(["meeting.wav"]);
         Landed().ShouldBeEmpty();
@@ -367,12 +377,15 @@ public sealed class LiveDeepgramTests : IDisposable
         using var output = new StringWriter();
 
         var code = DeepgramCommands.Live(
-            Typed("--ceiling-minutes", "5"),
+            audio,
+            5,
+            into,
+            "es",
             output,
             Nobody,
             (_, _, _, _) => throw new InvalidOperationException("Nothing was left to send."));
 
-        code.ShouldBe(Cli.Ok);
+        code.ShouldBe(ExitCode.Ok);
         output.ToString().ShouldContain("not sent");
         output.ToString().ShouldContain("a.wav");
     }
@@ -408,7 +421,7 @@ public sealed class LiveDeepgramTests : IDisposable
             Answering(DeepgramFixtures.TwoChannelOneVoiceMe),
             CancellationToken.None);
 
-        code.ShouldBe(Cli.Ok, output.ToString());
+        code.ShouldBe(ExitCode.Ok, output.ToString());
 
         var response = into.EnumerateFiles("*.json").ShouldHaveSingleItem();
         response.Name.ShouldStartWith("a-");
@@ -449,7 +462,7 @@ public sealed class LiveDeepgramTests : IDisposable
             Answering(DeepgramFixtures.TwoChannelOneVoiceMe),
             CancellationToken.None);
 
-        code.ShouldBe(Cli.Refused);
+        code.ShouldBe(ExitCode.Refused);
         output.ToString().ShouldContain("not held");
         output.ToString().ShouldContain("kept");
 
@@ -489,7 +502,7 @@ public sealed class LiveDeepgramTests : IDisposable
             },
             stopping.Token);
 
-        code.ShouldBe(Cli.Refused);
+        code.ShouldBe(ExitCode.Refused);
 
         var said = output.ToString();
         said.ShouldContain("stopped");
@@ -540,7 +553,7 @@ public sealed class LiveDeepgramTests : IDisposable
             },
             stopping.Token);
 
-        code.ShouldBe(Cli.Refused);
+        code.ShouldBe(ExitCode.Refused);
         asked.ShouldBe(["a.wav"]);
 
         var said = output.ToString();
@@ -579,7 +592,7 @@ public sealed class LiveDeepgramTests : IDisposable
 
         var run = Line("--ceiling-minutes", "5");
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain(into.FullName);
         run.Error.ShouldContain("could not be claimed");
         run.Error.ShouldContain(SendLock.FileName);
@@ -606,16 +619,19 @@ public sealed class LiveDeepgramTests : IDisposable
             using var output = new StringWriter();
 
             var code = DeepgramCommands.Live(
-                Typed("--ceiling-minutes", "5"),
+                audio,
+                5,
+                into,
+                "es",
                 output,
                 () => "1",
                 (_, _, _, _) =>
                 {
                     sent++;
-                    return Cli.Ok;
+                    return ExitCode.Ok;
                 });
 
-            code.ShouldBe(Cli.Ok, output.ToString());
+            code.ShouldBe(ExitCode.Ok, output.ToString());
         }
 
         sent.ShouldBe(2);
@@ -681,9 +697,8 @@ public sealed class LiveDeepgramTests : IDisposable
     /// asserted rather than written down.
     /// </summary>
     /// <remarks>
-    /// <c>DeepgramCommands.Live(Arguments, TextWriter)</c> and
-    /// <c>DeepgramCommands.TranscribeAgain(Arguments, TextWriter)</c> each bind this prompt's
-    /// keyboard and this machine's key, and each is <see langword="internal"/> — which keeps a
+    /// <c>DeepgramCommands.Commands()</c> binds this prompt's keyboard and this machine's key to
+    /// both commands, and is <see langword="internal"/> — which keeps a
     /// suite out only for as long as this repository has no <c>InternalsVisibleTo</c>. Several
     /// places state that in prose and nothing held it: one attribute in <c>Directory.Build.props</c>
     /// silently reopens it, and the failure would show up as a test that suddenly compiles.
@@ -796,10 +811,6 @@ public sealed class LiveDeepgramTests : IDisposable
 
     private Run Line(params string[] rest) => CommandLine.Of(
         ["deepgram-live", "--audio", audio.FullName, "--out", into.FullName, .. rest]);
-
-    /// <summary>The same line, parsed, for the overload that takes its keyboard and its sending.</summary>
-    private Arguments Typed(params string[] rest) => Arguments.Parse(
-        ["--audio", audio.FullName, "--out", into.FullName, .. rest]);
 
     private FileInfo Wav(string name, int seconds, params float[] levels) => ForeignWav.Steady(
         new FileInfo(Path.Combine(audio.FullName, name)), Rate, Rate * seconds, levels);

@@ -32,8 +32,8 @@ public class CommandLineTests
     {
         var run = CommandLine.Of();
 
-        run.Code.ShouldBe(Cli.Misused);
-        run.Error.ShouldContain("usage:");
+        run.Code.ShouldBe(ExitCode.Misused);
+        run.Error.ShouldContain("Usage:");
         run.Output.ShouldBeEmpty();
     }
 
@@ -42,7 +42,7 @@ public class CommandLineTests
     {
         var run = CommandLine.Of("transcribe", "--corpus", ".");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("transcribe");
     }
 
@@ -59,7 +59,7 @@ public class CommandLineTests
 
         var run = CommandLine.Of("check", "--corpus", corpus.Root.FullName, "--verify-content");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--verify-content");
     }
 
@@ -68,7 +68,7 @@ public class CommandLineTests
     {
         var run = CommandLine.Of("status");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain(Corpus.Option);
     }
 
@@ -83,7 +83,7 @@ public class CommandLineTests
 
         var run = CommandLine.Of("status", "--corpus", corpus.Root.FullName);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain(CorpusDatabase.DatabaseName);
         run.Error.ShouldContain("migrate");
         File.Exists(corpus.DatabasePath).ShouldBeFalse();
@@ -105,11 +105,11 @@ public class CommandLineTests
         }
 
         var refused = CommandLine.Of("rebuild", "--corpus", corpus.Root.FullName);
-        refused.Code.ShouldBe(Cli.Refused);
+        refused.Code.ShouldBe(ExitCode.Refused);
         refused.Error.ShouldContain("migrate");
 
         var status = CommandLine.Of("status", "--corpus", corpus.Root.FullName);
-        status.Code.ShouldBe(Cli.Ok, status.Error);
+        status.Code.ShouldBe(ExitCode.Ok, status.Error);
         status.Value("schema").ShouldContain("behind this build");
     }
 
@@ -135,7 +135,7 @@ public class CommandLineTests
 
         var run = CommandLine.Of("status", "--corpus", corpus.Root.FullName);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Value("meetings").ShouldBe("2 active");
         Labels(run.Output).ShouldBe(
             ["corpus", "schema", "meetings", "turns", "artifacts", "jobs"],
@@ -183,12 +183,12 @@ public class CommandLineTests
         File.WriteAllBytes(corpus.DatabasePath, []);
 
         var refused = CommandLine.Of("status", "--corpus", corpus.Root.FullName);
-        refused.Code.ShouldBe(Cli.Refused);
+        refused.Code.ShouldBe(ExitCode.Refused);
         refused.Error.ShouldContain("empty");
 
         var made = CommandLine.Of("migrate", "--corpus", corpus.Root.FullName);
 
-        made.Code.ShouldBe(Cli.Ok, made.Error);
+        made.Code.ShouldBe(ExitCode.Ok, made.Error);
         CommandLine.Of("status", "--corpus", corpus.Root.FullName).Value("meetings").ShouldBe("none");
     }
 
@@ -205,7 +205,7 @@ public class CommandLineTests
 
         var run = CommandLine.Of("status", "--corpus", corpus.Root.FullName);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain(corpus.DatabasePath);
         run.Error.ShouldContain("did not open as a corpus");
     }
@@ -226,7 +226,7 @@ public class CommandLineTests
 
         var run = CommandLine.Of("check", "--corpus", root);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Output.ShouldContain(imported.Value("transcript"));
         run.Output.ShouldContain($"{ArtifactState.Missing}");
     }
@@ -248,7 +248,7 @@ public class CommandLineTests
 
         var run = CommandLine.Of("sweep", "--corpus", root);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Output.ShouldContain("1 file(s) removed");
         File.Exists(unfinished).ShouldBeFalse();
         File.Exists(Path.Combine(root, imported.Value("transcript"))).ShouldBeTrue();
@@ -282,17 +282,17 @@ public class CommandLineTests
 
         var reported = CommandLine.Of("check", "--corpus", root);
 
-        reported.Code.ShouldBe(Cli.Refused);
+        reported.Code.ShouldBe(ExitCode.Refused);
         reported.Output.ShouldContain($"{ArtifactState.Superseded}");
 
         var run = CommandLine.Of("sweep", "--corpus", root);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Output.ShouldContain("1 file(s) removed");
         File.Exists(aside).ShouldBeFalse();
         File.Exists(Path.Combine(root, imported.Value("transcript"))).ShouldBeTrue();
 
-        CommandLine.Of("check", "--corpus", root).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("check", "--corpus", root).Code.ShouldBe(ExitCode.Ok);
     }
 
     /// <summary>
@@ -321,7 +321,7 @@ public class CommandLineTests
 
         var run = CommandLine.Of("sweep", "--corpus", root);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Output.ShouldContain("0 file(s) removed");
         run.Output.ShouldContain("1 left alone");
         run.Output.ShouldContain(imported.Value("transcript") + CorpusFiles.UnfinishedSuffix);
@@ -344,21 +344,21 @@ public class CommandLineTests
         var response = Path.Combine(root, imported.Value("response"));
 
         File.Delete(response);
-        CommandLine.Of("check", "--corpus", root).Code.ShouldBe(Cli.Refused);
+        CommandLine.Of("check", "--corpus", root).Code.ShouldBe(ExitCode.Refused);
 
         var restored = CommandLine.Of("restore", DeepgramFixtures.PathOf(Fixture), "--corpus", root);
 
-        restored.Code.ShouldBe(Cli.Ok, restored.Error);
+        restored.Code.ShouldBe(ExitCode.Ok, restored.Error);
         restored.Value("put back").ShouldBe(imported.Value("response"));
         File.Exists(response).ShouldBeTrue();
 
         var sound = CommandLine.Of("check", "--corpus", root, "--verify-contents");
-        sound.Code.ShouldBe(Cli.Ok, sound.Error);
+        sound.Code.ShouldBe(ExitCode.Ok, sound.Error);
         sound.Output.ShouldContain("Sound");
 
         // Twice is how somebody actually runs this, and the second one is not an error.
         var again = CommandLine.Of("restore", DeepgramFixtures.PathOf(Fixture), "--corpus", root);
-        again.Code.ShouldBe(Cli.Ok, again.Error);
+        again.Code.ShouldBe(ExitCode.Ok, again.Error);
         again.Value("in place").ShouldBe(imported.Value("response"));
     }
 
@@ -379,9 +379,9 @@ public class CommandLineTests
 
         var run = CommandLine.Of("restore", stranger, "--corpus", root);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain(stranger);
-        CommandLine.Of("check", "--corpus", root, "--verify-contents").Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("check", "--corpus", root, "--verify-contents").Code.ShouldBe(ExitCode.Ok);
     }
 
     /// <summary>
@@ -400,7 +400,7 @@ public class CommandLineTests
 
         var compacted = CommandLine.Of("compact", "--corpus", root);
 
-        compacted.Code.ShouldBe(Cli.Ok, compacted.Error);
+        compacted.Code.ShouldBe(ExitCode.Ok, compacted.Error);
         CommandLine.Of("search", spoken, "--corpus", root).Output.ShouldBe(before.Output);
     }
 
@@ -465,7 +465,7 @@ public class CommandLineTests
             .Select(line => line.TrimEnd('\r').Trim())
             .ToArray();
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         lines.ShouldContain(line => line.StartsWith("decision at turn #0,", StringComparison.Ordinal));
         lines.ShouldNotContain(line => line.StartsWith("turn #", StringComparison.Ordinal));
 
@@ -498,7 +498,7 @@ public class CommandLineTests
 
         var run = CommandLine.Of("search", "presupuesto AND", "--corpus", root);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain("presupuesto AND");
     }
 
@@ -511,7 +511,7 @@ public class CommandLineTests
 
         var run = CommandLine.Of("render", $"{Guid.NewGuid()}", "--corpus", root);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
     }
 
     [Fact]
@@ -523,7 +523,7 @@ public class CommandLineTests
 
         var run = CommandLine.Of("render", "the-one-about-the-orchard", "--corpus", root);
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("the-one-about-the-orchard");
     }
 
@@ -579,7 +579,7 @@ public class CommandLineTests
     /// </para>
     /// <para>
     /// The blocks and the card are still reported and the command still exits
-    /// <see cref="Cli.Refused"/>, and that is asserted rather than hidden: nothing removes a spool
+    /// <see cref="ExitCode.Refused"/>, and that is asserted rather than hidden: nothing removes a spool
     /// folder once the meeting is filed, so a corpus that has ever saved a meeting stands red until
     /// #90 ends it. What this card is about is that the mark is not one of the lines and that every
     /// line there is true.
@@ -609,7 +609,7 @@ public class CommandLineTests
 
         var run = CommandLine.Of("check", "--corpus", root);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Output.ShouldNotContain(SavingMark.FileName);
         run.Output.ShouldContain($"{ArtifactState.Spooled}");
         run.Output.ShouldContain(BlockSpool.FileFor(folder, AudioChannel.Loopback).Name);
@@ -665,10 +665,10 @@ public class CommandLineTests
 
         var run = CommandLine.Of(line);
 
-        run.Code.ShouldBe(Cli.Misused, run.Error);
+        run.Code.ShouldBe(ExitCode.Misused, run.Error);
         run.Error.ShouldContain(flag);
         run.Error.ShouldContain("--meeting");
-        run.Error.ShouldContain("usage:");
+        run.Error.ShouldContain("Usage:");
     }
 
     /// <summary>
@@ -680,10 +680,7 @@ public class CommandLineTests
     /// The theory above gives one flag at a time, so nothing held the joined sentence a person
     /// actually reads. <c>--language</c> and <c>--context</c> are the pair, and the choice matters:
     /// they are first and second alphabetically, so a fold order that disagreed with the sentence
-    /// order would show up here. This is also the one place proving
-    /// <see cref="Arguments.EnsureNothingLeftOver(string)"/>'s <c>because</c> sentence really reaches
-    /// <c>import-response</c>'s refusal and not only the direct unit test against
-    /// <see cref="Arguments"/> below.
+    /// order would show up here.
     /// </remarks>
     [Fact]
     public void Two_flags_a_meeting_already_answers_are_named_in_one_sentence_and_in_order()
@@ -700,52 +697,26 @@ public class CommandLineTests
             "--context",
             "presupuesto");
 
-        run.Code.ShouldBe(Cli.Misused, run.Error);
+        run.Code.ShouldBe(ExitCode.Misused, run.Error);
         run.Error.ShouldContain("This command takes no --context, --language.");
         run.Error.ShouldContain(
             "already says when it was, what it was recorded as and what was spoken in it.");
     }
 
     /// <summary>
-    /// A refusal built with <see cref="Arguments.EnsureNothingLeftOver(string)"/> names the unread
-    /// flags and carries the sentence saying why, rather than one or the other.
-    /// </summary>
-    /// <remarks>
-    /// Direct against <see cref="Arguments"/> and not through a command line: this is the overload's
-    /// own contract, and the sentence is appended once, after the flags, and not folded into them.
-    /// </remarks>
-    [Fact]
-    public void A_command_that_reads_none_of_a_flag_says_why_as_well_as_which()
-    {
-        var arguments = Arguments.Parse(["--title", "x", "--context", "y"]);
-
-        var refusal = Should.Throw<UsageException>(
-            () => arguments.EnsureNothingLeftOver("Because the corpus already says."));
-
-        refusal.Message.ShouldContain("--context");
-        refusal.Message.ShouldContain("--title");
-        refusal.Message.ShouldContain("Because the corpus already says.");
-    }
-
-    /// <summary>
-    /// The usage is the only place somebody standing at a prompt would find the flag, and the only
+    /// The help is the only place somebody standing at a prompt would find the flag, and the only
     /// place that says the two halves are alternatives rather than options to mix.
     /// </summary>
     [Fact]
-    public void Import_response_usage_names_both_halves_as_alternatives()
+    public void Import_response_help_names_both_halves_as_alternatives()
     {
-        var line = Cli.Usage()
-            .Split(Environment.NewLine)
-            .Select(text => text.Trim())
-            .Single(text => text.StartsWith("import-response ", StringComparison.Ordinal));
+        var help = CommandLine.Of("import-response", "--help");
 
-        // The pipe and not just the flag. A usage that listed `[--meeting <id>]` beside
-        // `[--started-at <instant>]` would name everything this asserts and say the one thing that
-        // is not true — that a line may carry both.
-        line.ShouldContain("--meeting");
-        line.ShouldContain("|");
-        line.ShouldContain("--started-at");
-        line.ShouldContain("--profile");
+        help.Code.ShouldBe(ExitCode.Ok, help.Error);
+        help.Output.ShouldContain("--meeting");
+        help.Output.ShouldContain("--started-at");
+        help.Output.ShouldContain("--profile");
+        help.Output.ShouldContain("without --meeting");
     }
 
     /// <summary>A file beside a recording's blocks, put there without the engine.</summary>

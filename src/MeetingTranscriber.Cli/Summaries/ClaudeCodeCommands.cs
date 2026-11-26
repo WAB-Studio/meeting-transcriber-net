@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Text.Json;
 
 using MeetingTranscriber.Domain.Audio;
@@ -27,11 +28,25 @@ public static class ClaudeCodeCommands
     private const string NotKnownToBeRead =
         "not a test: the installed CLI's --help does not say it reads this from above its working directory";
 
-    public static int Live(Arguments arguments, TextWriter output)
+    internal static Command Command()
     {
-        var folder = new DirectoryInfo(Path.GetFullPath(arguments.Required("--out")));
-        arguments.EnsureNothingLeftOver();
+        var folder = new Option<DirectoryInfo>("--out")
+        {
+            Description = "a new folder, outside any tree holding a CLAUDE.md, such as one under %TEMP%",
+            Required = true,
+        };
 
+        return new Command(
+            "claude-live",
+            "run the real Claude Code once over a made-up meeting, with sentinels planted around it, and say which "
+            + "of them reached the run — spends one run of this machine's Claude plan when the refusals hold")
+        {
+            folder,
+        }.Does((parsed, output) => Live(parsed.GetRequiredValue(folder), output));
+    }
+
+    public static ExitCode Live(DirectoryInfo folder, TextWriter output)
+    {
         if (folder.Exists && folder.EnumerateFileSystemInfos().Any())
         {
             throw new CommandException(
@@ -150,7 +165,7 @@ public static class ClaudeCodeCommands
             throw new CommandException("Claude Code did not answer, so nothing was measured. See " + ReportName + ".");
         }
 
-        return leaks.Count == 0 ? Cli.Ok : throw new CommandException($"Reached the run: {string.Join("; ", leaks)}.");
+        return leaks.Count == 0 ? ExitCode.Ok : throw new CommandException($"Reached the run: {string.Join("; ", leaks)}.");
     }
 
     private static string SaidBy(SummaryProviderAnswer answer) => answer switch
