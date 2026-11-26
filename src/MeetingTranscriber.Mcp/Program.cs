@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.CommandLine.Help;
 
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Mcp;
@@ -53,5 +52,5 @@ foreach (var wrong in parsed.Errors)
     Console.Error.WriteLine(wrong.Message);
 }
 
-new HelpBuilder(100).Write(root, Console.Error);
+root.Parse(["--help"]).Invoke(new InvocationConfiguration { Output = Console.Error });
 return 2;

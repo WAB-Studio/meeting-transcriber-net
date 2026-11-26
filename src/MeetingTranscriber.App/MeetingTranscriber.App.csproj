@@ -61,14 +61,20 @@
         <Source>%(_FaceFile.FullPath)</Source>
       </_FaceFileInPackage>
       <_FaceFileInPackage Remove="@(ResolvedFileToPublish->'%(RelativePath)')" />
-      <ResolvedFileToPublish Include="@(_FaceFileInPackage->'%(Source)')">
-        <RelativePath>%(_FaceFileInPackage.Identity)</RelativePath>
+    </ItemGroup>
+    <!-- A package both faces depend on ships once. -->
+    <RemoveDuplicates Inputs="@(_FaceFileInPackage)">
+      <Output TaskParameter="Filtered" ItemName="_FaceFileOnce" />
+    </RemoveDuplicates>
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(_FaceFileOnce->'%(Source)')">
+        <RelativePath>%(_FaceFileOnce.Identity)</RelativePath>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </ResolvedFileToPublish>
     </ItemGroup>
     <!-- The debug layout registered from bin carries the same manifest, so it needs the executables too. -->
-    <Copy SourceFiles="@(_FaceFileInPackage->'%(Source)')"
-          DestinationFiles="@(_FaceFileInPackage->'$(OutDir)%(Identity)')"
+    <Copy SourceFiles="@(_FaceFileOnce->'%(Source)')"
+          DestinationFiles="@(_FaceFileOnce->'$(OutDir)%(Identity)')"
           SkipUnchangedFiles="true">
       <Output TaskParameter="CopiedFiles" ItemName="FileWrites" />
     </Copy>

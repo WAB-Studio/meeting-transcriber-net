@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.CommandLine.Help;
 
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Cli.Audio;
@@ -38,8 +37,6 @@ public sealed class UsageException(string message) : Exception(message);
 // Every command calls the same services the application uses; there is no second pipeline here.
 public static class Cli
 {
-    private const int HelpWidth = 100;
-
     public static int Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter error)
     {
         RootCommand root = new("Records meetings, transcribes them with Deepgram and keeps them as a local corpus.");
@@ -66,7 +63,7 @@ public static class Cli
 
         if (parsed.Errors.Count > 0)
         {
-            return (int)Misused(at, [.. parsed.Errors.Select(wrong => wrong.Message)], error);
+            return (int)Misused(root, at, [.. parsed.Errors.Select(wrong => wrong.Message)], error);
         }
 
         try
@@ -80,7 +77,7 @@ public static class Cli
         }
         catch (UsageException misused)
         {
-            return (int)Misused(at, [misused.Message], error);
+            return (int)Misused(root, at, [misused.Message], error);
         }
         catch (Exception refused) when (IsRefusal(refused))
         {
@@ -90,7 +87,7 @@ public static class Cli
     }
 
     // A line that may carry a secret is never quoted back, in any spelling.
-    private static ExitCode Misused(Command at, IReadOnlyList<string> said, TextWriter error)
+    private static ExitCode Misused(RootCommand root, Command at, IReadOnlyList<string> said, TextWriter error)
     {
         IReadOnlyList<string> lines = at.Name == KeyCommands.Name ? [KeyCommands.SecretLineMessage] : said;
         foreach (var line in lines)
@@ -99,7 +96,8 @@ public static class Cli
         }
 
         error.WriteLine();
-        new HelpBuilder(HelpWidth).Write(at, error);
+        string[] asking = at == root ? ["--help"] : [at.Name, "--help"];
+        root.Parse(asking).Invoke(new InvocationConfiguration { Output = error });
         return ExitCode.Misused;
     }
 

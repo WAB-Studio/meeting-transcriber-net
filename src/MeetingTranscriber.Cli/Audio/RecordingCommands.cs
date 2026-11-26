@@ -37,7 +37,7 @@ public static class RecordingCommands
         }.Does((parsed, output) => Record(
             new Corpus(parsed.GetRequiredValue(corpus)),
             parsed.GetValue(seconds),
-            parsed.GetRequiredValue(language),
+            parsed.GetRequiredValue(language)!,
             parsed.GetValue(microphone),
             parsed.GetValue(program),
             parsed.GetValue(pauseAt),
