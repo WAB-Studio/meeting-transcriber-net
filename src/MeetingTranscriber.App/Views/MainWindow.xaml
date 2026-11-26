@@ -56,7 +56,8 @@
                 </Canvas>
             </Viewbox>
 
-            <TextBlock x:Uid="Shell_TheApplicationsName"
+            <TextBlock
+                x:Name="TheApplicationsName"
                 Grid.Column="2"
                 VerticalAlignment="Center"
                 Style="{StaticResource SectionText}" />

@@ -6,6 +6,12 @@ namespace MeetingTranscriber.App.Views;
 
 public sealed partial class MainWindow : Window
 {
+#if DEBUG
+    private const string Build = " (Dev)";
+#else
+    private const string Build = "";
+#endif
+
     private readonly INavigationService _navigation = App.GetService<INavigationService>();
     private IReadOnlyList<PixelRect> _caption = [];
     private PackagingChecksWindow? _checks;
@@ -16,7 +22,8 @@ public sealed partial class MainWindow : Window
         ViewModel = App.GetService<ShellViewModel>();
         InitializeComponent();
 
-        Title = "Common_TheApplicationsName".GetLocalized();
+        Title = "Common_TheApplicationsName".GetLocalized() + Build;
+        TheApplicationsName.Text = Title;
         AppWindow.SetIcon(App.IconPath);
         App.GetService<IThemeService>().Apply(this);
         ExtendTheBarIntoTheTitleBar();

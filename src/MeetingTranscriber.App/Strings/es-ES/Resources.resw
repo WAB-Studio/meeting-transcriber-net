@@ -868,10 +868,13 @@
     <value>se cortó a las {0}</value>
   </data>
   <data name="Recorder_Language.PlaceholderText" xml:space="preserve">
-    <value>Idioma</value>
+    <value>Idioma de la reunión</value>
   </data>
   <data name="Recorder_Language.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Idioma</value>
+    <value>Idioma de la reunión</value>
+  </data>
+  <data name="Recorder_Language.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>El idioma que se habla en la reunión, el que Deepgram transcribe. Se recuerda para la próxima reunión.</value>
   </data>
   <data name="Recorder_LettingBothSourcesGo" xml:space="preserve">
     <value>Cerrando la grabación…</value>
@@ -896,6 +899,9 @@
   </data>
   <data name="Recorder_PackagingChecks" xml:space="preserve">
     <value>Comprobaciones de empaquetado</value>
+  </data>
+  <data name="Recorder_PickTheSpokenLanguage" xml:space="preserve">
+    <value>Elige el idioma de la reunión para empezar.</value>
   </data>
   <data name="Recorder_Record.Content" xml:space="preserve">
     <value>Empezar a grabar</value>
@@ -1292,9 +1298,6 @@
   </data>
   <data name="Shell_Settings.Content" xml:space="preserve">
     <value>Configuración</value>
-  </data>
-  <data name="Shell_TheApplicationsName.Text" xml:space="preserve">
-    <value>Meeting Transcriber</value>
   </data>
   <data name="SpeakerNames_Cancel.Content" xml:space="preserve">
     <value>Cancelar</value>

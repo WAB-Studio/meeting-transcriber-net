@@ -82,6 +82,14 @@
                     </Grid>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource BodyText}"
+                            Foreground="{ThemeResource SecondaryTextBrush}"
+                            AutomationProperties.LiveSetting="Polite"
+                            Text="{x:Bind ViewModel.RecordWaitsFor, Mode=OneWay}"
+                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.RecordWaitsFor), Mode=OneWay}" />
                         <Button
                             VerticalAlignment="Center"
                             Style="{StaticResource ASteeringPress}"

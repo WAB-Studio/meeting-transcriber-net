@@ -122,6 +122,9 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     public partial bool CanRecord { get; private set; }
 
     [ObservableProperty]
+    public partial string RecordWaitsFor { get; private set; } = string.Empty;
+
+    [ObservableProperty]
     public partial bool CanPause { get; private set; }
 
     [ObservableProperty]
@@ -292,6 +295,9 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         IsNextMeetingShown = !_finishing;
 
         CanRecord = IsChoosing && IsSettled;
+        RecordWaitsFor = IsChoosing && _microphone is not null && _source is not null && !CanRecord
+            ? "Recorder_PickTheSpokenLanguage".GetLocalized()
+            : string.Empty;
         CanPause = IsRecording;
         CanStop = IsRecording;
         PauseLabel = paused ? "Recorder_Resume".GetLocalized() : "Common_Pause".GetLocalized();
