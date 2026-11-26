@@ -1,6 +1,8 @@
 ﻿using MeetingTranscriber.Domain.Audio;
 
 using NAudio.Wave;
+using MeetingTranscriber.Audio.Spool;
+using MeetingTranscriber.Audio.Timeline;
 using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Tests;

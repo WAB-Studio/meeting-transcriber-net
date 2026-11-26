@@ -1,3 +1,5 @@
+using MeetingTranscriber.Audio.Timeline;
+
 namespace MeetingTranscriber.Audio.Tests;
 
 public class FramePositionsTests

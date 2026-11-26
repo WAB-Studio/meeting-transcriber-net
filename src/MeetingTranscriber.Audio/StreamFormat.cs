@@ -8,11 +8,18 @@ public sealed record StreamFormat(int SampleRate, int Channels, int BitsPerSampl
 {
     public int BytesPerSample => BitsPerSample / 8;
 
+    // WASAPI hands formats over as WAVE_FORMAT_EXTENSIBLE; only its PCM and float subformats are read.
     public static StreamFormat Of(WaveFormat format)
     {
-        ArgumentNullException.ThrowIfNull(format);
-
-        var plain = format is WaveFormatExtensible extensible ? Plain(extensible) : format;
+        WaveFormat plain;
+        try
+        {
+            plain = format is WaveFormatExtensible extensible ? extensible.ToStandardWaveFormat() : format;
+        }
+        catch (InvalidOperationException unknown)
+        {
+            throw new AudioCaptureException($"A device handed over a format this build cannot read: {format}", unknown);
+        }
 
         var encoding = plain.Encoding switch
         {
@@ -28,17 +35,4 @@ public sealed record StreamFormat(int SampleRate, int Channels, int BitsPerSampl
     public override string ToString() => string.Create(
         CultureInfo.InvariantCulture,
         $"{SampleRate} Hz, {Channels} ch, {BitsPerSample} bit {(Encoding is SampleEncoding.IeeeFloat ? "float" : "pcm")}");
-
-    private static WaveFormat Plain(WaveFormatExtensible extensible)
-    {
-        try
-        {
-            return extensible.ToStandardWaveFormat();
-        }
-        catch (InvalidOperationException unknown)
-        {
-            throw new AudioCaptureException(
-                $"A device handed over a format this build cannot read: {extensible}", unknown);
-        }
-    }
 }

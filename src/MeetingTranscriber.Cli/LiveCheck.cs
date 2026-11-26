@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;

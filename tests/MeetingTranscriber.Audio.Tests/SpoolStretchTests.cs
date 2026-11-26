@@ -1,3 +1,5 @@
+using MeetingTranscriber.Audio.Spool;
+using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Domain.Audio;
 
 using NAudio.Wave;

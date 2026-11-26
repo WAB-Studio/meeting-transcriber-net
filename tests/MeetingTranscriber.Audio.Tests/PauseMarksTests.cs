@@ -1,3 +1,4 @@
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Audio.Tests;

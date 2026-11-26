@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using MeetingTranscriber.Audio.Playback;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Recording;
@@ -14,7 +15,7 @@ namespace MeetingTranscriber.App.ViewModels;
 public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 {
     private readonly DispatcherQueueTimer _timer;
-    private Playback? _playing;
+    private AudioPlayer? _playing;
     private bool _moving;
     private double _volumeBeforeMute = 100;
 
@@ -85,7 +86,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
         try
         {
-            _playing = Playback.Of(file);
+            _playing = AudioPlayer.Of(file);
         }
         catch (Exception wont) when (ScreenFailures.Reportable(wont))
         {

@@ -1,3 +1,4 @@
+using MeetingTranscriber.Audio.Timeline;
 using MeetingTranscriber.Domain.Audio;
 
 namespace MeetingTranscriber.Audio.Tests;

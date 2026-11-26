@@ -1,3 +1,4 @@
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Domain.Audio;

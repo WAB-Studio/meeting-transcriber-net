@@ -1,3 +1,5 @@
+using MeetingTranscriber.Audio.Spool;
+
 namespace MeetingTranscriber.Audio.Tests;
 
 public sealed class ReadingMarkTests : IDisposable

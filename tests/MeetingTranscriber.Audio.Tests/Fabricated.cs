@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Audio.Capture;
 

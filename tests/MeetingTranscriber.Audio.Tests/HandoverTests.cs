@@ -1,3 +1,5 @@
+using MeetingTranscriber.Audio.Capture;
+
 namespace MeetingTranscriber.Audio.Tests;
 
 public class HandoverTests

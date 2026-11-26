@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using MeetingTranscriber.Audio.Playback;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Infrastructure.Meetings;
@@ -135,7 +136,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, SpeakerNam
     private readonly Dictionary<string, Guid?> _draft = new(StringComparer.Ordinal);
     private Guid? _meeting;
     private MeetingSpeakers? _heard;
-    private Playback? _playing;
+    private AudioPlayer? _playing;
     private VoiceClip? _current;
 
     public ObservableCollection<VoiceCard> Voices { get; } = [];
@@ -268,7 +269,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, SpeakerNam
 
         try
         {
-            _playing = Playback.Of(file);
+            _playing = AudioPlayer.Of(file);
         }
         catch (Exception wont) when (ScreenFailures.Reportable(wont))
         {

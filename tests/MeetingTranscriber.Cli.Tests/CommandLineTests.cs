@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Meetings;

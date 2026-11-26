@@ -1,7 +1,9 @@
-﻿using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio;
 
+// Windows neither answered nor refused within the deadline: a driver or the audio service is stuck.
+// The thread inside it is abandoned, never waited on again.
 public sealed class AudioDeviceWedgedException : AudioCaptureException
 {
     public AudioDeviceWedgedException(string message)

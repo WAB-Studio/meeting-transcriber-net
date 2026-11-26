@@ -2,37 +2,20 @@ using System.Buffers.Binary;
 
 namespace MeetingTranscriber.Audio;
 
+// The two sample formats this build reads (what WASAPI's mix format and the interchange WAV are):
+// 32-bit float and 16-bit PCM. Non-finite samples count as silence, so one NaN cannot poison a mix.
 public static class Samples
 {
     internal delegate float Reader(ReadOnlySpan<byte> sample);
 
-    public static int FramesIn(int bytes, StreamFormat format)
-    {
-        ArgumentNullException.ThrowIfNull(format);
-
-        var frame = format.BytesPerSample * format.Channels;
-        if (frame <= 0 || (bytes % frame) != 0)
-        {
-            throw new AudioCaptureException($"A block of {bytes} bytes is not whole frames of {format}.");
-        }
-
-        return bytes / frame;
-    }
+    public static int FramesIn(int bytes, StreamFormat format) => bytes / (format.BytesPerSample * format.Channels);
 
     public static void ToMono(ReadOnlySpan<byte> block, StreamFormat format, Span<float> mono)
     {
-        ArgumentNullException.ThrowIfNull(format);
-
-        var frames = FramesIn(block.Length, format);
-        if (mono.Length < frames)
-        {
-            throw new AudioCaptureException(
-                $"{frames} frames do not fit in room for {mono.Length}.");
-        }
-
         var read = ReaderFor(format);
         var width = format.BytesPerSample;
         var channels = format.Channels;
+        var frames = FramesIn(block.Length, format);
 
         for (var frame = 0; frame < frames; frame++)
         {
@@ -41,7 +24,6 @@ public static class Samples
             for (var channel = 0; channel < channels; channel++)
             {
                 var sample = read(block.Slice(offset + (channel * width), width));
-
                 sum += float.IsFinite(sample) ? sample : 0f;
             }
 
@@ -51,11 +33,6 @@ public static class Samples
 
     public static void ToPcm16(ReadOnlySpan<float> mono, Span<short> pcm)
     {
-        if (pcm.Length < mono.Length)
-        {
-            throw new AudioCaptureException($"{mono.Length} samples do not fit in room for {pcm.Length}.");
-        }
-
         for (var index = 0; index < mono.Length; index++)
         {
             var sample = mono[index];
@@ -65,18 +42,10 @@ public static class Samples
         }
     }
 
-    internal static Reader ReaderFor(StreamFormat format)
+    internal static Reader ReaderFor(StreamFormat format) => (format.Encoding, format.BitsPerSample) switch
     {
-        ArgumentNullException.ThrowIfNull(format);
-
-        return (format.Encoding, format.BitsPerSample) switch
-        {
-            (SampleEncoding.IeeeFloat, 32) => sample => BinaryPrimitives.ReadSingleLittleEndian(sample),
-
-            (SampleEncoding.Pcm, 16) => sample =>
-                BinaryPrimitives.ReadInt16LittleEndian(sample) / -(float)short.MinValue,
-
-            _ => throw new AudioCaptureException($"This build cannot read {format}."),
-        };
-    }
+        (SampleEncoding.IeeeFloat, 32) => sample => BinaryPrimitives.ReadSingleLittleEndian(sample),
+        (SampleEncoding.Pcm, 16) => sample => BinaryPrimitives.ReadInt16LittleEndian(sample) / -(float)short.MinValue,
+        _ => throw new AudioCaptureException($"This build cannot read {format}."),
+    };
 }

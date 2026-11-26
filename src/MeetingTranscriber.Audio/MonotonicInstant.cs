@@ -1,8 +1,10 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 namespace MeetingTranscriber.Audio;
 
-public readonly record struct MonotonicInstant : IComparable<MonotonicInstant>
+// The QPC clock WASAPI stamps every packet with, in 100 ns ticks. Kept in raw ticks rather than
+// domain milliseconds: drift is parts per million, and rounding each packet would bury it.
+public readonly record struct MonotonicInstant
 {
     public const long TicksPerSecond = 10_000_000;
 
@@ -17,15 +19,9 @@ public readonly record struct MonotonicInstant : IComparable<MonotonicInstant>
 
     public long Since(MonotonicInstant earlier) => Ticks - earlier.Ticks;
 
-    public int CompareTo(MonotonicInstant other) => Ticks.CompareTo(other.Ticks);
-
     public override string ToString() => $"{Ticks / (double)TicksPerSecond:0.000} s";
 
     public static bool operator <(MonotonicInstant left, MonotonicInstant right) => left.Ticks < right.Ticks;
 
     public static bool operator >(MonotonicInstant left, MonotonicInstant right) => left.Ticks > right.Ticks;
-
-    public static bool operator <=(MonotonicInstant left, MonotonicInstant right) => left.Ticks <= right.Ticks;
-
-    public static bool operator >=(MonotonicInstant left, MonotonicInstant right) => left.Ticks >= right.Ticks;
 }

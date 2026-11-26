@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Audio.Devices;

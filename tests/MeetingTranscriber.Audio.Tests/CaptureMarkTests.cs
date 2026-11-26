@@ -1,4 +1,5 @@
 ﻿using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Audio.Devices;
 
 namespace MeetingTranscriber.Audio.Tests;
