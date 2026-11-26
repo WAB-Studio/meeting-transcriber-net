@@ -300,8 +300,7 @@ public static class Cli
         or DeepgramCallException
         or DeepgramKeyException
         or AudioContractException
-        or ArtifactWriteException
-        or ArtifactRestoreException
+        or ArtifactException
         or RecordingException
         or SqliteException
         or DbUpdateException

@@ -454,14 +454,7 @@ public static class AudioIntake
             return null;
         }
 
-        try
-        {
-            return MeetingManifest.Read(card);
-        }
-        catch (ManifestException)
-        {
-            return null;
-        }
+        return MeetingManifest.Read(card);
     }
 
     /// <summary>

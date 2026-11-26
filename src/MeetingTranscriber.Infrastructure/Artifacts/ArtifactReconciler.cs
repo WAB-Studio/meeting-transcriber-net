@@ -29,9 +29,7 @@ public sealed record SweepResult(IReadOnlyList<string> Removed, IReadOnlyList<st
 
 public static class ArtifactReconciler
 {
-    public static IReadOnlyList<ArtifactFinding> Check(
-        CorpusDbContext context,
-        bool verifyContents = false)
+    public static IReadOnlyList<ArtifactFinding> Check(CorpusDbContext context, bool verifyContents)
     {
         var root = context.Root;
         var findings = new List<ArtifactFinding>();
@@ -45,6 +43,8 @@ public static class ArtifactReconciler
             })
             .ToList();
 
+        // The disk spells a name in whatever case it likes and the row keeps the case it was written
+        // with; on NTFS those are one file.
         var known = new HashSet<string>(CorpusFiles.PathComparer);
 
         foreach (var artifact in recorded.OrderBy(artifact => artifact.RelativePath, StringComparer.Ordinal))
@@ -97,12 +97,14 @@ public static class ArtifactReconciler
             var relativePath = CorpusFiles.RelativePathOf(root, file);
             try
             {
+                // A read-only bit from a backup medium refuses the delete just as a live handle does.
                 file.IsReadOnly = false;
                 File.Delete(file.FullName);
                 removed.Add(relativePath);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
+                // Beside a running app this is a write still in progress holding its temporary.
                 left.Add(relativePath);
             }
         }
@@ -144,12 +146,9 @@ public static class ArtifactReconciler
                 continue;
             }
 
-            if (known.Contains(relativePath))
-            {
-                continue;
-            }
-
-            if (CorpusFiles.IsBeingRemoved(relativePath))
+            // Being removed is a discarded recording whose delete did not finish: nothing offers or
+            // cleans it, so a finding about it would never go away.
+            if (known.Contains(relativePath) || CorpusFiles.IsBeingRemoved(relativePath))
             {
                 continue;
             }
@@ -210,11 +209,7 @@ public static class ArtifactReconciler
             "a playable copy in the spool, and no artifact row points at this file; if it was "
             + "poured out of this folder's blocks, a recovery is about them and not about this"),
 
-        SpoolFile.Unknown => null,
-
-        SpoolFile.Mark => throw new ArgumentOutOfRangeException(
-            nameof(what), what, "A mark is answered by not being reported at all, before this."),
-        _ => throw new ArgumentOutOfRangeException(nameof(what), what, "Unknown kind of spool file."),
+        _ => null,
     };
 
     private static IEnumerable<FileInfo> Walk(DirectoryInfo root) =>

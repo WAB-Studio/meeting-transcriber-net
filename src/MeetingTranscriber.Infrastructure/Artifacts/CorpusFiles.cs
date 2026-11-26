@@ -16,38 +16,22 @@ public static class CorpusFiles
 
     public static StringComparer PathComparer => StringComparer.OrdinalIgnoreCase;
 
-    public static string PathFor(Guid meetingId, string name) =>
-        $"{Meetings}/{meetingId}/{Named(name)}";
+    public static string PathFor(Guid meetingId, string name) => $"{Meetings}/{meetingId}/{name}";
 
-    public static DirectoryInfo SpoolFolderFor(DirectoryInfo root, Guid meetingId)
-    {
-        return new DirectoryInfo(Path.Combine(root.FullName, Spool, meetingId.ToString()));
-    }
+    public static DirectoryInfo SpoolFolderFor(DirectoryInfo root, Guid meetingId) =>
+        new(Path.Combine(root.FullName, Spool, meetingId.ToString()));
 
-    public static DirectoryInfo SpoolRootIn(DirectoryInfo root)
-    {
-        return new DirectoryInfo(Path.Combine(root.FullName, Spool));
-    }
+    public static DirectoryInfo SpoolRootIn(DirectoryInfo root) => new(Path.Combine(root.FullName, Spool));
 
-    public static FileInfo Locate(DirectoryInfo root, string relativePath)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
+    // Stored paths separate with '/' on every machine.
+    public static FileInfo Locate(DirectoryInfo root, string relativePath) =>
+        new(Path.Combine(root.FullName, relativePath.Replace('/', Path.DirectorySeparatorChar)));
 
-        return new FileInfo(Path.Combine(root.FullName, relativePath.Replace('/', Path.DirectorySeparatorChar)));
-    }
-
-    public static string RelativePathOf(DirectoryInfo root, FileInfo file)
-    {
-        return Path.GetRelativePath(root.FullName, file.FullName).Replace('\\', '/');
-    }
+    public static string RelativePathOf(DirectoryInfo root, FileInfo file) =>
+        Path.GetRelativePath(root.FullName, file.FullName).Replace('\\', '/');
 
     public static bool IsUnfinished(string relativePath) =>
-        relativePath is not null
-        && relativePath.EndsWith(UnfinishedSuffix, StringComparison.OrdinalIgnoreCase);
-
-    public static bool IsSuperseded(string relativePath) =>
-        relativePath is not null
-        && relativePath.EndsWith(SupersededSuffix, StringComparison.OrdinalIgnoreCase);
+        relativePath.EndsWith(UnfinishedSuffix, StringComparison.OrdinalIgnoreCase);
 
     internal static bool IsBeingRemoved(string relativePath)
     {
@@ -73,11 +57,12 @@ public static class CorpusFiles
 
     internal static FileInfo? DestinationOfSuperseded(FileInfo aside)
     {
-        if (aside.Directory is not { } folder || !IsSuperseded(aside.Name))
+        if (aside.Directory is not { } folder || !aside.Name.EndsWith(SupersededSuffix, StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
 
+        // A superseded copy is named <destination>.<guid N>.superseded; anything else is not ours.
         var named = aside.Name[..^SupersededSuffix.Length];
         var token = named.LastIndexOf('.');
 
@@ -86,72 +71,16 @@ public static class CorpusFiles
             : null;
     }
 
-    public static void EnsureBelongsTo(Guid meetingId, string relativePath)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
-
-        if (relativePath.Contains('\\', StringComparison.Ordinal))
-        {
-            throw new ArgumentException(
-                $"'{relativePath}' is a Windows path. A stored path separates with '/' on every machine.",
-                nameof(relativePath));
-        }
-
-        if (Path.IsPathRooted(relativePath)
-            || relativePath.Split('/').Any(part => part is "" or "." or ".."))
-        {
-            throw new ArgumentException(
-                $"'{relativePath}' is not a path inside the corpus.", nameof(relativePath));
-        }
-
-        if (IsUnfinished(relativePath))
-        {
-            throw new ArgumentException(
-                $"'{relativePath}' ends in '{UnfinishedSuffix}', which names a write that never finished.",
-                nameof(relativePath));
-        }
-
-        if (IsSuperseded(relativePath))
-        {
-            throw new ArgumentException(
-                $"'{relativePath}' ends in '{SupersededSuffix}', which names the copy a replace "
-                + "moved out of the way.",
-                nameof(relativePath));
-        }
-
-        var mine = $"{Meetings}/{meetingId}/";
-        var spooled = $"{Spool}/{meetingId}/";
-        if (!relativePath.StartsWith(mine, StringComparison.Ordinal)
-            && !relativePath.StartsWith(spooled, StringComparison.Ordinal))
-        {
-            throw new ArgumentException(
-                $"'{relativePath}' is not under '{mine}' or '{spooled}', so nothing that walks "
-                + $"meeting {meetingId} would find it.",
-                nameof(relativePath));
-        }
-    }
-
     public static string Sha256Of(FileInfo file)
     {
         using var stream = file.OpenRead();
         return Sha256Of(stream);
     }
 
-    public static string Sha256Of(Stream content)
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(content));
-    }
+    public static string Sha256Of(Stream content) => Convert.ToHexStringLower(SHA256.HashData(content));
 
     private static string[] Segments(string relativePath) => relativePath.Split('/');
 
-    private static string Named(string name)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return name;
-    }
-
-    private static FileInfo Beside(FileInfo destination, string suffix)
-    {
-        return new FileInfo($"{destination.FullName}.{Guid.NewGuid():n}{suffix}");
-    }
+    private static FileInfo Beside(FileInfo destination, string suffix) =>
+        new($"{destination.FullName}.{Guid.NewGuid():n}{suffix}");
 }

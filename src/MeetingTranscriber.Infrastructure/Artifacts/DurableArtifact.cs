@@ -7,7 +7,7 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Artifacts;
 
-public sealed class ArtifactWriteException(string message) : Exception(message);
+public sealed class ArtifactException(string message) : Exception(message);
 
 public static class DurableArtifact
 {
@@ -23,6 +23,8 @@ public static class DurableArtifact
         return staged.Commit(now);
     }
 
+    // Takes a file already standing at its destination without rewriting it: a finish cut off
+    // between the rename and the commit leaves exactly that, and the caller has just hashed it.
     public static Artifact Adopt(
         CorpusDbContext context,
         Guid meetingId,
@@ -32,33 +34,6 @@ public static class DurableArtifact
         string sha256,
         UtcTimestamp now)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sha256);
-        CorpusFiles.EnsureBelongsTo(meetingId, relativePath);
-
-        if (kind.MayBeReplaced())
-        {
-            throw new ArtifactWriteException(
-                $"A {kind} may not be adopted. This method's whole safety argument is that the "
-                + "caller has just produced the bytes it is claiming from something that makes the "
-                + "same file every time — true of a kind never rewritten, and not a reason to trust "
-                + "a file blind for a kind the corpus can freely replace.");
-        }
-
-        if (context.Artifacts.Any(row => row.MeetingId == meetingId && row.RelativePath == relativePath))
-        {
-            throw new ArtifactWriteException(
-                $"'{relativePath}' already has a row. Adopting is for a file the corpus has never "
-                + "heard of, and this one is not that.");
-        }
-
-        var file = CorpusFiles.Locate(context.Root, relativePath);
-        file.Refresh();
-        if (!file.Exists)
-        {
-            throw new ArtifactWriteException(
-                $"'{relativePath}' is not on disk, so there is nothing at that path to adopt.");
-        }
-
         var artifact = new Artifact
         {
             Id = Guid.NewGuid(),
@@ -71,18 +46,8 @@ public static class DurableArtifact
             ConfirmedAt = now,
         };
         context.Artifacts.Add(artifact);
-
         return artifact;
     }
-
-    public static Artifact WriteText(
-        CorpusDbContext context,
-        Guid meetingId,
-        ArtifactKind kind,
-        string relativePath,
-        UtcTimestamp now,
-        string text) =>
-        Write(context, meetingId, kind, relativePath, now, Utf8(text));
 
     public static IReadOnlyList<Artifact> WriteAllText(
         CorpusDbContext context,
@@ -95,7 +60,11 @@ public static class DurableArtifact
         {
             foreach (var (kind, relativePath, text) in files)
             {
-                staged.Add(StagedArtifact.Stage(context, meetingId, kind, relativePath, Utf8(text)));
+                staged.Add(StagedArtifact.Stage(context, meetingId, kind, relativePath, stream =>
+                {
+                    using var writer = new StreamWriter(stream, new UTF8Encoding(false), leaveOpen: true);
+                    writer.Write(text);
+                }));
             }
 
             return StagedArtifact.CommitAll(now, [.. staged]);
@@ -108,21 +77,18 @@ public static class DurableArtifact
             }
         }
     }
-
-    private static Action<Stream> Utf8(string text)
-    {
-        return stream =>
-        {
-            using var writer = new StreamWriter(stream, new UTF8Encoding(false), leaveOpen: true);
-            writer.Write(text);
-        };
-    }
 }
 
+// Every artifact reaches the corpus the same way: write a temporary beside the destination, flush it
+// to disk, read it back and compare hashes, then rename it into place and record the row.
 public sealed class StagedArtifact : IDisposable
 {
     private readonly CorpusDbContext _corpus;
     private readonly Guid _meetingId;
+    private readonly ArtifactKind _kind;
+    private readonly string _relativePath;
+    private readonly long _byteSize;
+    private readonly string _sha256;
     private FileInfo? _temporary;
     private FileStream? _held;
 
@@ -133,26 +99,17 @@ public sealed class StagedArtifact : IDisposable
         string relativePath,
         FileInfo temporary,
         FileStream held,
-        long byteSize,
         string sha256)
     {
         _corpus = corpus;
         _meetingId = meetingId;
+        _kind = kind;
+        _relativePath = relativePath;
         _temporary = temporary;
         _held = held;
-        Kind = kind;
-        RelativePath = relativePath;
-        ByteSize = byteSize;
-        Sha256 = sha256;
+        _byteSize = temporary.Length;
+        _sha256 = sha256;
     }
-
-    public ArtifactKind Kind { get; }
-
-    public string RelativePath { get; }
-
-    public long ByteSize { get; }
-
-    public string Sha256 { get; }
 
     public static StagedArtifact Stage(
         CorpusDbContext corpus,
@@ -161,8 +118,6 @@ public sealed class StagedArtifact : IDisposable
         string relativePath,
         Action<Stream> contents)
     {
-        CorpusFiles.EnsureBelongsTo(meetingId, relativePath);
-
         var destination = CorpusFiles.Locate(corpus.Root, relativePath);
         destination.Directory!.Create();
 
@@ -171,6 +126,8 @@ public sealed class StagedArtifact : IDisposable
 
         try
         {
+            // Held open without FileShare.Delete until the move, so nothing can remove or swap the
+            // temporary between the check below and the rename.
             held = new FileStream(
                 temporary.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
 
@@ -182,6 +139,8 @@ public sealed class StagedArtifact : IDisposable
                 intended = hashing.Hex();
             }
 
+            // Without this the bytes sit in a cache the OS may lose, and the read-back would check
+            // the cache rather than the disk.
             held.Flush(flushToDisk: true);
 
             temporary.Refresh();
@@ -194,13 +153,12 @@ public sealed class StagedArtifact : IDisposable
 
             if (!string.Equals(written, intended, StringComparison.Ordinal))
             {
-                throw new ArtifactWriteException(
+                throw new ArtifactException(
                     $"'{relativePath}' read back as {written} after being written as {intended}. "
                     + "The disk did not keep what it was given, and nothing was put in place.");
             }
 
-            return new StagedArtifact(
-                corpus, meetingId, kind, relativePath, temporary, held, temporary.Length, written);
+            return new StagedArtifact(corpus, meetingId, kind, relativePath, temporary, held, written);
         }
         catch
         {
@@ -214,13 +172,6 @@ public sealed class StagedArtifact : IDisposable
 
     internal static IReadOnlyList<Artifact> CommitAll(UtcTimestamp now, params StagedArtifact[] staged)
     {
-        if (staged.Length is 0)
-        {
-            return [];
-        }
-
-        RefuseTwoOfOnePath(staged);
-
         var recorded = new Artifact?[staged.Length];
         for (var i = 0; i < staged.Length; i++)
         {
@@ -234,6 +185,8 @@ public sealed class StagedArtifact : IDisposable
             one.Move();
         }
 
+        // Every file of the set is in place, so the copies moved aside are garbage. A crash here
+        // leaves them on disk with their destination back, which is what lets a sweep take them.
         foreach (var old in superseded)
         {
             Delete(old);
@@ -247,21 +200,6 @@ public sealed class StagedArtifact : IDisposable
 
         staged[0]._corpus.SaveChanges();
         return artifacts;
-    }
-
-    private static void RefuseTwoOfOnePath(StagedArtifact[] staged)
-    {
-        var named = new HashSet<string>(CorpusFiles.PathComparer);
-        foreach (var one in staged)
-        {
-            if (!named.Add(one.RelativePath))
-            {
-                throw new ArtifactWriteException(
-                    $"'{one.RelativePath}' names a destination this set already holds. A path holds "
-                    + "one artifact, so the second write would replace the first and leave the "
-                    + "corpus with two rows for one file.");
-            }
-        }
     }
 
     private static IReadOnlyList<FileInfo> VacateAll(StagedArtifact[] staged)
@@ -282,7 +220,14 @@ public sealed class StagedArtifact : IDisposable
         {
             for (var i = emptied.Count - 1; i >= 0; i--)
             {
-                PutBack(emptied[i]);
+                try
+                {
+                    File.Move(emptied[i].Aside.FullName, emptied[i].Destination.FullName);
+                }
+                catch (Exception unrecoverable) when (unrecoverable is IOException or UnauthorizedAccessException)
+                {
+                    // The refusal already on its way out is the one worth reporting.
+                }
             }
 
             throw;
@@ -293,12 +238,12 @@ public sealed class StagedArtifact : IDisposable
 
     private (FileInfo Aside, FileInfo Destination)? Vacate()
     {
-        if (!Kind.MayBeReplaced())
+        if (!_kind.MayBeReplaced())
         {
             return null;
         }
 
-        var destination = CorpusFiles.Locate(_corpus.Root, RelativePath);
+        var destination = CorpusFiles.Locate(_corpus.Root, _relativePath);
         if (!StillThere(destination))
         {
             return null;
@@ -309,45 +254,31 @@ public sealed class StagedArtifact : IDisposable
         return (aside, destination);
     }
 
-    private static void PutBack((FileInfo Aside, FileInfo Destination) moved)
-    {
-        try
-        {
-            File.Move(moved.Aside.FullName, moved.Destination.FullName);
-        }
-        catch (Exception unrecoverable) when (unrecoverable is IOException or UnauthorizedAccessException)
-        {
-        }
-    }
-
+    // A source (deepgram.json, audio) is never rewritten: not over a file that is there, and not over
+    // a row recording different bytes whose file has gone missing.
     private Artifact? Refusals()
     {
-        if (_temporary is null)
-        {
-            throw new InvalidOperationException($"'{RelativePath}' has already been put in place.");
-        }
-
         var artifact = _corpus.Artifacts.FirstOrDefault(
-            row => row.MeetingId == _meetingId && row.RelativePath == RelativePath);
+            row => row.MeetingId == _meetingId && row.RelativePath == _relativePath);
 
-        if (artifact is not null && artifact.Kind != Kind)
+        if (_kind.MayBeReplaced())
         {
-            throw new ArtifactWriteException(
-                $"'{RelativePath}' is this meeting's {artifact.Kind} and this write calls it a "
-                + $"{Kind}. A path holds one kind for as long as the corpus does, so this is a "
-                + "caller naming the wrong file rather than an artifact changing what it is.");
+            return artifact;
         }
 
-        if (!Kind.MayBeReplaced() && StillThere(CorpusFiles.Locate(_corpus.Root, RelativePath)))
+        if (StillThere(CorpusFiles.Locate(_corpus.Root, _relativePath)))
         {
             throw AlreadyThere();
         }
 
-        if (!Kind.MayBeReplaced()
-            && artifact is not null
-            && !string.Equals(artifact.Sha256, Sha256, StringComparison.OrdinalIgnoreCase))
+        if (artifact is not null && !string.Equals(artifact.Sha256, _sha256, StringComparison.OrdinalIgnoreCase))
         {
-            throw AlreadyRecorded(artifact);
+            throw new ArtifactException(
+                $"'{_relativePath}' is this meeting's {_kind} and this corpus already records different "
+                + $"bytes there - {artifact.Sha256[..12]}… and not {_sha256[..12]}…. A {_kind} is never "
+                + "rewritten, and the file having gone missing does not make these the bytes that were "
+                + "paid for. Put the original back with `restore`, or file this one onto a meeting of "
+                + "its own.");
         }
 
         return artifact;
@@ -355,19 +286,19 @@ public sealed class StagedArtifact : IDisposable
 
     private void Move()
     {
-        var temporary = _temporary!;
-        var destination = CorpusFiles.Locate(_corpus.Root, RelativePath);
-        var replaceable = Kind.MayBeReplaced();
+        var destination = CorpusFiles.Locate(_corpus.Root, _relativePath);
+        var replaceable = _kind.MayBeReplaced();
 
         _held?.Dispose();
         _held = null;
 
         try
         {
-            File.Move(temporary.FullName, destination.FullName, overwrite: replaceable);
+            File.Move(_temporary!.FullName, destination.FullName, overwrite: replaceable);
         }
         catch (IOException) when (!replaceable && StillThere(destination))
         {
+            // A source that appeared between Refusals and here is still not overwritten.
             throw AlreadyThere();
         }
 
@@ -382,37 +313,29 @@ public sealed class StagedArtifact : IDisposable
             {
                 Id = Guid.NewGuid(),
                 MeetingId = _meetingId,
-                Kind = Kind,
-                Origin = Kind.OriginOf(),
-                RelativePath = RelativePath,
-                ByteSize = ByteSize,
-                Sha256 = Sha256,
+                Kind = _kind,
+                Origin = _kind.OriginOf(),
+                RelativePath = _relativePath,
+                ByteSize = _byteSize,
+                Sha256 = _sha256,
                 ConfirmedAt = now,
             };
             _corpus.Artifacts.Add(artifact);
         }
         else
         {
-            artifact.ByteSize = ByteSize;
-            artifact.Sha256 = Sha256;
-
+            artifact.ByteSize = _byteSize;
+            artifact.Sha256 = _sha256;
             artifact.ConfirmedAt = now;
         }
 
         return artifact;
     }
 
-    private ArtifactWriteException AlreadyThere() =>
-        new($"'{RelativePath}' is already there and a {Kind} is never rewritten. Writing it "
+    private ArtifactException AlreadyThere() =>
+        new($"'{_relativePath}' is already there and a {_kind} is never rewritten. Writing it "
             + "again would destroy the only copy of something that cannot be obtained a "
             + "second time.");
-
-    private ArtifactWriteException AlreadyRecorded(Artifact artifact) =>
-        new($"'{RelativePath}' is this meeting's {Kind} and this corpus already records different "
-            + $"bytes there - {artifact.Sha256[..12]}… and not {Sha256[..12]}…. A {Kind} is never "
-            + "rewritten, and the file having gone missing does not make these the bytes that were "
-            + "paid for. Put the original back with `restore`, or file this one onto a meeting of "
-            + "its own.");
 
     public void Dispose()
     {
@@ -439,12 +362,15 @@ public sealed class StagedArtifact : IDisposable
             file.Refresh();
             if (file.Exists)
             {
+                // A copy set aside keeps the read-only bit a backup medium or policy put on the
+                // destination, and File.Delete refuses it.
                 file.IsReadOnly = false;
                 File.Delete(file.FullName);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            // What is left is an unfinished write or a superseded copy, which a sweep takes.
         }
     }
 
@@ -487,6 +413,8 @@ public sealed class StagedArtifact : IDisposable
 
         public override void SetLength(long value) => throw new NotSupportedException();
 
+        // The inner file stream is the caller's: closing it here would put the flush to disk before
+        // the hash is asked for.
         protected override void Dispose(bool disposing)
         {
             if (disposing)

@@ -10,8 +10,6 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Artifacts;
 
-public sealed class ManifestException(string message) : Exception(message);
-
 public sealed record MeetingCard(
     Guid MeetingId,
     UtcTimestamp StartedAt,
@@ -31,56 +29,41 @@ public static class MeetingManifest
 
     public static Artifact Write(CorpusDbContext context, Guid meetingId, UtcTimestamp now)
     {
-        var meeting = context.Meetings.FirstOrDefault(row => row.Id == meetingId)
-            ?? throw new ManifestException(
-                $"There is no meeting {meetingId}, so there is nothing to write a recovery card about.");
-
-        return DurableArtifact.WriteText(
-            context,
-            meetingId,
-            ArtifactKind.Manifest,
-            CorpusFiles.PathFor(meetingId, FileName),
-            now,
-            Serialise(Of(meeting)));
+        var meeting = context.Meetings.First(row => row.Id == meetingId);
+        var path = CorpusFiles.PathFor(meetingId, FileName);
+        return DurableArtifact.WriteAllText(
+            context, meetingId, now, (ArtifactKind.Manifest, path, Serialise(Of(meeting))))[0];
     }
 
-    public static MeetingCard Of(Meeting meeting)
-    {
-        return new MeetingCard(
-            meeting.Id,
-            meeting.StartedAt,
-            meeting.SourceProfile,
-            meeting.Language,
-            meeting.Title);
-    }
+    public static MeetingCard Of(Meeting meeting) =>
+        new(meeting.Id, meeting.StartedAt, meeting.SourceProfile, meeting.Language, meeting.Title);
 
-    public static MeetingCard Read(FileInfo file)
+    // A card found beside audio being imported; one that does not read cleanly is no card at all.
+    public static MeetingCard? Read(FileInfo file)
     {
-        Card? card;
         try
         {
             using var stream = file.OpenRead();
-            card = JsonSerializer.Deserialize<Card>(stream, Readable);
+            return JsonSerializer.Deserialize<Card>(stream, Readable) is
+            {
+                Meeting: { } meeting,
+                StartedAt: { } startedAt,
+                SourceProfile: { } profile,
+                Language: { Length: > 0 } language,
+            } card
+                ? new MeetingCard(
+                    Guid.Parse(meeting),
+                    UtcTimestamp.Parse(startedAt),
+                    WireNames<SourceProfile>.Parse(profile),
+                    language,
+                    card.Title)
+                : null;
         }
-        catch (JsonException malformed)
+        catch (Exception unreadable)
+            when (unreadable is JsonException or FormatException or ArgumentException or InvalidOperationException)
         {
-            throw new ManifestException(
-                $"'{file.FullName}' does not read as JSON, so it is not a recovery card: {malformed.Message}");
+            return null;
         }
-
-        if (card is null)
-        {
-            throw new ManifestException($"'{file.FullName}' holds nothing, so it names no meeting.");
-        }
-
-        return new MeetingCard(
-            Guid.TryParse(Required(file, "meeting", card.Meeting), out var meetingId)
-                ? meetingId
-                : throw new ManifestException($"'{file.FullName}' names '{card.Meeting}' as its meeting, which is not an id."),
-            Parsed(file, "started_at", () => UtcTimestamp.Parse(Required(file, "started_at", card.StartedAt))),
-            Parsed(file, "source_profile", () => WireNames<SourceProfile>.Parse(Required(file, "source_profile", card.SourceProfile))),
-            Required(file, "language", card.Language),
-            card.Title);
     }
 
     public static string Serialise(MeetingCard card) => JsonSerializer.Serialize(
@@ -91,24 +74,6 @@ public static class MeetingManifest
             card.Language,
             card.Title),
         Readable);
-
-    private static string Required(FileInfo file, string field, string? value) =>
-        string.IsNullOrWhiteSpace(value)
-            ? throw new ManifestException(
-                $"'{file.FullName}' says nothing under '{field}', so it does not identify the meeting this folder holds.")
-            : value;
-
-    private static T Parsed<T>(FileInfo file, string field, Func<T> parse)
-    {
-        try
-        {
-            return parse();
-        }
-        catch (Exception rejected) when (rejected is ArgumentException or InvalidOperationException)
-        {
-            throw new ManifestException($"'{file.FullName}' has a '{field}' this corpus cannot read: {rejected.Message}");
-        }
-    }
 
     private sealed record Card(
         [property: JsonPropertyName("meeting")] string? Meeting,

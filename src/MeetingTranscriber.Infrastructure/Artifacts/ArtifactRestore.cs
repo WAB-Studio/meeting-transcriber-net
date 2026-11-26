@@ -3,8 +3,6 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Artifacts;
 
-public sealed class ArtifactRestoreException(string message) : Exception(message);
-
 public sealed record Restoration(
     string Sha256,
     IReadOnlyList<string> PutBack,
@@ -14,30 +12,12 @@ public static class ArtifactRestore
 {
     public static Restoration Restore(CorpusDbContext context, FileInfo offered, UtcTimestamp now)
     {
-        offered.Refresh();
-        if (!offered.Exists)
-        {
-            throw new ArtifactRestoreException($"There is nothing at '{offered.FullName}' to put back.");
-        }
-
-        using var bytes = offered.Open(new FileStreamOptions
-        {
-            Mode = FileMode.Open,
-            Access = FileAccess.Read,
-            Share = FileShare.Read,
-        });
-
-        return Restore(context, bytes, $"'{offered.FullName}'", now);
+        using var bytes = offered.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
+        return Restore(context, bytes, now);
     }
 
-    public static Restoration Restore(CorpusDbContext context, Stream bytes, UtcTimestamp now) =>
-        Restore(context, bytes, "what was handed over", now);
-
-    private static Restoration Restore(
-        CorpusDbContext context,
-        Stream bytes,
-        string whereFrom,
-        UtcTimestamp now)
+    // One stream for the hash and every copy, so what matched the rows is what lands on disk.
+    public static Restoration Restore(CorpusDbContext context, Stream bytes, UtcTimestamp now)
     {
         bytes.Position = 0;
         var sha256 = CorpusFiles.Sha256Of(bytes);
@@ -49,15 +29,15 @@ public static class ArtifactRestore
 
         if (recorded.Count == 0)
         {
-            throw new ArtifactRestoreException(
-                $"Nothing in this corpus is {sha256}. What is in {whereFrom} may be a file of "
-                + "another corpus, or a version of this one that was never confirmed here — either "
-                + "way, no row of this corpus is asking for it.");
+            throw new ArtifactException(
+                $"Nothing in this corpus is {sha256}. It may be a file of another corpus, or a "
+                + "version of this one that was never confirmed here.");
         }
 
         var putBack = new List<string>();
         var alreadyThere = new List<string>();
 
+        // Every row with these bytes, not the first: the same bytes under two paths are restored to both.
         foreach (var artifact in recorded)
         {
             if (CorpusFiles.Locate(context.Root, artifact.RelativePath).Exists)
@@ -67,7 +47,6 @@ public static class ArtifactRestore
             }
 
             bytes.Position = 0;
-
             DurableArtifact.Write(
                 context, artifact.MeetingId, artifact.Kind, artifact.RelativePath, now, bytes.CopyTo);
             putBack.Add(artifact.RelativePath);
