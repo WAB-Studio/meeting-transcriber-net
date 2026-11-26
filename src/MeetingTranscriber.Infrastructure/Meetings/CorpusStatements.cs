@@ -28,8 +28,6 @@ public static class CorpusStatements
     public static IReadOnlyList<Statement> Of(
         CorpusDbContext context, InsightKind kind, UtcTimestamp? from, UtcTimestamp? to, int limit)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
-
         var window = new StringBuilder();
 
         if (from is not null)
@@ -42,7 +40,7 @@ public static class CorpusStatements
             window.Append(" AND meeting.started_at < @to");
         }
 
-        return RawSql.Rows(context, Sql(kind, window.ToString()), Read(kind), command =>
+        return RawSql.Rows(context, Sql(kind, window.ToString()), reader => Row(reader, kind), command =>
         {
             RawSql.Bind(command, "@active", Active);
             RawSql.Bind(command, "@limit", limit);
@@ -61,8 +59,7 @@ public static class CorpusStatements
 
     public static IReadOnlyList<Statement> Under(CorpusDbContext context, Guid node, int limit)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
-
+        // The node id comes from an agent over MCP, so one this corpus lacks is a refusal, not empty.
         if (!context.Nodes.Any(row => row.Id == node))
         {
             throw new ClassificationException($"This corpus holds no node {node}.");
@@ -116,8 +113,6 @@ public static class CorpusStatements
               AND said.extraction_run_id = {CorpusSearch.TheRunThatCounts("meeting.id")}{extraWhere}
             """;
     }
-
-    private static Func<DbDataReader, Statement> Read(InsightKind kind) => reader => Row(reader, kind);
 
     private static Statement Row(DbDataReader reader, InsightKind kind) => new(
         Guid.Parse(reader.GetString(0)),

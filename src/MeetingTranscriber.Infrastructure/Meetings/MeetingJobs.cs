@@ -34,7 +34,6 @@ public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
                     && meeting.ArchivedAt == null)
                 || mightBeStopped.Contains(meeting.Id))
             .OrderByDescending(meeting => meeting.StartedAt)
-
             .ThenBy(meeting => meeting.Id)
             .ToList();
 
@@ -52,6 +51,7 @@ public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
             .ToList();
     }
 
+    // Ids are typed at the command line too, so a meeting this corpus lacks is said, not crashed on.
     public MeetingProgress On(Guid meetingId)
     {
         if (!context.Meetings.AsNoTracking().Any(meeting => meeting.Id == meetingId))
@@ -65,6 +65,7 @@ public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
 
     public ProcessingJob Take(Guid meetingId) => Answer(meetingId, decline: false);
 
+    // A finish calls this inside its own filing transaction; the job runner calls it bare.
     public ProcessingJob? TakeIfOffered(Guid meetingId, JobKind kind)
     {
         using var write = context.Database.CurrentTransaction is null
@@ -89,9 +90,7 @@ public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
 
     public IReadOnlyList<ProcessingJob> TryAgain(Guid meetingId)
     {
-        using var write = context.Database.CurrentTransaction is null
-            ? context.Database.BeginTransaction()
-            : null;
+        using var write = context.Database.BeginTransaction();
 
         var owed = On(meetingId);
         var meeting = context.Meetings.AsNoTracking().First(row => row.Id == meetingId);
@@ -112,16 +111,14 @@ public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
 
         jobs.ForEach(job => job.Requeue());
         context.SaveChanges();
-        write?.Commit();
+        write.Commit();
 
         return jobs;
     }
 
     public ProcessingJob StopSummary(Guid meetingId)
     {
-        using var write = context.Database.CurrentTransaction is null
-            ? context.Database.BeginTransaction()
-            : null;
+        using var write = context.Database.BeginTransaction();
 
         var owed = On(meetingId);
 
@@ -146,16 +143,14 @@ public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
         running?.Cancel(Now);
         waiting.ForEach(job => job.Cancel(Now));
         context.SaveChanges();
-        write?.Commit();
+        write.Commit();
 
         return stopped;
     }
 
     private ProcessingJob Answer(Guid meetingId, bool decline)
     {
-        using var write = context.Database.CurrentTransaction is null
-            ? context.Database.BeginTransaction()
-            : null;
+        using var write = context.Database.BeginTransaction();
 
         var owed = On(meetingId);
         var allowed = decline ? owed.CanDecline : owed.CanStart;
@@ -170,7 +165,7 @@ public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
         var now = Now;
         var job = decline ? Left(meetingId, kind, now) : Taken(meetingId, kind, now);
         context.SaveChanges();
-        write?.Commit();
+        write.Commit();
 
         return job;
     }
@@ -260,9 +255,7 @@ public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
 
     public ProcessingJob TranscribeAgain(Guid meetingId)
     {
-        using var write = context.Database.CurrentTransaction is null
-            ? context.Database.BeginTransaction()
-            : null;
+        using var write = context.Database.BeginTransaction();
 
         EnsureCanTranscribeAgain(meetingId);
 
@@ -270,16 +263,14 @@ public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
             Guid.NewGuid(), meetingId, JobKind.Transcribe, NextKey(meetingId, JobKind.Transcribe), Now);
         context.ProcessingJobs.Add(job);
         context.SaveChanges();
-        write?.Commit();
+        write.Commit();
 
         return job;
     }
 
     public ProcessingJob SummariseAgain(Guid meetingId)
     {
-        using var write = context.Database.CurrentTransaction is null
-            ? context.Database.BeginTransaction()
-            : null;
+        using var write = context.Database.BeginTransaction();
 
         var owed = On(meetingId);
         var meeting = context.Meetings.AsNoTracking().First(row => row.Id == meetingId);
@@ -302,7 +293,7 @@ public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
             Guid.NewGuid(), meetingId, JobKind.Extract, NextKey(meetingId, JobKind.Extract), Now);
         context.ProcessingJobs.Add(job);
         context.SaveChanges();
-        write?.Commit();
+        write.Commit();
 
         return job;
     }

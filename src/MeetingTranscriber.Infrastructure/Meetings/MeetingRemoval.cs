@@ -53,12 +53,6 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
 
     public RemovalRefusal? WhyNot(Guid meetingId, MeetingPart part)
     {
-        if (!context.Meetings.AsNoTracking().Any(meeting =>
-            meeting.Id == meetingId && meeting.LifecycleState == LifecycleState.Active))
-        {
-            throw new MeetingStageException($"This corpus holds no meeting {meetingId} to delete.");
-        }
-
         if (part is not MeetingPart.Whole)
         {
             var hasAudio = HasAudio(meetingId);
@@ -76,6 +70,8 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
             }
         }
 
+        // A job stopped on a person is a charge that may already have happened, which a deletion
+        // must never hide; queued, running and retrying jobs are the runner's.
         var unsettled = context.ProcessingJobs.AsNoTracking().Any(job =>
             job.MeetingId == meetingId
             && (job.State == JobState.Pending
@@ -146,23 +142,12 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
             .Any(kind => TranscriptKinds.Contains(kind))
         || context.Utterances.AsNoTracking().Any(turn => turn.MeetingId == meetingId);
 
-    private void Mark(Guid meetingId, UtcTimestamp? archivedAt)
-    {
-        using var write = context.Database.BeginTransaction();
-
-        var changed = context.Meetings
+    private void Mark(Guid meetingId, UtcTimestamp? archivedAt) =>
+        context.Meetings
             .Where(meeting => meeting.Id == meetingId && meeting.LifecycleState == LifecycleState.Active)
             .ExecuteUpdate(set => set
                 .SetProperty(meeting => meeting.ArchivedAt, archivedAt)
                 .SetProperty(meeting => meeting.UpdatedAt, at));
-
-        if (changed == 0)
-        {
-            throw new MeetingStageException($"This corpus holds no meeting {meetingId} to put away.");
-        }
-
-        write.Commit();
-    }
 
     private void Refuse(Guid meetingId, MeetingPart part)
     {
@@ -194,6 +179,8 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
         {
+            // Both columns go back together (ck_meetings_deleted_at). If even that fails the row stays
+            // `deleting` and the next launch finishes what the person confirmed.
             try
             {
                 context.Meetings
@@ -299,6 +286,7 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
     {
         using var write = context.Database.BeginTransaction();
 
+        // The schema sets these null rather than cascading, so they would outlive the meeting.
         context.AuditEvents.Where(row => row.MeetingId == meetingId).ExecuteDelete();
         context.Meetings.Where(meeting => meeting.Id == meetingId).ExecuteDelete();
 
@@ -343,6 +331,7 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
             }
             catch (Exception stillHeld) when (stillHeld is IOException or UnauthorizedAccessException)
             {
+                // Whatever stays renamed is put back by the next launch's FinishIn.
             }
         }
     }
@@ -380,7 +369,7 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
                 DeleteTheRowsOfTheMeeting(meetingId);
                 Erase(AsideFolder(meetingId));
             }
-            catch (Exception refused) when (Absorbable(refused))
+            catch (Exception refused) when (refused is not OutOfMemoryException)
             {
                 left.Add($"{meetingId}: {refused.Message}");
             }
@@ -409,7 +398,7 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
 
                 Erase(folder);
             }
-            catch (Exception refused) when (Absorbable(refused))
+            catch (Exception refused) when (refused is not OutOfMemoryException)
             {
                 left.Add($"{folder.Name}: {refused.Message}");
             }
@@ -433,13 +422,16 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
             {
                 FinishTheFile(aside, left);
             }
-            catch (Exception refused) when (Absorbable(refused))
+            catch (Exception refused) when (refused is not OutOfMemoryException)
             {
                 left.Add($"{aside.FullName}: {refused.Message}");
             }
         }
     }
 
+    // A file renamed aside by a part removal that crashed: deleted if its rows are gone (the removal
+    // committed), put back if they are not. The write transaction waits out a removal in progress,
+    // whose renamed files would otherwise read as committed.
     private void FinishTheFile(FileInfo aside, List<string> left)
     {
         using var deciding = context.Database.BeginTransaction();
@@ -456,7 +448,7 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
         }
 
         var committed = RefusedResponse.Match(Path.GetFileName(stored)) is { Success: true } refused
-            ? !context.TranscriptionRuns.AsNoTracking().Any(run => run.Id == RunOf(refused))
+            ? !context.TranscriptionRuns.AsNoTracking().Any(run => run.Id == Guid.ParseExact(refused.Groups["run"].Value, "N"))
             : !context.Artifacts.AsNoTracking().Any(artifact =>
                 artifact.MeetingId == meetingId && artifact.RelativePath == stored);
 
@@ -476,9 +468,4 @@ public sealed class MeetingRemoval(CorpusDbContext context, UtcTimestamp at)
 
         File.Move(aside.FullName, was.FullName);
     }
-
-    private static Guid RunOf(Match refused) =>
-        Guid.ParseExact(refused.Groups["run"].Value, "N");
-
-    private static bool Absorbable(Exception thrown) => thrown is not OutOfMemoryException;
 }

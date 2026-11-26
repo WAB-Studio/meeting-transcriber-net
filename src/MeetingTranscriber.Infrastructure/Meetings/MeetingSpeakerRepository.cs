@@ -68,45 +68,14 @@ public sealed class MeetingSpeakerRepository(CorpusDbContext context, TimeProvid
         return SpeakerMap.Of(meeting.SourceProfile, turns, assigned);
     }
 
+    // Runs inside the caller's transaction, which re-renders the transcript after it.
     public int Save(Guid meetingId, IReadOnlyList<SpeakerChoice> answers)
     {
         var human = new CorpusEditor(context, clock);
-        using var saving = context.Database.CurrentTransaction is null
-            ? context.Database.BeginTransaction()
-            : null;
-
         var voices = Heard(meetingId);
 
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var answer in answers)
-        {
-            if (!seen.Add(answer.Label))
-            {
-                throw new ArgumentException(
-                    $"'{answer.Label}' was answered twice in one save, so nothing was named.",
-                    nameof(answers));
-            }
-
-            if (voices.ForLabel(answer.Label) is null)
-            {
-                throw new ArgumentException(
-                    $"Meeting {meetingId} has no voice under '{answer.Label}', so nothing was named.",
-                    nameof(answers));
-            }
-        }
-
-        var wanted = answers
-            .Where(answer => answer.PersonId is not null)
-            .Select(answer => answer.PersonId!.Value)
-            .Distinct()
-            .ToArray();
-
+        var wanted = answers.Select(answer => answer.PersonId).OfType<Guid>().Distinct().ToArray();
         var people = context.People.Where(person => wanted.Contains(person.Id)).ToDictionary(person => person.Id);
-
-        foreach (var id in wanted.Where(id => !people.ContainsKey(id)))
-        {
-            throw new ArgumentException($"This corpus holds no person {id}.", nameof(answers));
-        }
 
         var changed = 0;
 
@@ -131,7 +100,6 @@ public sealed class MeetingSpeakerRepository(CorpusDbContext context, TimeProvid
             }
         }
 
-        saving?.Commit();
         return changed;
     }
 }

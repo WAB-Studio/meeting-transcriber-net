@@ -28,8 +28,7 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
 {
     public MeetingClassification Of(Guid meetingId)
     {
-        var meeting = context.Meetings.AsNoTracking().FirstOrDefault(row => row.Id == meetingId)
-            ?? throw new MeetingStageException($"This corpus holds no meeting {meetingId}.");
+        var meeting = context.Meetings.AsNoTracking().First(row => row.Id == meetingId);
 
         var tree = context.Nodes
             .AsNoTracking()
@@ -115,11 +114,6 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
             .Where(link => link.MeetingId == meetingId)
             .ToArray();
 
-        if (links.Length == 0)
-        {
-            return [];
-        }
-
         var byId = context.Nodes.AsNoTracking().ToDictionary(node => node.Id);
 
         return
@@ -155,13 +149,7 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
     public NodePath PathTo(Guid nodeId)
     {
         var byId = context.Nodes.AsNoTracking().ToDictionary(node => node.Id);
-
-        if (!byId.TryGetValue(nodeId, out var found))
-        {
-            throw new ClassificationException($"This corpus holds no node {nodeId}.");
-        }
-
-        return PathTo(found, byId);
+        return PathTo(byId[nodeId], byId);
     }
 
     public void Save(Guid meetingId, MeetingFiling chosen)
@@ -169,102 +157,53 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
         var human = new CorpusEditor(context, clock);
         using var filing = context.Database.BeginTransaction();
 
-        if (!context.Meetings.Any(row => row.Id == meetingId))
-        {
-            throw new MeetingStageException($"This corpus holds no meeting {meetingId}.");
-        }
-
         var wanted = chosen.Links;
-        var nodes = NodesHeld([.. wanted.Select(link => link.Node)]);
-        var stored = context.MeetingNodes.Where(link => link.MeetingId == meetingId).ToArray();
+        var gone = context.MeetingNodes
+            .Where(link => link.MeetingId == meetingId)
+            .AsEnumerable()
+            .Where(link => !wanted.Contains((link.NodeId, link.Role)))
+            .ToArray();
+        var nodeIds = wanted.Select(link => link.Node).Concat(gone.Select(link => link.NodeId)).Distinct().ToArray();
+        var nodes = context.Nodes.Where(node => nodeIds.Contains(node.Id)).ToDictionary(node => node.Id);
 
         foreach (var (node, role) in wanted)
         {
             human.Link(meetingId, nodes[node], role);
         }
 
-        var gone = stored.Where(link => !wanted.Contains((link.NodeId, link.Role))).ToArray();
-        var unlinking = NodesBy([.. gone.Select(link => link.NodeId)]);
-
-        foreach (var link in gone.Where(link => unlinking.ContainsKey(link.NodeId)))
+        foreach (var link in gone)
         {
-            human.Unlink(meetingId, unlinking[link.NodeId], link.Role);
+            human.Unlink(meetingId, nodes[link.NodeId], link.Role);
         }
 
         var naming = chosen.Named;
-        var people = PeopleHeld([.. naming.Select(named => named.Person)]);
-        var known = context.MeetingPeople.Where(row => row.MeetingId == meetingId).ToArray();
+        var unnamed = context.MeetingPeople
+            .Where(row => row.MeetingId == meetingId)
+            .AsEnumerable()
+            .Where(row => !naming.Contains((row.PersonId, row.Role)))
+            .ToArray();
+        var personIds = naming.Select(named => named.Person).Concat(unnamed.Select(row => row.PersonId)).Distinct().ToArray();
+        var people = context.People.Where(person => personIds.Contains(person.Id)).ToDictionary(person => person.Id);
 
         foreach (var (person, role) in naming)
         {
             human.Name(meetingId, people[person], role);
         }
 
-        var unnamed = known.Where(row => !naming.Contains((row.PersonId, row.Role))).ToArray();
-        var taking = PeopleBy([.. unnamed.Select(row => row.PersonId)]);
-
-        foreach (var row in unnamed.Where(row => taking.ContainsKey(row.PersonId)))
+        foreach (var row in unnamed)
         {
-            human.Unname(meetingId, taking[row.PersonId], row.Role);
+            human.Unname(meetingId, people[row.PersonId], row.Role);
         }
 
         filing.Commit();
     }
 
-    private Dictionary<Guid, Node> NodesBy(IReadOnlyList<Guid> ids)
-    {
-        var wanted = ids.Distinct().ToArray();
-
-        return context.Nodes.Where(node => wanted.Contains(node.Id)).ToDictionary(node => node.Id);
-    }
-
-    private Dictionary<Guid, Person> PeopleBy(IReadOnlyList<Guid> ids)
-    {
-        var wanted = ids.Distinct().ToArray();
-
-        return context.People.Where(person => wanted.Contains(person.Id)).ToDictionary(person => person.Id);
-    }
-
-    private Dictionary<Guid, Node> NodesHeld(IReadOnlyList<Guid> ids)
-    {
-        var found = NodesBy(ids);
-
-        Refuse(ids, found.Keys, "node");
-        return found;
-    }
-
-    private Dictionary<Guid, Person> PeopleHeld(IReadOnlyList<Guid> ids)
-    {
-        var found = PeopleBy(ids);
-
-        Refuse(ids, found.Keys, "person");
-        return found;
-    }
-
-    private static void Refuse(IReadOnlyList<Guid> wanted, ICollection<Guid> found, string what)
-    {
-        foreach (var id in wanted.Where(id => !found.Contains(id)))
-        {
-            throw new ArgumentException($"This corpus holds no {what} {id}.", nameof(wanted));
-        }
-    }
-
     private static NodePath PathTo(Node deepest, IReadOnlyDictionary<Guid, Node> byId)
     {
         var up = new List<Node>();
-        var walked = new HashSet<Guid>();
-        var node = deepest;
-
-        while (walked.Add(node.Id))
+        for (Node? node = deepest; node is not null; node = node.ParentId is { } parent ? byId[parent] : null)
         {
             up.Add(node);
-
-            if (node.ParentId is not { } parent || !byId.TryGetValue(parent, out var above))
-            {
-                break;
-            }
-
-            node = above;
         }
 
         up.Reverse();
@@ -295,7 +234,7 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
         [
             .. named
                 .GroupBy(row => row.Person)
-                .OrderBy(person => byName.GetValueOrDefault(person.Key, string.Empty), StringComparer.Ordinal)
+                .OrderBy(person => byName[person.Key], StringComparer.Ordinal)
                 .ThenBy(person => person.Key)
                 .Select(person => new ChosenPerson(
                     person.Key,
@@ -324,7 +263,6 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
                     person,
                     [
                         .. affiliations[person.Id]
-                            .Where(affiliation => byId.ContainsKey(affiliation.OrganizationId))
                             .Select(affiliation => (
                                 Organization: byId[affiliation.OrganizationId],
                                 Since: affiliation.StartedAt))

@@ -27,17 +27,11 @@ public static class MeetingArchive
 {
     public static (Artifact Source, Artifact Card) New(
         CorpusDbContext corpus, NewMeeting meeting, SourceFile source, UtcTimestamp now)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(meeting.Language);
-
-        return Filed(corpus, meeting.Id, meeting, source, now);
-    }
+        => Filed(corpus, meeting.Id, meeting, source, now);
 
     public static (Artifact Source, Artifact Card) Onto(
         CorpusDbContext corpus, Guid meetingId, SourceFile source, UtcTimestamp now)
-    {
-        return Filed(corpus, meetingId, null, source, now);
-    }
+        => Filed(corpus, meetingId, null, source, now);
 
     private static (Artifact Source, Artifact Card) Filed(
         CorpusDbContext corpus,
@@ -46,9 +40,6 @@ public static class MeetingArchive
         SourceFile source,
         UtcTimestamp now)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(source.Verb);
-        ArgumentException.ThrowIfNullOrWhiteSpace(source.FileName);
-
         using var staged = StagedArtifact.Stage(
             corpus,
             meetingId,
@@ -56,9 +47,7 @@ public static class MeetingArchive
             CorpusFiles.PathFor(meetingId, source.FileName),
             source.Contents);
 
-        using var filing = corpus.Database.CurrentTransaction is null
-            ? corpus.Database.BeginTransaction()
-            : null;
+        using var filing = corpus.Database.BeginTransaction();
 
         if (arriving is { } meeting)
         {
@@ -87,9 +76,11 @@ public static class MeetingArchive
 
         corpus.SaveChanges();
 
+        // The source is renamed into place last, the one step nothing can undo: a refusal before
+        // it rolls the meeting row back and leaves no file behind.
         var stored = staged.Commit(now);
 
-        filing?.Commit();
+        filing.Commit();
 
         return (stored, MeetingManifest.Write(corpus, meetingId, now));
     }

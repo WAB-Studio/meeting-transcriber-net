@@ -23,6 +23,7 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
 {
     public const int TurnsEitherSide = 2;
 
+    // Meeting ids also arrive from agents over MCP, so a missing one is a refusal.
     public Meeting Row(Guid meetingId) =>
         context.Meetings.AsNoTracking().FirstOrDefault(row => row.Id == meetingId)
             ?? throw new MeetingStageException($"This corpus holds no meeting {meetingId}.");
@@ -64,16 +65,10 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
     }
 
     public IReadOnlyList<Turn> Between(Guid meetingId, Duration from, Duration to, int limit)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
-
-        return AsTurns(context.Utterances
-            .Where(turn => turn.MeetingId == meetingId
-                && turn.Start >= from
-                && turn.Start < to)
+        => AsTurns(context.Utterances
+            .Where(turn => turn.MeetingId == meetingId && turn.Start >= from && turn.Start < to)
             .OrderBy(turn => turn.Ordinal)
             .Take(limit));
-    }
 
     public string? TranscribedFrom(Guid meetingId) =>
         context.TurnSources
@@ -103,9 +98,7 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
 
     public void Name(Guid meetingId, string? title)
     {
-        var meeting = context.Meetings.FirstOrDefault(row => row.Id == meetingId)
-            ?? throw new MeetingStageException($"This corpus holds no meeting {meetingId}.");
-
+        var meeting = context.Meetings.First(row => row.Id == meetingId);
         var named = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
 
         if (string.Equals(named, meeting.Title, StringComparison.Ordinal))
@@ -118,10 +111,8 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
 
     public bool NameIfUntitled(Guid meetingId, string title)
     {
-        var meeting = context.Meetings.FirstOrDefault(row => row.Id == meetingId)
-            ?? throw new MeetingStageException($"This corpus holds no meeting {meetingId}.");
-
-        var named = title?.Trim();
+        var meeting = context.Meetings.First(row => row.Id == meetingId);
+        var named = title.Trim();
 
         if (string.IsNullOrEmpty(named) || meeting.Title is not null)
         {
@@ -236,12 +227,8 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
                 row.AcceptedAt!.Value,
                 row.Id == shown))];
 
-    public void ShowSummary(Guid meetingId, Guid extractionRunId)
-    {
-        Row(meetingId);
-
+    public void ShowSummary(Guid meetingId, Guid extractionRunId) =>
         new CorpusEditor(context, clock).ShowSummary(meetingId, extractionRunId);
-    }
 
     public Guid? SummaryShown(Guid meetingId) => TheRunThatCounts(meetingId);
 

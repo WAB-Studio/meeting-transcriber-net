@@ -65,7 +65,6 @@ public static class KnownPeople
 
     private static List<Guid> OrganizationsAbove(CorpusDbContext context, PersonLookupContext over)
     {
-        var held = context.Nodes.AsNoTracking().Select(node => node.Id).ToHashSet();
         var classifying = new MeetingClassificationRepository(context, TimeProvider.System);
 
         var filedUnder = context.MeetingNodes.AsNoTracking()
@@ -77,7 +76,6 @@ public static class KnownPeople
         return
         [
             .. filedUnder
-                .Where(held.Contains)
                 .Select(id => classifying.PathTo(id).Nodes[0])
                 .Where(root => root.Kind is NodeKind.Organization)
                 .Select(root => root.Id)
