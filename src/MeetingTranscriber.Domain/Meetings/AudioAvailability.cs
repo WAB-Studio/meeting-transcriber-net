@@ -1,6 +1,6 @@
 namespace MeetingTranscriber.Domain.Meetings;
 
-public enum RecordedAudio
+public enum AudioAvailability
 {
     NoneYet = 1,
     NotWhereTheCorpusSaysItIs = 2,

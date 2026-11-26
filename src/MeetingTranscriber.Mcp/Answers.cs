@@ -133,7 +133,7 @@ internal static class Answers
     /// on that read at all. <c>obtener_cita</c> opens the turn it points at, and
     /// <c>listar_decisiones</c> and <c>listar_acciones</c> answer with the quote and its hash.
     /// </remarks>
-    internal static string Left(LeftThing thing, string? speakerName) =>
+    internal static string Left(Insight thing, string? speakerName) =>
         Anchored(thing.Kind, thing.TurnOrdinal, thing.At, thing.SpeakerLabel, speakerName, thing.Says);
 
     /// <summary>
@@ -267,9 +267,9 @@ internal static class Answers
     /// learn.
     /// </summary>
     private static string Anchored(
-        LeftKind kind, int ordinal, Duration at, string speaker, string? speakerName, string says) =>
+        InsightKind kind, int ordinal, Duration at, string speaker, string? speakerName, string says) =>
         $"""
-        kind: {WireNames<LeftKind>.Of(kind)}
+        kind: {WireNames<InsightKind>.Of(kind)}
         utterance_ordinal: {ordinal}
         at_ms: {at.Milliseconds}
         speaker: {speaker}

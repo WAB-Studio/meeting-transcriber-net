@@ -18,9 +18,9 @@ public readonly record struct UtcTimestamp : IComparable<UtcTimestamp>
 
     public DateTimeOffset Value { get; }
 
-    public bool IsSet => Value != default;
+    private bool IsSet => Value != default;
 
-    public long UnixMilliseconds => Value.ToUnixTimeMilliseconds();
+    private long UnixMilliseconds => Value.ToUnixTimeMilliseconds();
 
     public static UtcTimestamp From(DateTimeOffset value) => new(value);
 

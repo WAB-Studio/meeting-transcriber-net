@@ -79,7 +79,7 @@ public static class DurableArtifact
     /// them can.
     /// </para>
     /// <para>
-    /// It refuses a kind <see cref="Artifacts.MayBeReplaced"/> says the corpus may freely rewrite,
+    /// It refuses a kind <see cref="ArtifactKindExtensions.MayBeReplaced"/> says the corpus may freely rewrite,
     /// because the safety argument above only holds for a kind never rewritten: only there is a file
     /// standing where nothing points sure enough to be trusted on the caller's word alone. It
     /// refuses when the corpus already holds a row for this path — a row means this is not an

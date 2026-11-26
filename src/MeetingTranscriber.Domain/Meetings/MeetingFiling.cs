@@ -9,7 +9,7 @@ public sealed record ChosenPath(IReadOnlyList<Guid> Nodes)
 
 public sealed record ChosenPerson(Guid? PersonId, bool Attended, bool Subject)
 {
-    public static readonly ChosenPerson NobodyYet = new(null, Attended: true, Subject: false);
+    public static readonly ChosenPerson Empty = new(null, Attended: true, Subject: false);
 
     public bool Carries(MeetingPersonRole role) => role switch
     {
@@ -33,7 +33,7 @@ public sealed record MeetingFiling(
     IReadOnlyList<ChosenPath> About,
     IReadOnlyList<ChosenPerson> Somebody)
 {
-    public static readonly MeetingFiling Nothing = new(null, [], [], [], []);
+    public static readonly MeetingFiling Empty = new(null, [], [], [], []);
 
     public MeetingFiling ShapedBy(MeetingShape shape)
     {

@@ -17,11 +17,11 @@ public class WhatStoppingStartsTests
 {
     [Fact]
     public void Nothing_is_queued_when_nothing_was_settled() =>
-        WhatStoppingStarts.For(AfterARecording.DoNothing).ShouldBeEmpty();
+        WhatStoppingStarts.For(PostRecordingAction.DoNothing).ShouldBeEmpty();
 
     [Fact]
     public void Transcribing_is_queued_when_transcribing_was_settled() =>
-        WhatStoppingStarts.For(AfterARecording.Transcribe).ShouldBe([JobKind.Transcribe]);
+        WhatStoppingStarts.For(PostRecordingAction.Transcribe).ShouldBe([JobKind.Transcribe]);
 
     /// <summary>
     /// Summarising is not queued at the stop even when it was settled.
@@ -37,7 +37,7 @@ public class WhatStoppingStartsTests
     [Fact]
     public void Summarising_is_not_queued_at_the_stop_even_when_it_was_settled() =>
         WhatStoppingStarts
-            .For(AfterARecording.TranscribeAndSummarise)
+            .For(PostRecordingAction.TranscribeAndSummarise)
             .ShouldBe([JobKind.Transcribe]);
 
     /// <summary>
@@ -45,13 +45,13 @@ public class WhatStoppingStartsTests
     /// </summary>
     /// <remarks>
     /// The three cases above are the three members today, and this is what says so: a fourth added
-    /// to <see cref="AfterARecording"/> would otherwise fall through the ternary and queue nothing,
+    /// to <see cref="PostRecordingAction"/> would otherwise fall through the ternary and queue nothing,
     /// which is the quietest possible way for a paid answer to stop being honoured.
     /// </remarks>
     [Fact]
     public void Every_answer_somebody_can_settle_is_one_this_rule_answers_for() =>
-        Enum.GetValues<AfterARecording>().Length.ShouldBe(
+        Enum.GetValues<PostRecordingAction>().Length.ShouldBe(
             3,
-            "AfterARecording has a member WhatStoppingStarts has never been asked about, so what a "
+            "PostRecordingAction has a member WhatStoppingStarts has never been asked about, so what a "
             + "stop does with it is whatever the ternary happens to do.");
 }

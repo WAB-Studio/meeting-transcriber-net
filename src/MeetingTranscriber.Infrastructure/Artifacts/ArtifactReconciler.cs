@@ -312,7 +312,7 @@ public static class ArtifactReconciler
 
             if (CorpusFiles.NameInASpoolFolder(relativePath) is { } name)
             {
-                var what = RecordingFiles.WhatIsInASpoolFolder(name);
+                var what = RecordingFiles.Classify(name);
 
                 // Silence, and not a finding of its own, for the same reason. A mark holds no
                 // bytes, nothing ever reads whether it is there, and docs/corpus.md says nothing
@@ -359,7 +359,7 @@ public static class ArtifactReconciler
             "blocks of a recording in the spool, and no artifact row points at this file; if they "
             + "are the only copy of that audio, recovering it is a decision"),
 
-        SpoolFile.Card => new ArtifactFinding(
+        SpoolFile.Manifest => new ArtifactFinding(
             ArtifactState.Spooled,
             relativePath,
             "what a recording in the spool wrote down about itself when it started — which meeting "
@@ -383,7 +383,7 @@ public static class ArtifactReconciler
         // same folder and <channel>.wav is what BlockSpool.ToWav pours one source into — but this
         // matched an extension, and it has not looked to see whether any blocks are beside it, so
         // neither half may be promised: not that they are there, and not that this came from them.
-        SpoolFile.Poured => new ArtifactFinding(
+        SpoolFile.Audio => new ArtifactFinding(
             ArtifactState.Spooled,
             relativePath,
             "a playable copy in the spool, and no artifact row points at this file; if it was "

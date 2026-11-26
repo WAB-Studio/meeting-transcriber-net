@@ -134,9 +134,12 @@ public class ProcessingJob
 
     private void MoveTo(JobState next)
     {
-        State.EnsureCanMoveTo(next);
-        State = next;
+        if (!State.CanMoveTo(next))
+        {
+            throw new JobTransitionException($"A job in '{State}' cannot move to '{next}'.");
+        }
 
+        State = next;
         AwaitingReason = null;
     }
 }

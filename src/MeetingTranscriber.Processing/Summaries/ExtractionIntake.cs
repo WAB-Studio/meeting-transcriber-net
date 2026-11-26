@@ -24,7 +24,7 @@ namespace MeetingTranscriber.Processing.Summaries;
 /// stage stays offered — with one exception.</b> A first attempt whose every refusal
 /// <see cref="ExtractionCorrection.MayBeHandedBack"/> accepts is handed back instead: the job stays
 /// <c>Running</c>, <see cref="ExtractionReceived.HandedBack"/> says so, and <c>SummarisingAMeeting</c>
-/// is what asks the one correction this earns. Everywhere else, <c>OwedWork.Of</c> already reads a
+/// is what asks the one correction this earns. Everywhere else, <c>MeetingProgress.Of</c> already reads a
 /// stage back as owed once its newest job of that kind failed permanently, which is what makes
 /// <em>Resumir</em> a new job and never a retry this door — or anything else — runs on its own.
 /// </para>

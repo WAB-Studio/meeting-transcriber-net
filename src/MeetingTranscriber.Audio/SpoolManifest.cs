@@ -83,7 +83,7 @@ public sealed record SpoolCard(
 public static class SpoolManifest
 {
     /// <summary>The name the card is stored under, beside the blocks it describes.</summary>
-    public const string FileName = RecordingFiles.Card;
+    public const string FileName = RecordingFiles.Manifest;
 
     /// <summary>
     /// Indented and with accents left alone: this file is read by a person looking at a folder
@@ -202,7 +202,7 @@ public static class SpoolManifest
         var profile = Parsed(
             file,
             "source_profile",
-            () => SourceProfiles.FromWireName(Required(file, "source_profile", card.SourceProfile)));
+            () => SourceProfileExtensions.FromWireName(Required(file, "source_profile", card.SourceProfile)));
 
         return new SpoolCard(
             Identifier(file, "meeting", card.Meeting),
@@ -212,7 +212,7 @@ public static class SpoolManifest
             Parsed(
                 file,
                 "others_capture_mode",
-                () => CaptureModes.FromWireName(
+                () => CaptureModeExtensions.FromWireName(
                     Required(file, "others_capture_mode", card.OthersCaptureMode))),
             Sources(file, card, profile));
     }

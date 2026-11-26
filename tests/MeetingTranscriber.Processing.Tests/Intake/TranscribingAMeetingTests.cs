@@ -112,7 +112,7 @@ public sealed class TranscribingAMeetingTests
         using var corpus = new TemporaryCorpus();
         var (meeting, job) = Queue(corpus);
 
-        var audio = CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, RecordingFiles.Recording));
+        var audio = CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, RecordingFiles.Audio));
         File.Delete(audio.FullName);
 
         var called = false;

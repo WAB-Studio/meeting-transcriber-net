@@ -12,7 +12,7 @@ namespace MeetingTranscriber.Recording;
 /// Transcription spends the user's own Deepgram credit, so a stop that queued it on its own would
 /// be this application spending somebody's money for having stopped recording. What makes queueing
 /// it legitimate is that it was asked for once and in advance, on the settings screen — which is
-/// <see cref="AfterARecording"/>, and why the answer arrives as a parameter rather than being read
+/// <see cref="PostRecordingAction"/>, and why the answer arrives as a parameter rather than being read
 /// here.
 /// </para>
 /// <para>
@@ -45,12 +45,12 @@ public static class WhatStoppingStarts
     /// <paramref name="settled"/> says was asked for beforehand.
     /// </summary>
     /// <param name="settled">What the person settled about a recording that ends.</param>
-    public static IReadOnlyList<JobKind> For(AfterARecording settled) =>
+    public static IReadOnlyList<JobKind> For(PostRecordingAction settled) =>
 
         // Never `Extract`, whichever of the two asked for a summary. The meeting has no
         // transcription for one to be made from, so the job's input does not exist and the row
         // would describe a stage the meeting cannot reach from where it is.
-        settled is AfterARecording.Transcribe or AfterARecording.TranscribeAndSummarise
+        settled is PostRecordingAction.Transcribe or PostRecordingAction.TranscribeAndSummarise
             ? [JobKind.Transcribe]
             : [];
 }

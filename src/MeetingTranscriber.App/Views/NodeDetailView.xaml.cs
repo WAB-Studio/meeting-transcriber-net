@@ -17,10 +17,10 @@ public sealed partial class NodeDetailView : Page
 
     public NodeDetailViewModel ViewModel { get; }
 
-    public static Brush BulletFill(LeftKind kind) => (Brush)Application.Current.Resources[kind switch
+    public static Brush BulletFill(InsightKind kind) => (Brush)Application.Current.Resources[kind switch
     {
-        LeftKind.Decision => "OliveBrush",
-        LeftKind.Question => "PeakBrush",
+        InsightKind.Decision => "OliveBrush",
+        InsightKind.Question => "PeakBrush",
         _ => "LineBrush",
     }];
 }

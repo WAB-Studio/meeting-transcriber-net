@@ -4,9 +4,9 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Meetings;
 
-public sealed record AssignedVoice(string Label, Guid PersonId, string PersonName, SpeakerAssignmentSource By);
+public sealed record VoiceAssignment(string Label, Guid PersonId, string PersonName, SpeakerAssignmentSource By);
 
-public sealed record HeardAlone(Duration From, Duration To);
+public sealed record SoloClip(Duration From, Duration To);
 
 public sealed record Voice(
     string Label,
@@ -14,20 +14,20 @@ public sealed record Voice(
     int Number,
     int TurnsSaid,
     Turn Quoted,
-    HeardAlone? Alone,
-    IReadOnlyList<HeardAlone> OtherStretches,
+    SoloClip? Alone,
+    IReadOnlyList<SoloClip> OtherStretches,
     Guid? PersonId,
     string? PersonName,
     bool SettledByTheRecording);
 
-public sealed record WhoIsWho(IReadOnlyList<Voice> Voices)
+public sealed record SpeakerMap(IReadOnlyList<Voice> Voices)
 {
     public static Duration LongestClip { get; } = Duration.FromMilliseconds(15_000);
 
     public static int MostClipsOfOneVoice { get; } = 3;
 
-    public static WhoIsWho Of(
-        SourceProfile profile, IReadOnlyList<Turn> turns, IReadOnlyList<AssignedVoice> assigned)
+    public static SpeakerMap Of(
+        SourceProfile profile, IReadOnlyList<Turn> turns, IReadOnlyList<VoiceAssignment> assigned)
     {
         ArgumentNullException.ThrowIfNull(turns);
         ArgumentNullException.ThrowIfNull(assigned);
@@ -37,7 +37,7 @@ public sealed record WhoIsWho(IReadOnlyList<Voice> Voices)
                 turn.Start, turn.End, turn.Channel, turn.SpeakerLabel, turn.Text, turn.Confidence))
             .ToArray();
 
-        var mine = Speakers.Resolve(profile, segments).Mine;
+        var mine = Speakers.Resolve(profile, segments);
         var byLabel = assigned.ToDictionary(voice => voice.Label, StringComparer.Ordinal);
 
         var ordered = new List<string>();
@@ -75,9 +75,9 @@ public sealed record WhoIsWho(IReadOnlyList<Voice> Voices)
 
             var quoted = stretch?.Turn ?? longestTurn;
             var alone = stretch is { } found
-                ? new HeardAlone(found.Start, Offered(found.Start, found.End))
+                ? new SoloClip(found.Start, Offered(found.Start, found.End))
                 : null;
-            IReadOnlyList<HeardAlone> further = alone is { } main && main.To - main.From < LongestClip
+            IReadOnlyList<SoloClip> further = alone is { } main && main.To - main.From < LongestClip
                 ? OtherStretchesOf(pieces, stretch!.Value)
                 : [];
 
@@ -97,7 +97,7 @@ public sealed record WhoIsWho(IReadOnlyList<Voice> Voices)
                 settled?.By is SpeakerAssignmentSource.Channel));
         }
 
-        return new WhoIsWho(voices);
+        return new SpeakerMap(voices);
     }
 
     public Voice? ForLabel(string label) =>
@@ -141,7 +141,7 @@ public sealed record WhoIsWho(IReadOnlyList<Voice> Voices)
         return longest;
     }
 
-    private static HeardAlone[] OtherStretchesOf(
+    private static SoloClip[] OtherStretchesOf(
         IReadOnlyList<(Turn Turn, Duration Start, Duration End)> pieces,
         (Turn Turn, Duration Start, Duration End) main)
     {
@@ -158,7 +158,7 @@ public sealed record WhoIsWho(IReadOnlyList<Voice> Voices)
             .ThenBy(piece => piece.Start.Milliseconds)
             .Take(MostClipsOfOneVoice - 1)
             .OrderBy(piece => piece.Start.Milliseconds)
-            .Select(piece => new HeardAlone(piece.Start, Offered(piece.Start, piece.End)))
+            .Select(piece => new SoloClip(piece.Start, Offered(piece.Start, piece.End)))
             .ToArray();
     }
 

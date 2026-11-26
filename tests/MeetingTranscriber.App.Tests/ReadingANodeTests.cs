@@ -15,9 +15,9 @@ public class ReadingANodeTests
         EnumTable.Read(
                 Screen,
                 "kind",
-                "LeftKind",
-                Path.Combine("MeetingTranscriber.Domain", "Knowledge", "WhatTheAiLeft.cs"))
-            .ShouldNameItsWholeEnum("LeftKind");
+                "InsightKind",
+                Path.Combine("MeetingTranscriber.Domain", "Knowledge", "MeetingInsights.cs"))
+            .ShouldNameItsWholeEnum("InsightKind");
 
     [Fact]
     public void Every_style_this_screen_names_is_one_it_declares()

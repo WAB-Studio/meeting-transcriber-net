@@ -3,13 +3,13 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Tests.Meetings;
 
-public class WhoTheyMightBeTests
+public class PersonMatcherTests
 {
     private static readonly Guid Nubeko = Guid.NewGuid();
 
     private static readonly IReadOnlySet<Guid> Nobody = new HashSet<Guid>();
 
-    private static KnownPerson Somebody(string name, bool organization = false, bool met = false) =>
+    private static PersonCandidate Somebody(string name, bool organization = false, bool met = false) =>
         new(
             new Person
             {
@@ -21,8 +21,8 @@ public class WhoTheyMightBeTests
             organization ? [Nubeko] : [],
             met);
 
-    private static IReadOnlyList<PossiblySame> Offered(string typed, params KnownPerson[] known) =>
-        WhoTheyMightBe.For(typed, known, [Nubeko], Nobody);
+    private static IReadOnlyList<PersonMatch> Offered(string typed, params PersonCandidate[] known) =>
+        PersonMatcher.Match(typed, known, [Nubeko], Nobody);
 
     [Fact]
     public void A_name_spelled_a_little_differently_offers_the_person_already_there()
@@ -75,7 +75,7 @@ public class WhoTheyMightBeTests
     {
         var taken = Somebody("Marina Robles");
 
-        WhoTheyMightBe.For("Marina Robles", [taken], [Nubeko], new HashSet<Guid> { taken.Person.Id })
+        PersonMatcher.Match("Marina Robles", [taken], [Nubeko], new HashSet<Guid> { taken.Person.Id })
             .ShouldBeEmpty();
     }
 
@@ -86,7 +86,7 @@ public class WhoTheyMightBeTests
             .Select(n => Somebody($"Marina Robles{(char)('a' + n)}"))
             .ToArray();
 
-        Offered("Marina Robles", many).Count.ShouldBe(WhoTheyMightBe.MostOffered);
+        Offered("Marina Robles", many).Count.ShouldBe(PersonMatcher.MostOffered);
     }
 
     [Fact]

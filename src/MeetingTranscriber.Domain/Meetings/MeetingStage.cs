@@ -22,7 +22,7 @@ public enum StageStanding
 
     Underway = 2,
 
-    StoppedOnAPerson = 3,
+    AwaitingUser = 3,
 
     Declined = 4,
 
@@ -31,7 +31,7 @@ public enum StageStanding
     Running = 6,
 }
 
-public static class MeetingStages
+public static class MeetingStageExtensions
 {
     private static readonly Rung[] Ladder =
     [
@@ -106,18 +106,18 @@ public static class MeetingStages
         return seen.Contains(JobState.Cancelled) ? StageStanding.Declined : StageStanding.Offered;
     }
 
-    public static bool MayBeTaken(this StageStanding standing) => standing switch
+    public static bool CanStart(this StageStanding standing) => standing switch
     {
         StageStanding.Offered or StageStanding.Declined => true,
-        StageStanding.Underway or StageStanding.StoppedOnAPerson or StageStanding.NothingToDo
+        StageStanding.Underway or StageStanding.AwaitingUser or StageStanding.NothingToDo
             or StageStanding.Running => false,
         _ => throw new ArgumentOutOfRangeException(nameof(standing), standing, "Unknown stage standing."),
     };
 
-    public static bool MayBeLeft(this StageStanding standing) => standing switch
+    public static bool CanDecline(this StageStanding standing) => standing switch
     {
         StageStanding.Offered or StageStanding.Declined or StageStanding.Underway => true,
-        StageStanding.StoppedOnAPerson or StageStanding.NothingToDo or StageStanding.Running => false,
+        StageStanding.AwaitingUser or StageStanding.NothingToDo or StageStanding.Running => false,
         _ => throw new ArgumentOutOfRangeException(nameof(standing), standing, "Unknown stage standing."),
     };
 

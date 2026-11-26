@@ -30,7 +30,7 @@ public sealed class DialogService : IDialogService
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
     });
 
-    public Task<Guid?> AskWhoAsync(OpenedOver openedOver, IReadOnlyList<Node> organizations, Person? correcting) =>
+    public Task<Guid?> AskWhoAsync(PersonLookupContext openedOver, IReadOnlyList<Node> organizations, Person? correcting) =>
         ShowAsync(root => new AddPersonDialog().AskAsync(root, openedOver, organizations, correcting));
 
     private async Task<T> ShowAsync<T>(Func<FrameworkElement, Task<T>> show)

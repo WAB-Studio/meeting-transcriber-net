@@ -10,13 +10,13 @@ public class CaptureModeTests
     public void Modes_round_trip_through_the_name_they_are_stored_under(CaptureMode mode, string wireName)
     {
         mode.ToWireName().ShouldBe(wireName);
-        CaptureModes.FromWireName(wireName).ShouldBe(mode);
+        CaptureModeExtensions.FromWireName(wireName).ShouldBe(mode);
     }
 
     [Fact]
     public void An_unknown_stored_name_is_not_guessed_at()
     {
-        Should.Throw<AudioContractException>(() => CaptureModes.FromWireName("WholeMachine"));
+        Should.Throw<AudioContractException>(() => CaptureModeExtensions.FromWireName("WholeMachine"));
     }
 
     [Theory]
@@ -24,7 +24,7 @@ public class CaptureModeTests
     [InlineData("full_loopback")]
     public void The_names_these_two_replaced_are_refused_and_not_carried_forward(string retired)
     {
-        Should.Throw<AudioContractException>(() => CaptureModes.FromWireName(retired));
+        Should.Throw<AudioContractException>(() => CaptureModeExtensions.FromWireName(retired));
     }
 
     [Fact]

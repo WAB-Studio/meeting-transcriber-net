@@ -8,7 +8,7 @@ namespace MeetingTranscriber.Recording;
 
 public sealed class PersonDirectory(TimeProvider clock)
 {
-    public PeopleAround Around(DirectoryInfo root, OpenedOver openedOver)
+    public PeopleAround Around(DirectoryInfo root, PersonLookupContext openedOver)
     {
         using var context = CorpusDatabase.OpenReadOnly(root);
         return KnownPeople.Around(context, openedOver);

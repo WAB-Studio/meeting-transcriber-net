@@ -359,7 +359,7 @@ public static class SpoolChanges
                     Required(file, "heard", change.Heard),
                     Required(file, "was_hearing", change.WasHearing),
                     change.DeviceId,
-                    change.Mode is null ? null : CaptureModes.FromWireName(change.Mode)));
+                    change.Mode is null ? null : CaptureModeExtensions.FromWireName(change.Mode)));
         }
         catch (Exception rejected)
             when (rejected is AudioContractException or ArgumentException or FormatException)

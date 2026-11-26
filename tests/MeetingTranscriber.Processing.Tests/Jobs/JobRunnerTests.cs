@@ -713,7 +713,7 @@ public sealed class JobRunnerTests
     public async Task A_transcription_filed_under_transcribe_and_summarise_queues_the_summary()
     {
         using var corpus = new TemporaryCorpus();
-        var (meeting, transcription) = ArrangeTranscribable(corpus, AfterARecording.TranscribeAndSummarise);
+        var (meeting, transcription) = ArrangeTranscribable(corpus, PostRecordingAction.TranscribeAndSummarise);
 
         var run = await RunTheTranscription(corpus);
 
@@ -730,7 +730,7 @@ public sealed class JobRunnerTests
     public async Task A_transcription_filed_under_transcribe_only_queues_nothing()
     {
         using var corpus = new TemporaryCorpus();
-        var (meeting, _) = ArrangeTranscribable(corpus, AfterARecording.Transcribe);
+        var (meeting, _) = ArrangeTranscribable(corpus, PostRecordingAction.Transcribe);
 
         var run = await RunTheTranscription(corpus);
 
@@ -745,7 +745,7 @@ public sealed class JobRunnerTests
     public async Task A_summary_that_cannot_be_queued_leaves_the_transcription_filed()
     {
         using var corpus = new TemporaryCorpus();
-        var (meeting, transcription) = ArrangeTranscribable(corpus, AfterARecording.TranscribeAndSummarise);
+        var (meeting, transcription) = ArrangeTranscribable(corpus, PostRecordingAction.TranscribeAndSummarise);
 
         using (var context = corpus.Open())
         {
@@ -1332,7 +1332,7 @@ public sealed class JobRunnerTests
     }
 
     /// <summary>A recorded meeting with a transcription queued over it, under the setting given.</summary>
-    private static (Guid Meeting, Guid JobId) ArrangeTranscribable(TemporaryCorpus corpus, AfterARecording settled)
+    private static (Guid Meeting, Guid JobId) ArrangeTranscribable(TemporaryCorpus corpus, PostRecordingAction settled)
     {
         using var context = corpus.OpenMigrated();
         var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);

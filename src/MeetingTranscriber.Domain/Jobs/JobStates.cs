@@ -40,19 +40,5 @@ public static class JobStates
 
     public static bool CanMoveTo(this JobState from, JobState to) => from.Next().Contains(to);
 
-    public static void EnsureCanMoveTo(this JobState from, JobState to)
-    {
-        if (from.CanMoveTo(to))
-        {
-            return;
-        }
-
-        var reachable = from.Next().Count == 0
-            ? "nowhere: it is a terminal state"
-            : string.Join(", ", from.Next().Order());
-
-        throw new JobTransitionException($"A job in '{from}' cannot move to '{to}'; it reaches {reachable}.");
-    }
-
     private static FrozenSet<JobState> Set(params JobState[] states) => states.ToFrozenSet();
 }

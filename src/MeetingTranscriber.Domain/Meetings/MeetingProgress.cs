@@ -5,7 +5,7 @@ using MeetingTranscriber.Domain.Jobs;
 
 namespace MeetingTranscriber.Domain.Meetings;
 
-public sealed record OwedWork(Guid MeetingId, MeetingStage Stage, StageStanding Standing)
+public sealed record MeetingProgress(Guid MeetingId, MeetingStage Stage, StageStanding Standing)
 {
     public JobFailure? Failed { get; init; }
 
@@ -13,7 +13,7 @@ public sealed record OwedWork(Guid MeetingId, MeetingStage Stage, StageStanding 
 
     public MeetingStatus Status => (Stage, Standing) switch
     {
-        (_, StageStanding.StoppedOnAPerson) => MeetingStatus.Stopped,
+        (_, StageStanding.AwaitingUser) => MeetingStatus.Stopped,
         (MeetingStage.Recording, _) => MeetingStatus.NoAudio,
         (_, StageStanding.Running) => (Next ?? Stage.OffersAgain()) switch
         {
@@ -30,37 +30,35 @@ public sealed record OwedWork(Guid MeetingId, MeetingStage Stage, StageStanding 
             $"A meeting at stage '{Stage}' standing '{Standing}' has no status."),
     };
 
-    public bool MayBeTaken => Standing.MayBeTaken();
+    public bool CanStart => Standing.CanStart();
 
-    public bool MayBeLeft => Next is not null && Standing.MayBeLeft();
+    public bool CanDecline => Next is not null && Standing.CanDecline();
 
-    public bool MayBeAskedAgain => Stage.OffersAgain() is not null && Standing is StageStanding.NothingToDo;
+    public bool CanRerun => Stage.OffersAgain() is not null && Standing is StageStanding.NothingToDo;
 
-    public bool MayBeStopped =>
+    public bool CanStop =>
         (Next is JobKind.Extract && Standing is StageStanding.Running)
         || (Next is null
             && Stage.OffersAgain() is JobKind.Extract
             && Standing is StageStanding.Running or StageStanding.Underway);
 
-    public static Expression<Func<ProcessingJob, bool>> StopsOnAPerson { get; } = Rule();
+    public static Expression<Func<ProcessingJob, bool>> IsJobAwaitingUser { get; } = Rule();
 
     private static readonly Func<ProcessingJob, bool> Stopped = Rule().Compile();
 
     private static Expression<Func<ProcessingJob, bool>> Rule() =>
         job => job.State == JobState.AwaitingUser;
 
-    public bool WaitsOnSomebody => Standing is StageStanding.StoppedOnAPerson;
-
-    public bool IsOwed => Standing is StageStanding.Offered;
+    public bool IsAwaitingUser => Standing is StageStanding.AwaitingUser;
 
     private static StageStanding AgainStandingOf(IEnumerable<JobState> states)
     {
-        var standing = MeetingStages.StandingOf(states);
+        var standing = MeetingStageExtensions.StandingOf(states);
 
         return standing is StageStanding.Running or StageStanding.Underway ? standing : StageStanding.NothingToDo;
     }
 
-    public static OwedWork Of(Guid meetingId, IEnumerable<ArtifactKind> artifacts, IEnumerable<ProcessingJob> jobs)
+    public static MeetingProgress Of(Guid meetingId, IEnumerable<ArtifactKind> artifacts, IEnumerable<ProcessingJob> jobs)
     {
         ArgumentNullException.ThrowIfNull(artifacts);
         ArgumentNullException.ThrowIfNull(jobs);
@@ -74,7 +72,7 @@ public sealed record OwedWork(Guid MeetingId, MeetingStage Stage, StageStanding 
                 nameof(jobs));
         }
 
-        var stage = MeetingStages.Of(
+        var stage = MeetingStageExtensions.Of(
             artifacts,
             mine.Where(job => job.State is JobState.Succeeded).Select(job => job.Kind));
 
@@ -83,16 +81,16 @@ public sealed record OwedWork(Guid MeetingId, MeetingStage Stage, StageStanding 
         var ofNext = (next ?? again) is { } kind ? mine.Where(job => job.Kind == kind).ToArray() : [];
 
         var standing = mine.Any(Stopped)
-            ? StageStanding.StoppedOnAPerson
+            ? StageStanding.AwaitingUser
             : next is not null
-                ? MeetingStages.StandingOf(ofNext.Select(job => job.State))
+                ? MeetingStageExtensions.StandingOf(ofNext.Select(job => job.State))
                 : again is not null
                     ? AgainStandingOf(ofNext.Select(job => job.State))
                     : StageStanding.NothingToDo;
 
         var newest = ofNext.OrderByDescending(job => job.CreatedAt).FirstOrDefault();
 
-        return new OwedWork(meetingId, stage, standing)
+        return new MeetingProgress(meetingId, stage, standing)
         {
             Failed = newest is { State: JobState.FailedPermanent } failed ? failed.Failure : null,
         };

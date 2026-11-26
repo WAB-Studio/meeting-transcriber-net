@@ -279,7 +279,7 @@ public sealed class Arguments
         var text = Required(name);
         try
         {
-            return SourceProfiles.FromWireName(text);
+            return SourceProfileExtensions.FromWireName(text);
         }
         catch (AudioContractException)
         {

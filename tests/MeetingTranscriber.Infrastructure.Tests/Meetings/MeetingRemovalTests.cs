@@ -53,7 +53,7 @@ public class MeetingRemovalTests
         Names(folder).ShouldBe(filesBefore.Where(name => name != "audio.wav").ToArray(), ignoreOrder: true);
         Row(corpus, made.Meeting).AudioRemovedAt.ShouldBe(Now);
         new MeetingReading(context, Clock).Audio(made.Meeting, out var recorded).ShouldBeNull();
-        recorded.ShouldBe(RecordedAudio.Removed);
+        recorded.ShouldBe(AudioAvailability.Removed);
     }
 
     [Fact]

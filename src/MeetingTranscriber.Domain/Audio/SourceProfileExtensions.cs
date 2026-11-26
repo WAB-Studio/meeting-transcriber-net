@@ -1,6 +1,6 @@
 namespace MeetingTranscriber.Domain.Audio;
 
-public static class SourceProfiles
+public static class SourceProfileExtensions
 {
     public static int ChannelCount(this SourceProfile profile) => profile switch
     {
@@ -15,12 +15,6 @@ public static class SourceProfiles
         SourceProfile.Diarize => null,
         _ => throw new AudioContractException($"Unknown source profile '{profile}'."),
     };
-
-    public static bool RequestsDiarization(this SourceProfile profile)
-    {
-        _ = profile.ChannelCount();
-        return true;
-    }
 
     public static string ToWireName(this SourceProfile profile) => profile switch
     {

@@ -48,7 +48,7 @@ public class CorpusStatementsTests
             accepted: UtcTimestamp.From(August.Value.AddHours(1)),
             "the second go");
 
-        var settled = CorpusStatements.Of(context, LeftKind.Decision, null, null, 20);
+        var settled = CorpusStatements.Of(context, InsightKind.Decision, null, null, 20);
 
         settled.Count.ShouldBe(1);
         settled[0].Says.ShouldBe("the second go");
@@ -79,7 +79,7 @@ public class CorpusStatementsTests
 
         MeetingRows.Extracted(context, meeting, August, accepted: August, "what was settled");
 
-        CorpusStatements.Of(context, LeftKind.Decision, null, null, 20)
+        CorpusStatements.Of(context, InsightKind.Decision, null, null, 20)
             .Single()
             .SourceSha256
             .ShouldBe(MeetingRows.QuotedFromSha256);
@@ -100,20 +100,20 @@ public class CorpusStatementsTests
         var meeting = Extracted(context, August, "lo que se dijo");
         human.Link(meeting, node, MeetingNodeRole.WorkOf);
 
-        CorpusStatements.Of(context, LeftKind.Decision, null, null, 20).Single().SpeakerName.ShouldBeNull();
+        CorpusStatements.Of(context, InsightKind.Decision, null, null, 20).Single().SpeakerName.ShouldBeNull();
         CorpusStatements.Under(context, node.Id, 20)
-            .Single(statement => statement.Kind == LeftKind.Decision)
+            .Single(statement => statement.Kind == InsightKind.Decision)
             .SpeakerName.ShouldBeNull();
 
         var somebody = human.Add("Renata");
         human.Assign(meeting, MeetingRows.SpeakerLabel, somebody);
 
-        CorpusStatements.Of(context, LeftKind.Decision, null, null, 20)
+        CorpusStatements.Of(context, InsightKind.Decision, null, null, 20)
             .Single()
             .SpeakerName
             .ShouldBe("Renata");
         CorpusStatements.Under(context, node.Id, 20)
-            .Single(statement => statement.Kind == LeftKind.Decision)
+            .Single(statement => statement.Kind == InsightKind.Decision)
             .SpeakerName
             .ShouldBe("Renata");
     }
@@ -131,7 +131,7 @@ public class CorpusStatementsTests
 
         MeetingRows.Extracted(context, meeting, August, accepted: null, "never accepted");
 
-        CorpusStatements.Of(context, LeftKind.Decision, null, null, 20).ShouldBeEmpty();
+        CorpusStatements.Of(context, InsightKind.Decision, null, null, 20).ShouldBeEmpty();
     }
 
     /// <summary>
@@ -147,7 +147,7 @@ public class CorpusStatementsTests
 
         MeetingRows.Extracted(context, meeting, August, accepted: August, "what was settled");
 
-        CorpusStatements.Of(context, LeftKind.Decision, null, null, 20).Count.ShouldBe(1);
+        CorpusStatements.Of(context, InsightKind.Decision, null, null, 20).Count.ShouldBe(1);
 
         var onItsWayOut = context.Meetings.Single(row => row.Id == meeting);
         onItsWayOut.LifecycleState = LifecycleState.Deleting;
@@ -157,7 +157,7 @@ public class CorpusStatementsTests
         onItsWayOut.DeletedAt = August;
         context.SaveChanges();
 
-        CorpusStatements.Of(context, LeftKind.Decision, null, null, 20).ShouldBeEmpty();
+        CorpusStatements.Of(context, InsightKind.Decision, null, null, 20).ShouldBeEmpty();
     }
 
     /// <summary>
@@ -180,7 +180,7 @@ public class CorpusStatementsTests
 
         var wholeOfAugust = CorpusStatements.Of(
             context,
-            LeftKind.Decision,
+            InsightKind.Decision,
             UtcTimestamp.From(new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero)),
             UtcTimestamp.From(new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero)),
             20);
@@ -189,11 +189,11 @@ public class CorpusStatementsTests
 
         // The meeting's own instant as the top of the window leaves it out, and as the bottom takes
         // it in — which is the pair that makes two adjoining calls one answer.
-        CorpusStatements.Of(context, LeftKind.Decision, null, August, 20)
+        CorpusStatements.Of(context, InsightKind.Decision, null, August, 20)
             .Select(statement => statement.Says)
             .ShouldBe(["july"]);
 
-        CorpusStatements.Of(context, LeftKind.Decision, August, null, 20)
+        CorpusStatements.Of(context, InsightKind.Decision, August, null, 20)
             .Select(statement => statement.Says)
             .ShouldBe(["august"]);
     }
@@ -210,11 +210,11 @@ public class CorpusStatementsTests
         Extracted(context, July, "july");
         Extracted(context, August, "august");
 
-        CorpusStatements.Of(context, LeftKind.Decision, null, null, 20)
+        CorpusStatements.Of(context, InsightKind.Decision, null, null, 20)
             .Select(statement => statement.Says)
             .ShouldBe(["august", "july"]);
 
-        CorpusStatements.Of(context, LeftKind.Decision, null, null, 1)
+        CorpusStatements.Of(context, InsightKind.Decision, null, null, 1)
             .Select(statement => statement.Says)
             .ShouldBe(["august"]);
     }
@@ -236,15 +236,15 @@ public class CorpusStatementsTests
 
         Extracted(context, August, "what was settled");
 
-        CorpusStatements.Of(context, LeftKind.Decision, null, null, 20)
+        CorpusStatements.Of(context, InsightKind.Decision, null, null, 20)
             .Select(statement => statement.Says)
             .ShouldBe(["what was settled"]);
 
-        CorpusStatements.Of(context, LeftKind.Action, null, null, 20)
+        CorpusStatements.Of(context, InsightKind.Action, null, null, 20)
             .Select(statement => statement.Says)
             .ShouldBe(["what was settled, to do"]);
 
-        CorpusStatements.Of(context, LeftKind.Question, null, null, 20)
+        CorpusStatements.Of(context, InsightKind.Question, null, null, 20)
             .Select(statement => statement.Says)
             .ShouldBe(["what was settled, unresolved"]);
     }
@@ -269,9 +269,9 @@ public class CorpusStatementsTests
         var meeting = Extracted(context, August, "lo que se dijo");
         human.Link(meeting, node, MeetingNodeRole.WorkOf);
 
-        var of = CorpusStatements.Of(context, LeftKind.Decision, null, null, 20).Single();
+        var of = CorpusStatements.Of(context, InsightKind.Decision, null, null, 20).Single();
         var under = CorpusStatements.Under(context, node.Id, 20)
-            .Single(statement => statement.Kind == LeftKind.Decision);
+            .Single(statement => statement.Kind == InsightKind.Decision);
 
         of.MeetingId.ShouldBe(under.MeetingId);
         of.StartedAt.ShouldBe(under.StartedAt);

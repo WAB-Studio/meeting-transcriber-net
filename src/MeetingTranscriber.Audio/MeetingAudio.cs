@@ -37,10 +37,10 @@ public static class MeetingAudio
 {
     /// <summary>What the recording is called, beside the spools it was made from.</summary>
     /// <remarks>
-    /// <see cref="RecordingFiles.Recording"/> says the rest of it, which is that this same name is
+    /// <see cref="RecordingFiles.Audio"/> says the rest of it, which is that this same name is
     /// also the meeting's copy once one is filed, and what tells the two apart.
     /// </remarks>
-    public const string FileName = RecordingFiles.Recording;
+    public const string FileName = RecordingFiles.Audio;
 
     /// <summary>
     /// What every recording comes out as, in the terms a stream is read in, so that what the file

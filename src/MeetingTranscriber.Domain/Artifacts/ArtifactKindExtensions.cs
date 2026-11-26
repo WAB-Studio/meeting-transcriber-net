@@ -1,6 +1,6 @@
 namespace MeetingTranscriber.Domain.Artifacts;
 
-public static class Artifacts
+public static class ArtifactKindExtensions
 {
     public static ArtifactOrigin OriginOf(this ArtifactKind kind) => kind switch
     {

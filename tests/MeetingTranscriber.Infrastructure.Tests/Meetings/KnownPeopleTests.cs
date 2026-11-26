@@ -6,7 +6,7 @@ using MeetingTranscriber.Infrastructure.Tests.Storage;
 namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 
 /// <summary>
-/// The rows <see cref="WhoTheyMightBe"/> ranks by, read from a real corpus: who has met whom, and
+/// The rows <see cref="PersonMatcher"/> ranks by, read from a real corpus: who has met whom, and
 /// which organizations a meeting stands under, as the screen holds it.
 /// </summary>
 /// <remarks>
@@ -34,7 +34,7 @@ public class KnownPeopleTests
 
     private static readonly Guid Project = Guid.Parse("c0000002-0000-0000-0000-000000000000");
 
-    private static OpenedOver Over(
+    private static PersonLookupContext Over(
         Guid meeting,
         Guid[]? people = null,
         Guid[]? nodes = null) =>
@@ -166,7 +166,7 @@ public class KnownPeopleTests
     {
         var files = new[]
         {
-            RepositoryTree.At("src/MeetingTranscriber.Domain/Meetings/WhoTheyMightBe.cs"),
+            RepositoryTree.At("src/MeetingTranscriber.Domain/Meetings/PersonMatcher.cs"),
             RepositoryTree.At("src/MeetingTranscriber.Infrastructure/Meetings/KnownPeople.cs"),
             RepositoryTree.At("src/MeetingTranscriber.App/AddingSomebody.xaml.cs"),
         };

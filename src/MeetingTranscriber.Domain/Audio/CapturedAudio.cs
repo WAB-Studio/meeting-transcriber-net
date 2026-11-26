@@ -51,22 +51,4 @@ public static class CapturedAudio
 
         return interleaved;
     }
-
-    public static short[] Deinterleave(ReadOnlySpan<short> interleaved, AudioChannel channel)
-    {
-        if ((interleaved.Length % ChannelCount) != 0)
-        {
-            throw new AudioContractException(
-                $"Interleaved stereo needs whole frames, got {interleaved.Length} samples.");
-        }
-
-        var index = IndexOf(channel);
-        var samples = new short[interleaved.Length / ChannelCount];
-        for (var frame = 0; frame < samples.Length; frame++)
-        {
-            samples[frame] = interleaved[(frame * ChannelCount) + index];
-        }
-
-        return samples;
-    }
 }

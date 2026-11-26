@@ -14,7 +14,7 @@ public sealed class CorpusSettings(CorpusDbContext context)
 {
     public const string AfterARecordingKey = "after-a-recording";
 
-    public AfterARecording WhenARecordingEnds()
+    public PostRecordingAction WhenARecordingEnds()
     {
         var stored = context.Settings
             .AsNoTracking()
@@ -22,14 +22,14 @@ public sealed class CorpusSettings(CorpusDbContext context)
             .Value;
 
         return stored is not null
-            && WireNames<AfterARecording>.FromWire.TryGetValue(stored, out var settled)
+            && WireNames<PostRecordingAction>.FromWire.TryGetValue(stored, out var settled)
             ? settled
-            : AfterARecording.DoNothing;
+            : PostRecordingAction.DoNothing;
     }
 
-    public void WhenARecordingEnds(AfterARecording chosen, UtcTimestamp at)
+    public void WhenARecordingEnds(PostRecordingAction chosen, UtcTimestamp at)
     {
-        var wire = WireNames<AfterARecording>.Of(chosen);
+        var wire = WireNames<PostRecordingAction>.Of(chosen);
         var stored = context.Settings.FirstOrDefault(setting => setting.Key == AfterARecordingKey);
 
         if (stored is null)

@@ -37,12 +37,12 @@ public class MeetingReadingTests
         var read = new MeetingReading(context, Clock).Of(meeting);
 
         read.Owed.Stage.ShouldBe(MeetingStage.Recorded);
-        read.TheRecording.ShouldBe(RecordedAudio.Playable);
+        read.TheRecording.ShouldBe(AudioAvailability.Playable);
         read.Audio.ShouldNotBeNull();
         read.Audio.Exists.ShouldBeTrue();
         read.Left.Things.ShouldBeEmpty();
         read.Left.Abstract.ShouldBeNull();
-        read.Left.Wrote.ShouldBe(WhoWroteThis.Nobody);
+        read.Left.Wrote.ShouldBe(InsightAuthors.None);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public class MeetingReadingTests
         // The player is the file's answer and not the stage's, so a row over a missing file is a
         // meeting that reads as recorded and does not play — and says which of the two absences it
         // is, because a recording the corpus records and cannot find is a source gone.
-        read.TheRecording.ShouldBe(RecordedAudio.NotWhereTheCorpusSaysItIs);
+        read.TheRecording.ShouldBe(AudioAvailability.NotWhereTheCorpusSaysItIs);
         read.Audio.ShouldBeNull();
     }
 
@@ -85,14 +85,14 @@ public class MeetingReadingTests
         var asked = new MeetingReading(context, Clock);
 
         // Nobody recorded any: the same absence on the disk, and not the same thing to say.
-        asked.Of(meeting).TheRecording.ShouldBe(RecordedAudio.NoneYet);
+        asked.Of(meeting).TheRecording.ShouldBe(AudioAvailability.NoneYet);
 
         context.Meetings.Where(row => row.Id == meeting)
             .ExecuteUpdate(set => set.SetProperty(row => row.AudioRemovedAt, (UtcTimestamp?)Recorded));
 
         var read = asked.Of(meeting);
 
-        read.TheRecording.ShouldBe(RecordedAudio.Removed);
+        read.TheRecording.ShouldBe(AudioAvailability.Removed);
         read.Audio.ShouldBeNull();
     }
 
@@ -113,12 +113,12 @@ public class MeetingReadingTests
         left.Abstract.ShouldBe("what the meeting was about");
         left.Things.Count.ShouldBe(3);
         left.Things.ShouldAllBe(thing => thing.At > Duration.Zero);
-        left.Of(LeftKind.Decision).Single().Says.ShouldBe("what the meeting was about");
-        left.Of(LeftKind.Action).Single().Says.ShouldBe("what the meeting was about, to do");
-        left.Of(LeftKind.Question).Single().Says.ShouldBe("what the meeting was about, unresolved");
+        left.Of(InsightKind.Decision).Single().Says.ShouldBe("what the meeting was about");
+        left.Of(InsightKind.Action).Single().Says.ShouldBe("what the meeting was about, to do");
+        left.Of(InsightKind.Question).Single().Says.ShouldBe("what the meeting was about, unresolved");
 
         // Earliest in the meeting first, which is the order a meeting is read in.
-        left.MarkedAlongTheMeeting.ShouldBe([
+        left.Markers.ShouldBe([
             Duration.FromMilliseconds(1_000),
             Duration.FromMilliseconds(2_000),
             Duration.FromMilliseconds(3_000),
@@ -388,7 +388,7 @@ public class MeetingReadingTests
         // A paid response and no audio: this meeting never had a recording, and the corpus records
         // none. Not the same news as one whose file the disk has lost.
         read.Owed.Stage.ShouldBe(MeetingStage.Transcribed);
-        read.TheRecording.ShouldBe(RecordedAudio.NoneYet);
+        read.TheRecording.ShouldBe(AudioAvailability.NoneYet);
     }
 
     [Fact]

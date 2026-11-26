@@ -15,7 +15,7 @@ public class MeetingFilingTests
     [Fact]
     public void A_path_with_nothing_in_it_is_no_link()
     {
-        var filing = MeetingFiling.Nothing with
+        var filing = MeetingFiling.Empty with
         {
             WorkOf = [ChosenPath.Empty],
             Counterpart = [ChosenPath.Empty],
@@ -28,7 +28,7 @@ public class MeetingFilingTests
     [Fact]
     public void A_link_is_made_on_the_deepest_node_of_the_path()
     {
-        var filing = MeetingFiling.Nothing with
+        var filing = MeetingFiling.Empty with
         {
             WorkOf = [new ChosenPath([Company, Project, Ticket])],
         };
@@ -39,7 +39,7 @@ public class MeetingFilingTests
     [Fact]
     public void The_same_node_twice_under_one_role_is_one_link()
     {
-        var filing = MeetingFiling.Nothing with
+        var filing = MeetingFiling.Empty with
         {
             WorkOf = [new ChosenPath([Company]), new ChosenPath([Company])],
         };
@@ -50,7 +50,7 @@ public class MeetingFilingTests
     [Fact]
     public void The_same_node_under_two_roles_is_two_links()
     {
-        var filing = MeetingFiling.Nothing with
+        var filing = MeetingFiling.Empty with
         {
             WorkOf = [new ChosenPath([Company])],
             Counterpart = [new ChosenPath([Company])],
@@ -66,19 +66,19 @@ public class MeetingFilingTests
     {
         foreach (var role in Enum.GetValues<MeetingNodeRole>())
         {
-            Should.NotThrow(() => MeetingFiling.Nothing.Column(role), role.ToString());
+            Should.NotThrow(() => MeetingFiling.Empty.Column(role), role.ToString());
         }
     }
 
     [Fact]
     public void A_role_that_is_not_one_of_the_three_has_no_column() =>
         Should.Throw<InvalidOperationException>(
-            () => MeetingFiling.Nothing.Column((MeetingNodeRole)99));
+            () => MeetingFiling.Empty.Column((MeetingNodeRole)99));
 
     [Fact]
     public void Somebody_who_attended_and_is_the_subject_is_two_rows()
     {
-        var filing = MeetingFiling.Nothing with
+        var filing = MeetingFiling.Empty with
         {
             Somebody = [new ChosenPerson(Jo, Attended: true, Subject: true)],
         };
@@ -91,7 +91,7 @@ public class MeetingFilingTests
     [Fact]
     public void Every_way_somebody_can_be_named_has_a_place_on_a_filing()
     {
-        var filing = MeetingFiling.Nothing with
+        var filing = MeetingFiling.Empty with
         {
             Somebody = [new ChosenPerson(Jo, Attended: true, Subject: true)],
         };
@@ -103,7 +103,7 @@ public class MeetingFilingTests
     [Fact]
     public void A_place_nobody_was_put_in_names_nobody()
     {
-        var filing = MeetingFiling.Nothing with
+        var filing = MeetingFiling.Empty with
         {
             Somebody = [new ChosenPerson(null, Attended: true, Subject: true)],
         };
@@ -115,12 +115,12 @@ public class MeetingFilingTests
     public void Filling_from_a_classification_put_by_takes_no_answer_away()
     {
         var other = Guid.NewGuid();
-        var filed = MeetingFiling.Nothing with
+        var filed = MeetingFiling.Empty with
         {
             WorkOf = [new ChosenPath([Company, Project])],
             Somebody = [new ChosenPerson(Jo, Attended: false, Subject: true)],
         };
-        var kept = MeetingFiling.Nothing with
+        var kept = MeetingFiling.Empty with
         {
             WorkOf = [new ChosenPath([Company, Project]), new ChosenPath([other])],
             Counterpart = [new ChosenPath([Ticket])],
@@ -138,11 +138,11 @@ public class MeetingFilingTests
     [Fact]
     public void A_person_standing_with_nothing_ticked_takes_what_the_kept_classification_says_of_them()
     {
-        var filed = MeetingFiling.Nothing with
+        var filed = MeetingFiling.Empty with
         {
             Somebody = [new ChosenPerson(Jo, Attended: false, Subject: false)],
         };
-        var kept = MeetingFiling.Nothing with
+        var kept = MeetingFiling.Empty with
         {
             Somebody = [new ChosenPerson(Jo, Attended: true, Subject: false)],
         };
@@ -154,11 +154,11 @@ public class MeetingFilingTests
     public void A_person_standing_with_nothing_ticked_and_not_kept_stays_on_the_draft()
     {
         var other = Guid.NewGuid();
-        var filed = MeetingFiling.Nothing with
+        var filed = MeetingFiling.Empty with
         {
             Somebody = [new ChosenPerson(Jo, Attended: false, Subject: false)],
         };
-        var kept = MeetingFiling.Nothing with
+        var kept = MeetingFiling.Empty with
         {
             Somebody = [new ChosenPerson(other, Attended: true, Subject: false)],
         };
@@ -173,13 +173,13 @@ public class MeetingFilingTests
     [Fact]
     public void Filling_an_empty_draft_from_a_classification_put_by_files_what_it_holds()
     {
-        var kept = MeetingFiling.Nothing with
+        var kept = MeetingFiling.Empty with
         {
             About = [new ChosenPath([Ticket])],
             Somebody = [new ChosenPerson(Jo, Attended: true, Subject: true)],
         };
 
-        var after = MeetingFiling.Nothing.FilledFrom(kept);
+        var after = MeetingFiling.Empty.FilledFrom(kept);
 
         after.Links.ShouldBe(kept.Links);
         after.Named.ShouldBe(kept.Named, ignoreOrder: true);
@@ -189,7 +189,7 @@ public class MeetingFilingTests
     [Fact]
     public void Somebody_on_the_screen_who_neither_attended_nor_is_the_subject_is_filed_as_nothing()
     {
-        var filing = MeetingFiling.Nothing with
+        var filing = MeetingFiling.Empty with
         {
             Somebody = [new ChosenPerson(Jo, Attended: false, Subject: false)],
         };
@@ -200,7 +200,7 @@ public class MeetingFilingTests
     [Fact]
     public void Choosing_a_shape_opens_its_slots_and_files_nothing()
     {
-        var filing = MeetingFiling.Nothing.ShapedBy(MeetingShape.SellingToAClient);
+        var filing = MeetingFiling.Empty.ShapedBy(MeetingShape.SellingToAClient);
 
         filing.Shape.ShouldBe(MeetingShape.SellingToAClient);
         filing.WorkOf.ShouldBe([ChosenPath.Empty]);
@@ -215,7 +215,7 @@ public class MeetingFilingTests
     [Fact]
     public void A_second_shape_shows_what_it_asks_for_and_not_the_one_before_it()
     {
-        var filing = MeetingFiling.Nothing
+        var filing = MeetingFiling.Empty
             .ShapedBy(MeetingShape.TwoProjects)
             .ShapedBy(MeetingShape.Conference);
 
@@ -226,7 +226,7 @@ public class MeetingFilingTests
     [Fact]
     public void A_shape_pressed_over_a_filing_that_is_already_there_takes_nothing_away()
     {
-        var filed = MeetingFiling.Nothing with
+        var filed = MeetingFiling.Empty with
         {
             WorkOf = [new ChosenPath([Company, Project])],
             Counterpart = [new ChosenPath([Ticket])],
@@ -245,7 +245,7 @@ public class MeetingFilingTests
     [Fact]
     public void A_shape_opens_the_places_a_filing_is_still_short_of()
     {
-        var filed = MeetingFiling.Nothing with { WorkOf = [new ChosenPath([Company])] };
+        var filed = MeetingFiling.Empty with { WorkOf = [new ChosenPath([Company])] };
 
         Down(filed.ShapedBy(MeetingShape.TwoProjects).WorkOf).ShouldBe([[Company], []]);
 
@@ -255,7 +255,7 @@ public class MeetingFilingTests
     [Fact]
     public void A_shape_that_puts_somebody_on_the_meeting_opens_a_place_with_nobody_in_it()
     {
-        var slot = MeetingFiling.Nothing
+        var slot = MeetingFiling.Empty
             .ShapedBy(MeetingShape.HumanResources)
             .Somebody
             .ShouldHaveSingleItem();
@@ -290,7 +290,7 @@ public class MeetingFilingTests
     [Fact]
     public void A_column_that_is_not_one_of_the_three_cannot_be_replaced() =>
         Should.Throw<InvalidOperationException>(
-            () => MeetingFiling.Nothing.With((MeetingNodeRole)99, [ChosenPath.Empty]));
+            () => MeetingFiling.Empty.With((MeetingNodeRole)99, [ChosenPath.Empty]));
 
     [Theory]
     [InlineData(MeetingPersonRole.Attended)]
@@ -321,9 +321,9 @@ public class MeetingFilingTests
     [Fact]
     public void A_place_added_by_hand_has_nobody_in_it_and_says_they_were_there()
     {
-        ChosenPerson.NobodyYet.PersonId.ShouldBeNull();
-        ChosenPerson.NobodyYet.Carries(MeetingPersonRole.Attended).ShouldBeTrue();
-        ChosenPerson.NobodyYet.Carries(MeetingPersonRole.Subject).ShouldBeFalse();
+        ChosenPerson.Empty.PersonId.ShouldBeNull();
+        ChosenPerson.Empty.Carries(MeetingPersonRole.Attended).ShouldBeTrue();
+        ChosenPerson.Empty.Carries(MeetingPersonRole.Subject).ShouldBeFalse();
     }
 
     private static IReadOnlyList<Guid[]> Down(IReadOnlyList<ChosenPath> column) =>

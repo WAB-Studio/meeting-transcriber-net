@@ -498,7 +498,7 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
         SourceProfile profile,
         IEnumerable<SpeechSegment> segments)
     {
-        if (Speakers.Resolve(profile, segments).Mine is not { } mine || Me() is not { } me)
+        if (Speakers.Resolve(profile, segments) is not { } mine || Me() is not { } me)
         {
             return null;
         }

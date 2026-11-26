@@ -265,7 +265,7 @@ public class MeetingClassificationRepositoryTests
         {
             new MeetingClassificationRepository(editing, TimeProvider.System).Save(
                 twoProjects,
-                MeetingFiling.Nothing with
+                MeetingFiling.Empty with
                 {
                     WorkOf = [new ChosenPath([stories.NodeId("Coati")])],
                 });
@@ -297,7 +297,7 @@ public class MeetingClassificationRepositoryTests
         var stories = Stories.WriteWithNothingFiled(context);
         var daily = stories.MeetingId(Stories.Daily);
 
-        var filing = MeetingFiling.Nothing with
+        var filing = MeetingFiling.Empty with
         {
             WorkOf = [new ChosenPath([stories.NodeId("Coati")])],
             Somebody = [new ChosenPerson(Guid.NewGuid(), Attended: true, Subject: false)],
@@ -327,7 +327,7 @@ public class MeetingClassificationRepositoryTests
         var stories = Stories.WriteWithNothingFiled(context);
         var daily = stories.MeetingId(Stories.Daily);
 
-        var filing = MeetingFiling.Nothing with { WorkOf = [new ChosenPath([Guid.NewGuid()])] };
+        var filing = MeetingFiling.Empty with { WorkOf = [new ChosenPath([Guid.NewGuid()])] };
 
         Should.Throw<ArgumentException>(
             () => new MeetingClassificationRepository(context, TimeProvider.System).Save(daily, filing));
@@ -352,7 +352,7 @@ public class MeetingClassificationRepositoryTests
 
         using (var editing = corpus.Open())
         {
-            new MeetingClassificationRepository(editing, TimeProvider.System).Save(oneToOne, MeetingFiling.Nothing);
+            new MeetingClassificationRepository(editing, TimeProvider.System).Save(oneToOne, MeetingFiling.Empty);
         }
 
         using var reading = corpus.Open();
@@ -410,7 +410,7 @@ public class MeetingClassificationRepositoryTests
         using var context = corpus.OpenMigrated();
         var stories = Stories.WriteWithNothingFiled(context);
 
-        var filing = MeetingFiling.Nothing with
+        var filing = MeetingFiling.Empty with
         {
             WorkOf = [new ChosenPath([stories.NodeId("Coati")])],
         };
@@ -443,7 +443,7 @@ public class MeetingClassificationRepositoryTests
             coati = stories.NodeId("Coati");
 
             new MeetingClassificationRepository(editing, TimeProvider.System)
-                .Save(daily, MeetingFiling.Nothing with { WorkOf = [new ChosenPath([coati])] });
+                .Save(daily, MeetingFiling.Empty with { WorkOf = [new ChosenPath([coati])] });
 
             new HumanLayer(editing, TimeProvider.System)
                 .Rename(editing.Nodes.Single(node => node.Id == coati), "Coatí")
@@ -476,12 +476,12 @@ public class MeetingClassificationRepositoryTests
 
             var classifying = new MeetingClassificationRepository(editing, TimeProvider.System);
 
-            classifying.Save(daily, MeetingFiling.Nothing with
+            classifying.Save(daily, MeetingFiling.Empty with
             {
                 Somebody = [new ChosenPerson(vikram, Attended: true, Subject: false)],
             });
 
-            classifying.Save(daily, MeetingFiling.Nothing with
+            classifying.Save(daily, MeetingFiling.Empty with
             {
                 Somebody = [new ChosenPerson(vikram, Attended: false, Subject: true)],
             });
@@ -519,7 +519,7 @@ public class MeetingClassificationRepositoryTests
             coati = new HumanLayer(editing, TimeProvider.System).Root(NodeKind.Initiative, "Coatí suelto").Id;
 
             new MeetingClassificationRepository(editing, TimeProvider.System)
-                .Save(daily, MeetingFiling.Nothing with { WorkOf = [new ChosenPath([coati])] });
+                .Save(daily, MeetingFiling.Empty with { WorkOf = [new ChosenPath([coati])] });
         }
 
         using var reading = corpus.Open();

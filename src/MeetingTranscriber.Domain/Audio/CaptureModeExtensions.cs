@@ -1,6 +1,6 @@
 namespace MeetingTranscriber.Domain.Audio;
 
-public static class CaptureModes
+public static class CaptureModeExtensions
 {
     public static string ToWireName(this CaptureMode mode) => mode switch
     {

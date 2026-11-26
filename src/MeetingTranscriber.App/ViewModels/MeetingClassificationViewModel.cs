@@ -120,7 +120,7 @@ public sealed partial class MeetingClassificationViewModel(
     private readonly HashSet<(MeetingNodeRole Role, int Row)> _deeper = [];
     private Guid? _meeting;
     private MeetingAsClassified? _read;
-    private MeetingFiling _chosen = MeetingFiling.Nothing;
+    private MeetingFiling _chosen = MeetingFiling.Empty;
     private NameField? _naming;
     private Guid? _keptChosen;
     private bool _correctingKept;
@@ -315,7 +315,7 @@ public sealed partial class MeetingClassificationViewModel(
     [RelayCommand]
     private void LeaveItUnclassified()
     {
-        _chosen = MeetingFiling.Nothing;
+        _chosen = MeetingFiling.Empty;
         Unlit();
         _deeper.Clear();
         _naming = null;
@@ -354,7 +354,7 @@ public sealed partial class MeetingClassificationViewModel(
     [RelayCommand]
     private void AddSomebody()
     {
-        _chosen = _chosen with { Somebody = [.. _chosen.Somebody, ChosenPerson.NobodyYet] };
+        _chosen = _chosen with { Somebody = [.. _chosen.Somebody, ChosenPerson.Empty] };
         Changed();
     }
 
@@ -425,7 +425,7 @@ public sealed partial class MeetingClassificationViewModel(
 
     private void ResetTheDraft()
     {
-        _chosen = MeetingFiling.Nothing;
+        _chosen = MeetingFiling.Empty;
         _deeper.Clear();
         _naming = null;
         _keptChosen = null;
@@ -776,7 +776,7 @@ public sealed partial class MeetingClassificationViewModel(
             .Where(id => id == read.Me?.Id || StandsInAnotherPlace(id, slot))
             .ToHashSet();
 
-        var openedOver = new OpenedOver(
+        var openedOver = new PersonLookupContext(
             read.Meeting.Id,
             [.. _chosen.Somebody.Select(place => place.PersonId).OfType<Guid>()],
             [.. _chosen.Links.Select(link => link.Node)],

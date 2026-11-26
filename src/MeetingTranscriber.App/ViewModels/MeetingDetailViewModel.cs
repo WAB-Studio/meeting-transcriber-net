@@ -171,7 +171,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     public partial string? ActLabel { get; private set; }
 
     [ObservableProperty]
-    public partial bool MayBeStopped { get; private set; }
+    public partial bool CanStop { get; private set; }
 
     [ObservableProperty]
     public partial bool MayBeSummarisedAgain { get; private set; }
@@ -556,7 +556,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             Sections = [];
             Transcript = [];
             IsWorkUnderWay = IsWorkRunning = IsWorkWaiting = false;
-            MayBeIgnored = MayBeStopped = MayBeSummarisedAgain = false;
+            MayBeIgnored = CanStop = MayBeSummarisedAgain = false;
             ActLabel = null;
             Filed = [];
             IsFiledUnderNothing = false;
@@ -626,7 +626,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         Abstract = left.Abstract;
         Body = left.Body;
         HasAbstract = Abstract is not null || Body is not null;
-        Sections = [.. Enum.GetValues<LeftKind>()
+        Sections = [.. Enum.GetValues<InsightKind>()
             .Select(kind => (Kind: kind, Things: left.Of(kind)))
             .Where(section => section.Things.Count > 0)
             .Select(section => new LeftSection(
@@ -647,10 +647,10 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         IsWorkRunning = owed.Standing is StageStanding.Running;
         IsWorkWaiting = underWay && !IsWorkRunning;
         WorkStatus = (MeetingStatusFormatter.Status(owed.Status));
-        MayBeIgnored = !underWay && owed.MayBeLeft && owed.Next is not null;
-        ActLabel = !underWay && owed.MayBeTaken && owed.Next is { } next ? (MeetingStatusFormatter.Action(next)) : null;
-        MayBeStopped = owed.MayBeStopped;
-        MayBeSummarisedAgain = owed.MayBeAskedAgain;
+        MayBeIgnored = !underWay && owed.CanDecline && owed.Next is not null;
+        ActLabel = !underWay && owed.CanStart && owed.Next is { } next ? (MeetingStatusFormatter.Action(next)) : null;
+        CanStop = owed.CanStop;
+        MayBeSummarisedAgain = owed.CanRerun;
 
         MayBeFiled = written;
         Filed = [.. detail.Filing
@@ -675,11 +675,11 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
 
         if (theRecordingToo)
         {
-            Player.Open(read.Audio, read.TheRecording, left.MarkedAlongTheMeeting);
+            Player.Open(read.Audio, read.TheRecording, left.Markers);
         }
         else
         {
-            Player.Mark(left.MarkedAlongTheMeeting);
+            Player.Mark(left.Markers);
         }
     }
 
@@ -689,7 +689,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         Title = IsNamed ? _name : "Common_AMeetingNobodyHasNamed".GetLocalized();
     }
 
-    private void ShowSummary(GivenSummary given)
+    private void ShowSummary(SummaryVersion given)
     {
         if (!given.IsShown)
         {
@@ -727,10 +727,10 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         return refusal.Statement is { } statement ? string.Format(CultureInfo.CurrentCulture, on, condition, statement) : string.Format(CultureInfo.CurrentCulture, plain, condition);
     }
 
-    private static string SectionTitle(LeftKind kind) => kind switch
+    private static string SectionTitle(InsightKind kind) => kind switch
     {
-        LeftKind.Decision => "Meeting_WhatWasDecided".GetLocalized(),
-        LeftKind.Action => "Meeting_WhatIsLeftToDo".GetLocalized(),
+        InsightKind.Decision => "Meeting_WhatWasDecided".GetLocalized(),
+        InsightKind.Action => "Meeting_WhatIsLeftToDo".GetLocalized(),
         _ => "Meeting_WhatWasLeftUnresolved".GetLocalized(),
     };
 }

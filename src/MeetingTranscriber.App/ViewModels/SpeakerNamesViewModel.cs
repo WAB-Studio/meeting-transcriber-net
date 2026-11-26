@@ -10,9 +10,9 @@ using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.ViewModels;
 
-public sealed partial class VoiceClip(HeardAlone stretch, string play, string pause, Action<VoiceClip> toggle) : ObservableObject
+public sealed partial class VoiceClip(SoloClip stretch, string play, string pause, Action<VoiceClip> toggle) : ObservableObject
 {
-    public HeardAlone Stretch { get; } = stretch;
+    public SoloClip Stretch { get; } = stretch;
 
     public string Range { get; } = DisplayFormatter.Between(stretch.From, stretch.To);
 
@@ -233,7 +233,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
                 _draft.TryAdd(voice.Label, voice.PersonId);
             }
 
-            var playable = !voice.SettledByTheRecording && heard.TheRecording is RecordedAudio.Playable;
+            var playable = !voice.SettledByTheRecording && heard.TheRecording is AudioAvailability.Playable;
             var clips = playable && _playing is not null && voice.Alone is { } alone ? [Clip(alone)] : Array.Empty<VoiceClip>();
 
             Voices.Add(new VoiceCard(
@@ -255,12 +255,12 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
         HasVoices = Voices.Count > 0;
     }
 
-    private VoiceClip Clip(HeardAlone stretch) =>
+    private VoiceClip Clip(SoloClip stretch) =>
         new(stretch, "Common_Play".GetLocalized(), "Common_Pause".GetLocalized(), Toggle);
 
     private void OpenTheClips(VoicesAsHeard heard)
     {
-        if (heard.TheRecording is not RecordedAudio.Playable || heard.Audio is not { } file)
+        if (heard.TheRecording is not AudioAvailability.Playable || heard.Audio is not { } file)
         {
             NoAudio = "SpeakerNames_ThisMeetingHasNoAudioToListenTo".GetLocalized();
             return;
@@ -290,7 +290,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
         }
 
         var meeting = heard.Meeting.Id;
-        var openedOver = new OpenedOver(meeting, [.. _draft.Values.OfType<Guid>()], [], new HashSet<Guid>());
+        var openedOver = new PersonLookupContext(meeting, [.. _draft.Values.OfType<Guid>()], [], new HashSet<Guid>());
         var made = await dialogs.AskWhoAsync(openedOver, heard.Organizations, correcting);
 
         if (_meeting != meeting)

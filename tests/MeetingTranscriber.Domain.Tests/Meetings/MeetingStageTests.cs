@@ -32,12 +32,12 @@ public class MeetingStageTests
     {
         foreach (var standing in Enum.GetValues<StageStanding>())
         {
-            Should.NotThrow(() => standing.MayBeTaken());
-            Should.NotThrow(() => standing.MayBeLeft());
+            Should.NotThrow(() => standing.CanStart());
+            Should.NotThrow(() => standing.CanDecline());
         }
 
-        Should.Throw<ArgumentOutOfRangeException>(() => ((StageStanding)99).MayBeTaken());
-        Should.Throw<ArgumentOutOfRangeException>(() => ((StageStanding)99).MayBeLeft());
+        Should.Throw<ArgumentOutOfRangeException>(() => ((StageStanding)99).CanStart());
+        Should.Throw<ArgumentOutOfRangeException>(() => ((StageStanding)99).CanDecline());
     }
 
     public static TheoryData<MeetingStage, StageStanding> EveryStageAtEveryStanding()
@@ -60,14 +60,14 @@ public class MeetingStageTests
     public void A_summary_may_be_stopped_while_it_runs_and_a_second_one_while_it_waits(
         MeetingStage stage, StageStanding standing)
     {
-        var owed = new OwedWork(TheMeeting, stage, standing);
+        var owed = new MeetingProgress(TheMeeting, stage, standing);
 
         var aFirstSummary = stage.Offers() is JobKind.Extract && standing is StageStanding.Running;
         var aSecondOne = stage.Offers() is null
             && stage.OffersAgain() is JobKind.Extract
             && standing is StageStanding.Running or StageStanding.Underway;
 
-        owed.MayBeStopped.ShouldBe(aFirstSummary || aSecondOne);
+        owed.CanStop.ShouldBe(aFirstSummary || aSecondOne);
     }
 
     public static TheoryData<JobState[]> SetsOfSecondSummaryJobs() => new()
@@ -89,19 +89,19 @@ public class MeetingStageTests
         var first = In(JobKind.Extract, JobState.Succeeded);
         var jobs = states.Select(state => In(JobKind.Extract, state)).Prepend(first).ToArray();
 
-        var asked = MeetingStages.StandingOf(states);
+        var asked = MeetingStageExtensions.StandingOf(states);
         var expected = asked is StageStanding.Running or StageStanding.Underway ? asked : StageStanding.NothingToDo;
 
-        OwedWork.Of(TheMeeting, Summarised, jobs).Standing.ShouldBe(expected);
+        MeetingProgress.Of(TheMeeting, Summarised, jobs).Standing.ShouldBe(expected);
     }
 
     [Fact]
     public void A_second_summary_waiting_to_run_is_not_something_to_leave()
     {
-        var owed = OwedWork.Of(TheMeeting, Summarised, [In(JobKind.Extract, JobState.Succeeded), Job(JobKind.Extract)]);
+        var owed = MeetingProgress.Of(TheMeeting, Summarised, [In(JobKind.Extract, JobState.Succeeded), Job(JobKind.Extract)]);
 
         owed.Standing.ShouldBe(StageStanding.Underway);
-        owed.MayBeLeft.ShouldBeFalse();
+        owed.CanDecline.ShouldBeFalse();
     }
 
     [Fact]
@@ -123,8 +123,8 @@ public class MeetingStageTests
 
         owed.Stage.ShouldBe(MeetingStage.Recording);
         owed.Next.ShouldBeNull();
-        owed.MayBeTaken.ShouldBeFalse();
-        owed.MayBeLeft.ShouldBeFalse();
+        owed.CanStart.ShouldBeFalse();
+        owed.CanDecline.ShouldBeFalse();
         owed.IsOwed.ShouldBeFalse();
         owed.Standing.ShouldBe(StageStanding.NothingToDo);
     }
@@ -137,8 +137,8 @@ public class MeetingStageTests
         owed.Stage.ShouldBe(MeetingStage.Recorded);
         owed.Next.ShouldBe(JobKind.Transcribe);
         owed.Standing.ShouldBe(StageStanding.Offered);
-        owed.MayBeTaken.ShouldBeTrue();
-        owed.MayBeLeft.ShouldBeTrue();
+        owed.CanStart.ShouldBeTrue();
+        owed.CanDecline.ShouldBeTrue();
         owed.IsOwed.ShouldBeTrue();
     }
 
@@ -168,7 +168,7 @@ public class MeetingStageTests
     {
         MeetingStage.Summarised.OffersAgain().ShouldBe(JobKind.Extract);
         Owed([ArtifactKind.Audio, ArtifactKind.DeepgramResponse, ArtifactKind.Extraction])
-            .MayBeAskedAgain.ShouldBeTrue();
+            .CanRerun.ShouldBeTrue();
     }
 
     [Theory]
@@ -178,7 +178,7 @@ public class MeetingStageTests
     public void A_meeting_not_yet_summarised_is_never_asked_for_a_summary_again(MeetingStage stage)
     {
         stage.OffersAgain().ShouldBeNull();
-        new OwedWork(TheMeeting, stage, StageStanding.NothingToDo).MayBeAskedAgain.ShouldBeFalse();
+        new MeetingProgress(TheMeeting, stage, StageStanding.NothingToDo).CanRerun.ShouldBeFalse();
     }
 
     private static readonly ArtifactKind[] Summarised =
@@ -188,20 +188,20 @@ public class MeetingStageTests
     public void A_second_summary_asked_for_is_underway_and_then_running_and_never_owed()
     {
         var second = Job(JobKind.Extract);
-        var queued = OwedWork.Of(TheMeeting, Summarised, [second]);
+        var queued = MeetingProgress.Of(TheMeeting, Summarised, [second]);
 
         queued.Standing.ShouldBe(StageStanding.Underway);
         queued.IsOwed.ShouldBeFalse();
-        queued.MayBeAskedAgain.ShouldBeFalse();
-        queued.MayBeStopped.ShouldBeTrue();
+        queued.CanRerun.ShouldBeFalse();
+        queued.CanStop.ShouldBeTrue();
 
         second.Start(Noon);
-        var running = OwedWork.Of(TheMeeting, Summarised, [second]);
+        var running = MeetingProgress.Of(TheMeeting, Summarised, [second]);
 
         running.Standing.ShouldBe(StageStanding.Running);
         running.IsOwed.ShouldBeFalse();
-        running.MayBeStopped.ShouldBeTrue();
-        running.MayBeAskedAgain.ShouldBeFalse();
+        running.CanStop.ShouldBeTrue();
+        running.CanRerun.ShouldBeFalse();
     }
 
     [Fact]
@@ -216,10 +216,10 @@ public class MeetingStageTests
         second.Start(Noon + Duration.FromSeconds(61));
         second.FailPermanently(JobFailure.ExtractionRefused, "refused", Noon + Duration.FromSeconds(62));
 
-        var owed = OwedWork.Of(TheMeeting, Summarised, [first, second]);
+        var owed = MeetingProgress.Of(TheMeeting, Summarised, [first, second]);
 
         owed.Failed.ShouldBe(JobFailure.ExtractionRefused);
-        owed.MayBeAskedAgain.ShouldBeTrue();
+        owed.CanRerun.ShouldBeTrue();
         owed.IsOwed.ShouldBeFalse();
     }
 
@@ -235,7 +235,7 @@ public class MeetingStageTests
         landed.Start(Noon + Duration.FromSeconds(61));
         landed.Succeed(Noon + Duration.FromSeconds(62));
 
-        OwedWork.Of(TheMeeting, Summarised, [failed, landed]).Failed.ShouldBeNull();
+        MeetingProgress.Of(TheMeeting, Summarised, [failed, landed]).Failed.ShouldBeNull();
     }
 
     [Fact]
@@ -243,10 +243,10 @@ public class MeetingStageTests
     {
         var uncertain = In(JobKind.Extract, JobState.AwaitingUser);
 
-        var owed = OwedWork.Of(TheMeeting, Summarised, [uncertain]);
+        var owed = MeetingProgress.Of(TheMeeting, Summarised, [uncertain]);
 
-        owed.Standing.ShouldBe(StageStanding.StoppedOnAPerson);
-        owed.MayBeAskedAgain.ShouldBeFalse();
+        owed.Standing.ShouldBe(StageStanding.AwaitingUser);
+        owed.CanRerun.ShouldBeFalse();
     }
 
     [Fact]
@@ -257,8 +257,8 @@ public class MeetingStageTests
         owed.Stage.ShouldBe(MeetingStage.Summarised);
         owed.Next.ShouldBeNull();
         owed.Standing.ShouldBe(StageStanding.NothingToDo);
-        owed.MayBeTaken.ShouldBeFalse();
-        owed.MayBeLeft.ShouldBeFalse();
+        owed.CanStart.ShouldBeFalse();
+        owed.CanDecline.ShouldBeFalse();
         owed.IsOwed.ShouldBeFalse();
     }
 
@@ -287,7 +287,7 @@ public class MeetingStageTests
         landed.Start(Noon);
         landed.Succeed(Noon);
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [landed]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [landed]);
 
         owed.Stage.ShouldBe(MeetingStage.Transcribed);
         owed.Next.ShouldBe(JobKind.Extract);
@@ -296,11 +296,11 @@ public class MeetingStageTests
     [Fact]
     public void A_stage_with_work_queued_cannot_be_asked_for_again_and_can_still_be_left()
     {
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [Job(JobKind.Transcribe)]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [Job(JobKind.Transcribe)]);
 
         owed.Standing.ShouldBe(StageStanding.Underway);
-        owed.MayBeTaken.ShouldBeFalse();
-        owed.MayBeLeft.ShouldBeTrue();
+        owed.CanStart.ShouldBeFalse();
+        owed.CanDecline.ShouldBeTrue();
         owed.IsOwed.ShouldBeFalse();
     }
 
@@ -310,11 +310,11 @@ public class MeetingStageTests
         var sent = Job(JobKind.Transcribe);
         sent.Start(Noon);
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [sent]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [sent]);
 
         owed.Standing.ShouldBe(StageStanding.Running);
-        owed.MayBeTaken.ShouldBeFalse();
-        owed.MayBeLeft.ShouldBeFalse();
+        owed.CanStart.ShouldBeFalse();
+        owed.CanDecline.ShouldBeFalse();
     }
 
     [Fact]
@@ -323,7 +323,7 @@ public class MeetingStageTests
         var running = Job(JobKind.Transcribe);
         running.Start(Noon);
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [running, Job(JobKind.Transcribe)]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [running, Job(JobKind.Transcribe)]);
 
         owed.Standing.ShouldBe(StageStanding.Running);
     }
@@ -335,13 +335,13 @@ public class MeetingStageTests
         uncertain.Start(Noon);
         uncertain.RecoverAfterRestart().ShouldBeTrue();
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [uncertain]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [uncertain]);
 
-        owed.Standing.ShouldBe(StageStanding.StoppedOnAPerson);
-        owed.WaitsOnSomebody.ShouldBeTrue();
-        owed.MayBeTaken.ShouldBeFalse();
+        owed.Standing.ShouldBe(StageStanding.AwaitingUser);
+        owed.IsAwaitingUser.ShouldBeTrue();
+        owed.CanStart.ShouldBeFalse();
 
-        owed.MayBeLeft.ShouldBeFalse();
+        owed.CanDecline.ShouldBeFalse();
     }
 
     [Fact]
@@ -351,11 +351,11 @@ public class MeetingStageTests
         interrupted.Start(Noon);
         interrupted.RecoverAfterRestart().ShouldBeTrue();
 
-        var owed = OwedWork.Of(TheMeeting, [], [interrupted]);
+        var owed = MeetingProgress.Of(TheMeeting, [], [interrupted]);
 
         owed.Stage.ShouldBe(MeetingStage.Recording);
-        owed.WaitsOnSomebody.ShouldBeTrue();
-        owed.MayBeTaken.ShouldBeFalse();
+        owed.IsAwaitingUser.ShouldBeTrue();
+        owed.CanStart.ShouldBeFalse();
     }
 
     [Fact]
@@ -365,11 +365,11 @@ public class MeetingStageTests
         uncertain.Start(Noon);
         uncertain.RecoverAfterRestart();
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio, ArtifactKind.DeepgramResponse], [uncertain]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio, ArtifactKind.DeepgramResponse], [uncertain]);
 
         owed.Stage.ShouldBe(MeetingStage.Transcribed);
-        owed.Standing.ShouldBe(StageStanding.StoppedOnAPerson);
-        owed.MayBeTaken.ShouldBeFalse();
+        owed.Standing.ShouldBe(StageStanding.AwaitingUser);
+        owed.CanStart.ShouldBeFalse();
     }
 
     [Fact]
@@ -379,10 +379,10 @@ public class MeetingStageTests
         lost.Start(Noon);
         lost.FailPermanently(JobFailure.KeyRefused, "Deepgram would not accept this machine's key.", Noon);
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [lost]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [lost]);
 
         owed.Standing.ShouldBe(StageStanding.Offered);
-        owed.MayBeTaken.ShouldBeTrue();
+        owed.CanStart.ShouldBeTrue();
         owed.IsOwed.ShouldBeTrue();
         owed.Failed.ShouldBe(JobFailure.KeyRefused);
     }
@@ -397,7 +397,7 @@ public class MeetingStageTests
         var pending = ProcessingJob.Queue(
             Guid.NewGuid(), TheMeeting, JobKind.Transcribe, "b", Noon + Duration.FromSeconds(60));
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [failed, pending]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [failed, pending]);
 
         owed.Failed.ShouldBeNull();
     }
@@ -409,7 +409,7 @@ public class MeetingStageTests
         strayed.Start(Noon);
         strayed.FailPermanently(JobFailure.OutOfCredit, "an extraction failed", Noon);
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [strayed]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [strayed]);
 
         owed.Stage.ShouldBe(MeetingStage.Recorded);
         owed.Next.ShouldBe(JobKind.Transcribe);
@@ -422,12 +422,12 @@ public class MeetingStageTests
         var declined = Job(JobKind.Transcribe);
         declined.Cancel(Noon);
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [declined]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [declined]);
 
         owed.Stage.ShouldBe(MeetingStage.Recorded);
         owed.Next.ShouldBe(JobKind.Transcribe);
         owed.Standing.ShouldBe(StageStanding.Declined);
-        owed.MayBeTaken.ShouldBeTrue();
+        owed.CanStart.ShouldBeTrue();
         owed.IsOwed.ShouldBeFalse();
     }
 
@@ -437,7 +437,7 @@ public class MeetingStageTests
         var declined = Job(JobKind.Transcribe);
         declined.Cancel(Noon);
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [declined, Job(JobKind.Transcribe)]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [declined, Job(JobKind.Transcribe)]);
 
         owed.Standing.ShouldBe(StageStanding.Underway);
     }
@@ -452,15 +452,15 @@ public class MeetingStageTests
         var declined = Job(JobKind.Transcribe);
         declined.Cancel(Noon);
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [uncertain, declined, Job(JobKind.Transcribe)]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [uncertain, declined, Job(JobKind.Transcribe)]);
 
-        owed.Standing.ShouldBe(StageStanding.StoppedOnAPerson);
+        owed.Standing.ShouldBe(StageStanding.AwaitingUser);
     }
 
     [Fact]
     public void Waiting_on_somebody_is_exactly_the_job_row_a_query_can_look_for()
     {
-        var looksFor = OwedWork.StopsOnAPerson.Compile();
+        var looksFor = MeetingProgress.IsJobAwaitingUser.Compile();
 
         foreach (var state in Enum.GetValues<JobState>())
         {
@@ -468,8 +468,8 @@ public class MeetingStageTests
             {
                 var job = In(kind, state);
 
-                OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [job])
-                    .WaitsOnSomebody
+                MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [job])
+                    .IsAwaitingUser
                     .ShouldBe(looksFor(job), $"a {kind} job in {state}");
             }
         }
@@ -481,7 +481,7 @@ public class MeetingStageTests
         var declinedSummary = Job(JobKind.Extract);
         declinedSummary.Cancel(Noon);
 
-        var owed = OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [declinedSummary]);
+        var owed = MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [declinedSummary]);
 
         owed.Next.ShouldBe(JobKind.Transcribe);
         owed.Standing.ShouldBe(StageStanding.Offered);
@@ -494,10 +494,10 @@ public class MeetingStageTests
             Guid.NewGuid(), Guid.NewGuid(), JobKind.Transcribe, "somewhere/1", Noon);
 
         Should.Throw<ArgumentException>(
-            () => OwedWork.Of(TheMeeting, [ArtifactKind.Audio], [elsewhere]));
+            () => MeetingProgress.Of(TheMeeting, [ArtifactKind.Audio], [elsewhere]));
     }
 
-    private static OwedWork Owed(ArtifactKind[] artifacts) => OwedWork.Of(TheMeeting, artifacts, []);
+    private static MeetingProgress Owed(ArtifactKind[] artifacts) => MeetingProgress.Of(TheMeeting, artifacts, []);
 
     private static ProcessingJob Job(JobKind kind) =>
         ProcessingJob.Queue(Guid.NewGuid(), TheMeeting, kind, $"{TheMeeting}/{Guid.NewGuid()}", Noon);

@@ -16,7 +16,7 @@ public sealed record NodeStep(string Name, bool IsLast, IRelayCommand Open)
     public bool IsLink => !IsLast;
 }
 
-public sealed record NodeStatement(LeftKind Kind, string Says, string At);
+public sealed record NodeStatement(InsightKind Kind, string Says, string At);
 
 public sealed record NodeMeeting(string Heading, string StartedAt, IReadOnlyList<NodeStatement> Statements, IRelayCommand Open);
 

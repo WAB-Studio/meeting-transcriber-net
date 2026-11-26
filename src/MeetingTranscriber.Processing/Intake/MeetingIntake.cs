@@ -501,7 +501,7 @@ public static class MeetingIntake
                 + "meeting that is already here; a response for a meeting nothing knows about "
                 + "becomes a meeting of its own instead.");
 
-        // Not a stage lookup and not `MeetingStages.Of`: what this needs to know is whether there
+        // Not a stage lookup and not `MeetingStageExtensions.Of`: what this needs to know is whether there
         // is a recording for the response to be of, which is one row. A meeting still being
         // recorded, and one whose stop never finished, are both here — and filing a response onto
         // either would put a transcript over a recording nobody has finished reading off the disk.

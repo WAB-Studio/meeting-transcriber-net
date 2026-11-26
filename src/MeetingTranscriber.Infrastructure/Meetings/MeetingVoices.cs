@@ -15,7 +15,7 @@ namespace MeetingTranscriber.Infrastructure.Meetings;
 /// be offered.
 /// </param>
 /// <param name="Audio">The file a clip plays from, only when <paramref name="TheRecording"/> is
-/// <see cref="RecordedAudio.Playable"/>.</param>
+/// <see cref="AudioAvailability.Playable"/>.</param>
 /// <param name="Everybody">
 /// Every person in the corpus: those this meeting already names first, then by how many meetings
 /// name them, then by display name and by id. Who somebody is likely to be on a voice is who the
@@ -27,8 +27,8 @@ namespace MeetingTranscriber.Infrastructure.Meetings;
 /// </param>
 public sealed record VoicesAsHeard(
     Meeting Meeting,
-    WhoIsWho Voices,
-    RecordedAudio TheRecording,
+    SpeakerMap Voices,
+    AudioAvailability TheRecording,
     FileInfo? Audio,
     IReadOnlyList<Person> Everybody,
     IReadOnlyList<Node> Organizations);
@@ -87,7 +87,7 @@ public sealed class MeetingVoices(CorpusDbContext context, TimeProvider clock)
     /// and nothing a screen that offers a picker does.
     /// </summary>
     /// <exception cref="MeetingStageException">There is no such meeting in this corpus.</exception>
-    public WhoIsWho Heard(Guid meetingId)
+    public SpeakerMap Heard(Guid meetingId)
     {
         var reading = new MeetingReading(context, clock);
         var meeting = reading.Row(meetingId);
@@ -100,10 +100,10 @@ public sealed class MeetingVoices(CorpusDbContext context, TimeProvider clock)
                 context.People.AsNoTracking(),
                 row => row.PersonId,
                 person => person.Id,
-                (row, person) => new AssignedVoice(row.SpeakerLabel, person.Id, person.DisplayName, row.AssignedBy))
+                (row, person) => new VoiceAssignment(row.SpeakerLabel, person.Id, person.DisplayName, row.AssignedBy))
             .ToArray();
 
-        return WhoIsWho.Of(meeting.SourceProfile, turns, assigned);
+        return SpeakerMap.Of(meeting.SourceProfile, turns, assigned);
     }
 
     /// <summary>

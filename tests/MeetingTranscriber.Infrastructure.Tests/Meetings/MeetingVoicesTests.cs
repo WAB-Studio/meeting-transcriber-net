@@ -91,7 +91,7 @@ public class MeetingVoicesTests
 
         var read = new MeetingVoices(context, TimeProvider.System).Of(meeting);
 
-        read.TheRecording.ShouldBe(RecordedAudio.Playable);
+        read.TheRecording.ShouldBe(AudioAvailability.Playable);
         read.Audio.ShouldNotBeNull();
         read.Audio!.Exists.ShouldBeTrue();
     }
@@ -105,7 +105,7 @@ public class MeetingVoicesTests
 
         var read = new MeetingVoices(context, TimeProvider.System).Of(meeting);
 
-        read.TheRecording.ShouldBe(RecordedAudio.NoneYet);
+        read.TheRecording.ShouldBe(AudioAvailability.NoneYet);
         read.Audio.ShouldBeNull();
     }
 
@@ -129,7 +129,7 @@ public class MeetingVoicesTests
 
         var read = new MeetingVoices(context, TimeProvider.System).Of(meeting);
 
-        read.TheRecording.ShouldBe(RecordedAudio.NotWhereTheCorpusSaysItIs);
+        read.TheRecording.ShouldBe(AudioAvailability.NotWhereTheCorpusSaysItIs);
         read.Audio.ShouldBeNull();
     }
 

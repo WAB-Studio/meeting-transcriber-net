@@ -29,7 +29,7 @@ public sealed partial class SettingsViewModel(
     private static readonly AppTheme[] Themes = Enum.GetValues<AppTheme>();
     private static readonly SummaryModel[] Models = Enum.GetValues<SummaryModel>();
     private static readonly SummaryEffort[] Efforts = Enum.GetValues<SummaryEffort>();
-    private static readonly AfterARecording[] Afters = [AfterARecording.TranscribeAndSummarise, AfterARecording.Transcribe, AfterARecording.DoNothing];
+    private static readonly PostRecordingAction[] Afters = [PostRecordingAction.TranscribeAndSummarise, PostRecordingAction.Transcribe, PostRecordingAction.DoNothing];
 
     private CorpusPreferences? _saved;
     private AppTheme _theme;
@@ -172,10 +172,10 @@ public sealed partial class SettingsViewModel(
 
     partial void OnAfterIndexChanged(int value)
     {
-        if (value >= 0 && _saved is { } saved && Afters[value] != saved.AfterARecording)
+        if (value >= 0 && _saved is { } saved && Afters[value] != saved.PostRecordingAction)
         {
             var chosen = Afters[value];
-            _ = SaveAsync(saved with { AfterARecording = chosen }, (corpus, at) => corpus.WhenARecordingEnds(chosen, at));
+            _ = SaveAsync(saved with { PostRecordingAction = chosen }, (corpus, at) => corpus.WhenARecordingEnds(chosen, at));
         }
     }
 
@@ -255,7 +255,7 @@ public sealed partial class SettingsViewModel(
         ModelIndex = _saved is null ? -1 : Array.IndexOf(Models, _saved.Model);
         EffortOptions = [.. Efforts.Select(effort => Text(Named(effort)))];
         EffortIndex = _saved is null ? -1 : Array.IndexOf(Efforts, _saved.Effort);
-        AfterIndex = _saved is null ? -1 : Array.IndexOf(Afters, _saved.AfterARecording);
+        AfterIndex = _saved is null ? -1 : Array.IndexOf(Afters, _saved.PostRecordingAction);
 
         KeyState = Text(_keyIsKept switch
         {

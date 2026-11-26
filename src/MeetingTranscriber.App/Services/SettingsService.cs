@@ -6,9 +6,9 @@ using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.Services;
 
-public sealed record CorpusPreferences(AfterARecording AfterARecording, SummaryModel Model, SummaryEffort Effort, string Me, LastExport? LastExport)
+public sealed record CorpusPreferences(PostRecordingAction PostRecordingAction, SummaryModel Model, SummaryEffort Effort, string Me, LastExport? LastExport)
 {
-    public static readonly CorpusPreferences Default = new(AfterARecording.DoNothing, SummaryModel.Sonnet, SummaryEffort.High, string.Empty, null);
+    public static readonly CorpusPreferences Default = new(PostRecordingAction.DoNothing, SummaryModel.Sonnet, SummaryEffort.High, string.Empty, null);
 }
 
 public sealed class SettingsService(TimeProvider clock)

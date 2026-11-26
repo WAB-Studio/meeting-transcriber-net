@@ -1,6 +1,6 @@
 namespace MeetingTranscriber.Domain.Meetings;
 
-public enum AfterARecording
+public enum PostRecordingAction
 {
     DoNothing = 1,
 

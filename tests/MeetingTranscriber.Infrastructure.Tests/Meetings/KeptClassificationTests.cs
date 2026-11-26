@@ -159,7 +159,7 @@ public class KeptClassificationTests
         using var context = corpus.OpenMigrated();
         var human = new HumanLayer(context, TimeProvider.System);
 
-        Should.Throw<ClassificationException>(() => human.Keep("nada", MeetingFiling.Nothing))
+        Should.Throw<ClassificationException>(() => human.Keep("nada", MeetingFiling.Empty))
             .Message.ShouldContain("would keep nothing");
 
         context.Templates.Count().ShouldBe(0);

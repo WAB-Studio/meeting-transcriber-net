@@ -63,7 +63,7 @@ public static class RecordedMeetings
             context,
             meetingId,
             ArtifactKind.Audio,
-            CorpusFiles.PathFor(meetingId, RecordingFiles.Recording),
+            CorpusFiles.PathFor(meetingId, RecordingFiles.Audio),
             when,
             into => into.Write("stands in for the recording"u8));
 

@@ -13,7 +13,7 @@ namespace MeetingTranscriber.Infrastructure.Meetings;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="LeftThing"/> field for field, plus two a corpus-wide reader needs and a screen does
+/// <see cref="Insight"/> field for field, plus two a corpus-wide reader needs and a screen does
 /// not. The meeting, because which meeting it is, is the screen — and here it is the first thing a
 /// reader needs. And the artifact the quote came out of: a screen is looking at the meeting's own
 /// current transcript, where a listing hands a sentence to somebody who will check it against a
@@ -37,7 +37,7 @@ public sealed record Statement(
     Guid MeetingId,
     UtcTimestamp StartedAt,
     string? Title,
-    LeftKind Kind,
+    InsightKind Kind,
     string Says,
     int TurnOrdinal,
     Duration At,
@@ -108,7 +108,7 @@ public static class CorpusStatements
     /// </para>
     /// </remarks>
     public static IReadOnlyList<Statement> Of(
-        CorpusDbContext context, LeftKind kind, UtcTimestamp? from, UtcTimestamp? to, int limit)
+        CorpusDbContext context, InsightKind kind, UtcTimestamp? from, UtcTimestamp? to, int limit)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
@@ -159,9 +159,9 @@ public static class CorpusStatements
     /// </para>
     /// <para>
     /// The three sections come back interleaved. A node's history is read as one story, and three
-    /// lists a reader would have to interleave again is the shape <c>WhatTheAiLeft</c>'s own remarks
+    /// lists a reader would have to interleave again is the shape <c>MeetingInsights</c>'s own remarks
     /// refuse one meeting at a time. The tie-break is
-    /// <see cref="WhatTheAiLeft.InTheOrderTheyWereSaid"/>'s and is the same four keys in the same
+    /// <see cref="MeetingInsights.InSpokenOrder"/>'s and is the same four keys in the same
     /// order — where it was said, then the section, then the turn's position, then the sentence —
     /// with <c>said.ordinal</c> last so nothing ties at all.
     /// </para>
@@ -222,13 +222,13 @@ public static class CorpusStatements
     /// <remarks>
     /// The two travel together because one of the three differs: an open question is stored under
     /// <c>question</c> where a decision and an action are under <c>statement</c>. The arms are the
-    /// three <see cref="LeftKind"/> is closed on, so the fourth is a defect and not an answer.
+    /// three <see cref="InsightKind"/> is closed on, so the fourth is a defect and not an answer.
     /// </remarks>
-    private static (string Table, string Says) StoredIn(LeftKind kind) => kind switch
+    private static (string Table, string Says) StoredIn(InsightKind kind) => kind switch
     {
-        LeftKind.Decision => ("decisions", "statement"),
-        LeftKind.Action => ("action_items", "statement"),
-        LeftKind.Question => ("open_questions", "question"),
+        InsightKind.Decision => ("decisions", "statement"),
+        InsightKind.Action => ("action_items", "statement"),
+        InsightKind.Question => ("open_questions", "question"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "There is no fourth section."),
     };
 
@@ -245,10 +245,10 @@ public static class CorpusStatements
     /// outright, since <c>(extraction_run_id, ordinal)</c> is unique and one extraction is all that
     /// answers. A row's own id is deliberately <em>not</em> the last key: a rebuild mints fresh
     /// ones, and a listing that shuffles under somebody between two looks is what
-    /// <see cref="WhatTheAiLeft.InTheOrderTheyWereSaid"/> was written against.
+    /// <see cref="MeetingInsights.InSpokenOrder"/> was written against.
     /// </para>
     /// </remarks>
-    private static string Sql(LeftKind kind, string window) =>
+    private static string Sql(InsightKind kind, string window) =>
         $"""
         {OneSection(kind, extraColumns: "", extraWhere: window)}
         ORDER BY meeting.started_at DESC, meeting.id, said.utterance_ordinal, said.ordinal
@@ -281,7 +281,7 @@ public static class CorpusStatements
     /// answer at the cost of one lookup and no risk of a row doubling if that ever changes.
     /// </para>
     /// </remarks>
-    private static string OneSection(LeftKind kind, string extraColumns, string extraWhere)
+    private static string OneSection(InsightKind kind, string extraColumns, string extraWhere)
     {
         var (table, says) = StoredIn(kind);
 
@@ -312,7 +312,7 @@ public static class CorpusStatements
     /// asked for rather than one read back off the row: a table is what makes a decision a decision
     /// here, and there is no column saying so.
     /// </summary>
-    private static Func<DbDataReader, Statement> Read(LeftKind kind) => reader => Row(reader, kind);
+    private static Func<DbDataReader, Statement> Read(InsightKind kind) => reader => Row(reader, kind);
 
     /// <summary>
     /// The eleven-argument construction <see cref="Read"/> and <see cref="ReadUnder"/> both do,
@@ -321,7 +321,7 @@ public static class CorpusStatements
     /// it back off <c>kind_rank</c> — so it stays a parameter here rather than something this method
     /// works out for itself.
     /// </summary>
-    private static Statement Row(DbDataReader reader, LeftKind kind) => new(
+    private static Statement Row(DbDataReader reader, InsightKind kind) => new(
         Guid.Parse(reader.GetString(0)),
         UtcTimestamp.Parse(reader.GetString(1)),
         reader.IsDBNull(2) ? null : reader.GetString(2),
@@ -335,12 +335,12 @@ public static class CorpusStatements
         reader.IsDBNull(9) ? null : reader.GetString(9));
 
     /// <summary>
-    /// One arm per <see cref="LeftKind"/>, unioned, ranked and ordered oldest first. One column
+    /// One arm per <see cref="InsightKind"/>, unioned, ranked and ordered oldest first. One column
     /// carries the section and the order, and that is deliberate: there is no <c>kind</c> string
     /// column beside <c>kind_rank</c>, because the value is written by this method out of a closed
-    /// enum in the same statement that reads it back. <c>LeftKind</c>'s numbers are the order a
+    /// enum in the same statement that reads it back. <c>InsightKind</c>'s numbers are the order a
     /// meeting is read in, which is what
-    /// <see cref="WhatTheAiLeft.InTheOrderTheyWereSaid"/>'s <c>.ThenBy(thing => thing.Kind)</c>
+    /// <see cref="MeetingInsights.InSpokenOrder"/>'s <c>.ThenBy(thing => thing.Kind)</c>
     /// already sorts on, so the rank and the section are one fact and not two.
     /// </summary>
     private static string UnderSql()
@@ -357,7 +357,7 @@ public static class CorpusStatements
                              AND ({CorpusSearch.Underneath("@node")}))
             """;
 
-        var arms = Enum.GetValues<LeftKind>().Select(kind =>
+        var arms = Enum.GetValues<InsightKind>().Select(kind =>
             OneSection(
                 kind,
                 extraColumns: $", {(int)kind} AS kind_rank, said.ordinal AS ordinal",
@@ -373,12 +373,12 @@ public static class CorpusStatements
     /// <summary>
     /// One row of <see cref="Under"/>'s answer. The section is read back off <c>kind_rank</c> — a
     /// value this method itself wrote — and not off a stored name, so
-    /// <c>WireNames&lt;LeftKind&gt;</c> is not reached: that type exists for a value the
+    /// <c>WireNames&lt;InsightKind&gt;</c> is not reached: that type exists for a value the
     /// <em>database</em> holds, and this one never leaves this method.
     /// </summary>
     /// <remarks>
     /// <c>kind_rank</c> reads at index 10 rather than 9: <see cref="OneSection"/>'s own ten columns
     /// come first, and <see cref="UnderSql"/> appends <c>kind_rank</c> then <c>ordinal</c> after them.
     /// </remarks>
-    private static Statement ReadUnder(DbDataReader reader) => Row(reader, (LeftKind)reader.GetInt32(10));
+    private static Statement ReadUnder(DbDataReader reader) => Row(reader, (InsightKind)reader.GetInt32(10));
 }

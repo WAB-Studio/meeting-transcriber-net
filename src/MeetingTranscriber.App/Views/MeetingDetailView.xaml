@@ -365,7 +365,7 @@
                                 <Button x:Uid="Meeting_Stop"
                                     Style="{StaticResource TakeTheStage}"
                                     Command="{x:Bind ViewModel.StopTheSummaryCommand}"
-                                    Visibility="{x:Bind ViewModel.MayBeStopped, Mode=OneWay}" />
+                                    Visibility="{x:Bind ViewModel.CanStop, Mode=OneWay}" />
                                 <Button x:Uid="Meeting_SummariseAgain"
                                     Style="{StaticResource TakeTheStage}"
                                     Command="{x:Bind ViewModel.SummariseAgainCommand}"

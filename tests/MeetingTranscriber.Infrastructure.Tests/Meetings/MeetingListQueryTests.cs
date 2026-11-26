@@ -58,7 +58,7 @@ public class MeetingListQueryTests
 
         var unsettled = OnItsWayOut(NewMeeting());
         Add(context, unsettled);
-        Add(context, StoppedOnAPerson(unsettled.Id));
+        Add(context, AwaitingUser(unsettled.Id));
 
         heard.Forget();
         var listed = new MeetingWork(context, Clock).Listed();
@@ -117,7 +117,7 @@ public class MeetingListQueryTests
     /// Transcription a restart found running: it may already have been paid for, so it waits on a
     /// person. It is the row the subquery exists to reach.
     /// </summary>
-    private static ProcessingJob StoppedOnAPerson(Guid meeting)
+    private static ProcessingJob AwaitingUser(Guid meeting)
     {
         var job = ProcessingJob.Queue(
             Guid.NewGuid(), meeting, JobKind.Transcribe, $"{meeting}/1", Recorded);

@@ -311,7 +311,7 @@ public sealed partial class MeetingListViewModel(
 
         Waiting.Sync([.. _list.Waiting
             .Select(recording => (Recording: recording, Standing: StandingOf(recording)))
-            .OrderBy(row => WaitsOnSomebody(row.Standing))
+            .OrderBy(row => IsAwaitingUser(row.Standing))
             .ThenByDescending(row => Started(row.Recording) ?? DateTimeOffset.MinValue)
             .Select(row => WaitingRowFor(row.Recording, row.Standing))], row => row.Folder);
 
@@ -329,7 +329,7 @@ public sealed partial class MeetingListViewModel(
         var meeting = entry.Meeting.Id;
         var owed = entry.Owed;
         var saving = meeting == SavingMeeting;
-        var acts = entry.MayBeTriedAgain || (owed.Next is not null && (owed.MayBeTaken || owed.MayBeLeft));
+        var acts = entry.MayBeTriedAgain || (owed.Next is not null && (owed.CanStart || owed.CanDecline));
 
         string? label = null;
         IRelayCommand? advance = null;
@@ -339,7 +339,7 @@ public sealed partial class MeetingListViewModel(
             label = "Common_TryAgain".GetLocalized();
             advance = Act(root => meetings.TryAgain(root, meeting), "Meetings_ItIsInTheQueueNow".GetLocalized());
         }
-        else if (acts && owed.MayBeTaken && owed.Next is { } next)
+        else if (acts && owed.CanStart && owed.Next is { } next)
         {
             label = (MeetingStatusFormatter.Action(next));
             advance = Act(root => meetings.Take(root, meeting), "Meetings_ItIsInTheQueueNow".GetLocalized());
@@ -354,7 +354,7 @@ public sealed partial class MeetingListViewModel(
             !saving && owed.Status is MeetingStatus.Stopped,
             owed.Failed is { } failed ? FailureText(failed) : null,
             OpenCommand(meeting),
-            acts && owed.MayBeLeft ? Act(root => meetings.Decline(root, meeting), "Meetings_ItIsIgnoredForNow".GetLocalized()) : null,
+            acts && owed.CanDecline ? Act(root => meetings.Decline(root, meeting), "Meetings_ItIsIgnoredForNow".GetLocalized()) : null,
             label,
             advance,
             meeting);
@@ -381,7 +381,7 @@ public sealed partial class MeetingListViewModel(
             Facts(recording),
             string.Format(CultureInfo.CurrentCulture, says, Because(recording)),
             surface,
-            offered && WaitsOnSomebody(standing) ? new RelayCommand(() => Discard(folder)) : null,
+            offered && IsAwaitingUser(standing) ? new RelayCommand(() => Discard(folder)) : null,
             offered && _keeping is null && standing is Standing.Waiting ? new AsyncRelayCommand(() => KeepAsync(folder)) : null,
             folder);
     }
@@ -393,7 +393,7 @@ public sealed partial class MeetingListViewModel(
         : _unreadable.Contains(recording.Folder.FullName) ? Standing.Unreadable
         : Standing.Waiting;
 
-    private static bool WaitsOnSomebody(Standing standing) =>
+    private static bool IsAwaitingUser(Standing standing) =>
         standing is Standing.Waiting or Standing.Unrecoverable or Standing.Unreadable;
 
     private static bool MayBeReadThrough(Standing standing) => standing is Standing.Waiting or Standing.Unrecoverable;

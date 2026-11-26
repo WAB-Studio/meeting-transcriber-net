@@ -5,7 +5,7 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Tests.Meetings;
 
-public class WhoIsWhoTests
+public class SpeakerMapTests
 {
     private static readonly Guid Somebody = Guid.NewGuid();
 
@@ -18,7 +18,7 @@ public class WhoIsWhoTests
             Turn(1, AudioChannel.Microphone, 0, start: 1_000),
         };
 
-        var voices = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices;
+        var voices = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices;
 
         voices.Select(voice => voice.Label).ShouldBe(["ch1:speaker_0", "ch0:speaker_0"]);
         voices[0].IsTheMicrophonesOwn.ShouldBeTrue();
@@ -37,7 +37,7 @@ public class WhoIsWhoTests
             Turn(2, AudioChannel.Loopback, 0, start: 2_000),
         };
 
-        var voices = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices;
+        var voices = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices;
 
         voices.Select(voice => voice.Label).ShouldBe(["ch1:speaker_0", "ch0:speaker_1", "ch0:speaker_0"]);
         voices[1].Number.ShouldBe(1);
@@ -53,7 +53,7 @@ public class WhoIsWhoTests
             Turn(1, AudioChannel.Microphone, 1, start: 1_000),
         };
 
-        var voices = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices;
+        var voices = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices;
 
         voices.ShouldAllBe(voice => !voice.IsTheMicrophonesOwn);
         voices.Select(voice => voice.Number).ShouldBe([1, 2]);
@@ -68,7 +68,7 @@ public class WhoIsWhoTests
             Turn(1, null, 1, start: 1_000),
         };
 
-        var voices = WhoIsWho.Of(SourceProfile.Diarize, turns, []).Voices;
+        var voices = SpeakerMap.Of(SourceProfile.Diarize, turns, []).Voices;
 
         voices.ShouldAllBe(voice => !voice.IsTheMicrophonesOwn);
         voices.Select(voice => voice.Number).ShouldBe([1, 2]);
@@ -84,7 +84,7 @@ public class WhoIsWhoTests
             Turn(2, AudioChannel.Loopback, 0, start: 9_000, length: 1_000),
         };
 
-        var voice = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
+        var voice = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
 
         voice.Quoted.Ordinal.ShouldBe(1);
     }
@@ -100,11 +100,11 @@ public class WhoIsWhoTests
 
         var assigned = new[]
         {
-            new AssignedVoice("ch1:speaker_0", Somebody, "Ada", SpeakerAssignmentSource.Channel),
-            new AssignedVoice("ch0:speaker_0", Somebody, "Jo", SpeakerAssignmentSource.Person),
+            new VoiceAssignment("ch1:speaker_0", Somebody, "Ada", SpeakerAssignmentSource.Channel),
+            new VoiceAssignment("ch0:speaker_0", Somebody, "Jo", SpeakerAssignmentSource.Person),
         };
 
-        var voices = WhoIsWho.Of(SourceProfile.Multichannel, turns, assigned).Voices;
+        var voices = SpeakerMap.Of(SourceProfile.Multichannel, turns, assigned).Voices;
 
         voices.Single(voice => voice.Label == "ch1:speaker_0").SettledByTheRecording.ShouldBeTrue();
         voices.Single(voice => voice.Label == "ch0:speaker_0").SettledByTheRecording.ShouldBeFalse();
@@ -116,10 +116,10 @@ public class WhoIsWhoTests
         var turns = new[] { Turn(0, AudioChannel.Loopback, 0, start: 0) };
         var assigned = new[]
         {
-            new AssignedVoice("ch0:speaker_7", Somebody, "Renata", SpeakerAssignmentSource.Person),
+            new VoiceAssignment("ch0:speaker_7", Somebody, "Renata", SpeakerAssignmentSource.Person),
         };
 
-        var voices = WhoIsWho.Of(SourceProfile.Multichannel, turns, assigned).Voices;
+        var voices = SpeakerMap.Of(SourceProfile.Multichannel, turns, assigned).Voices;
 
         voices.Select(voice => voice.Label).ShouldBe(["ch0:speaker_0"]);
     }
@@ -133,7 +133,7 @@ public class WhoIsWhoTests
             Turn(1, AudioChannel.Loopback, 0, start: 10_000, length: 5_000),
         };
 
-        var voice = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
+        var voice = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
 
         voice.Alone.ShouldNotBeNull();
         voice.Alone!.From.ShouldBe(Duration.FromMilliseconds(10_000));
@@ -149,7 +149,7 @@ public class WhoIsWhoTests
             Turn(1, AudioChannel.Loopback, 1, start: 6_000, length: 1_000),
         };
 
-        var voice = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices
+        var voice = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices
             .Single(candidate => candidate.Label == SpeakerLabels.For(AudioChannel.Loopback, 0));
 
         voice.Alone!.From.ShouldBe(Duration.FromMilliseconds(0));
@@ -165,7 +165,7 @@ public class WhoIsWhoTests
             Turn(1, AudioChannel.Microphone, 0, start: 6_000, length: 1_000),
         };
 
-        var voice = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices
+        var voice = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices
             .Single(candidate => candidate.Label == SpeakerLabels.For(AudioChannel.Loopback, 0));
 
         voice.Alone!.To.ShouldBe(Duration.FromMilliseconds(6_000));
@@ -180,7 +180,7 @@ public class WhoIsWhoTests
             Turn(1, AudioChannel.Loopback, 1, start: 0, length: 5_000),
         };
 
-        var voice = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices
+        var voice = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices
             .Single(candidate => candidate.Label == SpeakerLabels.For(AudioChannel.Loopback, 0));
 
         voice.Alone.ShouldBeNull();
@@ -191,10 +191,10 @@ public class WhoIsWhoTests
     {
         var turns = new[] { Turn(0, AudioChannel.Loopback, 0, start: 0, length: 20_000) };
 
-        var voice = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
+        var voice = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
 
         voice.Alone!.From.ShouldBe(Duration.FromMilliseconds(0));
-        voice.Alone.To.ShouldBe(WhoIsWho.LongestClip);
+        voice.Alone.To.ShouldBe(SpeakerMap.LongestClip);
     }
 
     [Fact]
@@ -207,7 +207,7 @@ public class WhoIsWhoTests
             Turn(2, AudioChannel.Loopback, 0, start: 20_000, length: 3_000),
         };
 
-        var voice = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices
+        var voice = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices
             .Single(candidate => candidate.Label == SpeakerLabels.For(AudioChannel.Loopback, 0));
 
         voice.Quoted.Ordinal.ShouldBe(2);
@@ -226,12 +226,12 @@ public class WhoIsWhoTests
             Turn(4, AudioChannel.Loopback, 0, start: 40_000, length: 4_000),
         };
 
-        var voice = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
+        var voice = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
 
         voice.Alone!.From.ShouldBe(Duration.FromMilliseconds(10_000));
         voice.OtherStretches.Select(stretch => (stretch.From.Milliseconds, stretch.To.Milliseconds))
             .ShouldBe([(30_000L, 33_000L), (40_000L, 44_000L)]);
-        (voice.OtherStretches.Count + 1).ShouldBeLessThanOrEqualTo(WhoIsWho.MostClipsOfOneVoice);
+        (voice.OtherStretches.Count + 1).ShouldBeLessThanOrEqualTo(SpeakerMap.MostClipsOfOneVoice);
     }
 
     [Fact]
@@ -244,7 +244,7 @@ public class WhoIsWhoTests
             Turn(2, AudioChannel.Loopback, 0, start: 40_000, length: 4_000),
         };
 
-        var voice = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
+        var voice = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
 
         voice.OtherStretches.ShouldBeEmpty();
     }
@@ -259,7 +259,7 @@ public class WhoIsWhoTests
             Turn(2, AudioChannel.Loopback, 0, start: 20_000, length: 3_000),
         };
 
-        var voice = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
+        var voice = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices.Single();
 
         voice.OtherStretches.Select(stretch => stretch.From.Milliseconds).ShouldBe([20_000L]);
     }
@@ -277,7 +277,7 @@ public class WhoIsWhoTests
             Turn(5, AudioChannel.Loopback, 0, start: 40_000, length: 2_000),
         };
 
-        var voice = WhoIsWho.Of(SourceProfile.Multichannel, turns, []).Voices
+        var voice = SpeakerMap.Of(SourceProfile.Multichannel, turns, []).Voices
             .Single(candidate => candidate.Label == SpeakerLabels.For(AudioChannel.Loopback, 0));
 
         voice.Alone!.From.ShouldBe(Duration.FromMilliseconds(3_000));
@@ -288,8 +288,8 @@ public class WhoIsWhoTests
     [Fact]
     public void A_null_argument_throws()
     {
-        Should.Throw<ArgumentNullException>(() => WhoIsWho.Of(SourceProfile.Multichannel, null!, []));
-        Should.Throw<ArgumentNullException>(() => WhoIsWho.Of(SourceProfile.Multichannel, [], null!));
+        Should.Throw<ArgumentNullException>(() => SpeakerMap.Of(SourceProfile.Multichannel, null!, []));
+        Should.Throw<ArgumentNullException>(() => SpeakerMap.Of(SourceProfile.Multichannel, [], null!));
     }
 
     private static Turn Turn(int ordinal, AudioChannel? channel, int speaker, long start, long length = 1_000) =>

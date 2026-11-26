@@ -380,14 +380,14 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo record)
             "Everything the meetings of a stretch of time settled, newest meeting first, out of "
             + "the one extraction of each that was accepted. Each carries the meeting it was "
             + "settled in and the turn it was settled at.",
-            Listing(ListarDecisiones, LeftKind.Decision, "decisions")),
+            Listing(ListarDecisiones, InsightKind.Decision, "decisions")),
 
         Tool(
             ListarAcciones,
             "Everything the meetings of a stretch of time left for somebody to do, newest meeting "
             + "first, out of the one extraction of each that was accepted. Each carries the "
             + "meeting it was left in and the turn it was left at.",
-            Listing(ListarAcciones, LeftKind.Action, "actions")),
+            Listing(ListarAcciones, InsightKind.Action, "actions")),
 
         Tool(
             ListarNodos,
@@ -451,7 +451,7 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo record)
     /// written twice, because what a caller sees of them is identical and a second copy is a second
     /// place for the window and the limit to come apart.
     /// </summary>
-    private Delegate Listing(string tool, LeftKind kind, string what) => (
+    private Delegate Listing(string tool, InsightKind kind, string what) => (
         [Description("The earliest meeting to answer about, as 2026-08-19T09:00:00.000Z. Optional.")]
         string? desde = null,
         [Description("The first meeting too late to answer about. Optional.")]

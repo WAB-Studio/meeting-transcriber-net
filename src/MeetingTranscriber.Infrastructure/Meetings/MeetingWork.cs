@@ -11,7 +11,7 @@ namespace MeetingTranscriber.Infrastructure.Meetings;
 /// <summary>One meeting and what the application still owes it.</summary>
 /// <param name="Meeting">The row, which is what a person reads the meeting by.</param>
 /// <param name="Owed">The stage it is at and where that stands.</param>
-public sealed record MeetingAndWork(Meeting Meeting, OwedWork Owed)
+public sealed record MeetingAndWork(Meeting Meeting, MeetingProgress Owed)
 {
     /// <summary>
     /// Whether <em>Reintentar</em> belongs on this meeting's row. A meeting on its way out is
@@ -19,7 +19,7 @@ public sealed record MeetingAndWork(Meeting Meeting, OwedWork Owed)
     /// is stopped on a person; and the only thing a person can settle is a stop — nothing else on
     /// this record is trying it again's to answer.
     /// </summary>
-    public bool MayBeTriedAgain => Meeting.LifecycleState is LifecycleState.Active && Owed.WaitsOnSomebody;
+    public bool MayBeTriedAgain => Meeting.LifecycleState is LifecycleState.Active && Owed.IsAwaitingUser;
 }
 
 /// <summary>
@@ -29,7 +29,7 @@ public sealed record MeetingAndWork(Meeting Meeting, OwedWork Owed)
 /// <remarks>
 /// <para>
 /// The reading half stores nothing. It loads what the corpus already holds — which files each
-/// meeting has, which jobs it carries — and hands both to <see cref="OwedWork"/>, which is where
+/// meeting has, which jobs it carries — and hands both to <see cref="MeetingProgress"/>, which is where
 /// the rule lives. Ask it again after the application was closed and reopened and every meeting
 /// comes back at the same stage waiting for the same thing, because that is not something being
 /// remembered: it is being worked out from rows and files that never went anywhere.
@@ -82,7 +82,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
     /// What is left out is a meeting on its way out that nothing is stopped on a person about: the
     /// application owes nothing to a meeting somebody asked it to get rid of, and offering to pay
     /// for one would be the worst possible time to be asked. Keeping the ones that are stopped
-    /// costs that nothing, because <see cref="StageStanding.StoppedOnAPerson"/> refuses both
+    /// costs that nothing, because <see cref="StageStanding.AwaitingUser"/> refuses both
     /// answers, so such a meeting comes back carrying no action at all — including trying again,
     /// which is offered only on a meeting that is here. What it does carry is a charge that may
     /// already have happened and nobody has settled — `status` counts those, and
@@ -93,8 +93,8 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
     /// Which of the two a meeting is, is decided once and on the answer rather than on the rows
     /// underneath it: it is listed when it is active, or when what is owed on it waits on
     /// somebody. The database is asked a question of its own first — the rows
-    /// <see cref="OwedWork.StopsOnAPerson"/> matches, which is the expression
-    /// <see cref="OwedWork.Of"/> puts to the rows it is handed — but only to narrow what is read,
+    /// <see cref="MeetingProgress.IsJobAwaitingUser"/> matches, which is the expression
+    /// <see cref="MeetingProgress.Of"/> puts to the rows it is handed — but only to narrow what is read,
     /// because a row this list will not show is a row it should not read, nor read a meeting's
     /// files and jobs to find out.
     /// </para>
@@ -105,7 +105,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
     /// meeting has. Here the query owes one thing instead: not to miss a meeting the rule would
     /// keep. Fetching one the rule then drops costs a row and reaches nobody, and no press can
     /// ride in on it, because what the screen gets is what the rule said. The one obligation
-    /// left holds because a standing of <see cref="StageStanding.StoppedOnAPerson"/> is that
+    /// left holds because a standing of <see cref="StageStanding.AwaitingUser"/> is that
     /// expression matching one of the meeting's rows and nothing else — `MeetingStageTests` pins
     /// that over every state a job can be in and over a kind the stage does not offer.
     /// </para>
@@ -126,7 +126,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
     public IReadOnlyList<MeetingAndWork> Listed()
     {
         var mightBeStopped = context.ProcessingJobs
-            .Where(OwedWork.StopsOnAPerson)
+            .Where(MeetingProgress.IsJobAwaitingUser)
             .Select(job => job.MeetingId);
 
         var meetings = context.Meetings
@@ -153,16 +153,16 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
         return meetings
             .Select(meeting => new MeetingAndWork(
                 meeting,
-                OwedWork.Of(meeting.Id, files[meeting.Id], jobs[meeting.Id])))
+                MeetingProgress.Of(meeting.Id, files[meeting.Id], jobs[meeting.Id])))
             .Where(listed => (listed.Meeting.LifecycleState is LifecycleState.Active
                     && listed.Meeting.ArchivedAt is null)
-                || listed.Owed.WaitsOnSomebody)
+                || listed.Owed.IsAwaitingUser)
             .ToList();
     }
 
     /// <summary>What is owed on one meeting.</summary>
     /// <exception cref="MeetingStageException">There is no such meeting in this corpus.</exception>
-    public OwedWork On(Guid meetingId)
+    public MeetingProgress On(Guid meetingId)
     {
         if (!context.Meetings.AsNoTracking().Any(meeting => meeting.Id == meetingId))
         {
@@ -170,7 +170,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
         }
 
         Guid[] one = [meetingId];
-        return OwedWork.Of(meetingId, Files(one)[meetingId], Jobs(one)[meetingId]);
+        return MeetingProgress.Of(meetingId, Files(one)[meetingId], Jobs(one)[meetingId]);
     }
 
     /// <summary>
@@ -226,7 +226,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
 
         var owed = On(meetingId);
 
-        if (!owed.MayBeTaken || owed.Next != kind)
+        if (!owed.CanStart || owed.Next != kind)
         {
             return null;
         }
@@ -301,10 +301,10 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
 
         // Every job waiting on a person and not the stage's own kind alone: a charge that may
         // already have happened is the meeting's problem wherever in the meeting it happened,
-        // which is `OwedWork.StopsOnAPerson`'s own rule and the reason this press exists at all.
+        // which is `MeetingProgress.IsJobAwaitingUser`'s own rule and the reason this press exists at all.
         var jobs = context.ProcessingJobs
             .Where(job => job.MeetingId == meetingId)
-            .Where(OwedWork.StopsOnAPerson)
+            .Where(MeetingProgress.IsJobAwaitingUser)
             .ToList();
 
         jobs.ForEach(job => job.Requeue());
@@ -367,7 +367,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
 
         // A second summary still waiting to run: queued, or a retry waiting for its time. Every
         // such job goes, so none is left for the runner to start the moment this commits.
-        var waiting = running is null && owed.MayBeStopped
+        var waiting = running is null && owed.CanStop
             ? context.ProcessingJobs
                 .Where(job => job.MeetingId == meetingId && job.Kind == JobKind.Extract)
                 .AsEnumerable()
@@ -415,7 +415,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
             : null;
 
         var owed = On(meetingId);
-        var allowed = decline ? owed.MayBeLeft : owed.MayBeTaken;
+        var allowed = decline ? owed.CanDecline : owed.CanStart;
 
         if (!allowed || owed.Next is not { } kind)
         {
@@ -485,7 +485,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
     /// reasoning about: "settle that one first" and "already has a transcription queued" both name
     /// a meeting whose stage is coherent, which the first three checks are what establish. A
     /// meeting stopped on a person is checked ahead of one with a Transcribe job still moving,
-    /// because <see cref="OwedWork.WaitsOnSomebody"/> is meeting-wide — a charge that may already
+    /// because <see cref="MeetingProgress.IsAwaitingUser"/> is meeting-wide — a charge that may already
     /// have happened is the meeting's problem wherever it happened — while the last check is scoped
     /// to this one stage's own queue.
     /// </para>
@@ -527,7 +527,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
                 + "is not a name in the series, so where another would go cannot be settled.");
         }
 
-        if (owed.WaitsOnSomebody)
+        if (owed.IsAwaitingUser)
         {
             throw new MeetingStageException(
                 $"Meeting {meetingId} has a charge nobody has settled — something on it is "
@@ -583,8 +583,8 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
     /// <remarks>
     /// Starts nothing, as <see cref="Taken"/> does for the stages: the pump that is already running
     /// sends it within <c>JobRunner.HowOftenTheQueueIsLookedAt</c>. That the meeting has no other
-    /// summary queued, running or stopped on a person is <see cref="OwedWork.MayBeAskedAgain"/>'s,
-    /// and it is what keeps <c>OwedWork.Of</c>'s rule — a second job of a kind is not queued while
+    /// summary queued, running or stopped on a person is <see cref="MeetingProgress.CanRerun"/>'s,
+    /// and it is what keeps <c>MeetingProgress.Of</c>'s rule — a second job of a kind is not queued while
     /// an earlier one is live — true.
     /// </remarks>
     /// <exception cref="MeetingStageException">
@@ -607,7 +607,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
                 + "somebody asked to get rid of.");
         }
 
-        if (!owed.MayBeAskedAgain)
+        if (!owed.CanRerun)
         {
             throw new MeetingStageException(
                 $"Meeting {meetingId} is {owed.Stage} and {owed.Standing}, which offers no "
@@ -640,7 +640,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
 
     private ILookup<Guid, ArtifactKind> Files(Guid[] meetings)
     {
-        var milestones = MeetingStages.Milestones.ToArray();
+        var milestones = MeetingStageExtensions.Milestones.ToArray();
 
         return context.Artifacts
             .AsNoTracking()

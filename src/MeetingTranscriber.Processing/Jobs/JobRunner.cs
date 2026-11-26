@@ -444,7 +444,7 @@ public static class JobRunner
     /// <remarks>
     /// <para>
     /// <b>A filed transcription queues the summary right after the job's own move commits</b> when
-    /// the corpus says <see cref="AfterARecording.TranscribeAndSummarise"/>, through
+    /// the corpus says <see cref="PostRecordingAction.TranscribeAndSummarise"/>, through
     /// <see cref="MeetingWork.TakeIfItIsOffered"/>. The setting is read here, when the transcription
     /// settles, so a change made between the stop and this moment applies.
     /// </para>
@@ -491,7 +491,7 @@ public static class JobRunner
         {
             try
             {
-                if (new CorpusSettings(writing).WhenARecordingEnds() == AfterARecording.TranscribeAndSummarise)
+                if (new CorpusSettings(writing).WhenARecordingEnds() == PostRecordingAction.TranscribeAndSummarise)
                 {
                     _ = new MeetingWork(writing, now).TakeIfItIsOffered(meetingId, JobKind.Extract);
                 }

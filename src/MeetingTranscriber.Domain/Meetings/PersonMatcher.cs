@@ -2,21 +2,21 @@ using MeetingTranscriber.Domain.Knowledge;
 
 namespace MeetingTranscriber.Domain.Meetings;
 
-public sealed record KnownPerson(Person Person, IReadOnlyList<Guid> Organizations, bool MetSomebodyHere);
+public sealed record PersonCandidate(Person Person, IReadOnlyList<Guid> Organizations, bool MetSomebodyHere);
 
-public sealed record PossiblySame(
+public sealed record PersonMatch(
     Person Person,
     double Resemblance,
     bool SharesAnOrganization,
     bool MetSomebodyHere);
 
-public sealed record OpenedOver(
+public sealed record PersonLookupContext(
     Guid Meeting,
     IReadOnlyCollection<Guid> PeopleOnTheDraft,
     IReadOnlyCollection<Guid> NodesOnTheDraft,
     IReadOnlySet<Guid> NotOffered);
 
-public static class WhoTheyMightBe
+public static class PersonMatcher
 {
     public const double Alike = 0.75;
 
@@ -24,9 +24,9 @@ public static class WhoTheyMightBe
 
     public const int MostOffered = 3;
 
-    public static IReadOnlyList<PossiblySame> For(
+    public static IReadOnlyList<PersonMatch> Match(
         string typed,
-        IEnumerable<KnownPerson> known,
+        IEnumerable<PersonCandidate> known,
         IReadOnlyCollection<Guid> organizations,
         IReadOnlySet<Guid> notOffered)
     {
@@ -41,7 +41,7 @@ public static class WhoTheyMightBe
         [
             .. known
                 .Where(candidate => !notOffered.Contains(candidate.Person.Id))
-                .Select(candidate => new PossiblySame(
+                .Select(candidate => new PersonMatch(
                     candidate.Person,
                     Spellings.Resemblance(typed, candidate.Person.DisplayName),
                     candidate.Organizations.Any(organizations.Contains),
@@ -69,5 +69,5 @@ public static class WhoTheyMightBe
                 .Any(word => Spellings.Folded(word).Equals(typedFolded, StringComparison.Ordinal));
     }
 
-    private static int Tenths(PossiblySame possible) => (int)Math.Floor((possible.Resemblance * 10) + 1e-9);
+    private static int Tenths(PersonMatch possible) => (int)Math.Floor((possible.Resemblance * 10) + 1e-9);
 }

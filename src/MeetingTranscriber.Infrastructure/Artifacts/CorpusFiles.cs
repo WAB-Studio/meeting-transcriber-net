@@ -198,7 +198,7 @@ public static class CorpusFiles
     /// spool folder, and null when it is anything else.
     /// </summary>
     /// <remarks>
-    /// It is what makes <see cref="RecordingFiles.WhatIsInASpoolFolder"/>'s precondition true at the
+    /// It is what makes <see cref="RecordingFiles.Classify"/>'s precondition true at the
     /// call site: that question is only answerable about a file beside a recording's blocks, and the
     /// scan walks every folder under <see cref="Spool"/> to any depth. It is narrower than
     /// <see cref="EnsureBelongsTo"/>, which admits a row at any depth below a recording's folder:

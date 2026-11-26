@@ -59,13 +59,13 @@ public class SourceProfileTests
     public void Profiles_round_trip_through_the_name_they_are_stored_under(SourceProfile profile, string wireName)
     {
         profile.ToWireName().ShouldBe(wireName);
-        SourceProfiles.FromWireName(wireName).ShouldBe(profile);
+        SourceProfileExtensions.FromWireName(wireName).ShouldBe(profile);
     }
 
     [Fact]
     public void An_unknown_stored_name_is_not_guessed_at()
     {
-        Should.Throw<AudioContractException>(() => SourceProfiles.FromWireName("Multichannel"));
+        Should.Throw<AudioContractException>(() => SourceProfileExtensions.FromWireName("Multichannel"));
     }
 
     [Fact]

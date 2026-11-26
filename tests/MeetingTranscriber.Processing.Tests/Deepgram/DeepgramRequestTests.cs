@@ -86,7 +86,7 @@ public class DeepgramRequestTests
 
     /// <summary>
     /// A profile the domain does not have never becomes a request. Both switches are read off
-    /// <see cref="SourceProfiles"/>, so the refusal comes from the one place that knows which
+    /// <see cref="SourceProfileExtensions"/>, so the refusal comes from the one place that knows which
     /// profiles exist rather than from a mapping copied into this project.
     /// </summary>
     [Fact]

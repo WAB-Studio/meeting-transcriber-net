@@ -59,7 +59,7 @@ public sealed class RecordingFileNamesTests : IDisposable
         {
             // An extension is not a file name, so it is asked as one a recording would really write.
             var asWritten = name.StartsWith('.') ? $"loopback{name}" : name;
-            RecordingFiles.WhatIsInASpoolFolder(asWritten).ShouldNotBe(SpoolFile.Unknown, owner);
+            RecordingFiles.Classify(asWritten).ShouldNotBe(SpoolFile.Unknown, owner);
         }
     }
 
@@ -111,7 +111,7 @@ public sealed class RecordingFileNamesTests : IDisposable
 
         foreach (var name in written)
         {
-            RecordingFiles.WhatIsInASpoolFolder(name).ShouldNotBe(SpoolFile.Unknown, name);
+            RecordingFiles.Classify(name).ShouldNotBe(SpoolFile.Unknown, name);
         }
     }
 

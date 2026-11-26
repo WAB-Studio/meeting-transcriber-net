@@ -70,7 +70,7 @@ public class MeetingWorkTests
 
         listed.Count.ShouldBe(1);
         listed[0].Owed.Stage.ShouldBe(MeetingStage.Recording);
-        listed[0].Owed.MayBeTaken.ShouldBeFalse();
+        listed[0].Owed.CanStart.ShouldBeFalse();
     }
 
     [Theory]
@@ -165,10 +165,10 @@ public class MeetingWorkTests
 
         listed.Count.ShouldBe(1);
         listed[0].Meeting.Id.ShouldBe(meeting);
-        listed[0].Owed.WaitsOnSomebody.ShouldBeTrue();
+        listed[0].Owed.IsAwaitingUser.ShouldBeTrue();
 
-        listed[0].Owed.MayBeTaken.ShouldBeFalse();
-        listed[0].Owed.MayBeLeft.ShouldBeFalse();
+        listed[0].Owed.CanStart.ShouldBeFalse();
+        listed[0].Owed.CanDecline.ShouldBeFalse();
     }
 
     [Fact]
@@ -198,8 +198,8 @@ public class MeetingWorkTests
 
         listed.Count.ShouldBe(1);
         listed[0].Meeting.Id.ShouldBe(meeting);
-        listed[0].Owed.WaitsOnSomebody.ShouldBeTrue();
-        listed[0].Owed.MayBeTaken.ShouldBeFalse();
+        listed[0].Owed.IsAwaitingUser.ShouldBeTrue();
+        listed[0].Owed.CanStart.ShouldBeFalse();
     }
 
     [Fact]
@@ -328,7 +328,7 @@ public class MeetingWorkTests
         work.Take(meeting);
 
         work.On(meeting).Standing.ShouldBe(StageStanding.Underway);
-        work.On(meeting).MayBeTaken.ShouldBeFalse();
+        work.On(meeting).CanStart.ShouldBeFalse();
         Should.Throw<MeetingStageException>(() => work.Take(meeting));
     }
 
@@ -348,8 +348,8 @@ public class MeetingWorkTests
         context.SaveChanges();
 
         work.On(meeting).Standing.ShouldBe(StageStanding.Running);
-        work.On(meeting).MayBeTaken.ShouldBeFalse();
-        work.On(meeting).MayBeLeft.ShouldBeFalse();
+        work.On(meeting).CanStart.ShouldBeFalse();
+        work.On(meeting).CanDecline.ShouldBeFalse();
         Should.Throw<MeetingStageException>(() => work.Take(meeting));
         Should.Throw<MeetingStageException>(() => work.Decline(meeting));
 
@@ -379,7 +379,7 @@ public class MeetingWorkTests
 
         var owed = work.On(meeting);
         owed.Standing.ShouldBe(StageStanding.Declined);
-        owed.MayBeTaken.ShouldBeTrue();
+        owed.CanStart.ShouldBeTrue();
     }
 
     [Fact]
@@ -400,7 +400,7 @@ public class MeetingWorkTests
         owed.Stage.ShouldBe(MeetingStage.Recorded);
         owed.Next.ShouldBe(JobKind.Transcribe);
         owed.Standing.ShouldBe(StageStanding.Declined);
-        owed.MayBeTaken.ShouldBeTrue();
+        owed.CanStart.ShouldBeTrue();
         owed.IsOwed.ShouldBeFalse();
     }
 
@@ -472,7 +472,7 @@ public class MeetingWorkTests
         reopened.On(declined).IsOwed.ShouldBeFalse();
 
         reopened.On(taken).Standing.ShouldBe(StageStanding.Underway);
-        reopened.On(taken).MayBeTaken.ShouldBeFalse();
+        reopened.On(taken).CanStart.ShouldBeFalse();
     }
 
     [Fact]
@@ -519,10 +519,10 @@ public class MeetingWorkTests
         context.SaveChanges();
 
         var owed = work.On(meeting);
-        owed.Standing.ShouldBe(StageStanding.StoppedOnAPerson);
-        owed.WaitsOnSomebody.ShouldBeTrue();
-        owed.MayBeTaken.ShouldBeFalse();
-        owed.MayBeLeft.ShouldBeFalse();
+        owed.Standing.ShouldBe(StageStanding.AwaitingUser);
+        owed.IsAwaitingUser.ShouldBeTrue();
+        owed.CanStart.ShouldBeFalse();
+        owed.CanDecline.ShouldBeFalse();
 
         Should.Throw<MeetingStageException>(() => work.Take(meeting));
         Should.Throw<MeetingStageException>(() => work.Decline(meeting));
@@ -558,7 +558,7 @@ public class MeetingWorkTests
     [Fact]
     public void Trying_again_requeues_every_job_waiting_on_a_person_not_only_the_stage_it_offers()
     {
-        // OwedWork.StopsOnAPerson is meeting-wide and not stage-scoped: a capture a restart
+        // MeetingProgress.IsJobAwaitingUser is meeting-wide and not stage-scoped: a capture a restart
         // stopped and a transcription a restart stopped can both be waiting on the same meeting
         // at once, and one press settles every one of them.
         using var corpus = new TemporaryCorpus();
@@ -624,7 +624,7 @@ public class MeetingWorkTests
 
         var owed = work.On(meeting);
         owed.Standing.ShouldBe(StageStanding.Declined);
-        owed.MayBeTaken.ShouldBeTrue();
+        owed.CanStart.ShouldBeTrue();
         owed.Next.ShouldBe(JobKind.Extract);
     }
 
@@ -751,10 +751,10 @@ public class MeetingWorkTests
         var job = work.SummariseAgain(meeting);
         job.Start(UtcTimestamp.From(Clock.GetUtcNow()));
         context.SaveChanges();
-        work.On(meeting).MayBeStopped.ShouldBeTrue();
+        work.On(meeting).CanStop.ShouldBeTrue();
 
         work.StopTheSummary(meeting).State.ShouldBe(JobState.Cancelled);
-        work.On(meeting).MayBeAskedAgain.ShouldBeTrue();
+        work.On(meeting).CanRerun.ShouldBeTrue();
     }
 
     [Fact]
@@ -766,12 +766,12 @@ public class MeetingWorkTests
         var work = new MeetingWork(context, Clock);
 
         var job = work.SummariseAgain(meeting);
-        work.On(meeting).MayBeStopped.ShouldBeTrue();
+        work.On(meeting).CanStop.ShouldBeTrue();
 
         work.StopTheSummary(meeting).Id.ShouldBe(job.Id);
 
         context.ProcessingJobs.Single(row => row.Id == job.Id).State.ShouldBe(JobState.Cancelled);
-        work.On(meeting).MayBeAskedAgain.ShouldBeTrue();
+        work.On(meeting).CanRerun.ShouldBeTrue();
     }
 
     [Fact]

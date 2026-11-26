@@ -43,12 +43,8 @@ public sealed record DeepgramRequest
             $"language={Uri.EscapeDataString(language)}",
             "smart_format=true",
             "utterances=true",
+            $"diarize_model={Diarizer}",
         };
-
-        if (profile.RequestsDiarization())
-        {
-            options.Add($"diarize_model={Diarizer}");
-        }
 
         if (profile.ChannelCount() > 1)
         {

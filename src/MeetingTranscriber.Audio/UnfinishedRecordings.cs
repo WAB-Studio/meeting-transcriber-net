@@ -1230,7 +1230,7 @@ public static class UnfinishedRecordings
     /// third was: the type, a name in
     /// <see cref="MeetingTranscriber.Domain.Artifacts.RecordingFiles"/> — which is where the names
     /// these read come from — an arm in
-    /// <see cref="MeetingTranscriber.Domain.Artifacts.RecordingFiles.WhatIsInASpoolFolder"/>, and a
+    /// <see cref="MeetingTranscriber.Domain.Artifacts.RecordingFiles.Classify"/>, and a
     /// line here. Skipping the third is what put the second and third marks into <c>corpus check</c>
     /// as recordings to recover, so it is not left to a count in a comment:
     /// <c>RecordingFileNamesTests</c> fails on a name the engine declares and that method cannot

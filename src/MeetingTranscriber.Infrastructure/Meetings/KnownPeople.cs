@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Meetings;
 
-public sealed record PeopleAround(IReadOnlyList<KnownPerson> Known, IReadOnlyList<Guid> Organizations);
+public sealed record PeopleAround(IReadOnlyList<PersonCandidate> Known, IReadOnlyList<Guid> Organizations);
 
 public static class KnownPeople
 {
-    public static PeopleAround Around(CorpusDbContext context, OpenedOver over)
+    public static PeopleAround Around(CorpusDbContext context, PersonLookupContext over)
     {
         var people = context.People.AsNoTracking().ToList();
 
@@ -43,7 +43,7 @@ public static class KnownPeople
 
         return new PeopleAround(
             [
-                .. people.Select(person => new KnownPerson(
+                .. people.Select(person => new PersonCandidate(
                     person,
                     organizationsOf.GetValueOrDefault(person.Id) ?? [],
                     withSomebodyHere.Contains(person.Id))),
@@ -63,7 +63,7 @@ public static class KnownPeople
             .Select(voice => (voice.MeetingId, voice.PersonId)),
     ];
 
-    private static List<Guid> OrganizationsAbove(CorpusDbContext context, OpenedOver over)
+    private static List<Guid> OrganizationsAbove(CorpusDbContext context, PersonLookupContext over)
     {
         var held = context.Nodes.AsNoTracking().Select(node => node.Id).ToHashSet();
         var classifying = new MeetingClassificationRepository(context, TimeProvider.System);

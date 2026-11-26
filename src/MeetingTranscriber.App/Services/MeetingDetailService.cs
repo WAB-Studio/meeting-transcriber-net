@@ -9,7 +9,7 @@ namespace MeetingTranscriber.App.Services;
 public sealed record MeetingDetail(
     MeetingAsRead Read,
     IReadOnlyList<(MeetingNodeRole Role, NodePath Path)> Filing,
-    WhoIsWho Voices,
+    SpeakerMap Voices,
     IReadOnlyList<MarkedTurn> Turns,
     IReadOnlySet<MeetingPart> Removable);
 
@@ -29,7 +29,7 @@ public sealed class MeetingDetailService(TimeProvider clock)
             Enum.GetValues<MeetingPart>().Where(part => removal.WhyNot(meeting, part) is null).ToHashSet());
     }
 
-    public OwedWork Work(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingWork(context, clock).On(meeting));
+    public MeetingProgress Work(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingWork(context, clock).On(meeting));
 
     public void Take(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingWork(context, clock).Take(meeting));
 

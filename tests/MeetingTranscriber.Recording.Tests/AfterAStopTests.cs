@@ -24,7 +24,7 @@ public sealed class AfterAStopTests : IDisposable
     [Fact]
     public async Task A_recording_stopped_with_transcription_asked_for_comes_back_transcribed_with_nothing_pressed()
     {
-        var meeting = Stopped(AfterARecording.Transcribe);
+        var meeting = Stopped(PostRecordingAction.Transcribe);
 
         var run = await RunOnePass();
 
@@ -42,7 +42,7 @@ public sealed class AfterAStopTests : IDisposable
     [Fact]
     public async Task A_recording_stopped_asking_for_a_summary_is_transcribed_and_the_summary_queued()
     {
-        var meeting = Stopped(AfterARecording.TranscribeAndSummarise);
+        var meeting = Stopped(PostRecordingAction.TranscribeAndSummarise);
 
         var run = await RunOnePass();
 
@@ -62,7 +62,7 @@ public sealed class AfterAStopTests : IDisposable
     [Fact]
     public async Task A_recording_stopped_with_nothing_asked_for_is_never_sent()
     {
-        Stopped(AfterARecording.DoNothing);
+        Stopped(PostRecordingAction.DoNothing);
 
         var run = await RunOnePass();
 
@@ -74,7 +74,7 @@ public sealed class AfterAStopTests : IDisposable
     /// Records, spools two seconds and stops a meeting under <paramref name="settled"/>, and
     /// answers the meeting id.
     /// </summary>
-    private Guid Stopped(AfterARecording settled)
+    private Guid Stopped(PostRecordingAction settled)
     {
         using var context = corpus.OpenMigrated();
         new CorpusSettings(context).WhenARecordingEnds(settled, now);

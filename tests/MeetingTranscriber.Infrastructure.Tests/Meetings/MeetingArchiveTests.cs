@@ -50,7 +50,7 @@ public sealed class MeetingArchiveTests : IDisposable
     /// <summary>The audio door, which is the same path and a different file and word.</summary>
     private static ArrivedOn SomeAudio() => new(
         Kind: ArtifactKind.Audio,
-        FileName: RecordingFiles.Recording,
+        FileName: RecordingFiles.Audio,
         Contents: into => into.Write("RIFF"u8),
         Verb: "audio imported",
         Detail: "the audio at 'C:\\elsewhere\\meeting.wav'");
@@ -230,7 +230,7 @@ public sealed class MeetingArchiveTests : IDisposable
                 var clock = Stopwatch.StartNew();
                 using (var second = corpus.Open())
                 {
-                    new CorpusSettings(second).WhenARecordingEnds(AfterARecording.Transcribe, Now);
+                    new CorpusSettings(second).WhenARecordingEnds(PostRecordingAction.Transcribe, Now);
                 }
 
                 elapsed = clock.Elapsed;
@@ -248,7 +248,7 @@ public sealed class MeetingArchiveTests : IDisposable
             "a second writer should not be kept waiting on a lock the copy has not yet taken");
 
         using var reopened = corpus.Open();
-        new CorpusSettings(reopened).WhenARecordingEnds().ShouldBe(AfterARecording.Transcribe);
+        new CorpusSettings(reopened).WhenARecordingEnds().ShouldBe(PostRecordingAction.Transcribe);
     }
 
     public void Dispose() => corpus.Dispose();

@@ -6,11 +6,11 @@ public enum SpoolFile
 
     Blocks = 1,
 
-    Card = 2,
+    Manifest = 2,
 
     Changes = 3,
 
-    Poured = 4,
+    Audio = 4,
 
     Mark = 5,
 
@@ -19,13 +19,13 @@ public enum SpoolFile
 
 public static class RecordingFiles
 {
-    public const string Card = "manifest.json";
+    public const string Manifest = "manifest.json";
 
     public const string Changes = "changes.jsonl";
 
     public const string Pauses = "pauses.jsonl";
 
-    public const string Recording = "audio.wav";
+    public const string Audio = "audio.wav";
 
     public const string BlocksExtension = ".blocks";
 
@@ -41,18 +41,18 @@ public static class RecordingFiles
 
     public const string BeingRemovedPrefix = ".removing-";
 
-    public static SpoolFile WhatIsInASpoolFolder(string fileName)
+    public static SpoolFile Classify(string fileName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
-        if (Named(fileName, Recording))
+        if (Named(fileName, Audio))
         {
-            return SpoolFile.Poured;
+            return SpoolFile.Audio;
         }
 
-        if (Named(fileName, Card))
+        if (Named(fileName, Manifest))
         {
-            return SpoolFile.Card;
+            return SpoolFile.Manifest;
         }
 
         if (Named(fileName, Changes))
@@ -75,7 +75,7 @@ public static class RecordingFiles
             return SpoolFile.Blocks;
         }
 
-        return Ends(fileName, PlaybackExtension) ? SpoolFile.Poured : SpoolFile.Unknown;
+        return Ends(fileName, PlaybackExtension) ? SpoolFile.Audio : SpoolFile.Unknown;
     }
 
     private static bool Named(string fileName, string name) =>

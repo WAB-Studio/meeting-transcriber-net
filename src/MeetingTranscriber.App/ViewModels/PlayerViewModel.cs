@@ -68,16 +68,16 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         _ => "",
     };
 
-    public void Open(FileInfo? file, RecordedAudio recorded, IReadOnlyList<Duration> marked)
+    public void Open(FileInfo? file, AudioAvailability recorded, IReadOnlyList<Duration> marked)
     {
         Stop();
 
-        if (recorded is not RecordedAudio.Playable || file is null)
+        if (recorded is not AudioAvailability.Playable || file is null)
         {
             WillNotPlay((recorded switch
             {
-                RecordedAudio.NoneYet => "Meeting_ThereIsNoRecordingUnderThisMeetingYet".GetLocalized(),
-                RecordedAudio.Removed => "Meeting_TheAudioWasDeleted".GetLocalized(),
+                AudioAvailability.NoneYet => "Meeting_ThereIsNoRecordingUnderThisMeetingYet".GetLocalized(),
+                AudioAvailability.Removed => "Meeting_TheAudioWasDeleted".GetLocalized(),
                 _ => "Meeting_TheRecordingFileIsMissing".GetLocalized(),
             }));
             return;

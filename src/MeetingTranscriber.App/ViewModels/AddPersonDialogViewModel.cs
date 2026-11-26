@@ -54,7 +54,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonD
 
     public bool HasStatus => Status is not null;
 
-    public void Prepare(OpenedOver openedOver, IReadOnlyList<Node> organizations, Person? correcting)
+    public void Prepare(PersonLookupContext openedOver, IReadOnlyList<Node> organizations, Person? correcting)
     {
         Made = null;
         Status = null;
@@ -99,7 +99,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonD
 
     partial void OnOrganizationIndexChanged(int value) => Offer();
 
-    private PeopleAround ReadWhoIsAround(OpenedOver openedOver)
+    private PeopleAround ReadWhoIsAround(PersonLookupContext openedOver)
     {
         if (session.Corpus?.Folder is not { } folder)
         {
@@ -127,7 +127,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, PersonD
                 ? [.. _around.Organizations, chosen.Id]
                 : _around.Organizations;
 
-            foreach (var possible in WhoTheyMightBe.For(Name ?? string.Empty, _around.Known, organizations, _notOffered))
+            foreach (var possible in PersonMatcher.Match(Name ?? string.Empty, _around.Known, organizations, _notOffered))
             {
                 var theirs = _around.Known.Single(known => known.Person.Id == possible.Person.Id).Organizations;
                 var organization =

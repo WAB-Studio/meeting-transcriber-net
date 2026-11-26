@@ -25,14 +25,14 @@ public class CorpusSettingsTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
-        new CorpusSettings(context).WhenARecordingEnds().ShouldBe(AfterARecording.DoNothing);
+        new CorpusSettings(context).WhenARecordingEnds().ShouldBe(PostRecordingAction.DoNothing);
     }
 
     [Theory]
-    [InlineData(AfterARecording.DoNothing)]
-    [InlineData(AfterARecording.Transcribe)]
-    [InlineData(AfterARecording.TranscribeAndSummarise)]
-    public void What_was_settled_is_what_comes_back(AfterARecording settled)
+    [InlineData(PostRecordingAction.DoNothing)]
+    [InlineData(PostRecordingAction.Transcribe)]
+    [InlineData(PostRecordingAction.TranscribeAndSummarise)]
+    public void What_was_settled_is_what_comes_back(PostRecordingAction settled)
     {
         using var corpus = new TemporaryCorpus();
 
@@ -53,8 +53,8 @@ public class CorpusSettingsTests
         using (var writing = corpus.OpenMigrated())
         {
             var settings = new CorpusSettings(writing);
-            settings.WhenARecordingEnds(AfterARecording.TranscribeAndSummarise, Chosen);
-            settings.WhenARecordingEnds(AfterARecording.Transcribe, Chosen + Duration.FromSeconds(30));
+            settings.WhenARecordingEnds(PostRecordingAction.TranscribeAndSummarise, Chosen);
+            settings.WhenARecordingEnds(PostRecordingAction.Transcribe, Chosen + Duration.FromSeconds(30));
         }
 
         using var reopened = corpus.Open();
@@ -66,7 +66,7 @@ public class CorpusSettingsTests
         stored.Key.ShouldBe(CorpusSettings.AfterARecordingKey);
         stored.UpdatedAt.ShouldBe(Chosen + Duration.FromSeconds(30));
 
-        new CorpusSettings(reopened).WhenARecordingEnds().ShouldBe(AfterARecording.Transcribe);
+        new CorpusSettings(reopened).WhenARecordingEnds().ShouldBe(PostRecordingAction.Transcribe);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class CorpusSettingsTests
         // Answered and not thrown, and the answer is the one that spends nothing. A build that
         // threw here would take the settings screen down over a row, and one that guessed would
         // spend the user's own Deepgram credit on a word it did not understand.
-        new CorpusSettings(reopened).WhenARecordingEnds().ShouldBe(AfterARecording.DoNothing);
+        new CorpusSettings(reopened).WhenARecordingEnds().ShouldBe(PostRecordingAction.DoNothing);
     }
 
     /// <summary>
@@ -105,16 +105,16 @@ public class CorpusSettingsTests
     /// true. And the file it lives in belongs to another piece of work this batch.
     /// <para>
     /// Spelled out because <c>WireNames</c> derives them from the member names: renaming a member of
-    /// <see cref="AfterARecording"/> silently changes what is on disk, and a corpus answered before
-    /// the rename would come back reading as <see cref="AfterARecording.DoNothing"/> — which is the
+    /// <see cref="PostRecordingAction"/> silently changes what is on disk, and a corpus answered before
+    /// the rename would come back reading as <see cref="PostRecordingAction.DoNothing"/> — which is the
     /// preference quietly forgetting itself rather than failing.
     /// </para>
     /// </remarks>
     [Theory]
-    [InlineData(AfterARecording.DoNothing, "do_nothing")]
-    [InlineData(AfterARecording.Transcribe, "transcribe")]
-    [InlineData(AfterARecording.TranscribeAndSummarise, "transcribe_and_summarise")]
-    public void The_names_on_disk(AfterARecording settled, string stored)
+    [InlineData(PostRecordingAction.DoNothing, "do_nothing")]
+    [InlineData(PostRecordingAction.Transcribe, "transcribe")]
+    [InlineData(PostRecordingAction.TranscribeAndSummarise, "transcribe_and_summarise")]
+    public void The_names_on_disk(PostRecordingAction settled, string stored)
     {
         using var corpus = new TemporaryCorpus();
 

@@ -76,7 +76,7 @@ public sealed class AudioIntakeTests : IDisposable
             .Select(row => row.Kind).ToList();
         kinds.ShouldContain(ArtifactKind.Audio);
         kinds.ShouldContain(ArtifactKind.Manifest);
-        MeetingStages.Of(kinds, Array.Empty<JobKind>()).ShouldBe(MeetingStage.Recorded);
+        MeetingStageExtensions.Of(kinds, Array.Empty<JobKind>()).ShouldBe(MeetingStage.Recorded);
     }
 
     /// <summary>

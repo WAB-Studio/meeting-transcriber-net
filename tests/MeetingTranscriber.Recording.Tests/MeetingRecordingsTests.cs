@@ -244,7 +244,7 @@ public sealed class MeetingRecordingsTests : IDisposable
     public void Stopping_a_recording_queues_no_work_on_the_meeting()
     {
         using var context = corpus.OpenMigrated();
-        new CorpusSettings(context).WhenARecordingEnds(AfterARecording.DoNothing, now);
+        new CorpusSettings(context).WhenARecordingEnds(PostRecordingAction.DoNothing, now);
 
         using var prepared = MeetingRecordings.Open(context, "es", now);
         Fabricated.Spools(prepared.Spool, seconds: 2);
@@ -261,7 +261,7 @@ public sealed class MeetingRecordingsTests : IDisposable
     public void Stopping_a_recording_somebody_asked_to_transcribe_queues_exactly_that()
     {
         using var context = corpus.OpenMigrated();
-        new CorpusSettings(context).WhenARecordingEnds(AfterARecording.Transcribe, now);
+        new CorpusSettings(context).WhenARecordingEnds(PostRecordingAction.Transcribe, now);
 
         using var prepared = MeetingRecordings.Open(context, "es", now);
         Fabricated.Spools(prepared.Spool, seconds: 2);
@@ -285,7 +285,7 @@ public sealed class MeetingRecordingsTests : IDisposable
     public void Stopping_a_recording_somebody_asked_to_summarise_queues_only_the_transcription()
     {
         using var context = corpus.OpenMigrated();
-        new CorpusSettings(context).WhenARecordingEnds(AfterARecording.TranscribeAndSummarise, now);
+        new CorpusSettings(context).WhenARecordingEnds(PostRecordingAction.TranscribeAndSummarise, now);
 
         using var prepared = MeetingRecordings.Open(context, "es", now);
         Fabricated.Spools(prepared.Spool, seconds: 2);
@@ -300,7 +300,7 @@ public sealed class MeetingRecordingsTests : IDisposable
     public void A_finish_run_again_over_a_meeting_already_queued_queues_nothing_and_still_finishes()
     {
         using var context = corpus.OpenMigrated();
-        new CorpusSettings(context).WhenARecordingEnds(AfterARecording.Transcribe, now);
+        new CorpusSettings(context).WhenARecordingEnds(PostRecordingAction.Transcribe, now);
 
         using var prepared = MeetingRecordings.Open(context, "es", now);
         Fabricated.Spools(prepared.Spool, seconds: 2);
@@ -776,7 +776,7 @@ public sealed class MeetingRecordingsTests : IDisposable
         DirectoryInfo spool;
         using (var context = corpus.OpenMigrated())
         {
-            new CorpusSettings(context).WhenARecordingEnds(AfterARecording.Transcribe, now);
+            new CorpusSettings(context).WhenARecordingEnds(PostRecordingAction.Transcribe, now);
 
             using var prepared = MeetingRecordings.Open(context, "es", now);
             recorded = prepared.MeetingId;

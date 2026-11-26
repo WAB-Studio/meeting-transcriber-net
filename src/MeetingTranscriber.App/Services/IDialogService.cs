@@ -8,5 +8,5 @@ public interface IDialogService
 
     Task<bool> ConfirmAsync(string title, string says, string confirm, string cancel);
 
-    Task<Guid?> AskWhoAsync(OpenedOver openedOver, IReadOnlyList<Node> organizations, Person? correcting);
+    Task<Guid?> AskWhoAsync(PersonLookupContext openedOver, IReadOnlyList<Node> organizations, Person? correcting);
 }

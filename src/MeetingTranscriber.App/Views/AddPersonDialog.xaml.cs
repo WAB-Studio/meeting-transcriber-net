@@ -18,7 +18,7 @@ public sealed partial class AddPersonDialog : ContentDialog
 
     public AddPersonDialogViewModel ViewModel { get; }
 
-    public async Task<Guid?> AskAsync(FrameworkElement over, OpenedOver openedOver, IReadOnlyList<Node> organizations, Person? correcting)
+    public async Task<Guid?> AskAsync(FrameworkElement over, PersonLookupContext openedOver, IReadOnlyList<Node> organizations, Person? correcting)
     {
         ViewModel.Prepare(openedOver, organizations, correcting);
         Bindings.Update();

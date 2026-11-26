@@ -12,12 +12,12 @@ namespace MeetingTranscriber.Infrastructure.Meetings;
 
 public sealed record MeetingAsRead(
     Meeting Meeting,
-    OwedWork Owed,
-    WhatTheAiLeft Left,
-    RecordedAudio TheRecording,
+    MeetingProgress Owed,
+    MeetingInsights Left,
+    AudioAvailability TheRecording,
     FileInfo? Audio,
     ExtractionRefusal? WhyTheSummaryWasRefused,
-    IReadOnlyList<GivenSummary> EverySummary);
+    IReadOnlyList<SummaryVersion> EverySummary);
 
 public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
 {
@@ -132,7 +132,7 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
         return true;
     }
 
-    public FileInfo? Audio(Guid meetingId, out RecordedAudio recorded)
+    public FileInfo? Audio(Guid meetingId, out AudioAvailability recorded)
     {
         var filed = context.Artifacts
             .AsNoTracking()
@@ -144,8 +144,8 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
         {
             recorded = context.Meetings.AsNoTracking()
                 .Any(row => row.Id == meetingId && row.AudioRemovedAt != null)
-                ? RecordedAudio.Removed
-                : RecordedAudio.NoneYet;
+                ? AudioAvailability.Removed
+                : AudioAvailability.NoneYet;
             return null;
         }
 
@@ -153,21 +153,21 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
 
         if (!file.Exists)
         {
-            recorded = RecordedAudio.NotWhereTheCorpusSaysItIs;
+            recorded = AudioAvailability.NotWhereTheCorpusSaysItIs;
             return null;
         }
 
-        recorded = RecordedAudio.Playable;
+        recorded = AudioAvailability.Playable;
         return file;
     }
 
-    private WhatTheAiLeft Left(Guid meetingId, Guid? summarised)
+    private MeetingInsights Left(Guid meetingId, Guid? summarised)
     {
         var wrote = Wrote(meetingId, summarised);
 
         if (summarised is not { } accepted)
         {
-            return WhatTheAiLeft.Nothing with { Wrote = wrote };
+            return MeetingInsights.Empty with { Wrote = wrote };
         }
 
         var summary = context.Summaries
@@ -180,8 +180,8 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
             .AsNoTracking()
             .Where(row => row.MeetingId == meetingId && row.ExtractionRunId == accepted)
             .ToList()
-            .Select(row => new LeftThing(
-                LeftKind.Decision,
+            .Select(row => new Insight(
+                InsightKind.Decision,
                 row.Statement,
                 row.Evidence.Start,
                 row.Evidence.UtteranceOrdinal,
@@ -192,8 +192,8 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
             .AsNoTracking()
             .Where(row => row.MeetingId == meetingId && row.ExtractionRunId == accepted)
             .ToList()
-            .Select(row => new LeftThing(
-                LeftKind.Action,
+            .Select(row => new Insight(
+                InsightKind.Action,
                 row.Statement,
                 row.Evidence.Start,
                 row.Evidence.UtteranceOrdinal,
@@ -204,24 +204,24 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
             .AsNoTracking()
             .Where(row => row.MeetingId == meetingId && row.ExtractionRunId == accepted)
             .ToList()
-            .Select(row => new LeftThing(
-                LeftKind.Question,
+            .Select(row => new Insight(
+                InsightKind.Question,
                 row.Question,
                 row.Evidence.Start,
                 row.Evidence.UtteranceOrdinal,
                 row.Evidence.QuotedText,
                 row.Evidence.SpeakerLabel));
 
-        return new WhatTheAiLeft(
+        return new MeetingInsights(
             summary?.Abstract,
-            WhatTheAiLeft.InTheOrderTheyWereSaid([.. decisions, .. actions, .. questions]),
+            MeetingInsights.InSpokenOrder([.. decisions, .. actions, .. questions]),
             wrote)
         {
             Body = string.IsNullOrWhiteSpace(summary?.Body) ? null : summary.Body,
         };
     }
 
-    private IReadOnlyList<GivenSummary> EverySummaryOf(Guid meetingId, Guid? shown) =>
+    private IReadOnlyList<SummaryVersion> EverySummaryOf(Guid meetingId, Guid? shown) =>
         [.. context.ExtractionRuns
             .AsNoTracking()
             .Where(row => row.MeetingId == meetingId && row.AcceptedAt != null)
@@ -230,7 +230,7 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
             .ThenByDescending(row => row.Id)
             .Select(row => new { row.Id, row.Provider, row.Model, row.AcceptedAt })
             .ToList()
-            .Select(row => new GivenSummary(
+            .Select(row => new SummaryVersion(
                 row.Id,
                 Named(row.Provider, row.Model),
                 row.AcceptedAt!.Value,
@@ -245,7 +245,7 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
 
     public Guid? SummaryShown(Guid meetingId) => TheRunThatCounts(meetingId);
 
-    private WhoWroteThis Wrote(Guid meetingId, Guid? summarised)
+    private InsightAuthors Wrote(Guid meetingId, Guid? summarised)
     {
         var transcription = context.TranscriptionRuns
             .AsNoTracking()
@@ -261,7 +261,7 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
             .Select(row => new { row.Provider, row.Model, row.AcceptedAt })
             .FirstOrDefault();
 
-        return new WhoWroteThis(
+        return new InsightAuthors(
             transcription is null ? null : Named(transcription.Provider, transcription.Model),
             transcription?.FinishedAt,
             extraction is null ? null : Named(extraction.Provider, extraction.Model),

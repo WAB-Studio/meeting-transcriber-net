@@ -311,7 +311,7 @@ public static class CorpusSearch
     /// <para>
     /// Without it a second extraction puts the same decision in front of somebody twice, said
     /// slightly differently, with nothing on either to say which is current — which is the exact
-    /// failure <see cref="Domain.Knowledge.WhatTheAiLeft"/> is shaped to avoid on a screen, arriving
+    /// failure <see cref="Domain.Knowledge.MeetingInsights"/> is shaped to avoid on a screen, arriving
     /// through search instead. And an unaccepted run answering at all would put sentences nobody has
     /// vouched for under the meeting's own name.
     /// </para>
