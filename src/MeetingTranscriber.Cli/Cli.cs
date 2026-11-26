@@ -1,5 +1,9 @@
 using MeetingTranscriber.Audio;
-
+using MeetingTranscriber.Cli.Audio;
+using MeetingTranscriber.Cli.Deepgram;
+using MeetingTranscriber.Cli.Diagnostics;
+using MeetingTranscriber.Cli.Meetings;
+using MeetingTranscriber.Cli.Summaries;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Meetings;
@@ -15,37 +19,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Cli;
 
-/// <summary>
-/// A command that could not do what it was asked, where the reason is the corpus or the input
-/// rather than the way the command was typed.
-/// </summary>
+// A refusal from the corpus or the input, as opposed to a line typed wrong.
 public sealed class CommandException(string message) : Exception(message);
 
-/// <summary>
-/// The command line itself: what the commands are, which one was asked for, and what a failure
-/// comes back as.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Every command is a call into the same services the application uses — there is no second
-/// pipeline here, and a diagnostic that read the corpus its own way would be a diagnostic of
-/// something other than the corpus the application sees.
-/// </para>
-/// <para>
-/// The entry point is this rather than <c>Main</c> so that a test drives the whole thing through
-/// the argument strings a person would type, and reads what came back rather than a process's
-/// output. <c>Main</c> is the two lines that hand it the console.
-/// </para>
-/// </remarks>
+// Every command calls the same services the application uses; there is no second pipeline here.
 public static class Cli
 {
-    /// <summary>Everything went as asked.</summary>
     public const int Ok = 0;
-
-    /// <summary>The corpus or the input said no. The message says which.</summary>
     public const int Refused = 1;
-
-    /// <summary>The command line does not name something this program can do.</summary>
     public const int Misused = 2;
 
     private static readonly Command[] Commands =
@@ -80,16 +61,6 @@ public static class Cli
             $"compact {Corpus.Option} <directory>",
             "reclaim space and put the search indexes back, which is never one without the other",
             DiagnosticCommands.Compact),
-        // Two doors, and each says which one it is. `import` on its own was unambiguous for
-        // exactly as long as a response was the only thing a meeting could be made out of.
-        //
-        // There are three now, and the third is a flag on the first rather than a command of its
-        // own. The rule above still holds and this is not an exception to it: what made `import`
-        // ambiguous was two different acts — a meeting made out of a response, a meeting made out
-        // of a WAV — sharing one name. Filing a response onto a meeting the corpus recorded is the
-        // same act as filing one that has no meeting yet: the same file goes in, the same
-        // derivatives come out, and the report reads the same. What moves is where the identity
-        // comes from, and a second command for that would be two spellings of one thing.
         new(
             "import-response",
             $"import-response <{ResponseVersions.First}> {Corpus.Option} <directory>"
@@ -186,16 +157,11 @@ public static class Cli
             "key [--set | --forget]",
             "whether this machine holds a Deepgram key, and putting one there or taking it away",
             KeyCommands.Key,
-            KeyCommands.TypedAtThePrompt),
+            KeyCommands.SecretLineMessage),
     ];
 
-    /// <summary>Runs one command line and answers with the exit code it earned.</summary>
     public static int Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter error)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
-        ArgumentNullException.ThrowIfNull(output);
-        ArgumentNullException.ThrowIfNull(error);
-
         if (arguments.Count == 0)
         {
             error.WriteLine(Usage());
@@ -214,8 +180,7 @@ public static class Cli
             var command = Array.Find(Commands, candidate => candidate.Name == name)
                 ?? throw new UsageException($"'{name}' is not a command.");
 
-            return command.Run(
-                Arguments.Parse(arguments.Skip(1), command.InsteadOfRepeatingWhatWasTyped), output);
+            return command.Run(Arguments.Parse(arguments.Skip(1), command.SecretLineMessage), output);
         }
         catch (UsageException misused)
         {
@@ -231,20 +196,6 @@ public static class Cli
         }
     }
 
-    /// <summary>Every command this program has, in the order the usage lists them.</summary>
-    /// <remarks>
-    /// The table stays private — what runs a command is nobody else's business — but which commands
-    /// exist is already public in <see cref="Usage"/>, a line each. Saying it as a list is what lets
-    /// a test hold <em>the usage names every command</em> against the table instead of against a
-    /// copy somebody keeps by hand, which is how that test came to be silently missing two of them.
-    /// </remarks>
-    public static IReadOnlyList<string> CommandNames() =>
-        [.. Commands.Select(command => command.Name)];
-
-    /// <summary>
-    /// What this program does, built from the command table so a command cannot be added without
-    /// appearing here.
-    /// </summary>
     public static string Usage()
     {
         var lines = Commands.SelectMany(command => new[] { $"  {command.Usage}", $"      {command.Summary}" });
@@ -254,44 +205,13 @@ public static class Cli
             ["usage: meeting-transcriber <command> [options]", string.Empty, .. lines]);
     }
 
-    /// <summary>
-    /// The failures that are answers rather than defects: a corpus that is not there or not sound,
-    /// a response that cannot be read, a call the provider refused or failed, a meeting that
-    /// cannot be rendered, a query the index
-    /// refuses, a machine with no microphone to give, a disk that will not give the file up, a
-    /// recording that names a meeting this corpus does not have, a machine with no Deepgram key on
-    /// it, a classification the corpus will not take — a name already used beside it, something
-    /// still pointing at what is being removed, a meeting whose stage does not allow what was
-    /// asked. Anything else is a bug and comes out as one.
-    /// </summary>
-    /// <remarks>
-    /// <see cref="DbUpdateException"/> is the same corpus failure as <see cref="SqliteException"/>
-    /// with EF's wrapper on it: everything <c>SaveChanges</c> meets — a database another writer is
-    /// holding, a constraint, a row that moved underneath it — arrives under that one type, with
-    /// SQLite's own exception inside it. Which of the two a command line meets is decided by
-    /// nothing anybody chose: every write path this program reaches from here opens a transaction
-    /// first, and Microsoft.Data.Sqlite starts one with <c>BEGIN IMMEDIATE</c>, so a locked corpus
-    /// is met one statement before <c>SaveChanges</c> and arrives unwrapped. An untransacted save
-    /// — which is most of <c>CorpusEditor</c>, and why the windows have named this type all along —
-    /// arrives wrapped. Letting the wrapper decide between an answer and a stack trace would make
-    /// which one somebody gets a property of how the write happened to be written.
-    /// </remarks>
+    // Failures that are answers rather than defects; anything else is a bug and surfaces as one.
+    // Keep in step with the App's ScreenFailures. DbUpdateException is SQLite's own failure wrapped
+    // by EF on an untransacted SaveChanges, so it is a refusal exactly like SqliteException.
     private static bool IsRefusal(Exception exception) => exception
         is CommandException
-
-        // No command reaches this one yet — nothing under `Cli` touches `CorpusEditor` or the
-        // classification tree, so today it is the only name here that cannot be thrown. It is here
-        // anyway because this list and `ScreenFailures.Reportable` are two spellings of one policy
-        // and `ScreenFailures`' own remarks say why they must not drift: a failure one surface has
-        // learnt to say and the other has not is how the application ends up unable to open.
-        // The screen reached it first; letting the two disagree deliberately would cost more than
-        // the line does.
         or ClassificationException
         or AudioCaptureException
-
-        // The screens already answer a meeting whose stage refuses what was asked with a sentence
-        // of their own, and never let it reach `ScreenFailures` — which is why the two lists differ
-        // on this one name, and not a sign they have drifted.
         or MeetingStageException
         or CorpusSearchException
         or IntakeException
@@ -307,26 +227,16 @@ public static class Cli
         or IOException
         or UnauthorizedAccessException;
 
-    /// <summary>
-    /// What a refusal says. Every type above carries its own sentence except
-    /// <see cref="DbUpdateException"/>, whose message is that there is an inner exception to go and
-    /// look at — which is true, and is of no use at all to somebody standing at a prompt. Saying
-    /// the cause is what makes the same corpus failure read the same whether EF wrapped it or not.
-    /// </summary>
+    // DbUpdateException's own message only says to look at the inner one.
     private static string Said(Exception refused) =>
         refused is DbUpdateException { InnerException: { } cause } ? cause.Message : refused.Message;
 
-    /// <summary>One command: how it is typed, what it does, and what runs it.</summary>
-    /// <param name="InsteadOfRepeatingWhatWasTyped">
-    /// What every refusal about this command's line says instead of quoting what it was handed, for
-    /// a command whose line could be carrying a secret, and nothing for the rest. It is a property
-    /// of the command and not of one reader, because the leak is any message that repeats a token —
-    /// see <see cref="Arguments.Parse"/>.
-    /// </param>
+    // SecretLineMessage replaces every refusal that would quote the line, for a command whose line
+    // may carry a secret.
     private sealed record Command(
         string Name,
         string Usage,
         string Summary,
         Func<Arguments, TextWriter, int> Run,
-        string? InsteadOfRepeatingWhatWasTyped = null);
+        string? SecretLineMessage = null);
 }

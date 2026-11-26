@@ -14,17 +14,17 @@ namespace MeetingTranscriber.Cli.Tests;
 /// Two ways in, and which one a test takes is a rule rather than a preference.
 /// <see cref="CommandLine.Of"/> drives the table's own binding, which is the console and this
 /// machine's key — so it is used only where the command refuses before
-/// <see cref="LiveCheck.Confirmed"/> is reached, and every one of those refusals is in argument
-/// parsing, in <see cref="SendingMark.Take"/> or in <see cref="LiveCheck.Of"/>. What matters is the
-/// ordering and not the list: the key is read inside the <see cref="Sending"/> the table binds, and
+/// <see cref="LiveRun.Confirmed"/> is reached, and every one of those refusals is in argument
+/// parsing, in <see cref="SendLock.Take"/> or in <see cref="LiveRun.Of"/>. What matters is the
+/// ordering and not the list: the key is read inside the <see cref="LiveRunSender"/> the table binds, and
 /// nothing on this side of the confirmation has reached it. Everything past that point drives the
 /// four-argument
-/// <see cref="DeepgramCommands.Live(Arguments, TextWriter, Func{string}, Sending)"/> with a
-/// keyboard and a <see cref="Sending"/> of its own.
+/// <see cref="DeepgramCommands.Live(Arguments, TextWriter, Func{string}, LiveRunSender)"/> with a
+/// keyboard and a <see cref="LiveRunSender"/> of its own.
 /// </para>
 /// <para>
 /// That second overload is what makes the card's promise a property of the code and not of this
-/// file: a test can type the number back, and what it confirms is a <see cref="Sending"/> it wrote,
+/// file: a test can type the number back, and what it confirms is a <see cref="LiveRunSender"/> it wrote,
 /// which reads no key and holds no client. The one implementation that does either is private to
 /// <see cref="DeepgramCommands"/>. So no test in this suite can reach a console — none can hang on
 /// one — and none can spend.
@@ -175,7 +175,7 @@ public sealed class LiveDeepgramTests : IDisposable
     /// the confirmation and nothing else.
     /// </summary>
     /// <remarks>
-    /// It is safe to run because what a confirmed run reaches is the <see cref="Sending"/> handed
+    /// It is safe to run because what a confirmed run reaches is the <see cref="LiveRunSender"/> handed
     /// in, and this one holds no client and reads no key. That is the whole reason the parameter
     /// exists: with the keyboard alone, this test would be a charge on somebody's account.
     /// </remarks>
@@ -184,7 +184,7 @@ public sealed class LiveDeepgramTests : IDisposable
     {
         Wav("meeting.wav", seconds: 60, 0.4f, 0.2f);
         using var output = new StringWriter();
-        LiveCheck? sent = null;
+        LiveRun? sent = null;
 
         var code = DeepgramCommands.Live(
             Typed("--ceiling-minutes", "5"),
@@ -211,7 +211,7 @@ public sealed class LiveDeepgramTests : IDisposable
     public void Confirming_is_typing_back_the_minutes()
     {
         Wav("meeting.wav", seconds: 480, 0.4f, 0.2f);
-        var run = LiveCheck.Of(audio, into, ceilingMinutes: 9);
+        var run = LiveRun.Of(audio, into, ceilingMinutes: 9);
 
         using var yes = new StringWriter();
         run.Confirmed(yes, () => "y").ShouldBeFalse();
@@ -240,7 +240,7 @@ public sealed class LiveDeepgramTests : IDisposable
         Wav("meeting.wav", seconds: 503, 0.4f, 0.2f);
         using var output = new StringWriter();
 
-        var run = LiveCheck.Of(audio, into, ceilingMinutes: 9);
+        var run = LiveRun.Of(audio, into, ceilingMinutes: 9);
         run.Say(output);
         run.Confirmed(output, () => null);
 
@@ -248,7 +248,7 @@ public sealed class LiveDeepgramTests : IDisposable
         output.ToString().ShouldContain("0:08:23 (9 minute(s))");
         output.ToString().ShouldContain("type 9");
         run.UnderTheCeiling.ShouldBeTrue();
-        LiveCheck.Of(audio, into, ceilingMinutes: 8).UnderTheCeiling.ShouldBeFalse();
+        LiveRun.Of(audio, into, ceilingMinutes: 8).UnderTheCeiling.ShouldBeFalse();
     }
 
     /// <summary>
@@ -262,7 +262,7 @@ public sealed class LiveDeepgramTests : IDisposable
         Wav("a.wav", seconds: 10, 0.4f, 0.2f);
         Wav("b.wav", seconds: 10, 0.3f);
 
-        var run = LiveCheck.Of(audio, into, ceilingMinutes: 5);
+        var run = LiveRun.Of(audio, into, ceilingMinutes: 5);
 
         run.Audio.Select(sent => sent.File.Name).ShouldBe(["a.wav", "b.wav", "c.wav"]);
         run.Audio.Select(sent => sent.Profile).ShouldBe(
@@ -279,7 +279,7 @@ public sealed class LiveDeepgramTests : IDisposable
     {
         Wav("meeting.wav", seconds: 60, 0.4f, 0.2f);
         using var output = new StringWriter();
-        var run = LiveCheck.Of(audio, into, ceilingMinutes: 5);
+        var run = LiveRun.Of(audio, into, ceilingMinutes: 5);
 
         run.Say(output);
         Should.Throw<InvalidOperationException>(() => run.Confirmed(output, Nobody));
@@ -320,7 +320,7 @@ public sealed class LiveDeepgramTests : IDisposable
         Answered("a.wav");
 
         using var output = new StringWriter();
-        var run = LiveCheck.Of(audio, into, ceilingMinutes: 5);
+        var run = LiveRun.Of(audio, into, ceilingMinutes: 5);
         run.Say(output);
 
         run.Audio.Select(sent => sent.File.Name).ShouldBe(["b.wav"]);
@@ -348,7 +348,7 @@ public sealed class LiveDeepgramTests : IDisposable
         Wav("a-b.wav", seconds: 60, 0.4f, 0.2f);
         Answered("a-b.wav");
 
-        var run = LiveCheck.Of(audio, into, ceilingMinutes: 5);
+        var run = LiveRun.Of(audio, into, ceilingMinutes: 5);
 
         run.Audio.Select(sent => sent.File.Name).ShouldBe(["a.wav"]);
         run.Answered.Select(file => file.Name).ShouldBe(["a-b.wav"]);
@@ -386,12 +386,12 @@ public sealed class LiveDeepgramTests : IDisposable
     /// This is the one that was missing, and what it found is that nothing ever renamed the working
     /// file. Every byte went to <c>&lt;stem&gt;-&lt;stamp&gt;.json.partial</c>, the report named a
     /// path that was not there, and the parser opened <see cref="FileMode.Open"/> on it and threw —
-    /// after the money was spent. <see cref="LiveCheck.Of"/> lists <c>*.json</c>, so nothing it
+    /// after the money was spent. <see cref="LiveRun.Of"/> lists <c>*.json</c>, so nothing it
     /// could ever find existed and the resume rule matched nothing on a real machine.
     /// </para>
     /// <para>
     /// Writing the response by hand and reading it back proves only that
-    /// <see cref="LiveCheck.ResponseNamed"/> agrees with itself. What makes this a probe is that the
+    /// <see cref="LiveRun.ResponseNamed"/> agrees with itself. What makes this a probe is that the
     /// file it reads is the one the send loop left.
     /// </para>
     /// </remarks>
@@ -402,7 +402,7 @@ public sealed class LiveDeepgramTests : IDisposable
         using var output = new StringWriter();
 
         var code = await DeepgramCommands.SendAsync(
-            LiveCheck.Of(audio, into, Generous),
+            LiveRun.Of(audio, into, Generous),
             into,
             output,
             Answering(DeepgramFixtures.TwoChannelOneVoiceMe),
@@ -416,7 +416,7 @@ public sealed class LiveDeepgramTests : IDisposable
         output.ToString().ShouldContain(response.FullName);
 
         // And what the next run over the same two folders makes of it.
-        var again = LiveCheck.Of(audio, into, Generous);
+        var again = LiveRun.Of(audio, into, Generous);
         again.Audio.ShouldBeEmpty();
         again.Answered.Select(file => file.Name).ShouldBe(["a.wav"]);
     }
@@ -443,7 +443,7 @@ public sealed class LiveDeepgramTests : IDisposable
         using var output = new StringWriter();
 
         var code = await DeepgramCommands.SendAsync(
-            LiveCheck.Of(audio, into, Generous),
+            LiveRun.Of(audio, into, Generous),
             into,
             output,
             Answering(DeepgramFixtures.TwoChannelOneVoiceMe),
@@ -459,7 +459,7 @@ public sealed class LiveDeepgramTests : IDisposable
             .Length.ShouldBeGreaterThan(0);
 
         // So the next run sends it again rather than calling it bought, and b.wav with it.
-        LiveCheck.Of(audio, into, Generous).Audio.Select(one => one.File.Name)
+        LiveRun.Of(audio, into, Generous).Audio.Select(one => one.File.Name)
             .ShouldBe(["a.wav", "b.wav"]);
     }
 
@@ -478,7 +478,7 @@ public sealed class LiveDeepgramTests : IDisposable
         using var output = new StringWriter();
 
         var code = await DeepgramCommands.SendAsync(
-            LiveCheck.Of(audio, into, Generous),
+            LiveRun.Of(audio, into, Generous),
             into,
             output,
             (sent, wrote, token) =>
@@ -500,7 +500,7 @@ public sealed class LiveDeepgramTests : IDisposable
         // Nought bytes is a call that never delivered, so there is nothing to keep and nothing to
         // name: what would stand otherwise is litter under a name claiming to be about a paid
         // response. The whole folder and not `Landed()`, because this drives `SendAsync`
-        // directly: no `SendingMark` is ever taken on this path, so nothing here is entitled to
+        // directly: no `SendLock` is ever taken on this path, so nothing here is entitled to
         // leave a file of any name behind.
         into.EnumerateFiles().ShouldBeEmpty();
     }
@@ -526,7 +526,7 @@ public sealed class LiveDeepgramTests : IDisposable
         var answer = Answering(DeepgramFixtures.TwoChannelOneVoiceMe);
 
         var code = await DeepgramCommands.SendAsync(
-            LiveCheck.Of(audio, into, Generous),
+            LiveRun.Of(audio, into, Generous),
             into,
             output,
             async (sent, wrote, token) =>
@@ -565,7 +565,7 @@ public sealed class LiveDeepgramTests : IDisposable
     /// </para>
     /// <para>
     /// Driven through <see cref="CommandLine.Of"/>, which is this suite's rule and not a
-    /// convenience: the claim is taken before <see cref="LiveCheck.Confirmed"/> is reached, so no
+    /// convenience: the claim is taken before <see cref="LiveRun.Confirmed"/> is reached, so no
     /// keyboard and no key are touched on this path, and what the refusal is worth is the exit code
     /// and the sentence a person actually gets. <b>Red when</b> the claim is not taken: the run
     /// reaches the ceiling and the confirmation instead of stopping here.
@@ -575,14 +575,14 @@ public sealed class LiveDeepgramTests : IDisposable
     public void A_second_run_over_a_folder_a_run_is_already_using_is_refused_before_anything_is_sent()
     {
         Wav("meeting.wav", seconds: 60, 0.4f, 0.2f);
-        using var first = SendingMark.Take(into);
+        using var first = SendLock.Take(into);
 
         var run = Line("--ceiling-minutes", "5");
 
         run.Code.ShouldBe(Cli.Refused);
         run.Error.ShouldContain(into.FullName);
         run.Error.ShouldContain("could not be claimed");
-        run.Error.ShouldContain(SendingMark.FileName);
+        run.Error.ShouldContain(SendLock.FileName);
         Landed().ShouldBeEmpty();
     }
 
@@ -655,7 +655,7 @@ public sealed class LiveDeepgramTests : IDisposable
         var answering = Answering(DeepgramFixtures.TwoChannelOneVoiceMe);
 
         var refused = await Should.ThrowAsync<CommandException>(async () => await DeepgramCommands.SendAsync(
-            LiveCheck.Of(audio, into, Generous),
+            LiveRun.Of(audio, into, Generous),
             into,
             output,
             async (sent, wrote, stopping) =>
@@ -730,13 +730,13 @@ public sealed class LiveDeepgramTests : IDisposable
     /// everything in it except the run's own claim over it.
     /// </summary>
     /// <remarks>
-    /// What these facts are about is whether anything was bought, and a <see cref="SendingMark"/> is
+    /// What these facts are about is whether anything was bought, and a <see cref="SendLock"/> is
     /// a handle rather than an artifact: it says a run reached the folder, never that a call was
     /// made. Left out by name and not by extension, so a <c>.partial</c> — a call that was paid for
     /// and did not land — is still caught by every one of them.
     /// </remarks>
     private IEnumerable<FileInfo> Landed() =>
-        into.EnumerateFiles().Where(file => file.Name != SendingMark.FileName);
+        into.EnumerateFiles().Where(file => file.Name != SendLock.FileName);
 
     /// <summary>A keyboard nobody is at, for the paths that must never reach one.</summary>
     private static string? Nobody() =>
@@ -745,7 +745,7 @@ public sealed class LiveDeepgramTests : IDisposable
     /// <summary>
     /// A stand-in for the provider that answers with a committed response and reaches no socket.
     /// </summary>
-    private static Transcribing Answering(string fixture) => async (sent, wrote, stopping) =>
+    private static FileTranscriber Answering(string fixture) => async (sent, wrote, stopping) =>
     {
         await using var response = File.OpenRead(DeepgramFixtures.PathOf(fixture));
         await response.CopyToAsync(wrote, stopping);
@@ -777,8 +777,8 @@ public sealed class LiveDeepgramTests : IDisposable
     private void Answered(string wav) => File.WriteAllText(
         Path.Combine(
             into.FullName,
-            LiveCheck.ResponseNamed(
-                new FileInfo(wav), LiveCheck.StampOf(UtcTimestamp.Parse("2026-09-10T11:22:33.000Z")))),
+            LiveRun.ResponseNamed(
+                new FileInfo(wav), LiveRun.StampOf(UtcTimestamp.Parse("2026-09-10T11:22:33.000Z")))),
         "{}");
 
     private static void Erase(DirectoryInfo folder)

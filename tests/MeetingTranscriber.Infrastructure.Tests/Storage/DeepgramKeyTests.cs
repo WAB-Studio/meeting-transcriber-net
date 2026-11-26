@@ -114,8 +114,8 @@ public class DeepgramKeyTests : IDisposable
                 [
                     Path.Combine("MeetingTranscriber.App", "KeepingThisMachinesKey.cs"),
                     Path.Combine("MeetingTranscriber.App", "TranscribingOnThisMachinesKey.cs"),
-                    Path.Combine("MeetingTranscriber.Cli", "DeepgramCommands.cs"),
-                    Path.Combine("MeetingTranscriber.Cli", "KeyCommands.cs"),
+                    Path.Combine("MeetingTranscriber.Cli", "Deepgram", "DeepgramCommands.cs"),
+                    Path.Combine("MeetingTranscriber.Cli", "Deepgram", "KeyCommands.cs"),
                     Path.Combine("MeetingTranscriber.Infrastructure", "Storage", "DeepgramKey.cs"),
                 ],
                 "a Deepgram key is read by the thing about to spend money with it and by nothing "

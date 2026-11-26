@@ -2,24 +2,13 @@ using System.Globalization;
 
 using MeetingTranscriber.Processing.Corrections;
 
-namespace MeetingTranscriber.Cli;
+namespace MeetingTranscriber.Cli.Meetings;
 
-/// <summary>
-/// The command that asks the corpus which words a transcript keeps getting wrong. Read only, and
-/// no model reads anything.
-/// </summary>
+// Which words the transcripts keep getting wrong. Read-only, and no model reads anything.
 public static class WordsCommands
 {
-    /// <summary>
-    /// With <c>--like</c>, every way the corpus wrote something like a term. Without it, the words
-    /// it seems to keep getting wrong — in the whole corpus, or in the one meeting <c>--meeting</c>
-    /// names. Finding nothing is an answer, so an empty result is a success.
-    /// </summary>
     public static int Words(Arguments arguments, TextWriter output)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
-        ArgumentNullException.ThrowIfNull(output);
-
         var corpus = Corpus.At(arguments);
         var like = arguments.Optional("--like");
         var meeting = arguments.Optional("--meeting");
@@ -46,14 +35,11 @@ public static class WordsCommands
                         $"{Times(form.Times)} in {form.Meetings} {Plural(form.Meetings, "meeting")}, {form.Resemblance:0.00} alike"));
             }
 
-            output.WriteLine(string.Create(
-                CultureInfo.InvariantCulture, $"{forms.Count} {Plural(forms.Count, "way")} it was written."));
+            output.WriteLine($"{forms.Count} {Plural(forms.Count, "way")} it was written.");
             return Cli.Ok;
         }
 
-        var found = meetingId is { } id
-            ? CorrectionFinder.FindSuspects(context, id)
-            : CorrectionFinder.Unprompted(context);
+        var found = meetingId is { } id ? CorrectionFinder.FindSuspects(context, id) : CorrectionFinder.Unprompted(context);
 
         foreach (var suspect in found.Suspects)
         {
@@ -65,9 +51,7 @@ public static class WordsCommands
                     $"{Times(suspect.Times)}, heard at {suspect.MeanConfidence:0.00}, looks like {suspect.LooksLike} ({Times(suspect.LooksLikeTimes)})"));
         }
 
-        output.WriteLine(string.Create(
-            CultureInfo.InvariantCulture,
-            $"{found.Suspects.Count} {Plural(found.Suspects.Count, "word")} it may keep getting wrong."));
+        output.WriteLine($"{found.Suspects.Count} {Plural(found.Suspects.Count, "word")} it may keep getting wrong.");
 
         foreach (var unread in found.Unread)
         {

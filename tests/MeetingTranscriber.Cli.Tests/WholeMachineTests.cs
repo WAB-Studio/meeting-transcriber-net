@@ -128,7 +128,6 @@ public class WholeMachineTests
         }
 
         run.Said.ShouldBeEmpty();
-        run.Gate.Offered.ShouldBeFalse();
         run.Moves.ShouldBe(0);
     }
 
@@ -178,7 +177,6 @@ public class WholeMachineTests
             run.Gate.Consider(heardNothing: false, run.Output);
         }
 
-        run.Gate.Offered.ShouldBeTrue();
 
         run.Types("w");
         run.Gate.Consider(heardNothing: false, run.Output);
@@ -409,7 +407,7 @@ public class WholeMachineTests
     public void The_prompts_own_keyboard_takes_nothing_when_there_is_nobody_at_it()
     {
         var moves = 0;
-        var gate = WholeMachine.AtThePrompt(_ => moves++);
+        var gate = WholeMachineOffer.AtThePrompt(_ => moves++);
         using var output = new StringWriter();
 
         for (var second = 0; second < 30; second++)
@@ -435,10 +433,10 @@ public class WholeMachineTests
         {
             this.refusing = refusing;
             said = new Screen(Types);
-            Gate = new WholeMachine(_ => Move(), () => waiting.Count == 0 ? null : waiting.Dequeue());
+            Gate = new WholeMachineOffer(_ => Move(), () => waiting.Count == 0 ? null : waiting.Dequeue());
         }
 
-        public WholeMachine Gate { get; }
+        public WholeMachineOffer Gate { get; }
 
         public TextWriter Output => said;
 

@@ -6,25 +6,13 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 using Microsoft.EntityFrameworkCore;
 
-namespace MeetingTranscriber.Cli;
+namespace MeetingTranscriber.Cli.Diagnostics;
 
-/// <summary>
-/// What is true of the corpus itself: what it holds, whether it is sound, the two repairs that are
-/// safe to run without a person deciding anything, and the one that starts with a file a person
-/// went and found.
-/// </summary>
-/// <remarks>
-/// None of this opens the application. That is the reason the commands exist: a corpus that will
-/// not open in the UI is exactly the corpus somebody needs to ask questions about, and every
-/// answer here comes from the same services the UI would have used.
-/// </remarks>
+// Questions and safe repairs for a corpus, including one the application will not open.
 public static class DiagnosticCommands
 {
     public static int Migrate(Arguments arguments, TextWriter output)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
-        ArgumentNullException.ThrowIfNull(output);
-
         var corpus = Corpus.At(arguments);
         arguments.EnsureNothingLeftOver();
 
@@ -38,15 +26,10 @@ public static class DiagnosticCommands
 
     public static int Status(Arguments arguments, TextWriter output)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
-        ArgumentNullException.ThrowIfNull(output);
-
         var corpus = Corpus.At(arguments);
         arguments.EnsureNothingLeftOver();
 
-        // The one command that opens a corpus this build has moved past, because "why does
-        // everything else refuse" is a question about the corpus's state and this is what answers
-        // questions about the corpus's state.
+        // The one command that opens a corpus behind this build, to say why the others refuse.
         using var context = corpus.Inspect();
         var pending = corpus.Pending(context);
 
@@ -54,10 +37,7 @@ public static class DiagnosticCommands
 
         if (pending.Count > 0)
         {
-            // Counted no further, and this is the whole reason the command opens a corpus the
-            // others refuse: reading a row here means reading the columns this build's model has,
-            // which are not the columns this corpus holds. Saying how far behind it is is the
-            // answer; a count that threw would be the same failure the other commands already give.
+            // Nothing is counted: this build's model does not match the corpus's columns.
             Report.Line(
                 output,
                 "schema",
@@ -69,9 +49,9 @@ public static class DiagnosticCommands
         Report.Line(output, "schema", context.Database.GetAppliedMigrations().LastOrDefault() ?? "none");
 
         Report.Line(output, "meetings", Tally(context.Meetings.GroupBy(meeting => meeting.LifecycleState)
-            .Select(group => new { State = group.Key, Count = group.Count() })
+            .Select(group => new { group.Key, Count = group.Count() })
             .ToArray()
-            .Select(row => (WireNames<LifecycleState>.Of(row.State), row.Count))));
+            .Select(row => (WireNames<LifecycleState>.Of(row.Key), row.Count))));
 
         Report.Line(output, "turns", $"{context.Utterances.Count()}");
 
@@ -90,19 +70,13 @@ public static class DiagnosticCommands
 
     public static int Check(Arguments arguments, TextWriter output)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
-        ArgumentNullException.ThrowIfNull(output);
-
         var corpus = Corpus.At(arguments);
 
-        // Off by default for the same reason the reconciler has it off: hashing every artifact of
-        // a corpus holding hours of audio is a check whose cost grows with the corpus, and one
-        // nobody runs is worth less than one that runs at every start.
+        // Off by default: hashing every artifact grows with the corpus.
         var verifyContents = arguments.Flag("--verify-contents");
         arguments.EnsureNothingLeftOver();
 
-        // Not read only: comparing an FTS5 index against the table it indexes is written as an
-        // INSERT, and a read only connection would fail the check rather than run it.
+        // Not read-only: FTS5's integrity check is written as an INSERT.
         using var context = corpus.Write();
 
         var problems = CorpusIntegrity.Check(context);
@@ -134,16 +108,10 @@ public static class DiagnosticCommands
 
     public static int Sweep(Arguments arguments, TextWriter output)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
-        ArgumentNullException.ThrowIfNull(output);
-
         var corpus = Corpus.At(arguments);
         arguments.EnsureNothingLeftOver();
 
-        // Opened read only, and a schema this build has moved past is no reason to leave a dead
-        // write behind — but this command deletes, so what it deletes from has to be a corpus and
-        // not a directory that happens to have a file of that name in it. The sweep is entirely on
-        // the filesystem and the corpus is what says which folder that is.
+        // The sweep is all filesystem, but it deletes, so the folder must open as a corpus first.
         using var context = corpus.Inspect();
         _ = corpus.Pending(context);
 
@@ -155,10 +123,7 @@ public static class DiagnosticCommands
 
         output.WriteLine($"{swept.Removed.Count} file(s) removed.");
 
-        // Said out loud, because leaving one is the ordinary outcome of running this beside a
-        // working application rather than a failure: an unfinished write is held open for as long
-        // as somebody is making it. Without this line, a corpus whose writes are all live and one
-        // with nothing in it both report the same nothing.
+        // Writes still open (the application running beside this) are left, and said so.
         if (swept.Left.Count > 0)
         {
             foreach (var file in swept.Left)
@@ -174,17 +139,9 @@ public static class DiagnosticCommands
         return Cli.Ok;
     }
 
-    /// <summary>
-    /// The repair the check reports and cannot make: a row whose file is gone, put back from a copy
-    /// somebody still has. What identifies the file is what is in it, so the command asks for
-    /// nothing but the corpus and the bytes — a backup folder does not say which meeting a loose
-    /// <c>deepgram.json</c> belongs to, and the corpus does.
-    /// </summary>
+    // Puts back a file whose row is still there, identified by its contents alone.
     public static int Restore(Arguments arguments, TextWriter output)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
-        ArgumentNullException.ThrowIfNull(output);
-
         var corpus = Corpus.At(arguments);
         var offered = new FileInfo(arguments.Only("The file to put back"));
         arguments.EnsureNothingLeftOver();
@@ -198,25 +155,17 @@ public static class DiagnosticCommands
             Report.Line(output, "put back", path);
         }
 
-        // Named rather than counted, because a path already holding a file is the answer to running
-        // this twice and it is also the answer when what is at that path is not what the row
-        // describes. Which of the two it is belongs to 'check', and somebody who cannot see the
-        // path has nothing to ask it about.
         foreach (var path in restored.AlreadyThere)
         {
             Report.Line(output, "in place", path);
         }
 
-        output.WriteLine(
-            $"{restored.PutBack.Count} file(s) put back, {restored.AlreadyThere.Count} already in place.");
+        output.WriteLine($"{restored.PutBack.Count} file(s) put back, {restored.AlreadyThere.Count} already in place.");
         return Cli.Ok;
     }
 
     public static int Compact(Arguments arguments, TextWriter output)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
-        ArgumentNullException.ThrowIfNull(output);
-
         var corpus = Corpus.At(arguments);
         arguments.EnsureNothingLeftOver();
 
@@ -225,17 +174,13 @@ public static class DiagnosticCommands
         CorpusIntegrity.Compact(context);
         var after = new FileInfo(corpus.DatabasePath).Length;
 
-        output.WriteLine(
-            $"{before} bytes before, {after} after, and both search indexes were put back.");
+        output.WriteLine($"{before} bytes before, {after} after, and both search indexes were put back.");
         return Cli.Ok;
     }
 
-    /// <summary>A count per name, or the word for having none of anything.</summary>
     private static string Tally(IEnumerable<(string Name, int Count)> counted)
     {
         var rows = counted.OrderBy(row => row.Name, StringComparer.Ordinal).ToArray();
-        return rows.Length == 0
-            ? "none"
-            : string.Join(", ", rows.Select(row => $"{row.Count} {row.Name}"));
+        return rows.Length == 0 ? "none" : string.Join(", ", rows.Select(row => $"{row.Count} {row.Name}"));
     }
 }

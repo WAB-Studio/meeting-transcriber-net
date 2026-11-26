@@ -1,24 +1,18 @@
 using System.Globalization;
 
-using MeetingTranscriber.Recording.Recorder;
-using MeetingTranscriber.Recording.Recovery;
-using MeetingTranscriber.Audio.Spool;
-using MeetingTranscriber.Audio;
-using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Audio.Devices;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
-using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Recorder;
+using MeetingTranscriber.Recording.Recovery;
 
-namespace MeetingTranscriber.Cli;
+namespace MeetingTranscriber.Cli.Audio;
 
+// Recording into a corpus, and deciding about the recordings a crash left in it.
 public static class RecordingCommands
 {
     public static int Record(Arguments arguments, TextWriter output)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
-        ArgumentNullException.ThrowIfNull(output);
-
         var corpus = Corpus.At(arguments);
         var seconds = arguments.Number("--seconds", 0);
         var language = arguments.Required("--language");
@@ -28,7 +22,7 @@ public static class RecordingCommands
         var resumeAt = arguments.Number("--resume-at", 0);
         arguments.EnsureNothingLeftOver();
 
-        if (seconds <= 0)
+        if (seconds == 0)
         {
             throw new UsageException("--seconds is needed, and it takes a whole number above zero.");
         }
@@ -49,8 +43,7 @@ public static class RecordingCommands
         var follow = program is null ? null : AudioProcesses.Choose(AudioProcesses.Running(), program);
 
         using var context = corpus.Write();
-        using var recording = MeetingRecording.Start(
-            context, language, microphone, follow, Clock.Now());
+        using var recording = MeetingRecording.Start(context, language, microphone, follow, Clock.Now());
 
         Report.Line(output, "meeting", recording.MeetingId.ToString());
         Report.Line(output, "spool", recording.Spool.FullName);
@@ -58,8 +51,8 @@ public static class RecordingCommands
 
         foreach (var source in recording.Sources)
         {
-            Report.Line(output, $"{Name(source.Channel)} hears", source.Listening.Name);
-            Report.Line(output, $"{Name(source.Channel)} format", source.Format.ToString());
+            Report.Line(output, $"{ChannelName(source.Channel)} hears", source.Listening.Name);
+            Report.Line(output, $"{ChannelName(source.Channel)} format", source.Format.ToString());
         }
 
         Meter(recording, seconds, pauseAt, resumeAt, output);
@@ -69,26 +62,19 @@ public static class RecordingCommands
         Report.Line(output, "length", Report.Offset(finished.Length));
         Report.Line(output, "audio", finished.Audio.RelativePath);
         Report.Line(output, "sha256", finished.Audio.Sha256);
-        Report.Line(
-            output,
-            "size",
-            string.Create(CultureInfo.InvariantCulture, $"{finished.Audio.ByteSize / 1024d / 1024d:0.0} MB"));
-
+        Report.Line(output, "size", Report.Megabytes(finished.Audio.ByteSize));
         Report.Line(
             output,
             "queued",
-            finished.Queued.Count == 0
-                ? "nothing — transcribing is a separate press"
-                : string.Join(", ", finished.Queued));
+            finished.Queued.Count == 0 ? "nothing — transcribing is a separate press" : string.Join(", ", finished.Queued));
 
         return Cli.Ok;
     }
 
+    // Without --meeting it lists what a crash left and touches nothing. With it, one of keep,
+    // export or discard must be typed: there is no default, a spool may be the only copy.
     public static int Recovery(Arguments arguments, TextWriter output)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
-        ArgumentNullException.ThrowIfNull(output);
-
         var corpus = Corpus.At(arguments);
         var named = arguments.Optional("--meeting");
         var keep = arguments.Flag("--keep");
@@ -117,10 +103,7 @@ public static class RecordingCommands
                 + "happens to a recording is a decision, so this command does not have a default.");
         }
 
-        if (!Guid.TryParse(named, out var meetingId))
-        {
-            throw new UsageException($"'{named}' is not a meeting id.");
-        }
+        var meetingId = Arguments.Meeting(named);
 
         using var context = corpus.Write();
         var recording = WaitingRecordings.In(context).FirstOrDefault(waiting => waiting.MeetingId == meetingId)
@@ -143,18 +126,17 @@ public static class RecordingCommands
 
             foreach (var exported in taken.Exported)
             {
-                Report.Line(output, $"{Name(exported.Channel)} taken out", exported.Wav.FullName);
+                Report.Line(output, $"{ChannelName(exported.Channel)} taken out", exported.Wav.FullName);
             }
 
             foreach (var cannot in taken.NotMade)
             {
-                Report.Line(output, $"{Name(cannot.Channel)} taken out", $"not made: {cannot.Why}");
+                Report.Line(output, $"{ChannelName(cannot.Channel)} taken out", $"not made: {cannot.Why}");
             }
 
             foreach (var damaged in taken.WouldNotRead)
             {
-                Report.Line(
-                    output, $"{Name(damaged.Channel)} taken out", $"not read: {damaged.Why}");
+                Report.Line(output, $"{ChannelName(damaged.Channel)} taken out", $"not read: {damaged.Why}");
             }
 
             return taken.Whole ? Cli.Ok : Cli.Refused;
@@ -166,10 +148,7 @@ public static class RecordingCommands
         Report.Line(output, "length", Report.Offset(recovered.Length));
         Report.Line(output, "audio", recovered.Audio.RelativePath);
         Report.Line(output, "sha256", recovered.Audio.Sha256);
-        Report.Line(
-            output,
-            "size",
-            string.Create(CultureInfo.InvariantCulture, $"{recovered.Audio.ByteSize / 1024d / 1024d:0.0} MB"));
+        Report.Line(output, "size", Report.Megabytes(recovered.Audio.ByteSize));
 
         return Cli.Ok;
     }
@@ -179,21 +158,15 @@ public static class RecordingCommands
         if (waiting.Count == 0)
         {
             Report.Line(output, "waiting", "none");
-            return Cli.Ok;
         }
 
         foreach (var recording in waiting)
         {
-            Report.Line(
-                output,
-                "meeting",
-                recording.MeetingId?.ToString() ?? $"unnamed, in '{recording.Folder.Name}'");
+            Report.Line(output, "meeting", recording.MeetingId?.ToString() ?? $"unnamed, in '{recording.Folder.Name}'");
             Report.Line(
                 output,
                 "started",
-                recording.Meeting?.StartedAt.ToString()
-                    ?? recording.Spooled.Card?.StartedAt.ToString()
-                    ?? "unknown");
+                recording.Meeting?.StartedAt.ToString() ?? recording.Spooled.Card?.StartedAt.ToString() ?? "unknown");
 
             if (recording.NothingToDecideYet is { } yet)
             {
@@ -206,7 +179,13 @@ public static class RecordingCommands
 
                 foreach (var source in survived.Sources)
                 {
-                    Report.Line(output, $"{Name(source.Channel)} survived", Says(source));
+                    Report.Line(
+                        output,
+                        $"{ChannelName(source.Channel)} survived",
+                        string.Create(
+                            CultureInfo.InvariantCulture,
+                            $"{source.Blocks} blocks, {Report.Offset(source.Covers)}, {source.Lost.Milliseconds} ms lost"
+                            + (source.Discarded > 0 ? $", {source.Discarded} bytes cut off the end" : string.Empty)));
                 }
             }
 
@@ -215,14 +194,6 @@ public static class RecordingCommands
 
         return Cli.Ok;
     }
-
-    private static string Says(SurvivingSource survivor) => string.Create(
-        CultureInfo.InvariantCulture,
-        $"{survivor.Blocks} blocks, {Report.Offset(survivor.Covers)}, {survivor.Lost.Milliseconds} ms lost{CutOff(survivor.Discarded)}");
-
-    private static string CutOff(long discarded) => discarded > 0
-        ? string.Create(CultureInfo.InvariantCulture, $", {discarded} bytes cut off the end")
-        : string.Empty;
 
     private static string Choices(WaitingRecording recording)
     {
@@ -237,25 +208,19 @@ public static class RecordingCommands
         }
 
         return recording.MeetingId is null
-            ? $"'recover --in {recording.Folder.FullName}' — this command names a recording by its "
-                + $"meeting, and {why}"
+            ? $"'recover --in {recording.Folder.FullName}' — this command names a recording by its meeting, and {why}"
             : $"export or discard — it cannot become a meeting: {why}";
     }
 
-    private static void Meter(
-        MeetingRecording recording, int seconds, int pauseAt, int resumeAt, TextWriter output)
+    private static void Meter(MeetingRecording recording, int seconds, int pauseAt, int resumeAt, TextWriter output)
     {
         using var interrupted = new ManualResetEventSlim(initialState: false);
 
-        var wholeMachine = WholeMachine.AtThePrompt(said =>
+        var offer = WholeMachineOffer.AtThePrompt(said =>
         {
             recording.RecordWholeMachine();
-
-            Report.Line(
-                said,
-                "channel 0",
-                $"{recording.Mode.ToWireName()} — {recording.Sources.Single(source =>
-                    source.Channel == AudioChannel.Loopback).Listening.Name}");
+            var loopback = recording.Sources.Single(source => source.Channel == AudioChannel.Loopback);
+            Report.Line(said, "channel 0", $"{recording.Mode.ToWireName()} — {loopback.Listening.Name}");
         });
 
         void Interrupt(object? sender, ConsoleCancelEventArgs pressed)
@@ -290,12 +255,9 @@ public static class RecordingCommands
                 Report.Line(
                     output,
                     Report.Offset(Duration.FromMilliseconds(second * 1000L)),
-                    string.Join(
-                        "   ",
-                        recording.Sources.Select(source => $"{Name(source.Channel)} {source.Level()}")));
+                    string.Join("   ", recording.Sources.Select(source => $"{ChannelName(source.Channel)} {source.Level()}")));
 
-                wholeMachine.Consider(
-                    recording.IsProgramSilent(), output, wentAway: recording.HasProgramExited());
+                offer.Consider(recording.IsProgramSilent(), output, wentAway: recording.HasProgramExited());
 
                 if (recording.Sources.Any(source => source.HasEnded))
                 {
@@ -309,6 +271,5 @@ public static class RecordingCommands
         }
     }
 
-    private static string Name(AudioChannel channel) =>
-        channel == AudioChannel.Loopback ? "others" : "me";
+    private static string ChannelName(AudioChannel channel) => channel == AudioChannel.Loopback ? "others" : "me";
 }

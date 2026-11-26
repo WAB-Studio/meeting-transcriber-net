@@ -45,7 +45,7 @@ public class KeyCommandTests : IDisposable
     /// driving a different command line from the one somebody types.
     /// </remarks>
     private static Arguments Typed(params string[] arguments) =>
-        Arguments.Parse(arguments, KeyCommands.TypedAtThePrompt);
+        Arguments.Parse(arguments, KeyCommands.SecretLineMessage);
 
     public void Dispose()
     {
@@ -216,7 +216,7 @@ public class KeyCommandTests : IDisposable
     /// Every other test in this file hands <see cref="KeyCommands.Key"/> a
     /// <see cref="Func{TResult}"/> and never reaches the keyboard, and
     /// <see cref="Console.ReadKey(bool)"/> throws under a redirected host — so until
-    /// <see cref="KeyCommands.WhatWasTyped"/> took its keystrokes as a parameter, nothing in this
+    /// <see cref="KeyCommands.ReadUntilEnter"/> took its keystrokes as a parameter, nothing in this
     /// repository could ask whether they were intercepted. Red when <c>intercept: true</c> becomes
     /// <c>intercept: false</c>, which is the one change that would put somebody's key on a screen
     /// and in every recording of it.
@@ -226,7 +226,7 @@ public class KeyCommandTests : IDisposable
     {
         var keyboard = new Keyboard(Character('s'), Character('k'), Enter);
 
-        KeyCommands.WhatWasTyped(keyboard.Press).ShouldBe("sk");
+        KeyCommands.ReadUntilEnter(keyboard.Press).ShouldBe("sk");
 
         keyboard.Asked.Count.ShouldBe(3);
         keyboard.Asked.ShouldAllBe(intercepted => intercepted);
@@ -255,13 +255,13 @@ public class KeyCommandTests : IDisposable
             Backspace,
             Enter);
 
-        KeyCommands.WhatWasTyped(pair.Press).ShouldBe("s");
+        KeyCommands.ReadUntilEnter(pair.Press).ShouldBe("s");
 
         // Nothing left to take back is not an error: holding the key down at the start of an empty
         // prompt is the ordinary way to reach it.
         var empty = new Keyboard(Backspace, Backspace, Character('k'), Enter);
 
-        KeyCommands.WhatWasTyped(empty.Press).ShouldBe("k");
+        KeyCommands.ReadUntilEnter(empty.Press).ShouldBe("k");
     }
 
     /// <summary>A keyboard nobody is at, for the paths that must never reach one.</summary>
