@@ -1,5 +1,3 @@
-using CommunityToolkit.Mvvm.Messaging;
-
 using MeetingTranscriber.Presentation;
 
 using Microsoft.UI.Xaml;
@@ -13,9 +11,6 @@ public sealed partial class SpeakerNamesView : UserControl
     {
         ViewModel = App.GetService<SpeakerNamesViewModel>();
         InitializeComponent();
-
-        App.GetService<IMessenger>().Register<SpeakerNamesView, WhoIsThisRequest>(this, (view, asked) =>
-            asked.Reply(view.AskingWhoTheyAre.AskAsync(view.XamlRoot, asked.OpenedOver, asked.Organizations, asked.Correcting)));
     }
 
     public SpeakerNamesViewModel ViewModel { get; }

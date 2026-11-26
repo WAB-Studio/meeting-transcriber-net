@@ -5,169 +5,190 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:MeetingTranscriber.App.Controls"
     xmlns:views="using:MeetingTranscriber.App.Views"
-    xmlns:loc="using:MeetingTranscriber.Presentation"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    xmlns:helpers="using:MeetingTranscriber.App.Helpers"
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels"
+    xmlns:loc="using:MeetingTranscriber.Presentation">
 
-    <Grid x:Name="Root" RowSpacing="18">
-        <Grid.Resources>
+    <UserControl.Resources>
+        <Style x:Key="TheLinesAct" TargetType="Button" BasedOn="{StaticResource NormalButtonOnPaper}">
+            <Setter Property="Height" Value="{StaticResource ControlHeight}" />
+            <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+        </Style>
 
-            <Style x:Key="AGlyph" TargetType="Path">
-                <Setter Property="Stroke" Value="{ThemeResource TertiaryTextBrush}" />
-            </Style>
+        <Style x:Key="ColumnHeading" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+            <Setter Property="Foreground" Value="{ThemeResource SecondaryTextBrush}" />
+        </Style>
 
-            <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource NormalButtonOnPaper}">
-                <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-                <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
-                <Setter Property="Padding" Value="15,0,15,0" />
-            </Style>
+        <Style x:Key="NothingHere" TargetType="TextBlock" BasedOn="{StaticResource TranscriptText}">
+            <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
+        </Style>
 
-            <Style x:Key="ChipChosen" TargetType="Button" BasedOn="{StaticResource Chip}">
-                <Setter Property="Background" Value="{ThemeResource OliveBrush}" />
-                <Setter Property="Foreground" Value="{ThemeResource PaperBrush}" />
-            </Style>
+        <Style x:Key="Picker" TargetType="controls:DropDown" BasedOn="{StaticResource DropDown}">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="MinWidth" Value="150" />
+            <Setter Property="FontSize" Value="{StaticResource TranscriptSize}" />
+        </Style>
 
-            <Style x:Key="ChipFilledByHand" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}">
-                <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-                <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
-                <Setter Property="Padding" Value="15,0,15,0" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="BorderBrush" Value="{ThemeResource EmptyControlRingBrush}" />
-            </Style>
+        <Style x:Key="Naming" TargetType="TextBox" BasedOn="{StaticResource TypedField}">
+            <Setter Property="MinWidth" Value="150" />
+        </Style>
 
-            <Style x:Key="TheLinesAct" TargetType="Button" BasedOn="{StaticResource NormalButtonOnPaper}">
-                <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-                <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
-            </Style>
+        <Style x:Key="WhereTheyBelonged" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+            <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
 
-            <Style x:Key="ItLosesSomething" TargetType="Button" BasedOn="{StaticResource RowButtonThatLosesSomething}" />
+        <Style x:Key="AnOptionalPress" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}">
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{ThemeResource EmptyControlRingBrush}" />
+            <Setter Property="Height" Value="{StaticResource ControlHeight}" />
+            <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
 
-            <Style x:Key="ColumnHeading" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-                <Setter Property="Foreground" Value="{ThemeResource SecondaryTextBrush}" />
-            </Style>
+        <Style x:Key="TheCorrection" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}">
+            <Setter Property="Height" Value="{StaticResource ControlHeight}" />
+            <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+        </Style>
 
-            <Style x:Key="NothingHere" TargetType="TextBlock" BasedOn="{StaticResource TranscriptText}">
-                <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
-            </Style>
+        <DataTemplate x:Key="Level" x:DataType="vm:PathLevel">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+                <Path
+                    Visibility="{x:Bind HasChevron}"
+                    Data="M9,5 L16,12 L9,19"
+                    Stroke="{ThemeResource TertiaryTextBrush}"
+                    StrokeThickness="2.4"
+                    StrokeStartLineCap="Round"
+                    StrokeEndLineCap="Round"
+                    StrokeLineJoin="Round"
+                    Stretch="Uniform"
+                    Width="11"
+                    Height="11"
+                    VerticalAlignment="Center"
+                    IsHitTestVisible="False" />
 
-            <Style x:Key="Picker" TargetType="controls:DropDown" BasedOn="{StaticResource DropDown}">
-                <Setter Property="HorizontalAlignment" Value="Left" />
-                <Setter Property="MinWidth" Value="150" />
-                <Setter Property="FontSize" Value="{StaticResource TranscriptSize}" />
-            </Style>
+                <StackPanel Orientation="Horizontal" Spacing="7" Visibility="{x:Bind IsPicking}">
+                    <controls:DropDown
+                        Style="{StaticResource Picker}"
+                        ItemsSource="{x:Bind Picker.Options}"
+                        SelectedIndex="{x:Bind Picker.SelectedIndex, Mode=TwoWay}"
+                        PlaceholderText="{x:Bind Picker.Placeholder}"
+                        AutomationProperties.Name="{x:Bind Picker.Name}"
+                        AutomationProperties.AutomationId="{x:Bind Picker.Id}" />
+                    <Button
+                        Style="{StaticResource TheCorrection}"
+                        Visibility="{x:Bind Picker.CanCorrect}"
+                        Command="{x:Bind Picker.Correct}"
+                        AutomationProperties.AutomationId="{x:Bind Picker.CorrectId}"
+                        Content="{x:Bind helpers:Ui.Say(loc:UiTexts.CorrectThisName)}" />
+                </StackPanel>
 
-            <Style x:Key="Naming" TargetType="TextBox" BasedOn="{StaticResource TypedField}">
-                <Setter Property="MinWidth" Value="150" />
-            </Style>
+                <StackPanel Orientation="Horizontal" Spacing="7" Visibility="{x:Bind IsNaming}">
+                    <TextBox
+                        Style="{StaticResource Naming}"
+                        Text="{x:Bind Field.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        AutomationProperties.Name="{x:Bind Field.Label}"
+                        AutomationProperties.AutomationId="{x:Bind Field.Id}"
+                        Loaded="OnNameFieldLoaded"
+                        KeyDown="OnNameFieldKey" />
+                    <Button
+                        Style="{StaticResource AnOptionalPress}"
+                        Command="{x:Bind Field.CancelCommand}"
+                        AutomationProperties.AutomationId="{x:Bind Field.CancelId}"
+                        Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Cancel)}" />
+                    <Button
+                        Style="{StaticResource TheLinesAct}"
+                        Command="{x:Bind Field.SaveCommand}"
+                        AutomationProperties.AutomationId="{x:Bind Field.SaveId}"
+                        Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Save)}" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
 
-            <Style x:Key="TheirName" TargetType="Border" BasedOn="{StaticResource Pill}" />
+        <DataTemplate x:Key="PathLine" x:DataType="vm:ClassificationPath">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+                <ItemsControl ItemsSource="{x:Bind Levels}" ItemTemplate="{StaticResource Level}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="7" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <Button
+                    Style="{StaticResource AnOptionalPress}"
+                    Visibility="{x:Bind HasDeeper}"
+                    Command="{x:Bind OpenDeeper}"
+                    AutomationProperties.AutomationId="{x:Bind DeeperId}"
+                    Content="{x:Bind Deeper}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
 
-            <Style x:Key="TheirNameSays" TargetType="TextBlock" BasedOn="{StaticResource TranscriptText}" />
-
-            <Style x:Key="WhereTheyBelonged" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-                <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
-            </Style>
-
-            <Style x:Key="AnOptionalPress" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}">
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="BorderBrush" Value="{ThemeResource EmptyControlRingBrush}" />
-                <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-                <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
-                <Setter Property="HorizontalAlignment" Value="Left" />
-            </Style>
-
-            <Style x:Key="TheCorrection" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}">
-                <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-                <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
-            </Style>
-
-            <Style x:Key="Badge" TargetType="Button" BasedOn="{StaticResource RowButtonAtTheMargin}">
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="BorderBrush" Value="{ThemeResource EmptyControlRingBrush}" />
-                <Setter Property="Padding" Value="11,0,11,0" />
-            </Style>
-
-            <Style x:Key="BadgeOn" TargetType="Button" BasedOn="{StaticResource Badge}">
-                <Setter Property="Background" Value="{ThemeResource OliveBrush}" />
-                <Setter Property="Foreground" Value="{ThemeResource PaperBrush}" />
-                <Setter Property="BorderThickness" Value="0" />
-            </Style>
-
-            <Style x:Key="TheAct" TargetType="Button" BasedOn="{StaticResource PrincipalActButton}" />
-
-            <Style x:Key="TheNeutralAnswer" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}" />
-
-            <Style x:Key="ARule" TargetType="Border">
-                <Setter Property="Height" Value="1" />
-                <Setter Property="Background" Value="{ThemeResource LineBrush}" />
-            </Style>
-        </Grid.Resources>
-
+    <Grid RowSpacing="18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <StackPanel Grid.Column="1" Spacing="1">
-                <TextBlock
-                    Style="{StaticResource SubScreenTitleText}"
-                    Text="{x:Bind In(loc:UiTexts.Classify)}" />
-
-                <TextBlock x:Name="WhichMeetingText" Style="{StaticResource DataText}" />
-            </StackPanel>
-        </Grid>
+        <StackPanel Spacing="1">
+            <TextBlock Style="{StaticResource SubScreenTitleText}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.Classify)}" />
+            <TextBlock Style="{StaticResource DataText}" Text="{x:Bind ViewModel.WhichMeeting, Mode=OneWay}" />
+        </StackPanel>
 
         <StackPanel Grid.Row="1" Spacing="10">
-            <TextBlock
-                Style="{StaticResource SectionText}"
-                Text="{x:Bind In(loc:UiTexts.WhichOneWasItLike)}" />
+            <TextBlock Style="{StaticResource SectionText}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.WhichOneWasItLike)}" />
 
-            <controls:WrappingRow x:Name="TheShapes" HorizontalGap="8" VerticalGap="8" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Chips, Mode=OneWay}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <controls:WrappingRow HorizontalGap="8" VerticalGap="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ShapeChip">
+                        <Button
+                            Style="{x:Bind views:MeetingClassificationView.ChipStyle(IsChosen, IsByHand)}"
+                            ToolTipService.ToolTip="{x:Bind Description}"
+                            Command="{x:Bind Choose}"
+                            Content="{x:Bind Name}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <TextBlock
-                x:Name="ShapeDescription"
                 Style="{StaticResource BodyText}"
                 Foreground="{ThemeResource SecondaryTextBrush}"
                 MinHeight="40"
-                TextWrapping="Wrap" />
+                TextWrapping="Wrap"
+                Text="{x:Bind ViewModel.ShapeDescription, Mode=OneWay}" />
 
-            <StackPanel x:Name="KeepingIt" Orientation="Horizontal" Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.ShowsKeepingIt, Mode=OneWay}">
                 <Button
-                    x:Name="DiscardKeptButton"
-                    Style="{StaticResource ItLosesSomething}"
-                    Click="OnDiscardKept"
-                    Visibility="Collapsed"
-                    Content="{x:Bind In(loc:UiTexts.Discard)}" />
+                    Style="{StaticResource RowButtonThatLosesSomething}"
+                    Visibility="{x:Bind ViewModel.IsKeptLit, Mode=OneWay}"
+                    Command="{x:Bind ViewModel.DiscardKeptCommand}"
+                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Discard)}" />
 
                 <Button
-                    x:Name="CorrectKeptNameButton"
                     Style="{StaticResource AnOptionalPress}"
+                    Visibility="{x:Bind ViewModel.IsKeptLit, Mode=OneWay}"
                     Click="OnCorrectKeptName"
-                    Visibility="Collapsed"
-                    Content="{x:Bind In(loc:UiTexts.CorrectThisName)}" />
+                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.CorrectThisName)}" />
 
                 <TextBox
                     x:Name="KeptNameBox"
                     Style="{StaticResource Naming}"
-                    PlaceholderText="{x:Bind In(loc:UiTexts.ANameToUseItAgainBy)}"
-                    TextChanged="OnKeptNameTyped"
+                    PlaceholderText="{x:Bind helpers:Ui.Say(loc:UiTexts.ANameToUseItAgainBy)}"
+                    Text="{x:Bind ViewModel.KeptName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     KeyDown="OnKeptNameKey"
                     LostFocus="OnKeptNameLeft" />
 
                 <Button
-                    x:Name="RememberButton"
                     Style="{StaticResource TheLinesAct}"
-                    Click="OnRemember"
-                    IsEnabled="False"
-                    Content="{x:Bind In(loc:UiTexts.Remember)}" />
+                    Command="{x:Bind ViewModel.RememberCommand}"
+                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Remember)}" />
             </StackPanel>
         </StackPanel>
 
@@ -179,48 +200,146 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <ScrollViewer Grid.Row="0">
+                <ScrollViewer>
                     <StackPanel Spacing="12">
-                        <Grid x:Name="Columns" ColumnSpacing="20" />
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.Columns, Mode=OneWay}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="20" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ClassificationColumn">
+                                    <StackPanel Spacing="8">
+                                        <Button
+                                            Style="{StaticResource AnOptionalPress}"
+                                            Visibility="{x:Bind IsClosed}"
+                                            Command="{x:Bind Add}"
+                                            AutomationProperties.AutomationId="{x:Bind OpenId}"
+                                            Content="{x:Bind Text}" />
+                                        <StackPanel Spacing="8" Visibility="{x:Bind IsOpened}">
+                                            <TextBlock Style="{StaticResource ColumnHeading}" Text="{x:Bind Text}" />
+                                            <TextBlock
+                                                Style="{StaticResource NothingHere}"
+                                                Visibility="{x:Bind IsEmpty}"
+                                                Text="{x:Bind helpers:Ui.Say(loc:UiTexts.NothingElse)}" />
+                                            <ItemsControl ItemsSource="{x:Bind Paths}" ItemTemplate="{StaticResource PathLine}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Spacing="8" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                            </ItemsControl>
+                                            <Button
+                                                Style="{StaticResource AnOptionalPress}"
+                                                Command="{x:Bind Add}"
+                                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Add)}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
-                        <Border Style="{StaticResource ARule}" />
+                        <Border Height="1" Background="{ThemeResource LineBrush}" />
 
-                        <StackPanel x:Name="Who" Spacing="8" />
+                        <StackPanel Spacing="8">
+                            <TextBlock Style="{StaticResource ColumnHeading}" Text="{x:Bind helpers:Ui.Say(loc:UiTexts.Who)}" />
+
+                            <Grid ColumnSpacing="9" Visibility="{x:Bind helpers:Ui.Shown(ViewModel.MeName), Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource Pill}">
+                                    <TextBlock Style="{StaticResource TranscriptText}" Text="{x:Bind ViewModel.MeName, Mode=OneWay}" />
+                                </Border>
+                                <TextBlock Grid.Column="1" Style="{StaticResource WhereTheyBelonged}" Text="{x:Bind ViewModel.MeBelonged, Mode=OneWay}" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.People, Mode=OneWay}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PersonPlace">
+                                        <Grid ColumnSpacing="9">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Orientation="Horizontal" Spacing="9">
+                                                <TextBlock
+                                                    Style="{StaticResource ColumnHeading}"
+                                                    MinWidth="110"
+                                                    VerticalAlignment="Center"
+                                                    Text="{x:Bind Label}" />
+                                                <controls:DropDown
+                                                    Style="{StaticResource Picker}"
+                                                    ItemsSource="{x:Bind Picker.Options}"
+                                                    SelectedIndex="{x:Bind Picker.SelectedIndex, Mode=TwoWay}"
+                                                    PlaceholderText="{x:Bind Picker.Placeholder}"
+                                                    AutomationProperties.Name="{x:Bind Picker.Name}"
+                                                    AutomationProperties.AutomationId="{x:Bind Picker.Id}" />
+                                                <Button
+                                                    Style="{StaticResource TheCorrection}"
+                                                    Visibility="{x:Bind Picker.CanCorrect}"
+                                                    Command="{x:Bind Picker.Correct}"
+                                                    AutomationProperties.AutomationId="{x:Bind Picker.CorrectId}"
+                                                    Content="{x:Bind helpers:Ui.Say(loc:UiTexts.CorrectThisName)}" />
+                                            </StackPanel>
+                                            <ItemsControl Grid.Column="1" ItemsSource="{x:Bind Badges}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal" Spacing="8" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:PersonBadge">
+                                                        <Button
+                                                            Style="{x:Bind views:MeetingClassificationView.BadgeStyle(IsOn)}"
+                                                            Command="{x:Bind Flip}"
+                                                            Content="{x:Bind Text}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Grid.Column="2" Style="{StaticResource WhereTheyBelonged}" Text="{x:Bind Belonged}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Button
+                                Style="{StaticResource AnOptionalPress}"
+                                Command="{x:Bind ViewModel.AddSomebodyCommand}"
+                                Content="{x:Bind helpers:Ui.Say(loc:UiTexts.AddSomebody)}" />
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
 
                 <TextBlock
-                    x:Name="StatusText"
                     Grid.Row="1"
                     Style="{StaticResource BodyText}"
                     Foreground="{ThemeResource PeakBrush}"
                     TextWrapping="Wrap"
-                    Visibility="Collapsed" />
+                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Status), Mode=OneWay}"
+                    Text="{x:Bind ViewModel.Status, Mode=OneWay}" />
 
-                <Grid Grid.Row="2" ColumnSpacing="10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
                     <Button
-                        x:Name="UnclassifyButton"
-                        Grid.Column="0"
-                        HorizontalAlignment="Right"
-                        Style="{StaticResource TheNeutralAnswer}"
-                        Click="OnLeaveItUnclassified"
-                        Content="{x:Bind In(loc:UiTexts.LeaveItUnclassified)}" />
-
+                        Style="{StaticResource ButtonAtTheMargin}"
+                        IsEnabled="{x:Bind ViewModel.IsLoaded, Mode=OneWay}"
+                        Command="{x:Bind ViewModel.LeaveItUnclassifiedCommand}"
+                        Content="{x:Bind helpers:Ui.Say(loc:UiTexts.LeaveItUnclassified)}" />
                     <Button
-                        x:Name="SaveButton"
-                        Grid.Column="1"
-                        Style="{StaticResource TheAct}"
-                        Click="OnSave"
-                        Content="{x:Bind In(loc:UiTexts.Save)}" />
-                </Grid>
+                        Style="{StaticResource PrincipalActButton}"
+                        IsEnabled="{x:Bind ViewModel.IsLoaded, Mode=OneWay}"
+                        Command="{x:Bind ViewModel.SaveCommand}"
+                        Content="{x:Bind helpers:Ui.Say(loc:UiTexts.Save)}" />
+                </StackPanel>
             </Grid>
         </Border>
-
-        <views:AddPersonDialog x:Name="AskingWhoTheyAre" />
     </Grid>
 </UserControl>

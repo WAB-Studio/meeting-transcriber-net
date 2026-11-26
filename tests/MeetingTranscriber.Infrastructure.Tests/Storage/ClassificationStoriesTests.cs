@@ -402,7 +402,7 @@ internal sealed class Stories
     /// </summary>
     /// <remarks>
     /// The same tree, the same people and the same meetings, and nothing saying what any of them
-    /// was about — which is a corpus something else can file into. <c>MeetingClassifyingTests</c>
+    /// was about — which is a corpus something else can file into. <c>MeetingClassificationRepositoryTests</c>
     /// is what needs it: the screen's own save cannot be proved against a corpus where the answer
     /// is already on disk, because writing what is already there is what that save does when
     /// nothing changed.

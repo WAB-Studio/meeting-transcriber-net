@@ -46,6 +46,8 @@ public sealed partial class MainWindow : Window
     private UiLanguage _language;
     private readonly ScreenStatus _status = new();
 
+    private readonly AddPersonDialog _askingWhoTheyAre = new();
+
     private bool _filling;
 
     private readonly DeviceChanges? _devices;
@@ -145,9 +147,10 @@ public sealed partial class MainWindow : Window
         messenger.Register<MainWindow, CorrectionRequest>(this, (window, asked) => window.OnCorrectWords(null, asked));
         messenger.Register<MainWindow, MayGoBackChanged>(this, (window, _) => window.BackButton.IsEnabled = window.TheRoomMayBeLeft());
 
-        Classifying.Open(corpus);
-        Classifying.Filed += OnFiled;
-        Classifying.Left += OnLeftTheClassification;
+        messenger.Register<MainWindow, MeetingFiled>(this, (window, filed) => window.OnFiled(filed.Meeting));
+        messenger.Register<MainWindow, ClassificationLeft>(this, (window, _) => window.Refresh());
+        messenger.Register<MainWindow, WhoIsThisRequest>(this, (window, asked) =>
+            asked.Reply(window._askingWhoTheyAre.AskAsync(window.Content.XamlRoot, asked.OpenedOver, asked.Organizations, asked.Correcting)));
 
         Settings.Open(corpus, AppWindow.Id);
         Settings.Left += OnLeftTheSettings;
@@ -290,7 +293,7 @@ public sealed partial class MainWindow : Window
         Meetings.ReadIn(language);
         Reading.ReadIn(language);
         NodeStory.ReadIn();
-        Classifying.ReadIn(language);
+        Classifying.ReadIn();
         Voices.ReadIn();
         Corrections.ReadIn();
         Settings.ReadIn(language);
@@ -336,7 +339,7 @@ public sealed partial class MainWindow : Window
     private SubScreen[] TheSubScreens() =>
     [
         new(Settings, Settings.IsOpen, Settings.GoBack, Settings.MayGoBack),
-        new(Classifying, Classifying.IsOpen, Classifying.GoBack),
+        new(Classifying, Classifying.ViewModel.IsOpen, Classifying.ViewModel.GoBack),
         new(Corrections, Corrections.ViewModel.IsOpen, LeaveTheCorrections, Corrections.ViewModel.MayGoBack),
         new(Voices, Voices.ViewModel.IsOpen, LeaveTheVoices),
         new(NodeStory, NodeStory.ViewModel.IsOpen, LeaveTheNode),
@@ -1093,7 +1096,7 @@ public sealed partial class MainWindow : Window
 
     private void OnClassifyTheMeeting(object? sender, Guid meeting)
     {
-        Classifying.Show(meeting);
+        Classifying.ViewModel.Show(meeting);
         Refresh();
     }
 
@@ -1129,9 +1132,8 @@ public sealed partial class MainWindow : Window
         Refresh();
     }
 
-    private void OnFiled(object? sender, Guid meeting)
+    private void OnFiled(Guid meeting)
     {
-        Classifying.Close();
         Reading.ReadAgain();
 
         if (SomebodyIsUnnamedOn(meeting))
@@ -1162,12 +1164,6 @@ public sealed partial class MainWindow : Window
         {
             return false;
         }
-    }
-
-    private void OnLeftTheClassification(object? sender, EventArgs e)
-    {
-        Classifying.Close();
-        Refresh();
     }
 
     private void OnVoicesNamed()
@@ -1803,8 +1799,9 @@ public sealed partial class MainWindow : Window
         Meetings.Closing();
 
         Reading.Close();
-        Classifying.Close();
+        Classifying.ViewModel.Close();
         Voices.ViewModel.Close();
+        App.GetService<IMessenger>().UnregisterAll(this);
         Corrections.ViewModel.Close();
 
         Settings.Closing();

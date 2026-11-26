@@ -34,7 +34,7 @@ namespace MeetingTranscriber.Infrastructure.Storage;
 /// all the same, and several are: adding a person and putting them where they belong is one act, so
 /// the dialogue that does both opens a transaction around the two calls, and a refusal on the second
 /// takes the first back rather than leaving the person on disk with nothing on screen pointing at
-/// them; <c>MeetingClassifying.Save</c> and <c>MeetingVoices.Save</c> open one around every row a
+/// them; <c>MeetingClassificationRepository.Save</c> and <c>MeetingVoices.Save</c> open one around every row a
 /// press writes.
 /// </para>
 /// <para>
@@ -101,7 +101,7 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
     /// <para>
     /// It finds its own row rather than assigning to the node it was handed, and that is not a
     /// defensive habit: the screen that corrects a name read the tree through a context it then
-    /// closed — <c>MeetingClassifying.Of</c> reads it <c>AsNoTracking</c> — so assigning to what a
+    /// closed — <c>MeetingClassificationRepository.Of</c> reads it <c>AsNoTracking</c> — so assigning to what a
     /// caller hands over would save nothing, report nothing, and let the redraw put the old name
     /// back over the correction.
     /// </para>
@@ -177,7 +177,7 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
     /// application doing it, which is the only way it ever happens to somebody.
     /// </para>
     /// <para>
-    /// Counting and deleting are one transaction, for the reason <c>MeetingClassifying.Save</c> has
+    /// Counting and deleting are one transaction, for the reason <c>MeetingClassificationRepository.Save</c> has
     /// one. More than one process opens this corpus, and a check-then-act with the schema's cascade
     /// waiting behind it would let a meeting filed between the last count and the delete be taken by
     /// the very cascade the refusal exists to prevent.

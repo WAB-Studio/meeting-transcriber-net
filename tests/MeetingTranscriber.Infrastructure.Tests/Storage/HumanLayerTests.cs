@@ -753,7 +753,7 @@ public class HumanLayerTests
         context.Nodes.Single(node => node.Id == coati.Id).Name.ShouldBe("Coati");
         context.Nodes.Single(node => node.Id == topic.Id).Name.ShouldBe("Difusión");
 
-        var classifying = new MeetingClassifying(context, fixture.Clock);
+        var classifying = new MeetingClassificationRepository(context, fixture.Clock);
 
         foreach (var meeting in new[] { first, second })
         {

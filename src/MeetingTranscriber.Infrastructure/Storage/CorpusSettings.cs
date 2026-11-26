@@ -40,7 +40,7 @@ public sealed record LastExport(UtcTimestamp At, IReadOnlyList<ExportKind> Kinds
 /// <para>
 /// <b>It takes its instant on the write and not a clock on the constructor, which is a departure
 /// from every sibling here.</b> <c>HumanLayer</c>, <c>MeetingReading</c>, <c>MeetingWork</c> and
-/// <c>MeetingClassifying</c> are each handed a <see cref="TimeProvider"/> when they are built, and
+/// <c>MeetingClassificationRepository</c> are each handed a <see cref="TimeProvider"/> when they are built, and
 /// fourteen call sites across the application hand them <c>TimeProvider.System</c>. Every one of
 /// those types reads the clock on more than one path, so a field is what keeps one answer across
 /// them. This type reads it on exactly one — there is one write, and the caller is the press that

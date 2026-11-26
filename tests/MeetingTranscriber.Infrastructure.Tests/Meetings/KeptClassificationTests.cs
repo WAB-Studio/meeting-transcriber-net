@@ -12,7 +12,7 @@ namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 /// </summary>
 /// <remarks>
 /// Every read goes through a fresh context on the same corpus, for the reason
-/// <see cref="MeetingClassifyingTests"/> gives: the context that wrote is the change tracker, and
+/// <see cref="MeetingClassificationRepositoryTests"/> gives: the context that wrote is the change tracker, and
 /// asserting on it passes with nothing on disk.
 /// </remarks>
 public class KeptClassificationTests
@@ -28,7 +28,7 @@ public class KeptClassificationTests
         var (a, _, _) = Written(corpus);
 
         using var reading = corpus.Open();
-        var kept = new MeetingClassifying(reading, TimeProvider.System).Of(a.Meeting).Kept.ShouldHaveSingleItem();
+        var kept = new MeetingClassificationRepository(reading, TimeProvider.System).Of(a.Meeting).Kept.ShouldHaveSingleItem();
 
         kept.Template.Name.ShouldBe("Soporte TechSed");
         kept.Fills.WorkOf.Select(path => path.Deepest).ShouldBe([a.Ticket]);
@@ -46,14 +46,14 @@ public class KeptClassificationTests
         MeetingFiling filled;
         using (var reading = corpus.Open())
         {
-            var classifying = new MeetingClassifying(reading, TimeProvider.System);
+            var classifying = new MeetingClassificationRepository(reading, TimeProvider.System);
             var read = classifying.Of(b);
             filled = read.Chosen.FilledFrom(read.Kept.Single().Fills);
         }
 
         using (var writing = corpus.Open())
         {
-            new MeetingClassifying(writing, TimeProvider.System).Save(b, filled);
+            new MeetingClassificationRepository(writing, TimeProvider.System).Save(b, filled);
         }
 
         using var after = corpus.Open();
@@ -129,7 +129,7 @@ public class KeptClassificationTests
 
         using var context = corpus.Open();
         var human = new HumanLayer(context, TimeProvider.System);
-        var kept = new MeetingClassifying(context, TimeProvider.System).Of(a.Meeting).Kept.Single().Fills;
+        var kept = new MeetingClassificationRepository(context, TimeProvider.System).Of(a.Meeting).Kept.Single().Fills;
 
         human.Keep("Soporte TechSed", kept with { About = [new ChosenPath([initiative])] });
 
@@ -202,7 +202,7 @@ public class KeptClassificationTests
         human.Name(meetingA.Id, ada, MeetingPersonRole.Attended);
         human.Name(meetingA.Id, ada, MeetingPersonRole.Subject);
 
-        var read = new MeetingClassifying(context, TimeProvider.System).Of(meetingA.Id);
+        var read = new MeetingClassificationRepository(context, TimeProvider.System).Of(meetingA.Id);
         human.Keep("Soporte TechSed", read.Chosen);
 
         return (new First(meetingA.Id, company.Id, ticket.Id, ada.Id), meetingB.Id, initiative.Id);

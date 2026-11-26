@@ -41,9 +41,9 @@ public sealed record VoiceAnswer(string Label, Guid? PersonId);
 /// on each, everybody who could be, and the one thing that screen writes back.
 /// </summary>
 /// <remarks>
-/// Beside <see cref="MeetingReading"/> and <see cref="MeetingClassifying"/> rather than inside
+/// Beside <see cref="MeetingReading"/> and <see cref="MeetingClassificationRepository"/> rather than inside
 /// <see cref="HumanLayer"/>, for the reason that type's own remarks give about
-/// <c>MeetingClassifying</c>: this composes the human layer's writes rather than growing it with a
+/// <c>MeetingClassificationRepository</c>: this composes the human layer's writes rather than growing it with a
 /// walk that has nothing to do with the invariant it exists to hold alone.
 /// </remarks>
 public sealed class MeetingVoices(CorpusDbContext context, TimeProvider clock)
@@ -63,7 +63,7 @@ public sealed class MeetingVoices(CorpusDbContext context, TimeProvider clock)
             .Select(row => row.PersonId)
             .ToHashSet();
 
-        var timesNamed = new MeetingClassifying(context, clock).PeopleUsed();
+        var timesNamed = new MeetingClassificationRepository(context, clock).PeopleUsed();
 
         var everybody = context.People
             .AsNoTracking()
@@ -121,7 +121,7 @@ public sealed class MeetingVoices(CorpusDbContext context, TimeProvider clock)
     /// <see cref="HumanLayer.Describe"/>'s pattern, for the same reason: <see cref="NamingTheVoices"/>
     /// wraps this together with rendering the meeting again, and a caller reading it on its own
     /// still needs every row it writes to land together or not at all. Opened before the reads that
-    /// judge the answers, not only around the writes — <see cref="MeetingClassifying.Save"/>'s own
+    /// judge the answers, not only around the writes — <see cref="MeetingClassificationRepository.Save"/>'s own
     /// shape — so a person removed or a meeting re-derived into other labels between the read and
     /// the write is a race the transaction narrows rather than one this method leaves open on top of
     /// the corpus being one more than one process can open.

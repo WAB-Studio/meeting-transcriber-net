@@ -10,12 +10,12 @@ namespace MeetingTranscriber.Infrastructure.Meetings;
 /// <remarks>
 /// <para>
 /// The tree stops at three levels and belongs to one person, so the whole of it is the cheapest read
-/// in the schema — which is the argument <c>MeetingClassifying.Filing</c> already makes for reading
+/// in the schema — which is the argument <c>MeetingClassificationRepository.Filing</c> already makes for reading
 /// every node rather than the linked ones and their ancestors.
 /// </para>
 /// <para>
 /// The third reader of this table and the first that is not one screen's.
-/// <c>MeetingClassifying.Of</c> reads it by name for a picker and <c>MeetingClassifying.Filing</c>
+/// <c>MeetingClassificationRepository.Of</c> reads it by name for a picker and <c>MeetingClassificationRepository.Filing</c>
 /// reads it into a dictionary, which is an index with no order at all; both are about one meeting.
 /// This is the corpus-wide plural, the way <see cref="CorpusStatements"/> is
 /// <c>MeetingReading.Left</c>'s. Root first and then by name, because what a reader does with this

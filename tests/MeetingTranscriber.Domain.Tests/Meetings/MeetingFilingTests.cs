@@ -8,7 +8,7 @@ namespace MeetingTranscriber.Domain.Tests.Meetings;
 /// <remarks>
 /// No corpus is opened here and none can be: this type turns what is on a screen into the rows a
 /// save would make, and every one of those rules is about the shape of an answer rather than about
-/// a database. What the rows really do to a corpus is <c>MeetingClassifyingTests</c>.
+/// a database. What the rows really do to a corpus is <c>MeetingClassificationRepositoryTests</c>.
 /// </remarks>
 public class MeetingFilingTests
 {

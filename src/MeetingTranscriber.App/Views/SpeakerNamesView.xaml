@@ -184,6 +184,5 @@
             </Grid>
         </Border>
 
-        <views:AddPersonDialog x:Name="AskingWhoTheyAre" />
     </Grid>
 </UserControl>

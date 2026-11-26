@@ -60,6 +60,8 @@ public partial class App : Application
         services.AddSingleton<NodeReading>();
         services.AddSingleton<CorrectingWords>();
         services.AddSingleton<NamingTheVoices>();
+        services.AddSingleton<MeetingClassificationService>();
+        services.AddTransient<ViewModels.MeetingClassificationViewModel>();
         services.AddTransient<ViewModels.AddPersonDialogViewModel>();
         services.AddTransient<ViewModels.NodeDetailViewModel>();
         services.AddTransient<ViewModels.CorrectionsViewModel>();

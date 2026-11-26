@@ -24,7 +24,7 @@ namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 /// on the context that threw reads the change tracker and passes with no transaction at all.
 /// </para>
 /// </remarks>
-public class MeetingClassifyingTests
+public class MeetingClassificationRepositoryTests
 {
     /// <summary>
     /// Each of the thirteen, filed from the screen rather than written into the corpus, and the
@@ -104,7 +104,7 @@ public class MeetingClassifyingTests
         var stories = Stories.WriteWithNothingFiled(context);
         var theInterview = TheDayOfTheInterview(context);
 
-        var read = new MeetingClassifying(context, TimeProvider.System).Of(theInterview);
+        var read = new MeetingClassificationRepository(context, TimeProvider.System).Of(theInterview);
         var vikram = read.Everybody.Single(person => person.Person.Id == stories.PersonId("Vikram"));
 
         vikram.Belonged.Select(at => at.Organization.Name).ShouldBe(["Northwind"]);
@@ -117,7 +117,7 @@ public class MeetingClassifyingTests
         using var context = corpus.OpenMigrated();
         var stories = Stories.WriteWithNothingFiled(context);
 
-        var read = new MeetingClassifying(context, TimeProvider.System)
+        var read = new MeetingClassificationRepository(context, TimeProvider.System)
             .Of(stories.MeetingId(Stories.Team));
 
         read.Everybody
@@ -141,7 +141,7 @@ public class MeetingClassifyingTests
         var stories = Fill(corpus);
 
         using var reading = corpus.Open();
-        var filing = new MeetingClassifying(reading, TimeProvider.System)
+        var filing = new MeetingClassificationRepository(reading, TimeProvider.System)
             .Filing(stories.MeetingId(Stories.Support));
 
         filing
@@ -166,7 +166,7 @@ public class MeetingClassifyingTests
         var stories = Fill(corpus);
 
         using var reading = corpus.Open();
-        var places = new MeetingClassifying(reading, TimeProvider.System)
+        var places = new MeetingClassificationRepository(reading, TimeProvider.System)
             .Places(stories.MeetingId(Stories.Support));
 
         places.Select(place => string.Join(" > ", place.Path)).ShouldBe(
@@ -181,7 +181,7 @@ public class MeetingClassifyingTests
     }
 
     /// <summary>
-    /// <see cref="MeetingClassifying.PathTo(Guid)"/>, read by a node's own id rather than by a
+    /// <see cref="MeetingClassificationRepository.PathTo(Guid)"/>, read by a node's own id rather than by a
     /// meeting's filing — the story screen's read and not the filing screen's.
     /// </summary>
     [Fact]
@@ -194,7 +194,7 @@ public class MeetingClassifyingTests
         var initiative = human.Under(organization, NodeKind.Initiative, "migración");
         var topic = human.Under(initiative, NodeKind.Topic, "corte de agosto");
 
-        var path = new MeetingClassifying(context, TimeProvider.System).PathTo(topic.Id);
+        var path = new MeetingClassificationRepository(context, TimeProvider.System).PathTo(topic.Id);
 
         path.Nodes.Select(node => node.Name).ShouldBe(["acme", "migración", "corte de agosto"]);
     }
@@ -207,7 +207,7 @@ public class MeetingClassifyingTests
         var missing = Guid.NewGuid();
 
         Should.Throw<ClassificationException>(
-                () => new MeetingClassifying(context, TimeProvider.System).PathTo(missing))
+                () => new MeetingClassificationRepository(context, TimeProvider.System).PathTo(missing))
             .Message.ShouldContain(missing.ToString());
     }
 
@@ -218,7 +218,7 @@ public class MeetingClassifyingTests
         var stories = Fill(corpus);
 
         using var reading = corpus.Open();
-        var classifying = new MeetingClassifying(reading, TimeProvider.System);
+        var classifying = new MeetingClassificationRepository(reading, TimeProvider.System);
         var support = stories.MeetingId(Stories.Support);
 
         var drawn = classifying.Filing(support)
@@ -263,7 +263,7 @@ public class MeetingClassifyingTests
 
         using (var editing = corpus.Open())
         {
-            new MeetingClassifying(editing, TimeProvider.System).Save(
+            new MeetingClassificationRepository(editing, TimeProvider.System).Save(
                 twoProjects,
                 MeetingFiling.Nothing with
                 {
@@ -304,7 +304,7 @@ public class MeetingClassifyingTests
         };
 
         Should.Throw<ArgumentException>(
-            () => new MeetingClassifying(context, TimeProvider.System).Save(daily, filing));
+            () => new MeetingClassificationRepository(context, TimeProvider.System).Save(daily, filing));
 
         using var reading = corpus.Open();
         reading.MeetingNodes.Count(link => link.MeetingId == daily).ShouldBe(0);
@@ -330,7 +330,7 @@ public class MeetingClassifyingTests
         var filing = MeetingFiling.Nothing with { WorkOf = [new ChosenPath([Guid.NewGuid()])] };
 
         Should.Throw<ArgumentException>(
-            () => new MeetingClassifying(context, TimeProvider.System).Save(daily, filing));
+            () => new MeetingClassificationRepository(context, TimeProvider.System).Save(daily, filing));
 
         using var reading = corpus.Open();
         reading.MeetingNodes.Count(link => link.MeetingId == daily).ShouldBe(0);
@@ -352,7 +352,7 @@ public class MeetingClassifyingTests
 
         using (var editing = corpus.Open())
         {
-            new MeetingClassifying(editing, TimeProvider.System).Save(oneToOne, MeetingFiling.Nothing);
+            new MeetingClassificationRepository(editing, TimeProvider.System).Save(oneToOne, MeetingFiling.Nothing);
         }
 
         using var reading = corpus.Open();
@@ -374,7 +374,7 @@ public class MeetingClassifyingTests
         Stories.WriteWithNothingFiled(context);
 
         Should.Throw<MeetingStageException>(
-            () => new MeetingClassifying(context, TimeProvider.System).Of(Guid.NewGuid()));
+            () => new MeetingClassificationRepository(context, TimeProvider.System).Of(Guid.NewGuid()));
     }
 
     [Fact]
@@ -384,7 +384,7 @@ public class MeetingClassifyingTests
         using var context = corpus.OpenMigrated();
         var stories = Stories.WriteWithNothingFiled(context);
 
-        var classifying = new MeetingClassifying(context, TimeProvider.System);
+        var classifying = new MeetingClassificationRepository(context, TimeProvider.System);
         var casual = stories.MeetingId(Stories.Casual);
 
         classifying.Filing(casual).ShouldBeEmpty();
@@ -416,7 +416,7 @@ public class MeetingClassifyingTests
         };
 
         Should.Throw<MeetingStageException>(
-            () => new MeetingClassifying(context, TimeProvider.System).Save(Guid.NewGuid(), filing));
+            () => new MeetingClassificationRepository(context, TimeProvider.System).Save(Guid.NewGuid(), filing));
 
         using var reading = corpus.Open();
         reading.MeetingNodes.ShouldBeEmpty();
@@ -442,7 +442,7 @@ public class MeetingClassifyingTests
             techsed = stories.NodeId("TechSed");
             coati = stories.NodeId("Coati");
 
-            new MeetingClassifying(editing, TimeProvider.System)
+            new MeetingClassificationRepository(editing, TimeProvider.System)
                 .Save(daily, MeetingFiling.Nothing with { WorkOf = [new ChosenPath([coati])] });
 
             new HumanLayer(editing, TimeProvider.System)
@@ -451,7 +451,7 @@ public class MeetingClassifyingTests
         }
 
         using var reading = corpus.Open();
-        var read = new MeetingClassifying(reading, TimeProvider.System).Of(daily);
+        var read = new MeetingClassificationRepository(reading, TimeProvider.System).Of(daily);
 
         read.Chosen.WorkOf.Single().Nodes.ShouldBe([techsed, coati]);
         read.Tree.Single(node => node.Id == coati).Name.ShouldBe("Coatí");
@@ -474,7 +474,7 @@ public class MeetingClassifyingTests
             daily = stories.MeetingId(Stories.Daily);
             vikram = stories.PersonId("Vikram");
 
-            var classifying = new MeetingClassifying(editing, TimeProvider.System);
+            var classifying = new MeetingClassificationRepository(editing, TimeProvider.System);
 
             classifying.Save(daily, MeetingFiling.Nothing with
             {
@@ -488,7 +488,7 @@ public class MeetingClassifyingTests
         }
 
         using var reading = corpus.Open();
-        var named = new MeetingClassifying(reading, TimeProvider.System).Of(daily).Chosen.Somebody.Single();
+        var named = new MeetingClassificationRepository(reading, TimeProvider.System).Of(daily).Chosen.Somebody.Single();
 
         named.PersonId.ShouldBe(vikram);
         named.Attended.ShouldBeFalse();
@@ -518,12 +518,12 @@ public class MeetingClassifyingTests
             daily = stories.MeetingId(Stories.Daily);
             coati = new HumanLayer(editing, TimeProvider.System).Root(NodeKind.Initiative, "Coatí suelto").Id;
 
-            new MeetingClassifying(editing, TimeProvider.System)
+            new MeetingClassificationRepository(editing, TimeProvider.System)
                 .Save(daily, MeetingFiling.Nothing with { WorkOf = [new ChosenPath([coati])] });
         }
 
         using var reading = corpus.Open();
-        var read = new MeetingClassifying(reading, TimeProvider.System).Of(daily);
+        var read = new MeetingClassificationRepository(reading, TimeProvider.System).Of(daily);
 
         read.Chosen.WorkOf.Single().Nodes.ShouldBe([coati]);
         read.Tree.Single(node => node.Id == coati).Kind.ShouldBe(NodeKind.Initiative);
@@ -556,7 +556,7 @@ public class MeetingClassifyingTests
         human.Link(third, often, MeetingNodeRole.Counterpart);
         human.Link(third, once, MeetingNodeRole.Counterpart);
 
-        var read = new MeetingClassifying(context, TimeProvider.System).Of(first);
+        var read = new MeetingClassificationRepository(context, TimeProvider.System).Of(first);
 
         read.NodesUsed[(often.Id, MeetingNodeRole.WorkOf)].ShouldBe(2);
         read.NodesUsed[(often.Id, MeetingNodeRole.Counterpart)].ShouldBe(1);
@@ -589,7 +589,7 @@ public class MeetingClassifyingTests
         human.Name(second, regular, MeetingPersonRole.Attended);
         human.Name(second, passing, MeetingPersonRole.Attended);
 
-        var read = new MeetingClassifying(context, TimeProvider.System).Of(first);
+        var read = new MeetingClassificationRepository(context, TimeProvider.System).Of(first);
 
         read.PeopleUsed[regular.Id].ShouldBe(2);
         read.PeopleUsed[passing.Id].ShouldBe(1);
@@ -611,7 +611,7 @@ public class MeetingClassifyingTests
     /// <summary>Every one of the thirteen, saved from a filing built the way the screen builds it.</summary>
     private static void Refile(CorpusDbContext context, Stories stories)
     {
-        var classifying = new MeetingClassifying(context, TimeProvider.System);
+        var classifying = new MeetingClassificationRepository(context, TimeProvider.System);
 
         foreach (var title in Stories.All)
         {

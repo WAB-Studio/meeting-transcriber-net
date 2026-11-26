@@ -180,7 +180,7 @@ public sealed partial class MeetingDetailView : UserControl
             {
                 using var context = CorpusDatabase.Open(folder);
                 _read = new MeetingReading(context, TimeProvider.System).Of(meetingId);
-                _filing = new MeetingClassifying(context, TimeProvider.System).Filing(meetingId);
+                _filing = new MeetingClassificationRepository(context, TimeProvider.System).Filing(meetingId);
                 _voices = new MeetingVoices(context, TimeProvider.System).Heard(meetingId);
 
                 var removal = new MeetingRemoval(context, UtcTimestamp.From(DateTimeOffset.UtcNow));

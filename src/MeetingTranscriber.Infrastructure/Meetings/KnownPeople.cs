@@ -66,7 +66,7 @@ public static class KnownPeople
     private static List<Guid> OrganizationsAbove(CorpusDbContext context, OpenedOver over)
     {
         var held = context.Nodes.AsNoTracking().Select(node => node.Id).ToHashSet();
-        var classifying = new MeetingClassifying(context, TimeProvider.System);
+        var classifying = new MeetingClassificationRepository(context, TimeProvider.System);
 
         var filedUnder = context.MeetingNodes.AsNoTracking()
             .Where(link => link.MeetingId == over.Meeting)

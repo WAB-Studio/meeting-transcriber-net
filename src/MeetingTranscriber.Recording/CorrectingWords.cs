@@ -27,7 +27,7 @@ public sealed class CorrectingWords(TimeProvider clock)
         using var context = CorpusDatabase.Open(root);
 
         var meeting = new MeetingReading(context, clock).Row(meetingId);
-        var classifying = new MeetingClassifying(context, clock);
+        var classifying = new MeetingClassificationRepository(context, clock);
         var places = classifying.Places(meetingId);
         var paths = places.ToDictionary(place => place.Node, place => place.Path.ToArray());
 

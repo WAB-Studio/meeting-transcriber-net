@@ -141,7 +141,7 @@ public static class CorpusExport
             .ToLookup(artifact => artifact.MeetingId);
 
         var reading = new MeetingReading(context, TimeProvider.System);
-        var classifying = new MeetingClassifying(context, TimeProvider.System);
+        var classifying = new MeetingClassificationRepository(context, TimeProvider.System);
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var leftOut = new List<string>();
         var rows = new List<(string Folder, Meeting Meeting)>();
@@ -352,7 +352,7 @@ public static class CorpusExport
     private static void Write(string path, object content) =>
         File.WriteAllText(path, JsonSerializer.Serialize(content, Readable), Utf8);
 
-    private static MeetingCorrections ByMeeting(CorpusDbContext context, MeetingClassifying classifying, Meeting meeting)
+    private static MeetingCorrections ByMeeting(CorpusDbContext context, MeetingClassificationRepository classifying, Meeting meeting)
     {
         var names = context.People.AsNoTracking().ToDictionary(person => person.Id, person => person.DisplayName);
 
@@ -416,7 +416,7 @@ public static class CorpusExport
         return new MeetingCorrections(meeting.Id, meeting.Context, voices, people, filed, progress, corrections, summaryShown);
     }
 
-    private static RootCorrections AtTheRoot(CorpusDbContext context, MeetingClassifying classifying)
+    private static RootCorrections AtTheRoot(CorpusDbContext context, MeetingClassificationRepository classifying)
     {
         var organizations = context.Nodes.AsNoTracking().ToDictionary(node => node.Id, node => node.Name);
         var affiliations = context.Affiliations.AsNoTracking().AsEnumerable().ToLookup(row => row.PersonId);
