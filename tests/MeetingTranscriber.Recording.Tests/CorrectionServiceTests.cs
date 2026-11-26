@@ -54,7 +54,7 @@ public class CorrectionServiceTests
 
         using (var context = corpus.OpenMigrated())
         {
-            var human = new CorpusEditor(context, When);
+            var human = new TestCorpusEditor(context, When);
             var organizationA = human.Root(NodeKind.Organization, "A");
             var project = human.Under(organizationA, NodeKind.Initiative, "Proyecto");
             var organizationB = human.Root(NodeKind.Organization, "B");

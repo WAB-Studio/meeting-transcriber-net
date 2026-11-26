@@ -106,7 +106,22 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
             return;
         }
 
-        new CorpusEditor(context, clock).Rename(meeting, named);
+        Rename(meeting, named);
+    }
+
+    // The manifest carries the title, so the row and the card change together or not at all.
+    public void Rename(Meeting meeting, string? title)
+    {
+        using var edit = context.Database.BeginTransaction();
+
+        var now = UtcTimestamp.From(clock.GetUtcNow());
+        meeting.Title = title;
+        meeting.UpdatedAt = now;
+        context.SaveChanges();
+
+        MeetingManifest.Write(context, meeting.Id, now);
+
+        edit.Commit();
     }
 
     public bool NameIfUntitled(Guid meetingId, string title)
@@ -119,7 +134,7 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
             return false;
         }
 
-        new CorpusEditor(context, clock).Rename(meeting, named);
+        Rename(meeting, named);
         return true;
     }
 
@@ -227,8 +242,12 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
                 row.AcceptedAt!.Value,
                 row.Id == shown))];
 
-    public void ShowSummary(Guid meetingId, Guid extractionRunId) =>
-        new CorpusEditor(context, clock).ShowSummary(meetingId, extractionRunId);
+    public void ShowSummary(Guid meetingId, Guid extractionRunId)
+    {
+        context.ExtractionRuns.Single(run => run.Id == extractionRunId && run.MeetingId == meetingId).ChosenAt =
+            UtcTimestamp.From(clock.GetUtcNow());
+        context.SaveChanges();
+    }
 
     public Guid? SummaryShown(Guid meetingId) => TheRunThatCounts(meetingId);
 

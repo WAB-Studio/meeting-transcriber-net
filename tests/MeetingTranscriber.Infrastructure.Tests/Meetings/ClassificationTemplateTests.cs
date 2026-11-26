@@ -56,7 +56,7 @@ public class ClassificationTemplateTests
 
         using (var context = corpus.Open())
         {
-            var human = new CorpusEditor(context, TimeProvider.System);
+            var human = new TestCorpusEditor(context, TimeProvider.System);
             human.Keep("Soporte TechSed", new MeetingFiling(null, [new ChosenPath([a.Company])], [], [], []));
             Everything(corpus, a.Meeting, b).ShouldBe(before, "keeping the same name again");
 
@@ -68,7 +68,7 @@ public class ClassificationTemplateTests
 
         using (var context = corpus.Open())
         {
-            new CorpusEditor(context, TimeProvider.System).Discard(context.Templates.Single());
+            new TestCorpusEditor(context, TimeProvider.System).Discard(context.Templates.Single());
         }
 
         Everything(corpus, a.Meeting, b).ShouldBe(before, "throwing it away");
@@ -86,7 +86,7 @@ public class ClassificationTemplateTests
         var (a, _, _) = Written(corpus);
 
         using var context = corpus.Open();
-        var human = new CorpusEditor(context, TimeProvider.System);
+        var human = new TestCorpusEditor(context, TimeProvider.System);
         var first = context.Templates.Single();
 
         var again = human.Keep("  Soporte TechSed  ", new MeetingFiling(null, [new ChosenPath([a.Company])], [], [], []));
@@ -105,7 +105,7 @@ public class ClassificationTemplateTests
         var (a, _, initiative) = Written(corpus);
 
         using var context = corpus.Open();
-        var human = new CorpusEditor(context, TimeProvider.System);
+        var human = new TestCorpusEditor(context, TimeProvider.System);
         var kept = new MeetingClassificationRepository(context, TimeProvider.System).Of(a.Meeting).Kept.Single().Fills;
 
         human.Keep("Soporte TechSed", kept with { About = [new ChosenPath([initiative])] });
@@ -121,7 +121,7 @@ public class ClassificationTemplateTests
         var (a, _, _) = Written(corpus);
 
         using var context = corpus.Open();
-        var human = new CorpusEditor(context, TimeProvider.System);
+        var human = new TestCorpusEditor(context, TimeProvider.System);
         human.Keep("Otra", new MeetingFiling(null, [new ChosenPath([a.Company])], [], [], []));
 
         Should.Throw<ClassificationException>(
@@ -134,8 +134,8 @@ public class ClassificationTemplateTests
     private static (First A, Guid B, Guid Initiative) Written(TemporaryCorpus corpus)
     {
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var company = human.Root(NodeKind.Organization, "TechSed");
         var initiative = human.Under(company, NodeKind.Initiative, "Soporte");

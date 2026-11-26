@@ -61,7 +61,7 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
             chosen,
             tree,
             everybody,
-            new CorpusEditor(context, clock).Me(),
+            new PersonRepository(context, clock).Me(),
             Kept(byId, everybody),
             NodesUsed(),
             PeopleUsed());
@@ -154,7 +154,7 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
 
     public void Save(Guid meetingId, MeetingFiling chosen)
     {
-        var human = new CorpusEditor(context, clock);
+        var links = new MeetingLinkRepository(context, clock);
         using var filing = context.Database.BeginTransaction();
 
         var wanted = chosen.Links;
@@ -168,12 +168,12 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
 
         foreach (var (node, role) in wanted)
         {
-            human.Link(meetingId, nodes[node], role);
+            links.Link(meetingId, nodes[node], role);
         }
 
         foreach (var link in gone)
         {
-            human.Unlink(meetingId, nodes[link.NodeId], link.Role);
+            links.Unlink(meetingId, nodes[link.NodeId], link.Role);
         }
 
         var naming = chosen.Named;
@@ -187,12 +187,12 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
 
         foreach (var (person, role) in naming)
         {
-            human.Name(meetingId, people[person], role);
+            links.Name(meetingId, people[person], role);
         }
 
         foreach (var row in unnamed)
         {
-            human.Unname(meetingId, people[row.PersonId], row.Role);
+            links.Unname(meetingId, people[row.PersonId], row.Role);
         }
 
         filing.Commit();

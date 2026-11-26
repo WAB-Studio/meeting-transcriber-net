@@ -3,6 +3,7 @@ using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
+using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Processing.Deepgram;
 
@@ -110,10 +111,10 @@ public static class MeetingRenderer
         var transcript = DeepgramTranscriptParser.ParseFile(file.FullName, meeting.SourceProfile);
         var turns = Turns.Group(transcript.Segments);
 
-        var human = new CorpusEditor(context, now);
-        Replace(context, meeting.Id, turns, human, response, now);
+        var assignments = new SpeakerAssignmentRepository(context, new FrozenClock(now));
+        Replace(context, meeting.Id, turns, assignments, response, now);
 
-        human.AssignMicrophone(meeting.Id, meeting.SourceProfile, transcript.Segments);
+        assignments.AssignMicrophone(meeting.Id, meeting.SourceProfile, transcript.Segments);
 
         return turns;
     }
@@ -124,7 +125,7 @@ public static class MeetingRenderer
         CorpusDbContext context,
         Guid meeting,
         IReadOnlyList<Turn> turns,
-        CorpusEditor human,
+        SpeakerAssignmentRepository assignments,
         Artifact response,
         UtcTimestamp now)
     {
@@ -161,7 +162,7 @@ public static class MeetingRenderer
 
             context.SaveChanges();
 
-            human.RemoveUnusedAssignments(meeting);
+            assignments.RemoveUnusedAssignments(meeting);
 
             var source = context.TurnSources.FirstOrDefault(row => row.MeetingId == meeting);
             if (source is null)

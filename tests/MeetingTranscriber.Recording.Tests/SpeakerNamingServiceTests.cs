@@ -94,6 +94,6 @@ public class SpeakerNamingServiceTests
     private static Guid Added(TemporaryCorpus corpus, string displayName)
     {
         using var context = corpus.OpenMigrated();
-        return new CorpusEditor(context, When).Add(displayName).Id;
+        return new TestCorpusEditor(context, When).Add(displayName).Id;
     }
 }

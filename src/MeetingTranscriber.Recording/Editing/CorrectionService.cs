@@ -97,7 +97,7 @@ public sealed class CorrectionService(TimeProvider clock)
                     ?? throw new ArgumentException($"This corpus holds no node {id}.", nameof(under));
             }
 
-            var layer = new CorpusEditor(context, clock);
+            var layer = new TerminologyRepository(context, clock);
             var inThatPlace = context.TerminologyCorrections
                 .Where(correction => correction.NodeId == under && correction.MeetingId == null)
                 .ToArray();

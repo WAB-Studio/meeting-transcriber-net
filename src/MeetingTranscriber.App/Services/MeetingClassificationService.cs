@@ -24,24 +24,30 @@ public sealed class MeetingClassificationService(TimeProvider clock) : IMeetingC
         return new MeetingSpeakerRepository(context, clock).Heard(meeting).Voices.Any(voice => voice.PersonId is null && !voice.SettledByTheRecording);
     }
 
-    public Guid Keep(DirectoryInfo root, string name, MeetingFiling filing) => Write(root, human => human.Keep(name, filing).Id);
+    public Guid Keep(DirectoryInfo root, string name, MeetingFiling filing) =>
+        Write(root, context => new TemplateRepository(context, clock).Keep(name, filing).Id);
 
-    public bool RenameKept(DirectoryInfo root, MeetingTemplate kept, string name) => Write(root, human => human.Rename(kept, name) is not null);
+    public bool RenameKept(DirectoryInfo root, MeetingTemplate kept, string name) =>
+        Write(root, context => new TemplateRepository(context, clock).Rename(kept, name) is not null);
 
-    public void Discard(DirectoryInfo root, MeetingTemplate kept) => Write(root, human =>
+    public void Discard(DirectoryInfo root, MeetingTemplate kept) => Write(root, context =>
     {
-        human.Discard(kept);
+        new TemplateRepository(context, clock).Discard(kept);
         return true;
     });
 
-    public Guid AddNode(DirectoryInfo root, Node? parent, NodeKind kind, string name) =>
-        Write(root, human => (parent is null ? human.Root(kind, name) : human.Under(parent, kind, name)).Id);
+    public Guid AddNode(DirectoryInfo root, Node? parent, NodeKind kind, string name) => Write(root, context =>
+    {
+        var nodes = new NodeRepository(context, clock);
+        return (parent is null ? nodes.Root(kind, name) : nodes.Under(parent, kind, name)).Id;
+    });
 
-    public bool RenameNode(DirectoryInfo root, Node node, string name) => Write(root, human => human.Rename(node, name) is not null);
+    public bool RenameNode(DirectoryInfo root, Node node, string name) =>
+        Write(root, context => new NodeRepository(context, clock).Rename(node, name) is not null);
 
-    private T Write<T>(DirectoryInfo root, Func<CorpusEditor, T> write)
+    private static T Write<T>(DirectoryInfo root, Func<CorpusDbContext, T> write)
     {
         using var context = CorpusDatabase.Open(root);
-        return write(new CorpusEditor(context, clock));
+        return write(context);
     }
 }

@@ -154,7 +154,7 @@ public class MeetingIntakeTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var ada = new CorpusEditor(context, When).SetMe("Ada");
+        var ada = new TestCorpusEditor(context, When).SetMe("Ada");
 
         var received = Receive(
             context,

@@ -95,7 +95,7 @@ public class MeetingRendererTests
 
         var spoken = context.Utterances.First(turn => turn.MeetingId == meeting);
         var word = spoken.Text.Split(' ')[0];
-        var human = new CorpusEditor(context, TimeProvider.System);
+        var human = new TestCorpusEditor(context, TimeProvider.System);
         var somebody = human.Add("Renata");
         human.Assign(meeting, spoken.SpeakerLabel, somebody);
         human.Correct(word, "CORREGIDO");
@@ -123,7 +123,7 @@ public class MeetingRendererTests
         var everywhere = turns[0].Text.Split(' ')[0];
         var underANode = turns.SelectMany(turn => turn.Text.Split(' ')).First(word => word != everywhere);
 
-        var human = new CorpusEditor(context, TimeProvider.System);
+        var human = new TestCorpusEditor(context, TimeProvider.System);
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         human.Link(meeting, techsed, MeetingNodeRole.WorkOf);
         human.Correct(everywhere, "EN TODAS PARTES");
@@ -153,7 +153,7 @@ public class MeetingRendererTests
         var meeting = Recorded(context, corpus.Root);
         MeetingRenderer.Render(context, meeting, When);
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
-        new CorpusEditor(context, TimeProvider.System).Correct(word, "CORREGIDO");
+        new TestCorpusEditor(context, TimeProvider.System).Correct(word, "CORREGIDO");
 
         var marked = MeetingRenderer.AsReadMarked(context, meeting);
 
@@ -169,7 +169,7 @@ public class MeetingRendererTests
         var meeting = Recorded(context, corpus.Root);
         MeetingRenderer.Render(context, meeting, When);
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
-        var human = new CorpusEditor(context, TimeProvider.System);
+        var human = new TestCorpusEditor(context, TimeProvider.System);
         human.Correct(word, "CORREGIDO");
         human.Correct("palabraqueningunodijo", "OTRA");
 
@@ -212,7 +212,7 @@ public class MeetingRendererTests
         MeetingRenderer.Render(context, meeting, When);
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
 
-        var human = new CorpusEditor(context, TimeProvider.System);
+        var human = new TestCorpusEditor(context, TimeProvider.System);
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var coati = human.Under(techsed, NodeKind.Initiative, "Coati");
         human.Link(meeting, coati, MeetingNodeRole.WorkOf);
@@ -233,7 +233,7 @@ public class MeetingRendererTests
         MeetingRenderer.Render(context, meeting, When);
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
 
-        var human = new CorpusEditor(context, TimeProvider.System);
+        var human = new TestCorpusEditor(context, TimeProvider.System);
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var coati = human.Under(techsed, NodeKind.Initiative, "Coati");
         human.Link(meeting, coati, MeetingNodeRole.WorkOf);
@@ -268,7 +268,7 @@ public class MeetingRendererTests
         MeetingRenderer.Render(context, meeting, When);
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
 
-        new CorpusEditor(context, TimeProvider.System).Correct(word, "AJENO", meetingId: elsewhere);
+        new TestCorpusEditor(context, TimeProvider.System).Correct(word, "AJENO", meetingId: elsewhere);
 
         var rendered = MeetingRenderer.Render(context, meeting, When);
 
@@ -524,7 +524,7 @@ public class MeetingRendererTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context, corpus.Root);
-        var ada = new CorpusEditor(context, When).SetMe("Ada");
+        var ada = new TestCorpusEditor(context, When).SetMe("Ada");
 
         var rendered = MeetingRenderer.Render(context, meeting, When);
 
@@ -570,7 +570,7 @@ public class MeetingRendererTests
 
         using (var answering = corpus.OpenMigrated())
         {
-            new CorpusEditor(answering, When).SetMe("Ada");
+            new TestCorpusEditor(answering, When).SetMe("Ada");
         }
 
         using var rendering = corpus.OpenMigrated();
@@ -587,7 +587,7 @@ public class MeetingRendererTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context, corpus.Root);
-        new CorpusEditor(context, When).SetMe("Ada");
+        new TestCorpusEditor(context, When).SetMe("Ada");
         Resolved(context, meeting, "ch1:speaker_0", "Jo");
 
         var rendered = MeetingRenderer.Render(context, meeting, When);

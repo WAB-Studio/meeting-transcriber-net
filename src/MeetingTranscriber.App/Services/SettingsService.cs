@@ -1,5 +1,6 @@
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
+using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Processing.Export;
 using MeetingTranscriber.Recording;
@@ -30,7 +31,7 @@ public sealed class SettingsService(ApplicationHome home, TimeProvider clock) : 
             settings.WhenARecordingEnds(),
             settings.SummaryModel(),
             settings.SummaryEffort(),
-            new CorpusEditor(context, clock).Me()?.DisplayName ?? string.Empty,
+            new PersonRepository(context, clock).Me()?.DisplayName ?? string.Empty,
             settings.GetLastExport());
     }
 
@@ -59,7 +60,7 @@ public sealed class SettingsService(ApplicationHome home, TimeProvider clock) : 
         WriteAsync(root, context => write(new CorpusSettings(context), Now()));
 
     public Task KeepMeAsync(DirectoryInfo root, string name) =>
-        WriteAsync(root, context => new CorpusEditor(context, clock).SetMe(name));
+        WriteAsync(root, context => new PersonRepository(context, clock).SetMe(name));
 
     public async Task<CorpusExportResult> ExportAsync(DirectoryInfo root, string into, IReadOnlySet<ExportKind> kinds, UtcTimestamp at)
     {

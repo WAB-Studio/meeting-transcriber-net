@@ -55,7 +55,7 @@ public class CorpusExportTests
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context, corpus.Root, "el quati come", title: "Zoológico");
 
-        var human = new CorpusEditor(context, Then);
+        var human = new TestCorpusEditor(context, Then);
         var zenobia = human.Add("Zenobia");
         human.Assign(meeting, MeetingRows.SpeakerLabel, zenobia);
         var correction = human.Correct("quati", "Coati");
@@ -198,7 +198,7 @@ public class CorpusExportTests
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context, corpus.Root, "uno", title: "Con manos");
 
-        var human = new CorpusEditor(context, Then);
+        var human = new TestCorpusEditor(context, Then);
         var node = human.Root(NodeKind.Organization, "Acme");
         human.Link(meeting, node, MeetingNodeRole.Counterpart);
         human.Rename(context.Meetings.First(row => row.Id == meeting), "Con manos");
@@ -234,7 +234,7 @@ public class CorpusExportTests
         var laterOn = UtcTimestamp.From(Then.Value.AddHours(1));
         var newer = MeetingRows.Extracted(context, meeting, laterOn, accepted: laterOn, "el segundo");
 
-        new CorpusEditor(context, UtcTimestamp.From(Then.Value.AddHours(2))).ShowSummary(meeting, older);
+        new TestCorpusEditor(context, UtcTimestamp.From(Then.Value.AddHours(2))).ShowSummary(meeting, older);
 
         var exported = CorpusExport.Into(
             context, destination.Folder.FullName, Ticks(ExportKind.HandCorrections), TimeZoneInfo.Utc, Now);

@@ -23,7 +23,7 @@ public class MeetingSpeakerRepositoryTests
         using var context = corpus.OpenMigrated();
         var meeting = Meeting(
             context, (AudioChannel.Microphone, 0, "hola"), (AudioChannel.Loopback, 0, "buenas"));
-        var somebody = new CorpusEditor(context, When).Add("Renata");
+        var somebody = new TestCorpusEditor(context, When).Add("Renata");
 
         var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(meeting);
 
@@ -36,7 +36,7 @@ public class MeetingSpeakerRepositoryTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new CorpusEditor(context, When);
+        var human = new TestCorpusEditor(context, When);
         var aaron = human.Add("Aaron");
         var zoe = human.Add("Zoe");
         var mia = human.Add("Mia");
@@ -127,7 +127,7 @@ public class MeetingSpeakerRepositoryTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var somebody = new CorpusEditor(context, When).Add("Renata");
+        var somebody = new TestCorpusEditor(context, When).Add("Renata");
         var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
 
         var changed = new MeetingSpeakerRepository(context, TimeProvider.System).Save(meeting, [new SpeakerChoice(label, somebody.Id)]);
@@ -145,7 +145,7 @@ public class MeetingSpeakerRepositoryTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var somebody = new CorpusEditor(context, When).Add("Renata");
+        var somebody = new TestCorpusEditor(context, When).Add("Renata");
         var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
         var clock = new SteppedClock(When.Value);
         var voices = new MeetingSpeakerRepository(context, clock);
@@ -166,7 +166,7 @@ public class MeetingSpeakerRepositoryTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var somebody = new CorpusEditor(context, When).Add("Renata");
+        var somebody = new TestCorpusEditor(context, When).Add("Renata");
         var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
         var voices = new MeetingSpeakerRepository(context, TimeProvider.System);
         voices.Save(meeting, [new SpeakerChoice(label, somebody.Id)]);

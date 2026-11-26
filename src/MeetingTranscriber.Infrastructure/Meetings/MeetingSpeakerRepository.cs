@@ -71,7 +71,7 @@ public sealed class MeetingSpeakerRepository(CorpusDbContext context, TimeProvid
     // Runs inside the caller's transaction, which re-renders the transcript after it.
     public int Save(Guid meetingId, IReadOnlyList<SpeakerChoice> answers)
     {
-        var human = new CorpusEditor(context, clock);
+        var assignments = new SpeakerAssignmentRepository(context, clock);
         var voices = Heard(meetingId);
 
         var wanted = answers.Select(answer => answer.PersonId).OfType<Guid>().Distinct().ToArray();
@@ -90,12 +90,12 @@ public sealed class MeetingSpeakerRepository(CorpusDbContext context, TimeProvid
                     continue;
                 }
 
-                human.Assign(meetingId, answer.Label, people[personId]);
+                assignments.Assign(meetingId, answer.Label, people[personId]);
                 changed++;
             }
             else if (voice.PersonId is not null)
             {
-                human.Unassign(meetingId, answer.Label);
+                assignments.Unassign(meetingId, answer.Label);
                 changed++;
             }
         }

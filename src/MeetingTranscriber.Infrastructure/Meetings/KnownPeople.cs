@@ -22,7 +22,7 @@ public static class KnownPeople
                 group => (IReadOnlyList<Guid>)[.. group.Select(affiliation => affiliation.OrganizationId).Distinct()]);
 
         var appearances = Appearances(context);
-        var me = new CorpusEditor(context, TimeProvider.System).Me()?.Id;
+        var me = new PersonRepository(context, TimeProvider.System).Me()?.Id;
 
         var here = appearances
             .Where(seen => seen.Meeting == over.Meeting)

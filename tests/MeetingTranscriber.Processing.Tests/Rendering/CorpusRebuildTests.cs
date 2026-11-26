@@ -149,7 +149,7 @@ public class CorpusRebuildTests
         var meeting = Recorded(context, corpus.Root, DeepgramFixtures.TwoChannelShort);
         CorpusRebuild.Run(context, When);
 
-        var human = new CorpusEditor(context, TimeProvider.System);
+        var human = new TestCorpusEditor(context, TimeProvider.System);
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var somebody = human.SetMe("Renata");
         human.Join(somebody, techsed);
@@ -158,11 +158,11 @@ public class CorpusRebuildTests
         human.Assign(meeting, context.Utterances.First().SpeakerLabel, somebody);
         human.Correct("quati", "Coati");
 
-        var before = CorpusEditor(context);
+        var before = HumanEdits(context);
 
         CorpusRebuild.Run(context, When);
 
-        CorpusEditor(context).ShouldBe(before);
+        HumanEdits(context).ShouldBe(before);
     }
 
     [Fact]
@@ -510,7 +510,7 @@ public class CorpusRebuildTests
             .Select(artifact => $"{artifact.RelativePath}|{artifact.ByteSize}|{artifact.Sha256}"),
     ];
 
-    private static List<string> CorpusEditor(CorpusDbContext context) =>
+    private static List<string> HumanEdits(CorpusDbContext context) =>
     [
         .. context.Nodes.AsEnumerable().Select(node => $"node|{node.Id}|{node.Name}|{node.Kind}"),
         .. context.People.AsEnumerable().Select(person => $"person|{person.Id}|{person.DisplayName}|{person.IsMe}"),

@@ -161,7 +161,7 @@ public class CorpusServerTests
 
         using (var context = corpus.OpenMigrated())
         {
-            var human = new CorpusEditor(context, AMeeting.StartedAt);
+            var human = new TestCorpusEditor(context, AMeeting.StartedAt);
             human.Assign(meeting, MeetingRows.SpeakerLabel, human.Add("Renata"));
         }
 

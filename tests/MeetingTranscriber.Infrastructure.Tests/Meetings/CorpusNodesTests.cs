@@ -15,7 +15,7 @@ public class CorpusNodesTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new CorpusEditor(context, August);
+        var human = new TestCorpusEditor(context, August);
 
         var second = human.Root(NodeKind.Organization, "zeta");
         var first = human.Root(NodeKind.Organization, "acme");

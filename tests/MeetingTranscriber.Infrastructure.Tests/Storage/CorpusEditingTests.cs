@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 
-public class CorpusEditorTests
+public class CorpusEditingTests
 {
     [Fact]
     public void Renaming_a_meeting_leaves_its_card_saying_the_new_title()
@@ -22,13 +22,13 @@ public class CorpusEditorTests
 
         using (var context = corpus.OpenMigrated())
         {
-            var fixture = new CorpusEditorFixture(context, corpus.Root);
+            var fixture = new CorpusEditingFixture(context, corpus.Root);
             var meeting = fixture.Meeting("la daily");
             meetingId = meeting.Id;
-            var filed = MeetingManifest.Write(context, meeting.Id, CorpusEditorFixture.Now);
+            var filed = MeetingManifest.Write(context, meeting.Id, CorpusEditingFixture.Now);
             MeetingManifest.Read(CorpusFiles.Locate(corpus.Root, filed.RelativePath))!.Title.ShouldBe("la daily");
 
-            fixture.CorpusEditor.Rename(meeting, "la daily del equipo");
+            fixture.Editor.Rename(meeting, "la daily del equipo");
 
             var manifest = context.Artifacts.Single(artifact => artifact.Kind == ArtifactKind.Manifest);
             manifest.Id.ShouldBe(filed.Id);
@@ -47,16 +47,16 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
         var meeting = fixture.Meeting("la daily");
-        var filed = MeetingManifest.Write(context, meeting.Id, CorpusEditorFixture.Now);
+        var filed = MeetingManifest.Write(context, meeting.Id, CorpusEditingFixture.Now);
 
         var card = CorpusFiles.Locate(corpus.Root, filed.RelativePath);
         card.Delete();
         Directory.CreateDirectory(card.FullName);
 
         Should.Throw<UnauthorizedAccessException>(() =>
-            fixture.CorpusEditor.Rename(meeting, "la daily del equipo"));
+            fixture.Editor.Rename(meeting, "la daily del equipo"));
 
         context.Meetings.AsNoTracking().Single().Title.ShouldBe("la daily");
     }
@@ -66,7 +66,7 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
+        var human = new CorpusEditingFixture(context, corpus.Root).Editor;
 
         human.Add("Ada");
 
@@ -78,7 +78,7 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
+        var human = new CorpusEditingFixture(context, corpus.Root).Editor;
 
         human.SetMe("Ada");
 
@@ -91,7 +91,7 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
+        var human = new CorpusEditingFixture(context, corpus.Root).Editor;
 
         human.SetMe("  Ada Lovelace  ").DisplayName.ShouldBe("Ada Lovelace");
     }
@@ -101,7 +101,7 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
+        var human = new CorpusEditingFixture(context, corpus.Root).Editor;
 
         Both(context, human);
 
@@ -113,7 +113,7 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
+        var human = new CorpusEditingFixture(context, corpus.Root).Editor;
 
         Both(context, human);
         human.SetMe("Ada Lovelace");
@@ -122,7 +122,7 @@ public class CorpusEditorTests
         human.Me()!.DisplayName.ShouldBe("Ada Lovelace");
     }
 
-    private static void Both(CorpusDbContext context, CorpusEditor human)
+    private static void Both(CorpusDbContext context, TestCorpusEditor human)
     {
         foreach (var person in new[] { human.Add("Ada"), human.Add("Jo") })
         {
@@ -137,8 +137,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("la daily");
         var first = human.SetMe("Adam");
@@ -157,8 +157,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("la daily");
         var ada = human.SetMe("Ada");
@@ -179,8 +179,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("la daily");
         human.Add("Ada");
@@ -194,8 +194,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("la de a tres");
         human.SetMe("Ada");
@@ -211,8 +211,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("una importada");
         human.SetMe("Ada");
@@ -228,8 +228,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("la daily");
         human.SetMe("Ada");
@@ -257,8 +257,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("una reunion");
         var ada = human.Add("Ada");
@@ -277,8 +277,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("una reunion");
         var ada = human.Add("Ada");
@@ -297,8 +297,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("la daily");
         fixture.Spoke(meeting, ordinal: 0, AudioChannel.Microphone);
@@ -319,8 +319,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var rendered = fixture.Meeting("la que se re-renderiza");
         var untouched = fixture.Meeting("la otra");
@@ -341,8 +341,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("un 1:1");
         var jo = human.Add("Jo");
@@ -362,8 +362,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("dos proyectos");
         var techsed = human.Root(NodeKind.Organization, "TechSed");
@@ -386,8 +386,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var meeting = fixture.Meeting("una reunion");
         var person = human.Add("Ada L.");
@@ -410,8 +410,8 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new CorpusEditorFixture(context, corpus.Root);
-        var human = fixture.CorpusEditor;
+        var fixture = new CorpusEditingFixture(context, corpus.Root);
+        var human = fixture.Editor;
 
         var techsed = human.Root(NodeKind.Organization, "Techsedd");
         var coati = human.Under(techsed, NodeKind.Initiative, "Coaty");
@@ -446,7 +446,7 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
+        var human = new CorpusEditingFixture(context, corpus.Root).Editor;
 
         var techsed = human.Root(NodeKind.Organization, "Techsedd");
         var ada = human.Add("Ada");
@@ -467,7 +467,7 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
+        var human = new CorpusEditingFixture(context, corpus.Root).Editor;
 
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var ada = human.Add("Ada");
@@ -488,7 +488,7 @@ public class CorpusEditorTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
+        var human = new CorpusEditingFixture(context, corpus.Root).Editor;
 
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var mistyped = human.Root(NodeKind.Organization, "Techsedd");
@@ -510,7 +510,7 @@ public class CorpusEditorTests
 
 }
 
-internal sealed class CorpusEditorFixture
+internal sealed class CorpusEditingFixture
 {
     public static readonly UtcTimestamp Interviewed = On(2025, 3, 4);
 
@@ -522,16 +522,16 @@ internal sealed class CorpusEditorFixture
 
     private readonly CorpusDbContext _context;
 
-    public CorpusEditorFixture(CorpusDbContext context, DirectoryInfo root)
+    public CorpusEditingFixture(CorpusDbContext context, DirectoryInfo root)
     {
         _context = context;
         Clock = new SteppedClock(Now.Value);
-        CorpusEditor = new CorpusEditor(context, Clock);
+        Editor = new TestCorpusEditor(context, Clock);
     }
 
     public SteppedClock Clock { get; }
 
-    public CorpusEditor CorpusEditor { get; }
+    public TestCorpusEditor Editor { get; }
 
     public Meeting Meeting(string title)
     {

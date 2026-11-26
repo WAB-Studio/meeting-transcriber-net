@@ -23,7 +23,7 @@ public class RerendererTests
         MeetingRows.Extracted(context, meeting, When, accepted: When, "lo que se dijo");
 
         var spoken = context.Utterances.First(turn => turn.MeetingId == meeting);
-        var human = new CorpusEditor(context, When);
+        var human = new TestCorpusEditor(context, When);
         var somebody = human.Add("Renata");
         human.Assign(meeting, spoken.SpeakerLabel, somebody);
 

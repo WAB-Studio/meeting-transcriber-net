@@ -219,7 +219,7 @@ public class PendingRendersTests
 
         using (var context = corpus.Open())
         {
-            var human = new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)));
+            var human = new TestCorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)));
             renata = human.Add("Renata");
             human.Assign(meeting, label, renata);
         }
@@ -229,7 +229,7 @@ public class PendingRendersTests
 
         using (var context = corpus.Open())
         {
-            new CorpusEditor(context, UtcTimestamp.From(start.AddHours(2))).Rename(renata, "Renata Corregida");
+            new TestCorpusEditor(context, UtcTimestamp.From(start.AddHours(2))).Rename(renata, "Renata Corregida");
         }
 
         var caught = PendingRenders.RenderAll(corpus.Root, new AClock(start.AddHours(3)));
@@ -252,7 +252,7 @@ public class PendingRendersTests
 
         using (var context = corpus.Open())
         {
-            new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
+            new TestCorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
                 .Correct(word, "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 
@@ -273,7 +273,7 @@ public class PendingRendersTests
 
         using (var context = corpus.Open())
         {
-            new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
+            new TestCorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
                 .Correct("zzzquux", "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 
@@ -290,7 +290,7 @@ public class PendingRendersTests
 
         using (var context = corpus.Open())
         {
-            var human = new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)));
+            var human = new TestCorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)));
             var elsewhere = human.Root(NodeKind.Organization, "Otra");
             human.Correct(word, "Corregida", TerminologyMatchMode.IgnoreCase, elsewhere);
         }
@@ -314,7 +314,7 @@ public class PendingRendersTests
 
         using (var context = corpus.Open())
         {
-            new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
+            new TestCorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
                 .Correct("zorvexal", "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 
@@ -349,7 +349,7 @@ public class PendingRendersTests
 
         using (var context = corpus.Open())
         {
-            new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
+            new TestCorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
                 .Correct(word, "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 
