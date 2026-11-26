@@ -24,6 +24,8 @@ public sealed class DialogService : IDialogService
             PrimaryButtonText = confirm,
             CloseButtonText = cancel,
             XamlRoot = root.XamlRoot,
+
+            // A dialog is hosted apart from the themed content, so it is told the theme it opens over.
             RequestedTheme = root.ActualTheme,
         };
 

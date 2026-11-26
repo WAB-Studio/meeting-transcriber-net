@@ -6,6 +6,7 @@
 
     <Application.Resources>
         <ResourceDictionary>
+            <!-- Theme.xaml after the platform's: its styles are BasedOn the platform's and resolve against nothing otherwise. -->
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <ResourceDictionary Source="ms-appx:///Styles/Theme.xaml" />

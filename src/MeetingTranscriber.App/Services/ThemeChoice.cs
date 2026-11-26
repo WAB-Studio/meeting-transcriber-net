@@ -9,15 +9,9 @@ public enum AppTheme
     Dark = 3,
 }
 
-public sealed class ThemeChoice
+public sealed class ThemeChoice(FileInfo location)
 {
-    public ThemeChoice(FileInfo location)
-    {
-        ArgumentNullException.ThrowIfNull(location);
-        Location = location;
-    }
-
-    public FileInfo Location { get; }
+    public FileInfo Location { get; } = location;
 
     public static ThemeChoice OfThisUser() => new(new FileInfo(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -39,18 +33,10 @@ public sealed class ThemeChoice
     public void Write(AppTheme theme)
     {
         Location.Directory?.Create();
-        File.WriteAllText(Location.FullName, Tag(theme));
+        File.WriteAllText(Location.FullName, theme.ToString().ToLowerInvariant());
     }
 
-    public static string Tag(AppTheme theme) => theme switch
-    {
-        AppTheme.System => "system",
-        AppTheme.Light => "light",
-        AppTheme.Dark => "dark",
-        _ => throw new ArgumentOutOfRangeException(nameof(theme)),
-    };
-
-    public static AppTheme Parse(string? stored) => stored?.Trim().ToLowerInvariant() switch
+    private static AppTheme Parse(string stored) => stored.Trim().ToLowerInvariant() switch
     {
         "light" => AppTheme.Light,
         "dark" => AppTheme.Dark,

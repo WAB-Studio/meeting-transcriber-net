@@ -63,12 +63,8 @@ public sealed class NavigationService : INavigationService
     private void OnNavigated(object sender, NavigationEventArgs e)
     {
         _current?.OnNavigatedFrom(e.NavigationMode == NavigationMode.Back);
-        _current = (e.Content as FrameworkElement)?.DataContext as INavigationAware;
-        _current?.OnNavigatedTo(e.Parameter);
-
-        if (_current is not null)
-        {
-            Navigated?.Invoke(this, _current.GetType());
-        }
+        _current = (INavigationAware)((FrameworkElement)e.Content).DataContext;
+        _current.OnNavigatedTo(e.Parameter);
+        Navigated?.Invoke(this, _current.GetType());
     }
 }

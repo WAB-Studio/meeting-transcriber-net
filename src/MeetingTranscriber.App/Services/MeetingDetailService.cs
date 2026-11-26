@@ -13,11 +13,10 @@ public sealed record MeetingDetail(
     IReadOnlyList<MarkedTurn> Turns,
     IReadOnlySet<MeetingPart> Removable);
 
-public sealed class MeetingDetailService(TimeProvider clock)
+public sealed class MeetingDetailService(TimeProvider clock) : IMeetingDetailService
 {
-    public MeetingDetail Read(DirectoryInfo root, Guid meeting)
+    public MeetingDetail Read(DirectoryInfo root, Guid meeting) => Open(root, context =>
     {
-        using var context = CorpusDatabase.Open(root);
         var read = new MeetingRepository(context, clock).Of(meeting);
         var removal = new MeetingRemoval(context, Now());
 
@@ -27,31 +26,25 @@ public sealed class MeetingDetailService(TimeProvider clock)
             new MeetingSpeakerRepository(context, clock).Heard(meeting),
             read.Progress.Stage is MeetingStage.Transcribed or MeetingStage.Summarised ? MeetingRenderer.AsReadMarked(context, meeting) : [],
             Enum.GetValues<MeetingPart>().Where(part => removal.WhyNot(meeting, part) is null).ToHashSet());
-    }
-
-    public MeetingProgress Work(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingJobs(context, clock).On(meeting));
-
-    public void Take(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingJobs(context, clock).Take(meeting));
-
-    public void Decline(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingJobs(context, clock).Decline(meeting));
-
-    public void SummariseAgain(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingJobs(context, clock).SummariseAgain(meeting));
-
-    public void StopSummary(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingJobs(context, clock).StopSummary(meeting));
-
-    public void Name(DirectoryInfo root, Guid meeting, string title) => Write(root, context =>
-    {
-        new MeetingRepository(context, clock).Name(meeting, title);
-        return true;
     });
 
-    public void ShowSummary(DirectoryInfo root, Guid meeting, Guid run) => Write(root, context =>
-    {
-        new MeetingRepository(context, clock).ShowSummary(meeting, run);
-        return true;
-    });
+    public MeetingProgress Work(DirectoryInfo root, Guid meeting) => Open(root, context => new MeetingJobs(context, clock).On(meeting));
 
-    public RemovalRefusal? Remove(DirectoryInfo root, Guid meeting, MeetingPart part) => Write(root, context =>
+    // Queues the next stage: a transcription sends the audio to Deepgram and spends credits.
+    public void Take(DirectoryInfo root, Guid meeting) => Open(root, context => new MeetingJobs(context, clock).Take(meeting));
+
+    public void Decline(DirectoryInfo root, Guid meeting) => Open(root, context => new MeetingJobs(context, clock).Decline(meeting));
+
+    public void SummariseAgain(DirectoryInfo root, Guid meeting) => Open(root, context => new MeetingJobs(context, clock).SummariseAgain(meeting));
+
+    public void StopSummary(DirectoryInfo root, Guid meeting) => Open(root, context => new MeetingJobs(context, clock).StopSummary(meeting));
+
+    public void Name(DirectoryInfo root, Guid meeting, string title) => Open(root, context => new MeetingRepository(context, clock).Name(meeting, title));
+
+    public void ShowSummary(DirectoryInfo root, Guid meeting, Guid run) => Open(root, context => new MeetingRepository(context, clock).ShowSummary(meeting, run));
+
+    // Deletes files from the corpus, the paid transcript among them; WhyNot refuses while work is under way.
+    public RemovalRefusal? Remove(DirectoryInfo root, Guid meeting, MeetingPart part) => Open(root, context =>
     {
         var removal = new MeetingRemoval(context, Now());
 
@@ -64,7 +57,7 @@ public sealed class MeetingDetailService(TimeProvider clock)
         return (RemovalRefusal?)null;
     });
 
-    public void Archive(DirectoryInfo root, Guid meeting, bool archiving) => Write(root, context =>
+    public void Archive(DirectoryInfo root, Guid meeting, bool archiving) => Open(root, context =>
     {
         var removal = new MeetingRemoval(context, Now());
 
@@ -76,15 +69,19 @@ public sealed class MeetingDetailService(TimeProvider clock)
         {
             removal.PutBack(meeting);
         }
-
-        return true;
     });
 
     private UtcTimestamp Now() => UtcTimestamp.From(clock.GetUtcNow());
 
-    private static T Write<T>(DirectoryInfo root, Func<CorpusDbContext, T> write)
+    private static T Open<T>(DirectoryInfo root, Func<CorpusDbContext, T> read)
     {
         using var context = CorpusDatabase.Open(root);
-        return write(context);
+        return read(context);
+    }
+
+    private static void Open(DirectoryInfo root, Action<CorpusDbContext> write)
+    {
+        using var context = CorpusDatabase.Open(root);
+        write(context);
     }
 }

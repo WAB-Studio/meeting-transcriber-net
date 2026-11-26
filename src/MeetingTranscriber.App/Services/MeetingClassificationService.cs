@@ -4,7 +4,7 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.App.Services;
 
-public sealed class MeetingClassificationService(TimeProvider clock)
+public sealed class MeetingClassificationService(TimeProvider clock) : IMeetingClassificationService
 {
     public MeetingClassification Read(DirectoryInfo root, Guid meeting)
     {

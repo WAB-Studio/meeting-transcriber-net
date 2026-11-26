@@ -1,8 +1,8 @@
-using MeetingTranscriber.Recording.Recovery;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Recovery;
 
 namespace MeetingTranscriber.App.Services;
 
@@ -11,7 +11,7 @@ public sealed record MeetingList(IReadOnlyList<MeetingWithProgress> Meetings, IR
     public static MeetingList Empty { get; } = new([], []);
 }
 
-public sealed class MeetingListService(TimeProvider clock)
+public sealed class MeetingListService(TimeProvider clock) : IMeetingListService
 {
     public MeetingList? Read(DirectoryInfo root)
     {
@@ -35,10 +35,15 @@ public sealed class MeetingListService(TimeProvider clock)
         return MeetingSearch.Find(context, typed);
     }
 
+    public MeetingsWatch Watch(DirectoryInfo root) => new(root, clock);
+
+    // Queues the next stage: a transcription sends the audio to Deepgram and spends credits.
     public void Take(DirectoryInfo root, Guid meeting) => Work(root, work => work.Take(meeting));
 
     public void Decline(DirectoryInfo root, Guid meeting) => Work(root, work => work.Decline(meeting));
 
+    // Sends again what stopped on a person, including a transcription a restart found running,
+    // which Deepgram may already have charged once.
     public void TryAgain(DirectoryInfo root, Guid meeting) => Work(root, work => work.TryAgain(meeting));
 
     public bool Discard(DirectoryInfo root, string folder)

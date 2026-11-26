@@ -6,7 +6,7 @@ using Microsoft.Windows.Globalization;
 
 namespace MeetingTranscriber.App.Services;
 
-public sealed class LanguageService(IMessenger messenger)
+public sealed class LanguageService(IMessenger messenger) : ILanguageService
 {
     private static readonly string[] Tags = ["es-ES", "en-US"];
 
@@ -21,6 +21,8 @@ public sealed class LanguageService(IMessenger messenger)
         ResourceExtensions.Reload();
     }
 
+    // A picker set to the current language is not somebody choosing: taking it for a choice would
+    // write an override on every open, and the app would never follow Windows' language again.
     public void Choose(int index)
     {
         if (index < 0 || index == CurrentIndex)

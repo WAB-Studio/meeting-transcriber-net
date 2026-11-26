@@ -4,7 +4,7 @@ using MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
 namespace MeetingTranscriber.App.Services;
 
-public sealed class ClaudeCodeService(ApplicationHome home)
+public sealed class ClaudeCodeService(ApplicationHome home) : IClaudeCodeService
 {
     public FileInfo? Executable() => ClaudeCodeExecutable.Find(home.ClaudeCode.Chosen(), Environment.GetEnvironmentVariable("PATH"));
 

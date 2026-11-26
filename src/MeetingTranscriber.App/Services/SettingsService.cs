@@ -11,7 +11,7 @@ public sealed record CorpusPreferences(PostRecordingAction PostRecordingAction, 
     public static readonly CorpusPreferences Default = new(PostRecordingAction.DoNothing, SummaryModel.Sonnet, SummaryEffort.High, string.Empty, null);
 }
 
-public sealed class SettingsService(TimeProvider clock)
+public sealed class SettingsService(ApplicationHome home, TimeProvider clock) : ISettingsService
 {
     private readonly SemaphoreSlim _writes = new(1, 1);
 
@@ -45,6 +45,15 @@ public sealed class SettingsService(TimeProvider clock)
             return false;
         }
     }
+
+    public bool HoldsACorpus(DirectoryInfo root) => CorpusDatabase.HoldsACorpus(root);
+
+    public CorpusFolder Inspect(DirectoryInfo folder) => CorpusLocation.Inspect(folder);
+
+    public Task ChooseCorpusAsync(DirectoryInfo folder) => Task.Run(() => home.Corpus.Choose(folder));
+
+    // The copy is proven whole before the setting points at it; until then the old corpus stays the one in use.
+    public Task MoveCorpusAsync(DirectoryInfo from, DirectoryInfo to) => Task.Run(() => CorpusMove.Copy(from, to, () => home.Corpus.Choose(to)));
 
     public Task SaveAsync(DirectoryInfo root, Action<CorpusSettings, UtcTimestamp> write) =>
         WriteAsync(root, context => write(new CorpusSettings(context), Now()));

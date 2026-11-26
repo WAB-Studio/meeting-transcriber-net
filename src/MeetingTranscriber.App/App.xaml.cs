@@ -1,11 +1,9 @@
-using System.Globalization;
-
 using CommunityToolkit.Mvvm.Messaging;
 
-using MeetingTranscriber.Recording.Recorder;
-using MeetingTranscriber.Recording.Editing;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Editing;
+using MeetingTranscriber.Recording.Recorder;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -27,9 +25,8 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, thrown) => Crashes.Write("TaskScheduler.UnobservedTaskException", thrown.Exception, TimeProvider.System.GetUtcNow());
 
         var messenger = GetService<IMessenger>();
-        messenger.Register<App, LanguageChosen>(this, (app, _) => app.OnLanguageChosen());
-        messenger.Register<App, CorpusChosen>(this, (app, _) => app.OpenTheCorpus());
-        messenger.Register<App, MeetingsMoved>(this, (app, moved) => app.OnMeetingsMoved(moved));
+        messenger.Register<App, LanguageChosen>(this, (_, _) => OnLanguageChosen());
+        messenger.Register<App, CorpusChanged>(this, (_, changed) => _ = OnCorpusChangedAsync(changed));
     }
 
     public static string IconPath { get; } = Path.Combine(AppContext.BaseDirectory, "Assets", "MeetingTranscriber.ico");
@@ -40,8 +37,6 @@ public partial class App : Application
 
     public static CrashRecord Crashes => GetService<CrashRecord>();
 
-    private static AppSession Session => GetService<AppSession>();
-
     private static IHost CreateHost()
     {
         var builder = Host.CreateApplicationBuilder();
@@ -50,38 +45,41 @@ public partial class App : Application
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<AppSession>();
-        services.AddSingleton<LanguageService>();
-        services.AddSingleton<INavigationService, NavigationService>();
-        services.AddSingleton<IDialogService, DialogService>();
-        services.AddSingleton<JobRunnerService>();
-        services.AddSingleton<PersonDirectory>();
-        services.AddSingleton<NodeRepository>();
-        services.AddSingleton<CorrectionService>();
-        services.AddSingleton<SpeakerNamingService>();
-        services.AddSingleton<MeetingClassificationService>();
-        services.AddSingleton<MeetingListService>();
-        services.AddSingleton<MeetingDetailService>();
-        services.AddSingleton<SettingsService>();
-        services.AddSingleton<ClaudeCodeService>();
-        services.AddSingleton<DeepgramTranscriptionService>();
-        services.AddSingleton<PickerService>();
-        services.AddTransient<RecordingService>();
-        services.AddTransient<ShellViewModel>();
-        services.AddTransient<SettingsViewModel>();
-        services.AddTransient<MeetingListViewModel>();
-        services.AddTransient<MeetingDetailViewModel>();
-        services.AddTransient<PlayerViewModel>();
-        services.AddTransient<MeetingClassificationViewModel>();
-        services.AddTransient<AddPersonDialogViewModel>();
-        services.AddTransient<NodeDetailViewModel>();
-        services.AddTransient<CorrectionsViewModel>();
-        services.AddTransient<SpeakerNamesViewModel>();
-        services.AddTransient<RecorderViewModel>();
         services.AddSingleton(_ => ApplicationHome.FromLaunch(LaunchLine()));
         services.AddSingleton(_ => CrashRecord.OfThisUser());
         services.AddSingleton(_ => ThemeChoice.OfThisUser());
         services.AddSingleton(_ => SourceChoiceStore.OfThisUser());
         services.AddSingleton(_ => DeepgramKey.OfThisInstall());
+        services.AddSingleton<DeepgramTranscriptionService>();
+        services.AddSingleton<PersonDirectory>();
+        services.AddSingleton<NodeRepository>();
+        services.AddSingleton<CorrectionService>();
+        services.AddSingleton<SpeakerNamingService>();
+
+        services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<ILanguageService, LanguageService>();
+        services.AddSingleton<IThemeService, ThemeService>();
+        services.AddSingleton<IPickerService, PickerService>();
+        services.AddSingleton<IJobRunnerService, JobRunnerService>();
+        services.AddSingleton<IClaudeCodeService, ClaudeCodeService>();
+        services.AddSingleton<ISettingsService, SettingsService>();
+        services.AddSingleton<IMeetingListService, MeetingListService>();
+        services.AddSingleton<IMeetingDetailService, MeetingDetailService>();
+        services.AddSingleton<IMeetingClassificationService, MeetingClassificationService>();
+        services.AddTransient<IRecordingService, RecordingService>();
+
+        services.AddTransient<ShellViewModel>();
+        services.AddTransient<RecorderViewModel>();
+        services.AddTransient<MeetingListViewModel>();
+        services.AddTransient<MeetingDetailViewModel>();
+        services.AddTransient<PlayerViewModel>();
+        services.AddTransient<NodeDetailViewModel>();
+        services.AddTransient<MeetingClassificationViewModel>();
+        services.AddTransient<AddPersonDialogViewModel>();
+        services.AddTransient<SpeakerNamesViewModel>();
+        services.AddTransient<CorrectionsViewModel>();
+        services.AddTransient<SettingsViewModel>();
 
         return builder.Build();
     }
@@ -99,9 +97,10 @@ public partial class App : Application
         OpenTheCorpus();
     }
 
-    private void OpenTheCorpus()
+    // Opens whichever corpus the setting names, in a new window, and starts the job runner over it.
+    private static void OpenTheCorpus()
     {
-        var corpus = Session.Corpus = GetService<ApplicationHome>().Corpus.Resolve();
+        var corpus = GetService<AppSession>().Corpus = GetService<ApplicationHome>().Corpus.Resolve();
         string? refused = null;
 
         if (corpus.Folder is { } folder)
@@ -120,17 +119,18 @@ public partial class App : Application
 
         if (refused is not null)
         {
-            Report("Common_ThatDidNotGoThrough".GetLocalized(), refused);
+            Report("Common_ThatDidNotGoThrough".GetLocalized(refused));
         }
 
-        GetService<JobRunnerService>().Start();
+        GetService<IJobRunnerService>().Start();
     }
 
-    private async void OnMeetingsMoved(MeetingsMoved moved)
+    // After a move the new copy is already the one in use; the old one goes only if asked.
+    private static async Task OnCorpusChangedAsync(CorpusChanged changed)
     {
         OpenTheCorpus();
 
-        if (!moved.RemoveTheOld)
+        if (changed.OldCopyToRemove is not { } moved)
         {
             return;
         }
@@ -153,9 +153,11 @@ public partial class App : Application
         closing?.Close();
     }
 
-    private void OnLanguageChosen()
+    // Text read through x:Uid is resolved once, when a page is built, so a new language takes a new
+    // window. Not while recording: the recorder lives in the window and closing it would end the meeting.
+    private static void OnLanguageChosen()
     {
-        if (!Session.IsRecording)
+        if (!GetService<AppSession>().IsRecording)
         {
             OpenTheWindow();
         }
@@ -163,6 +165,5 @@ public partial class App : Application
         GetService<INavigationService>().NavigateTo<SettingsViewModel>();
     }
 
-    private static void Report(string text, params object?[] values) =>
-        GetService<IMessenger>().Send(new ReportRequest(string.Format(CultureInfo.CurrentCulture, text, values)));
+    private static void Report(string line) => GetService<IMessenger>().Send(new ReportRequest(line));
 }

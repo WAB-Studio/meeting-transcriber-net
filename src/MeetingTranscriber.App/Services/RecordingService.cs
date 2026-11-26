@@ -1,17 +1,16 @@
-using MeetingTranscriber.Recording.Recorder;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Audio.Devices;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
-using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Recorder;
 
 using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.App.Services;
 
-public sealed class RecordingService(AppSession session, SourceChoiceStore kept, TimeProvider clock) : IDisposable
+public sealed class RecordingService(AppSession session, SourceChoiceStore kept, TimeProvider clock) : IRecordingService
 {
     private CorpusDbContext? _context;
 
@@ -35,8 +34,7 @@ public sealed class RecordingService(AppSession session, SourceChoiceStore kept,
             .ThenBy(program => program.Process.Id),
     ];
 
-    public SourcePreview Listen(AudioDevice? microphone, RecorderSource? source) =>
-        SourcePreview.Open(microphone, source);
+    public SourcePreview Listen(AudioDevice? microphone, RecorderSource? source) => SourcePreview.Open(microphone, source);
 
     public LastSources? LastChosen() => kept.Read();
 
@@ -61,9 +59,11 @@ public sealed class RecordingService(AppSession session, SourceChoiceStore kept,
             .FirstOrDefault();
     }
 
+    // Opens the meeting and both captures: channel 0 is the loopback (the whole machine, or the
+    // one program followed), channel 1 the microphone. The context stays open until StopAsync.
     public async Task StartAsync(string spoken, AudioDevice microphone, AudioProcess? follow)
     {
-        var folder = session.Corpus?.Folder ?? throw new InvalidOperationException("There is no corpus to record into.");
+        var folder = session.Corpus!.Folder!;
 
         (_context, Current) = await Task.Run(() =>
         {
@@ -82,12 +82,11 @@ public sealed class RecordingService(AppSession session, SourceChoiceStore kept,
         });
     }
 
+    // Lets both sources go and saves the audio of both channels into the meeting.
     public async Task StopAsync(IProgress<SavingWork> told)
     {
-        if (Current is not { } recording || _context is not { } context)
-        {
-            return;
-        }
+        var recording = Current!;
+        var context = _context!;
 
         try
         {

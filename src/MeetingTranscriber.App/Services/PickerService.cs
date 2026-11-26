@@ -3,7 +3,7 @@ using Microsoft.Windows.Storage.Pickers;
 
 namespace MeetingTranscriber.App.Services;
 
-public sealed class PickerService
+public sealed class PickerService : IPickerService
 {
     private static WindowId Window => App.MainWindow.AppWindow.Id;
 

@@ -13,11 +13,7 @@ public sealed class CrashRecord
     private readonly object _gate = new();
     private Exception? _last;
 
-    public CrashRecord(FileInfo location)
-    {
-        ArgumentNullException.ThrowIfNull(location);
-        Location = location;
-    }
+    public CrashRecord(FileInfo location) => Location = location;
 
     public FileInfo Location { get; }
 
@@ -26,11 +22,10 @@ public sealed class CrashRecord
         "MeetingTranscriber",
         FileName)));
 
+    // A file of its own, because the report Windows keeps of a crash names a native module and
+    // none of this application's lines. Writing it must never throw on the way down.
     public void Write(string where, Exception exception, DateTimeOffset at)
     {
-        ArgumentNullException.ThrowIfNull(where);
-        ArgumentNullException.ThrowIfNull(exception);
-
         try
         {
             lock (_gate)
@@ -59,8 +54,6 @@ public sealed class CrashRecord
 
     public void Guard(string where, Action body)
     {
-        ArgumentNullException.ThrowIfNull(body);
-
         try
         {
             body();
@@ -77,7 +70,7 @@ public sealed class CrashRecord
         return false;
     }
 
-    public static string Entry(string where, Exception exception, DateTimeOffset at)
+    private static string Entry(string where, Exception exception, DateTimeOffset at)
     {
         var text = new System.Text.StringBuilder()
             .Append(at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture))
