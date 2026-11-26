@@ -20,24 +20,24 @@ public enum CorpusMoveRefusal
     ARecordingWaits,
 }
 
-public sealed class CorpusMoveRefused(CorpusMoveRefusal refusal)
+public sealed class CorpusMoveException(CorpusMoveRefusal refusal)
     : Exception($"The corpus was not moved: {refusal}.")
 {
     public CorpusMoveRefusal Refusal { get; } = refusal;
 }
 
-public sealed record CorpusMoved(int Files, long Bytes);
+public sealed record CorpusMoveResult(int Files, long Bytes);
 
 public static class CorpusMove
 {
-    public static CorpusMoved Copy(
+    public static CorpusMoveResult Copy(
         DirectoryInfo from,
         DirectoryInfo to,
         CancellationToken stopping,
         Action? whenWhole = null,
         IReadOnlyList<string>? applicationData = null)
     {
-        EnsureItMayBeCopied(from, to, applicationData ?? CorpusLocation.ApplicationDataOfThisUser());
+        EnsureItMayBeCopied(from, to, applicationData ?? CorpusLocation.ApplicationDataFolders());
 
         try
         {
@@ -56,7 +56,7 @@ public static class CorpusMove
         }
     }
 
-    public static Task RemoveTheOldCopyAsync(DirectoryInfo from, DirectoryInfo to)
+    public static Task RemoveOldCopyAsync(DirectoryInfo from, DirectoryInfo to)
     {
         return Task.Run(() =>
         {
@@ -86,27 +86,27 @@ public static class CorpusMove
     {
         if (CorpusLocation.GoesWhenThePackageDoes(to.FullName, applicationData))
         {
-            throw new CorpusMoveRefused(CorpusMoveRefusal.GoesWhenThePackageDoes);
+            throw new CorpusMoveException(CorpusMoveRefusal.GoesWhenThePackageDoes);
         }
 
         if (!Directory.Exists(to.FullName) || Directory.EnumerateFileSystemEntries(to.FullName).Any())
         {
-            throw new CorpusMoveRefused(CorpusMoveRefusal.NotEmpty);
+            throw new CorpusMoveException(CorpusMoveRefusal.NotEmpty);
         }
 
         if (CorpusLocation.IsAtOrUnder(to.FullName, from.FullName))
         {
-            throw new CorpusMoveRefused(CorpusMoveRefusal.InsideTheOther);
+            throw new CorpusMoveException(CorpusMoveRefusal.InsideTheOther);
         }
 
         if (WorkIsInFlightIn(from))
         {
-            throw new CorpusMoveRefused(CorpusMoveRefusal.WorkPending);
+            throw new CorpusMoveException(CorpusMoveRefusal.WorkPending);
         }
 
         if (ARecordingWaitsIn(from))
         {
-            throw new CorpusMoveRefused(CorpusMoveRefusal.ARecordingWaits);
+            throw new CorpusMoveException(CorpusMoveRefusal.ARecordingWaits);
         }
     }
 
@@ -135,7 +135,7 @@ public static class CorpusMove
                     RecordingFiles.BeingRemovedPrefix, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static CorpusMoved Write(DirectoryInfo from, DirectoryInfo to, CancellationToken stopping)
+    private static CorpusMoveResult Write(DirectoryInfo from, DirectoryInfo to, CancellationToken stopping)
     {
         var database = CorpusDatabase.PathIn(to);
         BackUpTheDatabase(from, database);
@@ -162,7 +162,7 @@ public static class CorpusMove
             bytes += destination.Length;
         }
 
-        return new CorpusMoved(files, bytes);
+        return new CorpusMoveResult(files, bytes);
     }
 
     private static bool LeftBehind(string relative) =>

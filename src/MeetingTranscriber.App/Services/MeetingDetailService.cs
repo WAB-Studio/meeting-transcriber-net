@@ -7,7 +7,7 @@ using MeetingTranscriber.Processing.Rendering;
 namespace MeetingTranscriber.App.Services;
 
 public sealed record MeetingDetail(
-    MeetingAsRead Read,
+    MeetingSnapshot Read,
     IReadOnlyList<(MeetingNodeRole Role, NodePath Path)> Filing,
     SpeakerMap Voices,
     IReadOnlyList<MarkedTurn> Turns,
@@ -18,36 +18,36 @@ public sealed class MeetingDetailService(TimeProvider clock)
     public MeetingDetail Read(DirectoryInfo root, Guid meeting)
     {
         using var context = CorpusDatabase.Open(root);
-        var read = new MeetingReading(context, clock).Of(meeting);
+        var read = new MeetingRepository(context, clock).Of(meeting);
         var removal = new MeetingRemoval(context, Now());
 
         return new MeetingDetail(
             read,
             new MeetingClassificationRepository(context, clock).Filing(meeting),
-            new MeetingVoices(context, clock).Heard(meeting),
+            new MeetingSpeakerRepository(context, clock).Heard(meeting),
             read.Progress.Stage is MeetingStage.Transcribed or MeetingStage.Summarised ? MeetingRenderer.AsReadMarked(context, meeting) : [],
             Enum.GetValues<MeetingPart>().Where(part => removal.WhyNot(meeting, part) is null).ToHashSet());
     }
 
-    public MeetingProgress Work(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingWork(context, clock).On(meeting));
+    public MeetingProgress Work(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingJobs(context, clock).On(meeting));
 
-    public void Take(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingWork(context, clock).Take(meeting));
+    public void Take(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingJobs(context, clock).Take(meeting));
 
-    public void Decline(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingWork(context, clock).Decline(meeting));
+    public void Decline(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingJobs(context, clock).Decline(meeting));
 
-    public void SummariseAgain(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingWork(context, clock).SummariseAgain(meeting));
+    public void SummariseAgain(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingJobs(context, clock).SummariseAgain(meeting));
 
-    public void StopTheSummary(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingWork(context, clock).StopTheSummary(meeting));
+    public void StopSummary(DirectoryInfo root, Guid meeting) => Write(root, context => new MeetingJobs(context, clock).StopSummary(meeting));
 
     public void Name(DirectoryInfo root, Guid meeting, string title) => Write(root, context =>
     {
-        new MeetingReading(context, clock).Name(meeting, title);
+        new MeetingRepository(context, clock).Name(meeting, title);
         return true;
     });
 
     public void ShowSummary(DirectoryInfo root, Guid meeting, Guid run) => Write(root, context =>
     {
-        new MeetingReading(context, clock).ShowSummary(meeting, run);
+        new MeetingRepository(context, clock).ShowSummary(meeting, run);
         return true;
     });
 

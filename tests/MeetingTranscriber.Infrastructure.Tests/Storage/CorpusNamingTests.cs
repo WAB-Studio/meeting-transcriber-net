@@ -226,8 +226,8 @@ public partial class CorpusNamingTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
-        var person = new HumanLayerFixture(context, corpus.Root).HumanLayer.Add("Somebody");
-        person.CreatedAt = person.UpdatedAt = HumanLayerFixture.Interviewed;
+        var person = new CorpusEditorFixture(context, corpus.Root).CorpusEditor.Add("Somebody");
+        person.CreatedAt = person.UpdatedAt = CorpusEditorFixture.Interviewed;
 
         Should.Throw<InvalidOperationException>(() => context.SaveChanges());
     }

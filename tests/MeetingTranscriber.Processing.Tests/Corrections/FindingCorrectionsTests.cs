@@ -152,7 +152,7 @@ public class FindingCorrectionsTests
         FindingCorrections.Unprompted(context).Suspects.Select(suspect => suspect.Word)
             .ShouldBe(["nubeco"]);
 
-        new CorpusSettings(context).SayItIsRight("Nubeco", Later);
+        new CorpusSettings(context).AddCorrectSpelling("Nubeco", Later);
 
         FindingCorrections.Unprompted(context).Suspects.ShouldBeEmpty();
     }

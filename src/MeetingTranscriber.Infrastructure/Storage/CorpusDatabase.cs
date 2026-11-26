@@ -81,7 +81,7 @@ public static class CorpusDatabase
         return context;
     }
 
-    public static void BringUpToThisBuild(DirectoryInfo root)
+    public static void Migrate(DirectoryInfo root)
     {
         if (!HoldsACorpus(root))
         {

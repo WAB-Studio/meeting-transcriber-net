@@ -36,7 +36,7 @@ public class MeetingListQueryTests
         Add(context, AwaitingUser(unsettled.Id));
 
         heard.Forget();
-        var listed = new MeetingWork(context, Clock).Listed();
+        var listed = new MeetingJobs(context, Clock).Listed();
         var narrowed = heard.Reading("meetings");
 
         listed.Count.ShouldBe(OnTheList);

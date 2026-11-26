@@ -364,7 +364,7 @@
                                     Visibility="{x:Bind helpers:Ui.Shown(ViewModel.ActLabel), Mode=OneWay}" />
                                 <Button x:Uid="Meeting_Stop"
                                     Style="{StaticResource TakeTheStage}"
-                                    Command="{x:Bind ViewModel.StopTheSummaryCommand}"
+                                    Command="{x:Bind ViewModel.StopSummaryCommand}"
                                     Visibility="{x:Bind ViewModel.CanStop, Mode=OneWay}" />
                                 <Button x:Uid="Meeting_SummariseAgain"
                                     Style="{StaticResource TakeTheStage}"

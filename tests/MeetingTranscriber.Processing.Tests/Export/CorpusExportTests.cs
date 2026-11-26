@@ -59,7 +59,7 @@ public class CorpusExportTests
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context, corpus.Root, "el quati come", title: "Zoológico");
 
-        var human = new HumanLayer(context, Then);
+        var human = new CorpusEditor(context, Then);
         var zenobia = human.Add("Zenobia");
         human.Assign(meeting, MeetingRows.SpeakerLabel, zenobia);
         var correction = human.Correct("quati", "Coati");
@@ -75,7 +75,7 @@ public class CorpusExportTests
                 row.Context,
                 new Dictionary<string, string> { [MeetingRows.SpeakerLabel] = "Zenobia" },
                 [correction]),
-            new MeetingReading(context, TimeProvider.System).EveryTurn(meeting)).Markdown;
+            new MeetingRepository(context, TimeProvider.System).EveryTurn(meeting)).Markdown;
         DurableArtifact.WriteText(
             context, meeting, ArtifactKind.Transcript, CorpusFiles.PathFor(meeting, "transcript.md"), Then, own);
 
@@ -202,7 +202,7 @@ public class CorpusExportTests
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context, corpus.Root, "uno", title: "Con manos");
 
-        var human = new HumanLayer(context, Then);
+        var human = new CorpusEditor(context, Then);
         var node = human.Root(NodeKind.Organization, "Acme");
         human.Link(meeting, node, MeetingNodeRole.Counterpart);
         human.Describe(context.Meetings.First(row => row.Id == meeting), "Con manos", "la nota");
@@ -242,7 +242,7 @@ public class CorpusExportTests
         var laterOn = UtcTimestamp.From(Then.Value.AddHours(1));
         var newer = MeetingRows.Extracted(context, meeting, laterOn, accepted: laterOn, "el segundo");
 
-        new HumanLayer(context, UtcTimestamp.From(Then.Value.AddHours(2))).ShowSummary(meeting, older);
+        new CorpusEditor(context, UtcTimestamp.From(Then.Value.AddHours(2))).ShowSummary(meeting, older);
 
         var exported = CorpusExport.Into(
             context, destination.Folder.FullName, Ticks(ExportKind.HandCorrections), TimeZoneInfo.Utc, Now);
@@ -328,12 +328,12 @@ public class CorpusExportTests
         using var context = corpus.OpenMigrated();
         Recorded(context, corpus.Root, "uno");
 
-        new CorpusSettings(context).LastExportMade().ShouldBeNull();
+        new CorpusSettings(context).GetLastExport().ShouldBeNull();
 
         var exported = CorpusExport.Into(context, destination.Folder.FullName, Ticks(ExportKind.Audio, ExportKind.Summaries), TimeZoneInfo.Utc, Now);
 
         using var other = corpus.Open();
-        var last = new CorpusSettings(other).LastExportMade().ShouldNotBeNull();
+        var last = new CorpusSettings(other).GetLastExport().ShouldNotBeNull();
         last.At.ShouldBe(Now);
         last.Kinds.ShouldBe([ExportKind.Audio, ExportKind.Summaries]);
         last.Meetings.ShouldBe(1);
@@ -366,7 +366,7 @@ public class CorpusExportTests
         Should.Throw<InvalidOperationException>(() =>
             CorpusExport.Into(context, destination.Folder.FullName, Everything, TimeZoneInfo.Utc, Now));
 
-        new CorpusSettings(context).LastExportMade().ShouldBeNull();
+        new CorpusSettings(context).GetLastExport().ShouldBeNull();
         destination.Folder.GetDirectories().ShouldHaveSingleItem().Name.ShouldEndWith(CorpusExport.PartialSuffix);
     }
 

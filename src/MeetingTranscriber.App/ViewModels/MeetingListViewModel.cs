@@ -324,7 +324,7 @@ public sealed partial class MeetingListViewModel(
             : null;
     }
 
-    private MeetingRow MeetingRowFor(MeetingAndWork entry)
+    private MeetingRow MeetingRowFor(MeetingWithProgress entry)
     {
         var meeting = entry.Meeting.Id;
         var owed = entry.Owed;

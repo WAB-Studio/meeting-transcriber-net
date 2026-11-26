@@ -16,7 +16,7 @@ public sealed record NewMeeting(
     string? Title = null,
     string? Context = null);
 
-public sealed record ArrivedOn(
+public sealed record SourceFile(
     ArtifactKind Kind,
     string FileName,
     Action<Stream> Contents,
@@ -26,7 +26,7 @@ public sealed record ArrivedOn(
 public static class MeetingArchive
 {
     public static (Artifact Source, Artifact Card) New(
-        CorpusDbContext corpus, NewMeeting meeting, ArrivedOn source, UtcTimestamp now)
+        CorpusDbContext corpus, NewMeeting meeting, SourceFile source, UtcTimestamp now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(meeting.Language);
 
@@ -34,7 +34,7 @@ public static class MeetingArchive
     }
 
     public static (Artifact Source, Artifact Card) Onto(
-        CorpusDbContext corpus, Guid meetingId, ArrivedOn source, UtcTimestamp now)
+        CorpusDbContext corpus, Guid meetingId, SourceFile source, UtcTimestamp now)
     {
         return Filed(corpus, meetingId, null, source, now);
     }
@@ -43,7 +43,7 @@ public static class MeetingArchive
         CorpusDbContext corpus,
         Guid meetingId,
         NewMeeting? arriving,
-        ArrivedOn source,
+        SourceFile source,
         UtcTimestamp now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(source.Verb);

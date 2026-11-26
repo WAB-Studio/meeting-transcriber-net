@@ -108,7 +108,7 @@ public sealed class PreparedRecording : IDisposable
 /// <param name="Audio">The row describing the meeting's audio, hashed as it was written.</param>
 /// <param name="Length">How long the meeting turned out to be, pauses included.</param>
 /// <param name="Queued">
-/// What stopping actually set going: the work <c>MeetingWork</c> wrote a row for, and not what
+/// What stopping actually set going: the work <c>MeetingJobs</c> wrote a row for, and not what
 /// <see cref="WhatStoppingStarts"/> decided should be there. The two differ on the one path that
 /// matters — a finish run again over a meeting that already carries the job decides
 /// transcription and queues nothing — and both front ends say this line out loud to a person, so
@@ -574,11 +574,11 @@ public static class MeetingRecordings
         var audio = filed ?? adopted ?? staging!.Commit(now);
 
         // Inside the transaction and before `filing.Commit()`, so what a stop decided to queue moves
-        // with the audio rather than after it. `MeetingWork.On` works the stage out from the
+        // with the audio rather than after it. `MeetingJobs.On` works the stage out from the
         // meeting's artifacts, and the meeting is `MeetingStage.Recorded` only once the `Audio` row
         // exists — which is the line above — so this has to run after it: queued earlier,
-        // `TakeIfItIsOffered` answers null for every kind and nothing is ever queued, silently.
-        // `MeetingWork.TakeIfItIsOffered` now joins a transaction it finds already open rather than
+        // `TakeIfOffered` answers null for every kind and nothing is ever queued, silently.
+        // `MeetingJobs.TakeIfOffered` now joins a transaction it finds already open rather than
         // refusing it, which is what makes this safe: a machine that dies between the audio landing
         // and the job row being written used to leave a meeting recorded, playable and un-queued;
         // now the whole transaction goes back, and the price is a rollback over a file already
@@ -589,7 +589,7 @@ public static class MeetingRecordings
         // carries the moment the recording ended rather than the moment the write reached SQLite.
         // This method reads the machine's clock nowhere, and the constructor is what says so.
         var settled = new CorpusSettings(corpus).WhenARecordingEnds();
-        var work = new MeetingWork(corpus, now);
+        var work = new MeetingJobs(corpus, now);
         List<JobKind> started = [];
 
         foreach (var kind in WhatStoppingStarts.For(settled))
@@ -599,7 +599,7 @@ public static class MeetingRecordings
             // asked about is the case, and it must not die on its last line with the audio
             // committed — which is why the question is asked inside the transaction that answers
             // it and comes back as nothing rather than as a throw.
-            if (work.TakeIfItIsOffered(meeting.Id, kind) is not null)
+            if (work.TakeIfOffered(meeting.Id, kind) is not null)
             {
                 started.Add(kind);
             }

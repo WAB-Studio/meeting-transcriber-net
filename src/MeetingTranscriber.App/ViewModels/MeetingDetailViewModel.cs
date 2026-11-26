@@ -301,7 +301,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     private void Take() => Write((root, meeting) => _meetings.Take(root, meeting));
 
     [RelayCommand]
-    private void StopTheSummary() => Write((root, meeting) => _meetings.StopTheSummary(root, meeting));
+    private void StopSummary() => Write((root, meeting) => _meetings.StopSummary(root, meeting));
 
     [RelayCommand]
     private void SummariseAgain() => Write((root, meeting) => _meetings.SummariseAgain(root, meeting));
@@ -701,7 +701,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     [
         .. detail.Turns
             .Select(marked => marked.Turn)
-            .Where(turn => Math.Abs(turn.Ordinal - ordinal) <= MeetingReading.TurnsEitherSide)
+            .Where(turn => Math.Abs(turn.Ordinal - ordinal) <= MeetingRepository.TurnsEitherSide)
             .Select(turn => new SpokenLine(
                 DisplayFormatter.Beside(VoiceOf(detail, turn.SpeakerLabel), DisplayFormatter.Long(turn.Start)), turn.Text)),
     ];

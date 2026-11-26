@@ -32,7 +32,7 @@ public class NamingTheVoicesTests
         var somebody = Added(corpus, "Renata");
 
         var changed = new NamingTheVoices(TimeProvider.System).Save(
-            corpus.Root, meeting, [new VoiceAnswer(label, somebody)]);
+            corpus.Root, meeting, [new SpeakerChoice(label, somebody)]);
 
         changed.ShouldBe(1);
 
@@ -64,7 +64,7 @@ public class NamingTheVoicesTests
         }
 
         Should.Throw<RenderException>(() => new NamingTheVoices(TimeProvider.System).Save(
-            corpus.Root, meeting, [new VoiceAnswer(label, somebody)]));
+            corpus.Root, meeting, [new SpeakerChoice(label, somebody)]));
 
         using var reading = corpus.OpenMigrated();
         reading.SpeakerAssignments.ShouldBeEmpty();
@@ -76,7 +76,7 @@ public class NamingTheVoicesTests
         using var corpus = new TemporaryCorpus();
         var meeting = ARenderedVoiceMeeting.RenderedIn(corpus, When, out var label);
         var somebody = Added(corpus, "Renata");
-        new NamingTheVoices(TimeProvider.System).Save(corpus.Root, meeting, [new VoiceAnswer(label, somebody)]);
+        new NamingTheVoices(TimeProvider.System).Save(corpus.Root, meeting, [new SpeakerChoice(label, somebody)]);
 
         using (var context = corpus.OpenMigrated())
         {
@@ -85,7 +85,7 @@ public class NamingTheVoicesTests
         }
 
         var changed = new NamingTheVoices(TimeProvider.System).Save(
-            corpus.Root, meeting, [new VoiceAnswer(label, somebody)]);
+            corpus.Root, meeting, [new SpeakerChoice(label, somebody)]);
 
         changed.ShouldBe(0);
     }
@@ -93,6 +93,6 @@ public class NamingTheVoicesTests
     private static Guid Added(TemporaryCorpus corpus, string displayName)
     {
         using var context = corpus.OpenMigrated();
-        return new HumanLayer(context, When).Add(displayName).Id;
+        return new CorpusEditor(context, When).Add(displayName).Id;
     }
 }

@@ -106,7 +106,7 @@ public partial class App : Application
         {
             try
             {
-                CorpusDatabase.BringUpToThisBuild(folder);
+                CorpusDatabase.Migrate(folder);
             }
             catch (Exception stopped) when (ScreenFailures.Reportable(stopped))
             {
@@ -135,7 +135,7 @@ public partial class App : Application
 
         try
         {
-            await CorpusMove.RemoveTheOldCopyAsync(moved.From, moved.To);
+            await CorpusMove.RemoveOldCopyAsync(moved.From, moved.To);
         }
         catch (Exception stuck) when (ScreenFailures.Reportable(stuck))
         {

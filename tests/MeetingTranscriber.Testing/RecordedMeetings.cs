@@ -44,7 +44,7 @@ public static class RecordedMeetings
 
     public static Guid Started(CorpusDbContext context, Guid meeting, UtcTimestamp when)
     {
-        var job = new MeetingWork(context, when).Take(meeting);
+        var job = new MeetingJobs(context, when).Take(meeting);
         job.Start(when);
         context.SaveChanges();
 

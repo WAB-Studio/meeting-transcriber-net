@@ -416,7 +416,7 @@ public sealed class TranscribingAMeetingTests
         using (var context = corpus.OpenMigrated())
         {
             var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var job = new MeetingWork(context, When).Take(meeting);
+            var job = new MeetingJobs(context, When).Take(meeting);
             context.SaveChanges();
             jobId = job.Id;
         }
@@ -565,7 +565,7 @@ public sealed class TranscribingAMeetingTests
         run.FinishedAt.ShouldNotBeNull();
         run.ResponseArtifactId.ShouldBe(secondRow.Id);
 
-        new MeetingReading(reopened, TimeProvider.System).TranscribedFrom(meeting).ShouldBe(secondRow.Sha256);
+        new MeetingRepository(reopened, TimeProvider.System).TranscribedFrom(meeting).ShouldBe(secondRow.Sha256);
     }
 
     [Fact]
@@ -594,7 +594,7 @@ public sealed class TranscribingAMeetingTests
                 && row.RelativePath == CorpusFiles.PathFor(meeting, ResponseVersions.Named(2)))
             .Sha256;
 
-        new MeetingReading(reopened, TimeProvider.System).TranscribedFrom(meeting).ShouldBe(secondSha);
+        new MeetingRepository(reopened, TimeProvider.System).TranscribedFrom(meeting).ShouldBe(secondSha);
     }
 
     /// <summary>O-20260925-13. Goes red when the guard is removed: the exception escapes and the
@@ -669,7 +669,7 @@ public sealed class TranscribingAMeetingTests
                 && row.RelativePath == CorpusFiles.PathFor(meeting, ResponseVersions.Named(2)))
             .Sha256;
 
-        new MeetingReading(reopened, TimeProvider.System).TranscribedFrom(meeting).ShouldBe(secondSha);
+        new MeetingRepository(reopened, TimeProvider.System).TranscribedFrom(meeting).ShouldBe(secondSha);
     }
 
     private static (Guid Meeting, Guid Job) Queue(TemporaryCorpus corpus)
@@ -681,7 +681,7 @@ public sealed class TranscribingAMeetingTests
     }
 
     /// <summary>
-    /// A job queued directly rather than through <c>MeetingWork</c>, for a meeting that no longer
+    /// A job queued directly rather than through <c>MeetingJobs</c>, for a meeting that no longer
     /// offers <c>Transcribe</c> as its next stage — <c>MeetingRows.Transcribed</c>'s own shape.
     /// </summary>
     private static Guid QueueDirectly(CorpusDbContext context, Guid meeting)

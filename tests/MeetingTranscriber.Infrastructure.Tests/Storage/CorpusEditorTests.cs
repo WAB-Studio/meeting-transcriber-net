@@ -11,22 +11,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 
-public class HumanLayerTests
+public class CorpusEditorTests
 {
     [Fact]
     public void Every_table_of_the_human_layer_has_a_way_in()
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var organization = human.Root(NodeKind.Organization, "TechSed");
         var initiative = human.Under(organization, NodeKind.Initiative, "Coati");
         var ada = human.Add("Ada");
         var meeting = fixture.Meeting("la daily");
 
-        human.ThisIsMe(ada);
+        human.SetMe(ada);
         human.Join(ada, organization);
         human.Link(meeting.Id, initiative, MeetingNodeRole.WorkOf);
         human.Name(meeting.Id, ada, MeetingPersonRole.Attended);
@@ -69,13 +69,13 @@ public class HumanLayerTests
 
         using (var context = corpus.OpenMigrated())
         {
-            var fixture = new HumanLayerFixture(context, corpus.Root);
+            var fixture = new CorpusEditorFixture(context, corpus.Root);
             var meeting = fixture.Meeting("la daily");
             meetingId = meeting.Id;
-            var filed = MeetingManifest.Write(context, meeting.Id, HumanLayerFixture.Now);
+            var filed = MeetingManifest.Write(context, meeting.Id, CorpusEditorFixture.Now);
             MeetingManifest.Read(CorpusFiles.Locate(corpus.Root, filed.RelativePath)).Title.ShouldBe("la daily");
 
-            fixture.HumanLayer.Describe(meeting, "la daily del equipo", "arranca el sprint");
+            fixture.CorpusEditor.Describe(meeting, "la daily del equipo", "arranca el sprint");
 
             var manifest = context.Artifacts.Single(artifact => artifact.Kind == ArtifactKind.Manifest);
             manifest.Id.ShouldBe(filed.Id);
@@ -94,16 +94,16 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
         var meeting = fixture.Meeting("la daily");
-        var filed = MeetingManifest.Write(context, meeting.Id, HumanLayerFixture.Now);
+        var filed = MeetingManifest.Write(context, meeting.Id, CorpusEditorFixture.Now);
 
         var card = CorpusFiles.Locate(corpus.Root, filed.RelativePath);
         card.Delete();
         Directory.CreateDirectory(card.FullName);
 
         Should.Throw<UnauthorizedAccessException>(() =>
-            fixture.HumanLayer.Describe(meeting, "la daily del equipo", "arranca el sprint"));
+            fixture.CorpusEditor.Describe(meeting, "la daily del equipo", "arranca el sprint"));
 
         context.Meetings.AsNoTracking().Single().Title.ShouldBe("la daily");
     }
@@ -113,12 +113,12 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         var first = human.Add("Ada");
         var second = human.Add("Renata");
-        human.ThisIsMe(first);
-        human.ThisIsMe(second);
+        human.SetMe(first);
+        human.SetMe(second);
 
         context.People.Where(person => person.IsMe).Select(person => person.DisplayName)
             .ToArray()
@@ -130,11 +130,11 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         var ada = human.Add("Ada");
-        human.ThisIsMe(ada);
-        human.ThisIsMe(ada);
+        human.SetMe(ada);
+        human.SetMe(ada);
 
         context.People.Single(person => person.IsMe).Id.ShouldBe(ada.Id);
     }
@@ -144,7 +144,7 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         human.Add("Ada");
 
@@ -156,9 +156,9 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
-        human.ThisIsMe("Ada");
+        human.SetMe("Ada");
 
         human.Me()!.DisplayName.ShouldBe("Ada");
         context.People.Single().IsMe.ShouldBeTrue();
@@ -169,9 +169,9 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
-        human.ThisIsMe("  Ada Lovelace  ").DisplayName.ShouldBe("Ada Lovelace");
+        human.SetMe("  Ada Lovelace  ").DisplayName.ShouldBe("Ada Lovelace");
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         Both(context, human);
 
@@ -191,16 +191,16 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         Both(context, human);
-        human.ThisIsMe("Ada Lovelace");
+        human.SetMe("Ada Lovelace");
 
         context.People.Count(person => person.IsMe).ShouldBe(1);
         human.Me()!.DisplayName.ShouldBe("Ada Lovelace");
     }
 
-    private static void Both(CorpusDbContext context, HumanLayer human)
+    private static void Both(CorpusDbContext context, CorpusEditor human)
     {
         foreach (var person in new[] { human.Add("Ada"), human.Add("Jo") })
         {
@@ -215,14 +215,14 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("la daily");
-        var first = human.ThisIsMe("Adam");
+        var first = human.SetMe("Adam");
         human.Assign(meeting.Id, "ch1:speaker_0", first, SpeakerAssignmentSource.Channel);
 
-        var corrected = human.ThisIsMe("Ada");
+        var corrected = human.SetMe("Ada");
 
         corrected.Id.ShouldBe(first.Id);
         context.People.Count().ShouldBe(1);
@@ -237,9 +237,9 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
-        Should.Throw<ArgumentException>(() => human.ThisIsMe(blank));
+        Should.Throw<ArgumentException>(() => human.SetMe(blank));
         context.People.ShouldBeEmpty();
     }
 
@@ -248,13 +248,13 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("la daily");
-        var ada = human.ThisIsMe("Ada");
+        var ada = human.SetMe("Ada");
 
-        var settled = human.SettleTheMicrophone(meeting.Id, SourceProfile.Multichannel, Heard);
+        var settled = human.AssignMicrophone(meeting.Id, SourceProfile.Multichannel, Heard);
 
         settled!.SpeakerLabel.ShouldBe("ch1:speaker_0");
         settled.PersonId.ShouldBe(ada.Id);
@@ -270,13 +270,13 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("la daily");
         human.Add("Ada");
 
-        human.SettleTheMicrophone(meeting.Id, SourceProfile.Multichannel, Heard).ShouldBeNull();
+        human.AssignMicrophone(meeting.Id, SourceProfile.Multichannel, Heard).ShouldBeNull();
         context.SpeakerAssignments.ShouldBeEmpty();
     }
 
@@ -285,15 +285,15 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("la de a tres");
-        human.ThisIsMe("Ada");
+        human.SetMe("Ada");
 
         var shared = Heard.Append(Said(AudioChannel.Microphone, "ch1:speaker_1", "y yo tambien"));
 
-        human.SettleTheMicrophone(meeting.Id, SourceProfile.Multichannel, shared).ShouldBeNull();
+        human.AssignMicrophone(meeting.Id, SourceProfile.Multichannel, shared).ShouldBeNull();
         context.SpeakerAssignments.ShouldBeEmpty();
     }
 
@@ -302,15 +302,15 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("una importada");
-        human.ThisIsMe("Ada");
+        human.SetMe("Ada");
 
         var track = new[] { Said(channel: null, "speaker_0", "hola") };
 
-        human.SettleTheMicrophone(meeting.Id, SourceProfile.Diarize, track).ShouldBeNull();
+        human.AssignMicrophone(meeting.Id, SourceProfile.Diarize, track).ShouldBeNull();
         context.SpeakerAssignments.ShouldBeEmpty();
     }
 
@@ -319,15 +319,15 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("la daily");
-        human.ThisIsMe("Ada");
+        human.SetMe("Ada");
         var jo = human.Add("Jo");
         human.Assign(meeting.Id, "ch1:speaker_0", jo);
 
-        human.SettleTheMicrophone(meeting.Id, SourceProfile.Multichannel, Heard);
+        human.AssignMicrophone(meeting.Id, SourceProfile.Multichannel, Heard);
 
         var assignment = context.SpeakerAssignments.Single();
         assignment.PersonId.ShouldBe(jo.Id);
@@ -348,8 +348,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("una reunion");
         var ada = human.Add("Ada");
@@ -368,8 +368,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("una reunion");
         var ada = human.Add("Ada");
@@ -388,15 +388,15 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("la daily");
         fixture.Spoke(meeting, ordinal: 0, AudioChannel.Microphone);
         var settled = human.Assign(meeting.Id, fixture.LabelOf(AudioChannel.Microphone), human.Add("Ada"));
         human.Assign(meeting.Id, fixture.LabelOf(AudioChannel.Loopback), human.Add("Jo"));
 
-        human.ForgetVoicesNoTurnHas(meeting.Id).ShouldBe(1);
+        human.RemoveUnusedAssignments(meeting.Id).ShouldBe(1);
 
         var kept = context.SpeakerAssignments.AsNoTracking().ShouldHaveSingleItem();
         kept.SpeakerLabel.ShouldBe(fixture.LabelOf(AudioChannel.Microphone));
@@ -410,8 +410,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var rendered = fixture.Meeting("la que se re-renderiza");
         var untouched = fixture.Meeting("la otra");
@@ -422,7 +422,7 @@ public class HumanLayerTests
         human.Assign(rendered.Id, label, ada);
         human.Assign(untouched.Id, label, ada);
 
-        human.ForgetVoicesNoTurnHas(rendered.Id).ShouldBe(1);
+        human.RemoveUnusedAssignments(rendered.Id).ShouldBe(1);
 
         context.SpeakerAssignments.AsNoTracking().ShouldHaveSingleItem().MeetingId.ShouldBe(untouched.Id);
     }
@@ -432,8 +432,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("un 1:1");
         var jo = human.Add("Jo");
@@ -453,8 +453,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("dos proyectos");
         var techsed = human.Root(NodeKind.Organization, "TechSed");
@@ -477,21 +477,21 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var northwind = human.Root(NodeKind.Organization, "Northwind");
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var vikram = human.Add("Vikram");
 
         var was = human.Join(vikram, northwind);
-        human.Leave(was, HumanLayerFixture.Hired);
-        human.Join(vikram, techsed, from: HumanLayerFixture.Hired);
+        human.Leave(was, CorpusEditorFixture.Hired);
+        human.Join(vikram, techsed, from: CorpusEditorFixture.Hired);
 
         context.Affiliations.Count().ShouldBe(2);
         var spells = context.Affiliations.ToArray();
-        spells.Single(spell => spell.Held(HumanLayerFixture.Interviewed)).OrganizationId.ShouldBe(northwind.Id);
-        spells.Single(spell => spell.Held(HumanLayerFixture.Now)).OrganizationId.ShouldBe(techsed.Id);
+        spells.Single(spell => spell.Held(CorpusEditorFixture.Interviewed)).OrganizationId.ShouldBe(northwind.Id);
+        spells.Single(spell => spell.Held(CorpusEditorFixture.Now)).OrganizationId.ShouldBe(techsed.Id);
     }
 
     [Fact]
@@ -499,8 +499,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("una reunion");
         var node = human.Root(NodeKind.Organization, "TechSed");
@@ -519,7 +519,7 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         var correction = human.Correct("quati", "Coaty");
         human.Recorrect(correction, "Coati", TerminologyMatchMode.IgnoreCase);
@@ -539,8 +539,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("una reunion");
         var person = human.Add("Ada L.");
@@ -563,8 +563,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var techsed = human.Root(NodeKind.Organization, "Techsedd");
         var coati = human.Under(techsed, NodeKind.Initiative, "Coaty");
@@ -599,7 +599,7 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         var techsed = human.Root(NodeKind.Organization, "Techsedd");
         var ada = human.Add("Ada");
@@ -620,7 +620,7 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var ada = human.Add("Ada");
@@ -641,7 +641,7 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var mistyped = human.Root(NodeKind.Organization, "Techsedd");
@@ -666,8 +666,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("una reunion");
         var techsed = human.Root(NodeKind.Organization, "TechSed");
@@ -700,7 +700,7 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         human.Keep("soporte", new MeetingFiling(null, [new ChosenPath([techsed.Id])], [], [], []));
@@ -717,7 +717,7 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         var ada = human.Add("Ada");
         human.Keep("con ada", new MeetingFiling(null, [], [], [], [new ChosenPerson(ada.Id, true, false)]));
@@ -734,7 +734,7 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayerFixture(context, corpus.Root).HumanLayer;
+        var human = new CorpusEditorFixture(context, corpus.Root).CorpusEditor;
 
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var mistyped = human.Root(NodeKind.Organization, "Techsedd");
@@ -749,8 +749,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("una reunion");
         var run = fixture.ExtractionRunId(meeting);
@@ -785,8 +785,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("una reunion");
         var ada = human.Add("Ada");
@@ -803,8 +803,8 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var meeting = fixture.Meeting("una reunion");
         var run = fixture.ExtractionRunId(meeting);
@@ -827,13 +827,13 @@ public class HumanLayerTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var recorded = HumanLayerFixture.Interviewed;
+        var recorded = CorpusEditorFixture.Interviewed;
         var meeting = MeetingRows.Recorded(context, recorded, ["turn 0"], root: corpus.Root);
         var elsewhere = MeetingRows.Recorded(context, recorded, ["turn 0"], root: corpus.Root);
 
         var neverAccepted = MeetingRows.Extracted(context, meeting, recorded, accepted: null, "never accepted");
         var ofAnother = MeetingRows.Extracted(context, elsewhere, recorded, accepted: recorded, "another meeting's");
-        var human = new HumanLayer(context, HumanLayerFixture.Now);
+        var human = new CorpusEditor(context, CorpusEditorFixture.Now);
 
         foreach (var run in new[] { neverAccepted, ofAnother, Guid.NewGuid() })
         {
@@ -844,7 +844,7 @@ public class HumanLayerTests
     }
 }
 
-internal sealed class HumanLayerFixture
+internal sealed class CorpusEditorFixture
 {
     public static readonly UtcTimestamp Interviewed = On(2025, 3, 4);
 
@@ -856,16 +856,16 @@ internal sealed class HumanLayerFixture
 
     private readonly CorpusDbContext _context;
 
-    public HumanLayerFixture(CorpusDbContext context, DirectoryInfo root)
+    public CorpusEditorFixture(CorpusDbContext context, DirectoryInfo root)
     {
         _context = context;
         Clock = new SteppedClock(Now.Value);
-        HumanLayer = new HumanLayer(context, Clock);
+        CorpusEditor = new CorpusEditor(context, Clock);
     }
 
     public SteppedClock Clock { get; }
 
-    public HumanLayer HumanLayer { get; }
+    public CorpusEditor CorpusEditor { get; }
 
     public Meeting Meeting(string title)
     {

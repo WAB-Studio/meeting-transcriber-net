@@ -239,7 +239,7 @@ public class CorpusSettingsTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
-        new CorpusSettings(context).LastExportMade().ShouldBeNull();
+        new CorpusSettings(context).GetLastExport().ShouldBeNull();
     }
 
     [Fact]
@@ -258,7 +258,7 @@ public class CorpusSettingsTests
         using var reopened = corpus.Open();
 
         reopened.Settings.Single().Key.ShouldBe(CorpusSettings.LastExportKey);
-        var last = new CorpusSettings(reopened).LastExportMade().ShouldNotBeNull();
+        var last = new CorpusSettings(reopened).GetLastExport().ShouldNotBeNull();
         last.At.ShouldBe(Chosen);
         last.Kinds.ShouldBe(made.Kinds);
         last.Meetings.ShouldBe(3);
@@ -302,7 +302,7 @@ public class CorpusSettingsTests
         }
 
         using var reopened = corpus.Open();
-        new CorpusSettings(reopened).LastExportMade().ShouldBeNull();
+        new CorpusSettings(reopened).GetLastExport().ShouldBeNull();
     }
 
     [Fact]
@@ -312,11 +312,11 @@ public class CorpusSettingsTests
 
         using (var writing = corpus.OpenMigrated())
         {
-            new CorpusSettings(writing).SayItIsRight("Dipgram", Chosen);
+            new CorpusSettings(writing).AddCorrectSpelling("Dipgram", Chosen);
         }
 
         using var reopened = corpus.Open();
-        new CorpusSettings(reopened).WordsSaidRight().ShouldBe(["dipgram"]);
+        new CorpusSettings(reopened).CorrectSpellings().ShouldBe(["dipgram"]);
     }
 
     [Fact]
@@ -325,7 +325,7 @@ public class CorpusSettingsTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
-        new CorpusSettings(context).WordsSaidRight().ShouldBeEmpty();
+        new CorpusSettings(context).CorrectSpellings().ShouldBeEmpty();
     }
 
     [Fact]
@@ -336,13 +336,13 @@ public class CorpusSettingsTests
         using (var writing = corpus.OpenMigrated())
         {
             var settings = new CorpusSettings(writing);
-            settings.SayItIsRight("Dipgram", Chosen);
-            settings.SayItIsRight("dipgram", Chosen + Duration.FromSeconds(30));
-            settings.SayItIsRight("Nubeco", Chosen + Duration.FromSeconds(60));
+            settings.AddCorrectSpelling("Dipgram", Chosen);
+            settings.AddCorrectSpelling("dipgram", Chosen + Duration.FromSeconds(30));
+            settings.AddCorrectSpelling("Nubeco", Chosen + Duration.FromSeconds(60));
         }
 
         using var reopened = corpus.Open();
-        new CorpusSettings(reopened).WordsSaidRight().ShouldBe(["dipgram", "nubeco"]);
+        new CorpusSettings(reopened).CorrectSpellings().ShouldBe(["dipgram", "nubeco"]);
         reopened.Settings.Count(row => row.Key == CorpusSettings.WordsSaidRightKey).ShouldBe(1);
     }
 
@@ -362,7 +362,7 @@ public class CorpusSettingsTests
         }
 
         using var reopened = corpus.Open();
-        new CorpusSettings(reopened).WordsSaidRight().ShouldBeEmpty();
+        new CorpusSettings(reopened).CorrectSpellings().ShouldBeEmpty();
     }
 
     [Fact]
@@ -374,7 +374,7 @@ public class CorpusSettingsTests
 
         using (var writing = corpus.OpenMigrated())
         {
-            new CorpusSettings(writing).SayItIsRight("dipgram", Chosen);
+            new CorpusSettings(writing).AddCorrectSpelling("dipgram", Chosen);
         }
 
         using var reopened = corpus.Open();

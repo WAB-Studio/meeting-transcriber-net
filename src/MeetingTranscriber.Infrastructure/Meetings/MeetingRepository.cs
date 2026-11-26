@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Meetings;
 
-public sealed record MeetingAsRead(
+public sealed record MeetingSnapshot(
     Meeting Meeting,
     MeetingProgress Progress,
     MeetingInsights Insights,
@@ -19,7 +19,7 @@ public sealed record MeetingAsRead(
     ExtractionRefusal? SummaryRefusal,
     IReadOnlyList<SummaryVersion> Summaries);
 
-public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
+public sealed class MeetingRepository(CorpusDbContext context, TimeProvider clock)
 {
     public const int TurnsEitherSide = 2;
 
@@ -32,16 +32,16 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
             .Where(turn => turn.MeetingId == meetingId)
             .OrderBy(turn => turn.Ordinal));
 
-    public MeetingAsRead Of(Guid meetingId)
+    public MeetingSnapshot Of(Guid meetingId)
     {
         var meeting = Row(meetingId);
 
-        var owed = new MeetingWork(context, clock).On(meetingId);
+        var owed = new MeetingJobs(context, clock).On(meetingId);
         var audio = Audio(meetingId, out var recorded);
 
         var shown = TheRunThatCounts(meetingId);
 
-        return new MeetingAsRead(
+        return new MeetingSnapshot(
             meeting,
             owed,
             Left(meetingId, shown),
@@ -113,10 +113,10 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
             return;
         }
 
-        new HumanLayer(context, clock).Describe(meeting, named, meeting.Context);
+        new CorpusEditor(context, clock).Describe(meeting, named, meeting.Context);
     }
 
-    public bool NameIfNobodyHas(Guid meetingId, string title)
+    public bool NameIfUntitled(Guid meetingId, string title)
     {
         var meeting = context.Meetings.FirstOrDefault(row => row.Id == meetingId)
             ?? throw new MeetingStageException($"This corpus holds no meeting {meetingId}.");
@@ -128,7 +128,7 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
             return false;
         }
 
-        new HumanLayer(context, clock).Describe(meeting, named, meeting.Context);
+        new CorpusEditor(context, clock).Describe(meeting, named, meeting.Context);
         return true;
     }
 
@@ -240,7 +240,7 @@ public sealed class MeetingReading(CorpusDbContext context, TimeProvider clock)
     {
         Row(meetingId);
 
-        new HumanLayer(context, clock).ShowSummary(meetingId, extractionRunId);
+        new CorpusEditor(context, clock).ShowSummary(meetingId, extractionRunId);
     }
 
     public Guid? SummaryShown(Guid meetingId) => TheRunThatCounts(meetingId);

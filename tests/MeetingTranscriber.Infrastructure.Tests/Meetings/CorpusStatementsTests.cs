@@ -61,7 +61,7 @@ public class CorpusStatementsTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, August);
+        var human = new CorpusEditor(context, August);
         var node = human.Root(NodeKind.Organization, "acme");
         var meeting = Extracted(context, August, "lo que se dijo");
         human.Link(meeting, node, MeetingNodeRole.WorkOf);
@@ -187,7 +187,7 @@ public class CorpusStatementsTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, August);
+        var human = new CorpusEditor(context, August);
         var node = human.Root(NodeKind.Organization, "acme");
         var meeting = Extracted(context, August, "lo que se dijo");
         human.Link(meeting, node, MeetingNodeRole.WorkOf);
@@ -213,7 +213,7 @@ public class CorpusStatementsTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, August);
+        var human = new CorpusEditor(context, August);
         var root = human.Root(NodeKind.Organization, "acme");
 
         var julyMeeting = Extracted(context, July, "july");
@@ -234,7 +234,7 @@ public class CorpusStatementsTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, August);
+        var human = new CorpusEditor(context, August);
         var organization = human.Root(NodeKind.Organization, "acme");
         var initiative = human.Under(organization, NodeKind.Initiative, "migración");
         var topic = human.Under(initiative, NodeKind.Topic, "corte de agosto");
@@ -273,7 +273,7 @@ public class CorpusStatementsTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, August);
+        var human = new CorpusEditor(context, August);
         var initiative = human.Root(NodeKind.Initiative, "migración");
         var first = human.Under(initiative, NodeKind.Topic, "primer tema");
         var second = human.Under(initiative, NodeKind.Topic, "segundo tema");
@@ -292,7 +292,7 @@ public class CorpusStatementsTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, August);
+        var human = new CorpusEditor(context, August);
         var node = human.Root(NodeKind.Organization, "lo que importa");
 
         var meeting = MeetingRows.Recorded(context, August, ["uno", "dos", "tres", "cuatro"]);
@@ -331,7 +331,7 @@ public class CorpusStatementsTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, August);
+        var human = new CorpusEditor(context, August);
         var node = human.Root(NodeKind.Organization, "lo que importa");
         var meeting = Recorded(context, August);
         human.Link(meeting, node, MeetingNodeRole.WorkOf);
@@ -354,7 +354,7 @@ public class CorpusStatementsTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, August);
+        var human = new CorpusEditor(context, August);
         var node = human.Root(NodeKind.Organization, "lo que importa");
         var meeting = Recorded(context, August);
         human.Link(meeting, node, MeetingNodeRole.WorkOf);

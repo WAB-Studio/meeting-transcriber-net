@@ -64,7 +64,7 @@ public delegate Task<long> Transcribing(LiveAudio sent, Stream wrote, Cancellati
 /// Every decision <see cref="Live(Arguments, TextWriter, Func{string}, Sending)"/> makes lives in
 /// <see cref="LiveCheck"/> and <see cref="LiveInvariants"/>, and every decision
 /// <see cref="TranscribeAgain(Arguments, TextWriter, Func{string}, SendingToTheProvider)"/> makes
-/// lives in <see cref="MeetingWork"/>, <c>TranscribingAMeeting</c> and <see cref="TypedBack"/>, but
+/// lives in <see cref="MeetingJobs"/>, <c>TranscribingAMeeting</c> and <see cref="TypedBack"/>, but
 /// one: how many named voices a new response takes a name off, which it counts itself before and
 /// after, as <c>docs/layout.md</c> says — none of which hold a client, so a suite can drive either
 /// whole. What is here is the client, the key, the files on disk and the report.
@@ -252,8 +252,8 @@ public static class DeepgramCommands
                 + $"was sent: {string.Join("; ", settled.Left)}");
         }
 
-        var work = new MeetingWork(context, TimeProvider.System);
-        work.EnsureMayBeTranscribedAgain(meeting);
+        var work = new MeetingJobs(context, TimeProvider.System);
+        work.EnsureCanTranscribeAgain(meeting);
 
         var row = context.Meetings.AsNoTracking().First(candidate => candidate.Id == meeting);
         var duration = row.Duration
@@ -314,7 +314,7 @@ public static class DeepgramCommands
         using var reopened = corpus.Read();
         var finished = reopened.ProcessingJobs.AsNoTracking().First(candidate => candidate.Id == job.Id);
 
-        // Always at least one: `EnsureMayBeTranscribedAgain` already refused a meeting with none,
+        // Always at least one: `EnsureCanTranscribeAgain` already refused a meeting with none,
         // and nothing on the send path ever removes a response.
         var series = ResponseVersions.Highest(reopened.Artifacts
             .AsNoTracking()

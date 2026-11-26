@@ -206,7 +206,7 @@ public static class TranscribingAMeeting
             meetingId = job.MeetingId;
 
             // Only a first transcription asks this: a re-transcription is sent precisely because
-            // the meeting already has a response, and MeetingWork.EnsureMayBeTranscribedAgain —
+            // the meeting already has a response, and MeetingJobs.EnsureCanTranscribeAgain —
             // not this method — is what refuses one asked for out of turn.
             if (!again && context.Artifacts.Any(row =>
                     row.MeetingId == meetingId && row.Kind == ArtifactKind.DeepgramResponse))
@@ -245,7 +245,7 @@ public static class TranscribingAMeeting
             // The highest placed version already filed, plus one — which is always 1 on a first
             // transcription, because the AlreadyTranscribed check above already refused this path
             // the moment the meeting had any response at all. A row this cannot place is not
-            // re-checked here: it is MeetingWork's refusal ahead of this call, and the filing door
+            // re-checked here: it is MeetingJobs's refusal ahead of this call, and the filing door
             // below refuses it loudly if one slips through anyway.
             var next = ResponseVersions.Highest(context.Artifacts
                 .Where(row => row.MeetingId == meetingId && row.Kind == ArtifactKind.DeepgramResponse)

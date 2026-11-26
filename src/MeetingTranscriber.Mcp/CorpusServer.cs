@@ -269,10 +269,10 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo record)
                     {
                         var meeting = Named(meeting_id);
                         var skipped = Answers.Skipped(saltar);
-                        var reading = new MeetingReading(corpus, TimeProvider.System);
+                        var reading = new MeetingRepository(corpus, TimeProvider.System);
                         var read = reading.Of(meeting);
                         var left = read.Insights;
-                        var voices = new MeetingVoices(corpus, TimeProvider.System).Heard(meeting);
+                        var voices = new MeetingSpeakerRepository(corpus, TimeProvider.System).Heard(meeting);
 
                         // The whole of what the extraction left is already in hand, so a page is a
                         // slice of it and the bound is the only thing that cuts.
@@ -323,9 +323,9 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo record)
                         // read as a meeting that was silent for those seconds. The row and not the
                         // screen: this tool needs two of its fields and none of the stage, the
                         // extraction or the audio file that reading the screen would cost.
-                        var reading = new MeetingReading(corpus, TimeProvider.System);
+                        var reading = new MeetingRepository(corpus, TimeProvider.System);
                         var about = reading.Row(meeting);
-                        var voices = new MeetingVoices(corpus, TimeProvider.System).Heard(meeting);
+                        var voices = new MeetingSpeakerRepository(corpus, TimeProvider.System).Heard(meeting);
 
                         // Everything up to one past the page, in the query: the stretch asked for can
                         // be the whole of a three-hour meeting, and the extra row is what says there
@@ -360,10 +360,10 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo record)
                         var meeting = Named(meeting_id);
                         var at = Position(utterance_ordinal, nameof(utterance_ordinal));
 
-                        var reading = new MeetingReading(corpus, TimeProvider.System);
+                        var reading = new MeetingRepository(corpus, TimeProvider.System);
                         var about = reading.Row(meeting);
                         var turns = reading.Around(meeting, at);
-                        var voices = new MeetingVoices(corpus, TimeProvider.System).Heard(meeting);
+                        var voices = new MeetingSpeakerRepository(corpus, TimeProvider.System).Heard(meeting);
 
                         // No `saltar`: there are five turns at most, and when they do not fit in one
                         // answer what reads them is `leer_turnos`, which does page.

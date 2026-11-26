@@ -191,7 +191,7 @@ public class CorpusMoveTests
 
         using var arrived = new TemporaryCorpus();
 
-        var thrown = Should.Throw<CorpusMoveRefused>(
+        var thrown = Should.Throw<CorpusMoveException>(
             () => CorpusMove.Copy(old.Root, arrived.Root, CancellationToken.None, applicationData: [arrived.Root.Parent!.FullName]));
 
         thrown.Refusal.ShouldBe(CorpusMoveRefusal.GoesWhenThePackageDoes);
@@ -357,7 +357,7 @@ public class CorpusMoveTests
 
         var before = Everything(old.Root);
 
-        await Should.ThrowAsync<IOException>(() => CorpusMove.RemoveTheOldCopyAsync(old.Root, arrived.Root));
+        await Should.ThrowAsync<IOException>(() => CorpusMove.RemoveOldCopyAsync(old.Root, arrived.Root));
 
         old.Root.Refresh();
         old.Root.Exists.ShouldBeTrue();
@@ -372,7 +372,7 @@ public class CorpusMoveTests
         FillIn(old, meetings: 2);
         Copy(old.Root, arrived.Root);
 
-        await CorpusMove.RemoveTheOldCopyAsync(old.Root, arrived.Root);
+        await CorpusMove.RemoveOldCopyAsync(old.Root, arrived.Root);
 
         Directory.Exists(old.Root.FullName).ShouldBeFalse();
         Directory.EnumerateFileSystemEntries(old.Root.Parent!.FullName)
@@ -426,11 +426,11 @@ public class CorpusMoveTests
     }
 
     private static CorpusMoveRefusal Refusal(DirectoryInfo from, DirectoryInfo to) =>
-        Should.Throw<CorpusMoveRefused>(() => Copy(from, to)).Refusal;
+        Should.Throw<CorpusMoveException>(() => Copy(from, to)).Refusal;
 
     private static readonly IReadOnlyList<string> NoApplicationData = [];
 
-    private static CorpusMoved Copy(DirectoryInfo from, DirectoryInfo to) =>
+    private static CorpusMoveResult Copy(DirectoryInfo from, DirectoryInfo to) =>
         CorpusMove.Copy(from, to, CancellationToken.None, applicationData: NoApplicationData);
 
     private static List<string> Everything(DirectoryInfo root) =>

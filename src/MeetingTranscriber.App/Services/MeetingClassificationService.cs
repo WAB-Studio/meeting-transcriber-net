@@ -6,7 +6,7 @@ namespace MeetingTranscriber.App.Services;
 
 public sealed class MeetingClassificationService(TimeProvider clock)
 {
-    public MeetingAsClassified Read(DirectoryInfo root, Guid meeting)
+    public MeetingClassification Read(DirectoryInfo root, Guid meeting)
     {
         using var context = CorpusDatabase.Open(root);
         return new MeetingClassificationRepository(context, clock).Of(meeting);
@@ -21,7 +21,7 @@ public sealed class MeetingClassificationService(TimeProvider clock)
     public bool HasUnnamedVoices(DirectoryInfo root, Guid meeting)
     {
         using var context = CorpusDatabase.Open(root);
-        return new MeetingVoices(context, clock).Heard(meeting).Voices.Any(voice => voice.PersonId is null && !voice.SettledByTheRecording);
+        return new MeetingSpeakerRepository(context, clock).Heard(meeting).Voices.Any(voice => voice.PersonId is null && !voice.SettledByTheRecording);
     }
 
     public Guid Keep(DirectoryInfo root, string name, MeetingFiling filing) => Write(root, human => human.Keep(name, filing).Id);
@@ -39,9 +39,9 @@ public sealed class MeetingClassificationService(TimeProvider clock)
 
     public bool RenameNode(DirectoryInfo root, Node node, string name) => Write(root, human => human.Rename(node, name) is not null);
 
-    private T Write<T>(DirectoryInfo root, Func<HumanLayer, T> write)
+    private T Write<T>(DirectoryInfo root, Func<CorpusEditor, T> write)
     {
         using var context = CorpusDatabase.Open(root);
-        return write(new HumanLayer(context, clock));
+        return write(new CorpusEditor(context, clock));
     }
 }

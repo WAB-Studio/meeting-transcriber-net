@@ -27,7 +27,7 @@ public class PersonDirectoryTests
 
         using (var context = corpus.OpenMigrated())
         {
-            var human = new HumanLayer(context, When);
+            var human = new CorpusEditor(context, When);
             somebody = human.Add("Renata").Id;
             human.Assign(first, firstLabel, context.People.Single(person => person.Id == somebody));
             human.Assign(second, secondLabel, context.People.Single(person => person.Id == somebody));
@@ -82,7 +82,7 @@ public class PersonDirectoryTests
 
         using (var context = corpus.OpenMigrated())
         {
-            var human = new HumanLayer(context, When);
+            var human = new CorpusEditor(context, When);
             somebody = human.Add("Renata").Id;
             human.Assign(meeting, label, context.People.Single(row => row.Id == somebody));
 
@@ -116,7 +116,7 @@ public class PersonDirectoryTests
 
         using (var context = corpus.OpenMigrated())
         {
-            var human = new HumanLayer(context, When);
+            var human = new CorpusEditor(context, When);
             somebody = human.Add("Renata").Id;
             human.Assign(failing, failingLabel, context.People.Single(row => row.Id == somebody));
             human.Assign(succeeding, succeedingLabel, context.People.Single(row => row.Id == somebody));
@@ -151,7 +151,7 @@ public class PersonDirectoryTests
 
         using (var context = corpus.OpenMigrated())
         {
-            var human = new HumanLayer(context, When);
+            var human = new CorpusEditor(context, When);
             var somebody = human.Add("Renata");
             somebodyId = somebody.Id;
             human.Assign(meeting, label, somebody);
@@ -176,7 +176,7 @@ public class PersonDirectoryTests
 
         using (var context = corpus.OpenMigrated())
         {
-            var human = new HumanLayer(context, When);
+            var human = new CorpusEditor(context, When);
             var somebody = human.Add("Renata");
             somebodyId = somebody.Id;
             human.Assign(meeting, label, somebody);

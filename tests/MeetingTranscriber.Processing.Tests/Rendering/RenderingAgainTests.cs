@@ -33,7 +33,7 @@ public class RenderingAgainTests
         MeetingRows.Extracted(context, meeting, When, accepted: When, "lo que se dijo");
 
         var spoken = context.Utterances.First(turn => turn.MeetingId == meeting);
-        var human = new HumanLayer(context, When);
+        var human = new CorpusEditor(context, When);
         var somebody = human.Add("Renata");
         human.Assign(meeting, spoken.SpeakerLabel, somebody);
 

@@ -26,14 +26,14 @@ public sealed class MeetingArchiveTests : IDisposable
         "Kickoff con el cliente",
         "lo que quedó por decidir");
 
-    private static ArrivedOn AResponse() => new(
+    private static SourceFile AResponse() => new(
         Kind: ArtifactKind.DeepgramResponse,
         FileName: ResponseVersions.First,
         Contents: into => into.Write("{}"u8),
         Verb: "imported",
         Detail: "the response at 'C:\\elsewhere\\paid.json'");
 
-    private static ArrivedOn SomeAudio() => new(
+    private static SourceFile SomeAudio() => new(
         Kind: ArtifactKind.Audio,
         FileName: RecordingFiles.Audio,
         Contents: into => into.Write("RIFF"u8),

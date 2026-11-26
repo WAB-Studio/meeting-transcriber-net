@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 
-public class MeetingReadingTests
+public class MeetingRepositoryTests
 {
     private static readonly UtcTimestamp Recorded =
         UtcTimestamp.From(new DateTimeOffset(2026, 8, 19, 9, 0, 0, TimeSpan.Zero));
@@ -25,7 +25,7 @@ public class MeetingReadingTests
         using var context = corpus.OpenMigrated();
         var meeting = MeetingRows.Recorded(context, Recorded, [], root: corpus.Root);
 
-        var read = new MeetingReading(context, Clock).Of(meeting);
+        var read = new MeetingRepository(context, Clock).Of(meeting);
 
         read.Progress.Stage.ShouldBe(MeetingStage.Recorded);
         read.AudioState.ShouldBe(AudioAvailability.Playable);
@@ -55,7 +55,7 @@ public class MeetingReadingTests
             ConfirmedAt = Recorded,
         });
 
-        var read = new MeetingReading(context, Clock).Of(meeting);
+        var read = new MeetingRepository(context, Clock).Of(meeting);
 
         read.Progress.Stage.ShouldBe(MeetingStage.Recorded);
         read.AudioState.ShouldBe(AudioAvailability.NotWhereTheCorpusSaysItIs);
@@ -68,7 +68,7 @@ public class MeetingReadingTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = MeetingRows.Recorded(context, Recorded, ["turn 0"]);
-        var asked = new MeetingReading(context, Clock);
+        var asked = new MeetingRepository(context, Clock);
 
         asked.Of(meeting).AudioState.ShouldBe(AudioAvailability.NoneYet);
 
@@ -92,7 +92,7 @@ public class MeetingReadingTests
             context, meeting, Recorded, accepted: Recorded, "what the meeting was about",
             actionAt: 1, questionAt: 2);
 
-        var read = new MeetingReading(context, Clock).Of(meeting);
+        var read = new MeetingRepository(context, Clock).Of(meeting);
         var left = read.Insights;
 
         left.Abstract.ShouldBe("what the meeting was about");
@@ -127,7 +127,7 @@ public class MeetingReadingTests
         context.Summaries.Single(row => row.MeetingId == meeting).Body = "the longer account";
         context.SaveChanges();
 
-        var left = new MeetingReading(context, Clock).Of(meeting).Insights;
+        var left = new MeetingRepository(context, Clock).Of(meeting).Insights;
 
         left.Abstract.ShouldBe("what the meeting was about");
         left.Body.ShouldBe("the longer account");
@@ -147,7 +147,7 @@ public class MeetingReadingTests
         context.Summaries.Single(row => row.MeetingId == meeting).Body = "  ";
         context.SaveChanges();
 
-        new MeetingReading(context, Clock).Of(meeting).Insights.Body.ShouldBeNull();
+        new MeetingRepository(context, Clock).Of(meeting).Insights.Body.ShouldBeNull();
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class MeetingReadingTests
             context, meeting, Recorded, accepted: null, "what the meeting was about",
             actionAt: 1, questionAt: 2);
 
-        var left = new MeetingReading(context, Clock).Of(meeting).Insights;
+        var left = new MeetingRepository(context, Clock).Of(meeting).Insights;
 
         left.Things.ShouldBeEmpty();
         left.Abstract.ShouldBeNull();
@@ -188,7 +188,7 @@ public class MeetingReadingTests
             actionAt: 1,
             questionAt: 2);
 
-        var left = new MeetingReading(context, Clock).Of(meeting).Insights;
+        var left = new MeetingRepository(context, Clock).Of(meeting).Insights;
 
         left.Abstract.ShouldBe("the second go");
         left.Things.Count.ShouldBe(3);
@@ -219,7 +219,7 @@ public class MeetingReadingTests
             actionAt: 1,
             questionAt: 2);
 
-        var left = new MeetingReading(context, Clock).Of(meeting).Insights;
+        var left = new MeetingRepository(context, Clock).Of(meeting).Insights;
 
         left.Abstract.ShouldBe("the older run, accepted later");
     }
@@ -237,7 +237,7 @@ public class MeetingReadingTests
         var newer = MeetingRows.Extracted(context, meeting, Hour(2), accepted: Hour(2), "newer");
         MeetingRows.Extracted(context, meeting, Hour(3), accepted: null, "never accepted");
 
-        var every = new MeetingReading(context, Clock).Of(meeting).Summaries;
+        var every = new MeetingRepository(context, Clock).Of(meeting).Summaries;
 
         every.Select(given => given.RunId).ShouldBe([newer, older]);
         every.Select(given => given.IsShown).ShouldBe([true, false]);
@@ -257,7 +257,7 @@ public class MeetingReadingTests
         MeetingRows.Extracted(
             context, meeting, Hour(2), accepted: Hour(2), "the second go", actionAt: 1, questionAt: 1);
 
-        var reading = new MeetingReading(context, Clock);
+        var reading = new MeetingRepository(context, Clock);
         reading.ShowSummary(meeting, first);
 
         var screen = reading.Of(meeting);
@@ -282,12 +282,12 @@ public class MeetingReadingTests
             first = MeetingRows.Extracted(context, meeting, Hour(1), accepted: Hour(1), "the first go");
             MeetingRows.Extracted(context, meeting, Hour(2), accepted: Hour(2), "the second go");
 
-            new MeetingReading(context, Clock).ShowSummary(meeting, first);
+            new MeetingRepository(context, Clock).ShowSummary(meeting, first);
         }
 
         using var reopened = corpus.Open();
 
-        new MeetingReading(reopened, Clock).Of(meeting).Insights.Abstract.ShouldBe("the first go");
+        new MeetingRepository(reopened, Clock).Of(meeting).Insights.Abstract.ShouldBe("the first go");
     }
 
     [Fact]
@@ -306,7 +306,7 @@ public class MeetingReadingTests
         {
             minute++;
             var at = new FakeClock(new DateTimeOffset(2026, 8, 19, 12, minute, 0, TimeSpan.Zero));
-            var reading = new MeetingReading(context, at);
+            var reading = new MeetingRepository(context, at);
 
             reading.ShowSummary(meeting, chosen);
 
@@ -327,13 +327,13 @@ public class MeetingReadingTests
         var first = MeetingRows.Extracted(context, meeting, Hour(1), accepted: Hour(1), "the first go");
         MeetingRows.Extracted(context, meeting, Hour(2), accepted: Hour(2), "the second go");
 
-        new MeetingReading(context, Clock).ShowSummary(meeting, first);
-        new MeetingReading(context, Clock).Of(meeting).Insights.Abstract.ShouldBe("the first go");
+        new MeetingRepository(context, Clock).ShowSummary(meeting, first);
+        new MeetingRepository(context, Clock).Of(meeting).Insights.Abstract.ShouldBe("the first go");
 
         var later = UtcTimestamp.From(Clock.GetUtcNow().AddMinutes(30));
         MeetingRows.Extracted(context, meeting, later, accepted: later, "the third go");
 
-        new MeetingReading(context, Clock).Of(meeting).Insights.Abstract.ShouldBe("the third go");
+        new MeetingRepository(context, Clock).Of(meeting).Insights.Abstract.ShouldBe("the third go");
     }
 
     [Fact]
@@ -355,7 +355,7 @@ public class MeetingReadingTests
             ConfirmedAt = Recorded,
         });
 
-        var read = new MeetingReading(context, Clock).Of(meeting);
+        var read = new MeetingRepository(context, Clock).Of(meeting);
 
         read.Progress.Stage.ShouldBe(MeetingStage.Transcribed);
         read.AudioState.ShouldBe(AudioAvailability.NoneYet);
@@ -373,7 +373,7 @@ public class MeetingReadingTests
             context, meeting, Recorded, accepted: Recorded, "what the meeting was about",
             actionAt: 1, questionAt: 2);
 
-        var wrote = new MeetingReading(context, Clock).Of(meeting).Insights.Wrote;
+        var wrote = new MeetingRepository(context, Clock).Of(meeting).Insights.Wrote;
 
         wrote.Transcriber.ShouldBe("deepgram nova-3");
         wrote.TranscribedAt.ShouldBe(Recorded);
@@ -389,7 +389,7 @@ public class MeetingReadingTests
         var meeting = MeetingRows.Recorded(context, Recorded, [], root: corpus.Root);
         MeetingRows.Transcribed(context, meeting, Recorded, finished: false);
 
-        var wrote = new MeetingReading(context, Clock).Of(meeting).Insights.Wrote;
+        var wrote = new MeetingRepository(context, Clock).Of(meeting).Insights.Wrote;
 
         wrote.Transcriber.ShouldBeNull();
         wrote.TranscribedAt.ShouldBeNull();
@@ -405,7 +405,7 @@ public class MeetingReadingTests
         var refusal = new ExtractionRefusal(ExtractionCondition.NoEvidence, "decisions[0]", "Lanzar el viernes.");
         MeetingRows.RefusedExtraction(context, meeting, Recorded, refusal);
 
-        var screen = new MeetingReading(context, Clock).Of(meeting);
+        var screen = new MeetingRepository(context, Clock).Of(meeting);
 
         screen.SummaryRefusal.ShouldBe(refusal);
     }
@@ -468,7 +468,7 @@ public class MeetingReadingTests
         job.FailPermanently(JobFailure.ExtractionRefused, "refused again", Recorded);
         context.SaveChanges();
 
-        var screen = new MeetingReading(context, Clock).Of(meeting);
+        var screen = new MeetingRepository(context, Clock).Of(meeting);
 
         screen.SummaryRefusal.ShouldBe(
             new ExtractionRefusal(ExtractionCondition.CitedAgainElsewhere, "actions[0]", "Lanzar el viernes."));
@@ -519,7 +519,7 @@ public class MeetingReadingTests
         job.FailPermanently(JobFailure.ExtractionRefused, "refused", later);
         context.SaveChanges();
 
-        var screen = new MeetingReading(context, Clock).Of(meeting);
+        var screen = new MeetingRepository(context, Clock).Of(meeting);
 
         screen.SummaryRefusal.ShouldBe(
             new ExtractionRefusal(ExtractionCondition.CitedAgainElsewhere, "decisions[0]", "Lanzar el viernes."));
@@ -582,7 +582,7 @@ public class MeetingReadingTests
         var later = UtcTimestamp.From(Recorded.Value.AddSeconds(1));
         MeetingRows.Extracted(context, meeting, later, accepted: later, "what the meeting was about");
 
-        var screen = new MeetingReading(context, Clock).Of(meeting);
+        var screen = new MeetingRepository(context, Clock).Of(meeting);
 
         screen.SummaryRefusal.ShouldBeNull();
     }
@@ -604,7 +604,7 @@ public class MeetingReadingTests
         MeetingRows.RefusedExtraction(
             context, meeting, later, new ExtractionRefusal(ExtractionCondition.NoEvidence, "decisions[0]", null));
 
-        var screen = new MeetingReading(context, Clock).Of(meeting);
+        var screen = new MeetingRepository(context, Clock).Of(meeting);
 
         screen.Progress.Stage.ShouldBe(MeetingStage.Summarised);
         screen.Insights.Abstract.ShouldBe("what the meeting was about");
@@ -624,7 +624,7 @@ public class MeetingReadingTests
             [.. Enumerable.Range(0, 10).Select(ordinal => $"turn {ordinal}")],
             root: corpus.Root);
 
-        var around = new MeetingReading(context, Clock).Around(meeting, 5);
+        var around = new MeetingRepository(context, Clock).Around(meeting, 5);
 
         around.Select(turn => turn.Ordinal).ShouldBe([3, 4, 5, 6, 7]);
     }
@@ -637,7 +637,7 @@ public class MeetingReadingTests
         var meeting = MeetingRows.Recorded(
             context, Recorded, ["turn 0", "turn 1"], root: corpus.Root);
 
-        new MeetingReading(context, Clock).Around(meeting, 0)
+        new MeetingRepository(context, Clock).Around(meeting, 0)
             .Select(turn => turn.Ordinal)
             .ShouldBe([0, 1]);
     }
@@ -649,7 +649,7 @@ public class MeetingReadingTests
         using var context = corpus.OpenMigrated();
         var meeting = MeetingRows.Recorded(context, Recorded, [], root: corpus.Root);
 
-        new MeetingReading(context, Clock).Around(meeting, 4).ShouldBeEmpty();
+        new MeetingRepository(context, Clock).Around(meeting, 4).ShouldBeEmpty();
     }
 
     [Fact]
@@ -659,7 +659,7 @@ public class MeetingReadingTests
         using var context = corpus.OpenMigrated();
         var meeting = MeetingRows.Recorded(context, Recorded, [], root: corpus.Root);
 
-        new MeetingReading(context, Clock).Name(meeting, "Entrevista — Marina Robles");
+        new MeetingRepository(context, Clock).Name(meeting, "Entrevista — Marina Robles");
 
         context.Meetings.Single(row => row.Id == meeting).Title.ShouldBe("Entrevista — Marina Robles");
 
@@ -675,7 +675,7 @@ public class MeetingReadingTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = MeetingRows.Recorded(context, Recorded, [], root: corpus.Root);
-        var reading = new MeetingReading(context, Clock);
+        var reading = new MeetingRepository(context, Clock);
 
         reading.Name(meeting, "something");
         reading.Name(meeting, "   ");
@@ -690,7 +690,7 @@ public class MeetingReadingTests
         using var context = corpus.OpenMigrated();
         var meeting = MeetingRows.Recorded(context, Recorded, [], root: corpus.Root);
 
-        new MeetingReading(context, Clock).Name(meeting, "  Llamada con proveedor  ");
+        new MeetingRepository(context, Clock).Name(meeting, "  Llamada con proveedor  ");
 
         context.Meetings.Single(row => row.Id == meeting).Title.ShouldBe("Llamada con proveedor");
     }
@@ -701,7 +701,7 @@ public class MeetingReadingTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = MeetingRows.Recorded(context, Recorded, [], root: corpus.Root);
-        var reading = new MeetingReading(context, Clock);
+        var reading = new MeetingRepository(context, Clock);
 
         reading.Name(meeting, "Llamada");
         var after = context.Meetings.Single(row => row.Id == meeting).UpdatedAt;
@@ -717,11 +717,11 @@ public class MeetingReadingTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = MeetingRows.Recorded(context, Recorded, [], root: corpus.Root);
-        var reading = new MeetingReading(context, Clock);
+        var reading = new MeetingRepository(context, Clock);
 
         reading.Name(meeting, "Llamada");
 
-        reading.NameIfNobodyHas(meeting, "Lanzamiento").ShouldBeFalse();
+        reading.NameIfUntitled(meeting, "Lanzamiento").ShouldBeFalse();
         context.Meetings.Single(row => row.Id == meeting).Title.ShouldBe("Llamada");
     }
 
@@ -732,7 +732,7 @@ public class MeetingReadingTests
         using var context = corpus.OpenMigrated();
         var meeting = MeetingRows.Recorded(context, Recorded, [], root: corpus.Root);
 
-        new MeetingReading(context, Clock).NameIfNobodyHas(meeting, " Lanzamiento ").ShouldBeTrue();
+        new MeetingRepository(context, Clock).NameIfUntitled(meeting, " Lanzamiento ").ShouldBeTrue();
 
         context.Meetings.Single(row => row.Id == meeting).Title.ShouldBe("Lanzamiento");
         MeetingManifest.Read(
@@ -745,7 +745,7 @@ public class MeetingReadingTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var reading = new MeetingReading(context, Clock);
+        var reading = new MeetingRepository(context, Clock);
         var nobody = Guid.NewGuid();
 
         Should.Throw<MeetingStageException>(() => reading.Of(nobody));
@@ -760,7 +760,7 @@ public class MeetingReadingTests
         var meeting = MeetingRows.Recorded(
             context, Recorded, ["turn 0", "turn 1", "turn 2", "turn 3"], root: corpus.Root);
 
-        var reading = new MeetingReading(context, Clock);
+        var reading = new MeetingRepository(context, Clock);
 
         var stretch = reading.Between(
             meeting, Duration.FromMilliseconds(2_000), Duration.FromMilliseconds(4_000), 10);
@@ -783,7 +783,7 @@ public class MeetingReadingTests
         var meeting = MeetingRows.Recorded(
             context, Recorded, ["turn 0", "turn 1", "turn 2", "turn 3"], root: corpus.Root);
 
-        new MeetingReading(context, Clock)
+        new MeetingRepository(context, Clock)
             .Between(meeting, Duration.Zero, Duration.FromMilliseconds(10_000), 2)
             .Select(turn => turn.Ordinal)
             .ShouldBe([0, 1]);
@@ -811,7 +811,7 @@ public class MeetingReadingTests
             ConfirmedAt = UtcTimestamp.From(Recorded.Value.AddHours(2)),
         });
 
-        new MeetingReading(context, Clock).TranscribedFrom(meeting).ShouldBe(produced);
+        new MeetingRepository(context, Clock).TranscribedFrom(meeting).ShouldBe(produced);
     }
 
     [Fact]
@@ -821,7 +821,7 @@ public class MeetingReadingTests
         using var context = corpus.OpenMigrated();
         var meeting = MeetingRows.Recorded(context, Recorded, [], root: corpus.Root);
 
-        new MeetingReading(context, Clock).TranscribedFrom(meeting).ShouldBeNull();
+        new MeetingRepository(context, Clock).TranscribedFrom(meeting).ShouldBeNull();
     }
 
     private sealed class FakeClock(DateTimeOffset now) : TimeProvider

@@ -9,7 +9,7 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 
-public class MeetingWorkTests
+public class MeetingJobsTests
 {
     private static readonly UtcTimestamp Recorded =
         UtcTimestamp.From(new DateTimeOffset(2026, 8, 19, 9, 0, 0, TimeSpan.Zero));
@@ -33,7 +33,7 @@ public class MeetingWorkTests
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
 
-        var listed = new MeetingWork(context, Clock).Listed();
+        var listed = new MeetingJobs(context, Clock).Listed();
 
         listed.Count.ShouldBe(1);
         listed[0].Meeting.Id.ShouldBe(meeting);
@@ -48,7 +48,7 @@ public class MeetingWorkTests
         using var context = corpus.OpenMigrated();
         Add(context, NewMeeting(Guid.NewGuid()));
 
-        var listed = new MeetingWork(context, Clock).Listed();
+        var listed = new MeetingJobs(context, Clock).Listed();
 
         listed.Count.ShouldBe(1);
         listed[0].Owed.Stage.ShouldBe(MeetingStage.Recording);
@@ -77,7 +77,7 @@ public class MeetingWorkTests
             Add(context, NewMeeting(Newest, Later));
         }
 
-        new MeetingWork(context, Clock).Listed()
+        new MeetingJobs(context, Clock).Listed()
             .Select(listed => listed.Meeting.Id)
             .ShouldBe([Newest, Tied, AlsoTied]);
     }
@@ -94,7 +94,7 @@ public class MeetingWorkTests
         row.DeletedAt = Recorded;
         context.SaveChanges();
 
-        new MeetingWork(context, Clock).Listed().ShouldBeEmpty();
+        new MeetingJobs(context, Clock).Listed().ShouldBeEmpty();
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var uncertain = work.Take(meeting);
         uncertain.Start(UtcTimestamp.From(Clock.GetUtcNow()));
@@ -142,7 +142,7 @@ public class MeetingWorkTests
         row.DeletedAt = Recorded;
         context.SaveChanges();
 
-        var listed = new MeetingWork(context, Clock).Listed();
+        var listed = new MeetingJobs(context, Clock).Listed();
 
         listed.Count.ShouldBe(1);
         listed[0].Meeting.Id.ShouldBe(meeting);
@@ -157,7 +157,7 @@ public class MeetingWorkTests
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
 
-        var job = new MeetingWork(context, Clock).Take(meeting);
+        var job = new MeetingJobs(context, Clock).Take(meeting);
 
         job.Kind.ShouldBe(JobKind.Transcribe);
         job.State.ShouldBe(JobState.Pending);
@@ -173,7 +173,7 @@ public class MeetingWorkTests
         var meeting = Record(context);
         var stopped = UtcTimestamp.From(new DateTimeOffset(2026, 8, 19, 9, 45, 0, TimeSpan.Zero));
 
-        var job = new MeetingWork(context, stopped).Take(meeting);
+        var job = new MeetingJobs(context, stopped).Take(meeting);
 
         job.CreatedAt.ShouldBe(stopped);
 
@@ -187,15 +187,15 @@ public class MeetingWorkTests
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
         var stopped = UtcTimestamp.From(new DateTimeOffset(2026, 8, 19, 9, 45, 0, TimeSpan.Zero));
-        var work = new MeetingWork(context, stopped);
+        var work = new MeetingJobs(context, stopped);
 
-        var queued = work.TakeIfItIsOffered(meeting, JobKind.Transcribe);
+        var queued = work.TakeIfOffered(meeting, JobKind.Transcribe);
 
         queued.ShouldNotBeNull();
         queued.Kind.ShouldBe(JobKind.Transcribe);
         queued.CreatedAt.ShouldBe(stopped);
 
-        work.TakeIfItIsOffered(meeting, JobKind.Transcribe).ShouldBeNull();
+        work.TakeIfOffered(meeting, JobKind.Transcribe).ShouldBeNull();
         context.ProcessingJobs.Count(job => job.MeetingId == meeting).ShouldBe(1);
     }
 
@@ -205,11 +205,11 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         using (var write = context.Database.BeginTransaction())
         {
-            work.TakeIfItIsOffered(meeting, JobKind.Transcribe).ShouldNotBeNull();
+            work.TakeIfOffered(meeting, JobKind.Transcribe).ShouldNotBeNull();
             write.Rollback();
         }
 
@@ -224,7 +224,7 @@ public class MeetingWorkTests
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
 
-        new MeetingWork(context, Clock).TakeIfItIsOffered(meeting, JobKind.Extract).ShouldBeNull();
+        new MeetingJobs(context, Clock).TakeIfOffered(meeting, JobKind.Extract).ShouldBeNull();
 
         context.ProcessingJobs.ShouldBeEmpty();
     }
@@ -235,7 +235,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         work.Take(meeting);
 
@@ -250,7 +250,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var job = work.Take(meeting);
         job.Start(UtcTimestamp.From(Clock.GetUtcNow()));
@@ -272,7 +272,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var queued = work.Take(meeting);
         var left = work.Decline(meeting);
@@ -293,7 +293,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var declined = work.Decline(meeting);
 
@@ -312,7 +312,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         work.Decline(meeting);
         var taken = work.Take(meeting);
@@ -329,7 +329,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var first = work.Decline(meeting);
         var again = work.Decline(meeting);
@@ -348,7 +348,7 @@ public class MeetingWorkTests
 
         using (var writing = corpus.OpenMigrated())
         {
-            var work = new MeetingWork(writing, Clock);
+            var work = new MeetingJobs(writing, Clock);
             untouched = Record(writing);
             declined = Record(writing);
             taken = Record(writing);
@@ -358,7 +358,7 @@ public class MeetingWorkTests
         }
 
         using var reading = corpus.Open();
-        var reopened = new MeetingWork(reading, Clock);
+        var reopened = new MeetingJobs(reading, Clock);
 
         reopened.On(untouched).Standing.ShouldBe(StageStanding.Offered);
 
@@ -383,7 +383,7 @@ public class MeetingWorkTests
         }
 
         using var reading = corpus.Open();
-        var owed = new MeetingWork(reading, Clock).On(meeting);
+        var owed = new MeetingJobs(reading, Clock).On(meeting);
 
         owed.Stage.ShouldBe(MeetingStage.Transcribed);
         owed.Next.ShouldBe(JobKind.Extract);
@@ -395,7 +395,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
-        Should.Throw<MeetingStageException>(() => new MeetingWork(context, Clock).On(Guid.NewGuid()));
+        Should.Throw<MeetingStageException>(() => new MeetingJobs(context, Clock).On(Guid.NewGuid()));
     }
 
     [Fact]
@@ -404,7 +404,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var uncertain = work.Take(meeting);
         uncertain.Start(UtcTimestamp.From(Clock.GetUtcNow()));
@@ -427,7 +427,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var uncertain = work.Take(meeting);
         uncertain.Start(UtcTimestamp.From(Clock.GetUtcNow()));
@@ -453,7 +453,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var transcription = work.Take(meeting);
         transcription.Start(UtcTimestamp.From(Clock.GetUtcNow()));
@@ -478,7 +478,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         Should.Throw<MeetingStageException>(() => work.TryAgain(meeting));
 
@@ -491,7 +491,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
-        Should.Throw<MeetingStageException>(() => new MeetingWork(context, Clock).TryAgain(Guid.NewGuid()));
+        Should.Throw<MeetingStageException>(() => new MeetingJobs(context, Clock).TryAgain(Guid.NewGuid()));
     }
 
     [Fact]
@@ -500,13 +500,13 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Transcribed(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var job = work.Take(meeting);
         job.Start(UtcTimestamp.From(Clock.GetUtcNow()));
         context.SaveChanges();
 
-        var stopped = work.StopTheSummary(meeting);
+        var stopped = work.StopSummary(meeting);
 
         stopped.Id.ShouldBe(job.Id);
         stopped.State.ShouldBe(JobState.Cancelled);
@@ -523,12 +523,12 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Transcribed(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
-        Should.Throw<MeetingStageException>(() => work.StopTheSummary(meeting));
+        Should.Throw<MeetingStageException>(() => work.StopSummary(meeting));
 
         work.Take(meeting);
-        Should.Throw<MeetingStageException>(() => work.StopTheSummary(meeting));
+        Should.Throw<MeetingStageException>(() => work.StopSummary(meeting));
     }
 
     [Fact]
@@ -537,7 +537,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
-        Should.Throw<MeetingStageException>(() => new MeetingWork(context, Clock).StopTheSummary(Guid.NewGuid()))
+        Should.Throw<MeetingStageException>(() => new MeetingJobs(context, Clock).StopSummary(Guid.NewGuid()))
             .Message.ShouldContain("holds no meeting");
     }
 
@@ -547,7 +547,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Summarised(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
         var before = context.ProcessingJobs.Single(row => row.MeetingId == meeting && row.Kind == JobKind.Extract);
         var summaryBefore = context.Artifacts.Single(row => row.MeetingId == meeting && row.Kind == ArtifactKind.Extraction);
 
@@ -569,7 +569,7 @@ public class MeetingWorkTests
         using var context = corpus.OpenMigrated();
         var meeting = Transcribed(context);
 
-        Should.Throw<MeetingStageException>(() => new MeetingWork(context, Clock).SummariseAgain(meeting));
+        Should.Throw<MeetingStageException>(() => new MeetingJobs(context, Clock).SummariseAgain(meeting));
 
         context.ProcessingJobs.Count(row => row.Kind == JobKind.Extract).ShouldBe(0);
     }
@@ -580,7 +580,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Summarised(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         work.SummariseAgain(meeting);
 
@@ -599,7 +599,7 @@ public class MeetingWorkTests
         stuck.AwaitUser("a restart found it running");
         Add(context, stuck);
 
-        Should.Throw<MeetingStageException>(() => new MeetingWork(context, Clock).SummariseAgain(meeting));
+        Should.Throw<MeetingStageException>(() => new MeetingJobs(context, Clock).SummariseAgain(meeting));
         context.ProcessingJobs.Count(row => row.MeetingId == meeting && row.Kind == JobKind.Extract).ShouldBe(2);
     }
 
@@ -614,7 +614,7 @@ public class MeetingWorkTests
         row.DeletedAt = Recorded;
         context.SaveChanges();
 
-        Should.Throw<MeetingStageException>(() => new MeetingWork(context, Clock).SummariseAgain(meeting));
+        Should.Throw<MeetingStageException>(() => new MeetingJobs(context, Clock).SummariseAgain(meeting));
         context.ProcessingJobs.Count(job => job.MeetingId == meeting && job.Kind == JobKind.Extract).ShouldBe(1);
     }
 
@@ -624,7 +624,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
-        Should.Throw<MeetingStageException>(() => new MeetingWork(context, Clock).SummariseAgain(Guid.NewGuid()))
+        Should.Throw<MeetingStageException>(() => new MeetingJobs(context, Clock).SummariseAgain(Guid.NewGuid()))
             .Message.ShouldContain("holds no meeting");
     }
 
@@ -634,14 +634,14 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Summarised(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var job = work.SummariseAgain(meeting);
         job.Start(UtcTimestamp.From(Clock.GetUtcNow()));
         context.SaveChanges();
         work.On(meeting).CanStop.ShouldBeTrue();
 
-        work.StopTheSummary(meeting).State.ShouldBe(JobState.Cancelled);
+        work.StopSummary(meeting).State.ShouldBe(JobState.Cancelled);
         work.On(meeting).CanRerun.ShouldBeTrue();
     }
 
@@ -651,12 +651,12 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Summarised(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var job = work.SummariseAgain(meeting);
         work.On(meeting).CanStop.ShouldBeTrue();
 
-        work.StopTheSummary(meeting).Id.ShouldBe(job.Id);
+        work.StopSummary(meeting).Id.ShouldBe(job.Id);
 
         context.ProcessingJobs.Single(row => row.Id == job.Id).State.ShouldBe(JobState.Cancelled);
         work.On(meeting).CanRerun.ShouldBeTrue();
@@ -669,7 +669,7 @@ public class MeetingWorkTests
         using var context = corpus.OpenMigrated();
         var mine = Record(context);
         var theirs = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         work.Decline(theirs);
 
@@ -683,7 +683,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Transcribed(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         var job = work.TranscribeAgain(meeting);
 
@@ -702,7 +702,7 @@ public class MeetingWorkTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Record(context);
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         Should.Throw<MeetingStageException>(() => work.TranscribeAgain(meeting));
 
@@ -719,7 +719,7 @@ public class MeetingWorkTests
         row.LifecycleState = LifecycleState.Deleting;
         row.DeletedAt = Recorded;
         context.SaveChanges();
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         Should.Throw<MeetingStageException>(() => work.TranscribeAgain(meeting));
 
@@ -738,7 +738,7 @@ public class MeetingWorkTests
         capture.RecoverAfterRestart().ShouldBeTrue();
         Add(context, capture);
 
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         Should.Throw<MeetingStageException>(() => work.TranscribeAgain(meeting));
 
@@ -754,7 +754,7 @@ public class MeetingWorkTests
         var meeting = Guid.NewGuid();
         Add(context, NewMeeting(meeting));
         MeetingRows.Transcribed(context, meeting, Recorded, responseSha256: new string('a', 64));
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         Should.Throw<MeetingStageException>(() => work.TranscribeAgain(meeting));
 
@@ -779,7 +779,7 @@ public class MeetingWorkTests
             Sha256 = new string('a', 64),
             ConfirmedAt = Recorded,
         });
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         Should.Throw<MeetingStageException>(() => work.TranscribeAgain(meeting));
 
@@ -810,7 +810,7 @@ public class MeetingWorkTests
         capture.RecoverAfterRestart().ShouldBeTrue();
         Add(context, capture);
 
-        var work = new MeetingWork(context, Clock);
+        var work = new MeetingJobs(context, Clock);
 
         Should.Throw<MeetingStageException>(() => work.TranscribeAgain(meeting))
             .Message.ShouldContain("not a name in the series");

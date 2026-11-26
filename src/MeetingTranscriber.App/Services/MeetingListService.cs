@@ -5,7 +5,7 @@ using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.Services;
 
-public sealed record MeetingList(IReadOnlyList<MeetingAndWork> Meetings, IReadOnlyList<WaitingRecording> Waiting)
+public sealed record MeetingList(IReadOnlyList<MeetingWithProgress> Meetings, IReadOnlyList<WaitingRecording> Waiting)
 {
     public static MeetingList Empty { get; } = new([], []);
 }
@@ -20,7 +20,7 @@ public sealed class MeetingListService(TimeProvider clock)
         }
 
         using var context = CorpusDatabase.Open(root);
-        return new(new MeetingWork(context, clock).Listed(), WaitingRecordings.In(context));
+        return new(new MeetingJobs(context, clock).Listed(), WaitingRecordings.In(context));
     }
 
     public IReadOnlyList<MeetingFound> Search(DirectoryInfo root, string typed)
@@ -61,10 +61,10 @@ public sealed class MeetingListService(TimeProvider clock)
         return true;
     }
 
-    private void Work(DirectoryInfo root, Action<MeetingWork> act)
+    private void Work(DirectoryInfo root, Action<MeetingJobs> act)
     {
         using var context = CorpusDatabase.Open(root);
-        act(new MeetingWork(context, clock));
+        act(new MeetingJobs(context, clock));
     }
 
     private static WaitingRecording? Find(CorpusDbContext context, string folder) =>

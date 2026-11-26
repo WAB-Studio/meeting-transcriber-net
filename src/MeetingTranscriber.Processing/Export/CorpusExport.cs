@@ -140,7 +140,7 @@ public static class CorpusExport
             .AsEnumerable()
             .ToLookup(artifact => artifact.MeetingId);
 
-        var reading = new MeetingReading(context, TimeProvider.System);
+        var reading = new MeetingRepository(context, TimeProvider.System);
         var classifying = new MeetingClassificationRepository(context, TimeProvider.System);
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var leftOut = new List<string>();
@@ -411,7 +411,7 @@ public static class CorpusExport
                 WireNames<TerminologyMatchMode>.Of(correction.MatchMode)))
             .ToArray();
 
-        var summaryShown = new MeetingReading(context, TimeProvider.System).SummaryShown(meeting.Id);
+        var summaryShown = new MeetingRepository(context, TimeProvider.System).SummaryShown(meeting.Id);
 
         return new MeetingCorrections(meeting.Id, meeting.Context, voices, people, filed, progress, corrections, summaryShown);
     }

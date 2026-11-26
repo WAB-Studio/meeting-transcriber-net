@@ -89,7 +89,7 @@ public sealed record MeetingInput(Guid MeetingId, string TranscribedFrom, IReadO
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var reading = new MeetingReading(context, TimeProvider.System);
+        var reading = new MeetingRepository(context, TimeProvider.System);
         var turns = reading.EveryTurn(meetingId);
         if (turns.Count == 0)
         {

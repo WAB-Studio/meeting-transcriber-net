@@ -5,7 +5,7 @@ using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Recording;
 
-public sealed record VoicesToName(VoicesAsHeard Heard, IReadOnlyDictionary<string, string> Quoted);
+public sealed record VoicesToName(MeetingSpeakers Heard, IReadOnlyDictionary<string, string> Quoted);
 
 public sealed class NamingTheVoices(TimeProvider clock)
 {
@@ -13,7 +13,7 @@ public sealed class NamingTheVoices(TimeProvider clock)
     {
         using var context = CorpusDatabase.Open(root);
 
-        var heard = new MeetingVoices(context, clock).Of(meetingId);
+        var heard = new MeetingSpeakerRepository(context, clock).Of(meetingId);
         var turns = heard.Voices.Voices.Count > 0 ? MeetingRenderer.AsRead(context, meetingId) : [];
 
         return new VoicesToName(heard, heard.Voices.Voices.ToDictionary(
@@ -22,12 +22,12 @@ public sealed class NamingTheVoices(TimeProvider clock)
             StringComparer.Ordinal));
     }
 
-    public int Save(DirectoryInfo root, Guid meetingId, IReadOnlyList<VoiceAnswer> answers)
+    public int Save(DirectoryInfo root, Guid meetingId, IReadOnlyList<SpeakerChoice> answers)
     {
         using var context = CorpusDatabase.Open(root);
         using var saving = context.Database.BeginTransaction();
 
-        var changed = new MeetingVoices(context, clock).Save(meetingId, answers);
+        var changed = new MeetingSpeakerRepository(context, clock).Save(meetingId, answers);
 
         if (changed > 0)
         {

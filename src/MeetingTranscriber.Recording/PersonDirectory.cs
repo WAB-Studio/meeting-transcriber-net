@@ -19,7 +19,7 @@ public sealed class PersonDirectory(TimeProvider clock)
         using var context = CorpusDatabase.Open(root);
         using var writing = context.Database.BeginTransaction();
 
-        var human = new HumanLayer(context, clock);
+        var human = new CorpusEditor(context, clock);
         var person = human.Add(name);
 
         if (organization is not null)
@@ -39,7 +39,7 @@ public sealed class PersonDirectory(TimeProvider clock)
         using (var context = CorpusDatabase.Open(root))
         using (var renaming = context.Database.BeginTransaction())
         {
-            renamed = new HumanLayer(context, clock).Rename(person, displayName);
+            renamed = new CorpusEditor(context, clock).Rename(person, displayName);
             if (renamed is null)
             {
                 return null;

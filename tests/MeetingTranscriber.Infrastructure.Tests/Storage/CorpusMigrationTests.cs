@@ -193,7 +193,7 @@ public class CorpusMigrationTests
 
         CorpusDatabase.ClearPoolsFor(corpus.Root);
 
-        CorpusDatabase.BringUpToThisBuild(corpus.Root);
+        CorpusDatabase.Migrate(corpus.Root);
 
         using var after = corpus.Open();
         after.Database.GetPendingMigrations().ShouldBeEmpty();
@@ -204,7 +204,7 @@ public class CorpusMigrationTests
     {
         using var corpus = new TemporaryCorpus();
 
-        CorpusDatabase.BringUpToThisBuild(corpus.Root);
+        CorpusDatabase.Migrate(corpus.Root);
 
         File.Exists(corpus.DatabasePath).ShouldBeFalse();
     }

@@ -58,7 +58,7 @@ public sealed class MeetingsWatch : IDisposable
     }
 
     public void TheListHasRead(
-        IReadOnlyList<MeetingAndWork> meetings, IReadOnlyList<WaitingRecording> waiting)
+        IReadOnlyList<MeetingWithProgress> meetings, IReadOnlyList<WaitingRecording> waiting)
     {
         ArgumentNullException.ThrowIfNull(meetings);
         ArgumentNullException.ThrowIfNull(waiting);
@@ -149,11 +149,11 @@ public sealed class MeetingsWatch : IDisposable
         using var context = CorpusDatabase.OpenReadOnly(corpus);
 
         return WhatThatSays(
-            new MeetingWork(context, clock).Listed(), WaitingRecordings.In(context));
+            new MeetingJobs(context, clock).Listed(), WaitingRecordings.In(context));
     }
 
     private static string WhatThatSays(
-        IReadOnlyList<MeetingAndWork> meetings, IReadOnlyList<WaitingRecording> waiting)
+        IReadOnlyList<MeetingWithProgress> meetings, IReadOnlyList<WaitingRecording> waiting)
     {
         var said = new StringBuilder();
 

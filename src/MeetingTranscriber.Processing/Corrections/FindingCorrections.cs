@@ -25,7 +25,7 @@ public sealed record UnpromptedWords(IReadOnlyList<SuspectWord> Suspects, IReadO
 /// correction is applied to: a spelling counted anywhere else could be offered and then never
 /// reached. How sure the provider was is only in the paid response, so it is read when asked for,
 /// from the response each meeting's turns came from — <c>turn_sources</c>, and not the newest
-/// response filed, for the reason <see cref="MeetingReading.TranscribedFrom"/> gives.
+/// response filed, for the reason <see cref="MeetingRepository.TranscribedFrom"/> gives.
 /// </para>
 /// <para>
 /// Nothing here writes, and nothing here may reach the summaries: a finding that needed Claude
@@ -100,7 +100,7 @@ public static class FindingCorrections
             .AsNoTracking()
             .Select(correction => correction.WrongText)
             .ToList()
-            .Concat(new CorpusSettings(context).WordsSaidRight());
+            .Concat(new CorpusSettings(context).CorrectSpellings());
 
         return new UnpromptedWords(MisspelledWords.Unprompted(heard.Words, answered), heard.Unread);
     }
@@ -134,7 +134,7 @@ public static class FindingCorrections
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        _ = new MeetingReading(context, TimeProvider.System).Row(meetingId);
+        _ = new MeetingRepository(context, TimeProvider.System).Row(meetingId);
 
         var corpus = Unprompted(context);
 

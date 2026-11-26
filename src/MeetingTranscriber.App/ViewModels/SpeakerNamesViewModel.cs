@@ -134,7 +134,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
 
     private readonly Dictionary<string, Guid?> _draft = new(StringComparer.Ordinal);
     private Guid? _meeting;
-    private VoicesAsHeard? _heard;
+    private MeetingSpeakers? _heard;
     private Playback? _playing;
     private VoiceClip? _current;
 
@@ -258,7 +258,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
     private VoiceClip Clip(SoloClip stretch) =>
         new(stretch, "Common_Play".GetLocalized(), "Common_Pause".GetLocalized(), Toggle);
 
-    private void OpenTheClips(VoicesAsHeard heard)
+    private void OpenTheClips(MeetingSpeakers heard)
     {
         if (heard.TheRecording is not AudioAvailability.Playable || heard.Audio is not { } file)
         {
@@ -373,7 +373,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
 
         try
         {
-            naming.Save(folder, meeting, [.. _draft.Select(entry => new VoiceAnswer(entry.Key, entry.Value))]);
+            naming.Save(folder, meeting, [.. _draft.Select(entry => new SpeakerChoice(entry.Key, entry.Value))]);
         }
         catch (Exception refused) when (refused is MeetingStageException or ArgumentException)
         {

@@ -43,7 +43,7 @@ public class MeetingRemovalTests
             .ShouldBeFalse();
         Names(folder).ShouldBe(filesBefore.Where(name => name != "audio.wav").ToArray(), ignoreOrder: true);
         Row(corpus, made.Meeting).AudioRemovedAt.ShouldBe(Now);
-        new MeetingReading(context, Clock).Audio(made.Meeting, out var recorded).ShouldBeNull();
+        new MeetingRepository(context, Clock).Audio(made.Meeting, out var recorded).ShouldBeNull();
         recorded.ShouldBe(AudioAvailability.Removed);
     }
 
@@ -54,7 +54,7 @@ public class MeetingRemovalTests
         using var context = corpus.OpenMigrated();
         var made = Whole(corpus, context);
         var folder = FolderOf(corpus, made.Meeting);
-        new MeetingWork(context, Clock).On(made.Meeting).Stage.ShouldBe(MeetingStage.Summarised);
+        new MeetingJobs(context, Clock).On(made.Meeting).Stage.ShouldBe(MeetingStage.Summarised);
 
         new MeetingRemoval(context, Now).Remove(made.Meeting, MeetingPart.Transcript);
 
@@ -71,7 +71,7 @@ public class MeetingRemovalTests
 
         context.Artifacts.Where(row => row.MeetingId == made.Meeting).Select(row => row.Kind)
             .ToList().ShouldBe([ArtifactKind.Audio, ArtifactKind.Manifest], ignoreOrder: true);
-        new MeetingWork(context, Clock).On(made.Meeting).Stage.ShouldBe(MeetingStage.Recorded);
+        new MeetingJobs(context, Clock).On(made.Meeting).Stage.ShouldBe(MeetingStage.Recorded);
     }
 
     [Fact]
@@ -340,17 +340,17 @@ public class MeetingRemovalTests
         var meeting = MeetingRows.Recorded(context, Recorded, ["said"], root: corpus.Root);
         var removal = new MeetingRemoval(context, Now);
 
-        new MeetingWork(context, Clock).Listed().Select(row => row.Meeting.Id).ShouldBe([meeting]);
+        new MeetingJobs(context, Clock).Listed().Select(row => row.Meeting.Id).ShouldBe([meeting]);
 
         removal.Archive(meeting);
 
-        new MeetingWork(context, Clock).Listed().ShouldBeEmpty();
+        new MeetingJobs(context, Clock).Listed().ShouldBeEmpty();
         Row(corpus, meeting).ArchivedAt.ShouldBe(Now);
         Row(corpus, meeting).LifecycleState.ShouldBe(LifecycleState.Active);
 
         removal.PutBack(meeting);
 
-        new MeetingWork(context, Clock).Listed().Select(row => row.Meeting.Id).ShouldBe([meeting]);
+        new MeetingJobs(context, Clock).Listed().Select(row => row.Meeting.Id).ShouldBe([meeting]);
         Row(corpus, meeting).ArchivedAt.ShouldBeNull();
     }
 
@@ -364,7 +364,7 @@ public class MeetingRemovalTests
 
         new MeetingRemoval(context, Now).Archive(meeting);
 
-        new MeetingWork(context, Clock).Listed().Select(row => row.Meeting.Id).ShouldBe([meeting]);
+        new MeetingJobs(context, Clock).Listed().Select(row => row.Meeting.Id).ShouldBe([meeting]);
     }
 
     [Fact]

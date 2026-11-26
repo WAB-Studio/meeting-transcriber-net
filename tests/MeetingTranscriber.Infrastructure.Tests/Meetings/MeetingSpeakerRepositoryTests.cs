@@ -11,7 +11,7 @@ using MeetingTranscriber.Testing;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 
-public class MeetingVoicesTests
+public class MeetingSpeakerRepositoryTests
 {
     private static readonly UtcTimestamp When =
         UtcTimestamp.From(new DateTimeOffset(2026, 9, 25, 9, 0, 0, TimeSpan.Zero));
@@ -23,9 +23,9 @@ public class MeetingVoicesTests
         using var context = corpus.OpenMigrated();
         var meeting = Meeting(
             context, (AudioChannel.Microphone, 0, "hola"), (AudioChannel.Loopback, 0, "buenas"));
-        var somebody = new HumanLayer(context, When).Add("Renata");
+        var somebody = new CorpusEditor(context, When).Add("Renata");
 
-        var read = new MeetingVoices(context, TimeProvider.System).Of(meeting);
+        var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(meeting);
 
         read.Voices.Voices.Select(voice => voice.Label).ShouldBe(["ch1:speaker_0", "ch0:speaker_0"]);
         read.Everybody.Select(person => person.Id).ShouldContain(somebody.Id);
@@ -36,7 +36,7 @@ public class MeetingVoicesTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, When);
+        var human = new CorpusEditor(context, When);
         var aaron = human.Add("Aaron");
         var zoe = human.Add("Zoe");
         var mia = human.Add("Mia");
@@ -51,7 +51,7 @@ public class MeetingVoicesTests
         human.Name(earlier, zoe, MeetingPersonRole.Attended);
         human.Name(earlier, mia, MeetingPersonRole.Attended);
 
-        var read = new MeetingVoices(context, TimeProvider.System).Of(here);
+        var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(here);
 
         read.Everybody.Select(person => person.Id).ShouldBe([nora.Id, zoe.Id, mia.Id, aaron.Id]);
     }
@@ -77,7 +77,7 @@ public class MeetingVoicesTests
         audio.Directory!.Create();
         File.WriteAllBytes(audio.FullName, [0x52, 0x49, 0x46, 0x46]);
 
-        var read = new MeetingVoices(context, TimeProvider.System).Of(meeting);
+        var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(meeting);
 
         read.TheRecording.ShouldBe(AudioAvailability.Playable);
         read.Audio.ShouldNotBeNull();
@@ -91,7 +91,7 @@ public class MeetingVoicesTests
         using var context = corpus.OpenMigrated();
         var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
 
-        var read = new MeetingVoices(context, TimeProvider.System).Of(meeting);
+        var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(meeting);
 
         read.TheRecording.ShouldBe(AudioAvailability.NoneYet);
         read.Audio.ShouldBeNull();
@@ -115,7 +115,7 @@ public class MeetingVoicesTests
             ConfirmedAt = When,
         });
 
-        var read = new MeetingVoices(context, TimeProvider.System).Of(meeting);
+        var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(meeting);
 
         read.TheRecording.ShouldBe(AudioAvailability.NotWhereTheCorpusSaysItIs);
         read.Audio.ShouldBeNull();
@@ -127,10 +127,10 @@ public class MeetingVoicesTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var somebody = new HumanLayer(context, When).Add("Renata");
+        var somebody = new CorpusEditor(context, When).Add("Renata");
         var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
 
-        var changed = new MeetingVoices(context, TimeProvider.System).Save(meeting, [new VoiceAnswer(label, somebody.Id)]);
+        var changed = new MeetingSpeakerRepository(context, TimeProvider.System).Save(meeting, [new SpeakerChoice(label, somebody.Id)]);
 
         changed.ShouldBe(1);
         var assignment = context.SpeakerAssignments.Single();
@@ -145,16 +145,16 @@ public class MeetingVoicesTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var somebody = new HumanLayer(context, When).Add("Renata");
+        var somebody = new CorpusEditor(context, When).Add("Renata");
         var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
         var clock = new SteppedClock(When.Value);
-        var voices = new MeetingVoices(context, clock);
+        var voices = new MeetingSpeakerRepository(context, clock);
 
-        voices.Save(meeting, [new VoiceAnswer(label, somebody.Id)]);
+        voices.Save(meeting, [new SpeakerChoice(label, somebody.Id)]);
         var assignedAt = context.SpeakerAssignments.Single().AssignedAt;
         clock.Advance(TimeSpan.FromMinutes(5));
 
-        var changed = voices.Save(meeting, [new VoiceAnswer(label, somebody.Id)]);
+        var changed = voices.Save(meeting, [new SpeakerChoice(label, somebody.Id)]);
 
         changed.ShouldBe(0);
         context.SpeakerAssignments.Single().AssignedAt.ShouldBe(assignedAt);
@@ -166,12 +166,12 @@ public class MeetingVoicesTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var somebody = new HumanLayer(context, When).Add("Renata");
+        var somebody = new CorpusEditor(context, When).Add("Renata");
         var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
-        var voices = new MeetingVoices(context, TimeProvider.System);
-        voices.Save(meeting, [new VoiceAnswer(label, somebody.Id)]);
+        var voices = new MeetingSpeakerRepository(context, TimeProvider.System);
+        voices.Save(meeting, [new SpeakerChoice(label, somebody.Id)]);
 
-        var changed = voices.Save(meeting, [new VoiceAnswer(label, null)]);
+        var changed = voices.Save(meeting, [new SpeakerChoice(label, null)]);
 
         changed.ShouldBe(1);
         context.SpeakerAssignments.ShouldBeEmpty();
@@ -183,12 +183,12 @@ public class MeetingVoicesTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var somebody = new HumanLayer(context, When).Add("Renata");
+        var somebody = new CorpusEditor(context, When).Add("Renata");
         var sound = SpeakerLabels.For(AudioChannel.Loopback, 0);
         var missing = SpeakerLabels.For(AudioChannel.Loopback, 7);
 
-        Should.Throw<ArgumentException>(() => new MeetingVoices(context, TimeProvider.System).Save(
-            meeting, [new VoiceAnswer(sound, somebody.Id), new VoiceAnswer(missing, somebody.Id)]));
+        Should.Throw<ArgumentException>(() => new MeetingSpeakerRepository(context, TimeProvider.System).Save(
+            meeting, [new SpeakerChoice(sound, somebody.Id), new SpeakerChoice(missing, somebody.Id)]));
 
         context.SpeakerAssignments.ShouldBeEmpty();
     }
@@ -199,13 +199,13 @@ public class MeetingVoicesTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var human = new HumanLayer(context, When);
+        var human = new CorpusEditor(context, When);
         var first = human.Add("Renata");
         var second = human.Add("Jo");
         var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
 
-        Should.Throw<ArgumentException>(() => new MeetingVoices(context, TimeProvider.System).Save(
-            meeting, [new VoiceAnswer(label, first.Id), new VoiceAnswer(label, second.Id)]));
+        Should.Throw<ArgumentException>(() => new MeetingSpeakerRepository(context, TimeProvider.System).Save(
+            meeting, [new SpeakerChoice(label, first.Id), new SpeakerChoice(label, second.Id)]));
 
         context.SpeakerAssignments.ShouldBeEmpty();
     }
@@ -218,8 +218,8 @@ public class MeetingVoicesTests
         var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
         var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
 
-        var refused = Should.Throw<ArgumentException>(() => new MeetingVoices(context, TimeProvider.System).Save(
-            meeting, [new VoiceAnswer(label, Guid.NewGuid())]));
+        var refused = Should.Throw<ArgumentException>(() => new MeetingSpeakerRepository(context, TimeProvider.System).Save(
+            meeting, [new SpeakerChoice(label, Guid.NewGuid())]));
 
         context.SpeakerAssignments.ShouldBeEmpty();
         refused.Message.ShouldNotBeNullOrWhiteSpace();
@@ -232,7 +232,7 @@ public class MeetingVoicesTests
         using var context = corpus.OpenMigrated();
 
         Should.Throw<MeetingStageException>(
-            () => new MeetingVoices(context, TimeProvider.System).Save(Guid.NewGuid(), []));
+            () => new MeetingSpeakerRepository(context, TimeProvider.System).Save(Guid.NewGuid(), []));
     }
 
     private static Guid Meeting(CorpusDbContext context, params (AudioChannel? Channel, int Speaker, string Text)[] said)

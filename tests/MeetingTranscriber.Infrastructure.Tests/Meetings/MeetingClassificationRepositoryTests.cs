@@ -51,7 +51,7 @@ public class MeetingClassificationRepositoryTests
         var stories = Fill(corpus);
 
         using var reading = corpus.Open();
-        var me = new HumanLayer(reading, TimeProvider.System).Me().ShouldNotBeNull();
+        var me = new CorpusEditor(reading, TimeProvider.System).Me().ShouldNotBeNull();
 
         me.DisplayName.ShouldBe("Renée");
         reading.MeetingPeople.Any(row => row.PersonId == me.Id).ShouldBeFalse();
@@ -136,7 +136,7 @@ public class MeetingClassificationRepositoryTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, UtcTimestamp.From(DateTimeOffset.UtcNow));
+        var human = new CorpusEditor(context, UtcTimestamp.From(DateTimeOffset.UtcNow));
         var organization = human.Root(NodeKind.Organization, "acme");
         var initiative = human.Under(organization, NodeKind.Initiative, "migración");
         var topic = human.Under(initiative, NodeKind.Topic, "corte de agosto");
@@ -346,7 +346,7 @@ public class MeetingClassificationRepositoryTests
             new MeetingClassificationRepository(editing, TimeProvider.System)
                 .Save(daily, MeetingFiling.Empty with { WorkOf = [new ChosenPath([coati])] });
 
-            new HumanLayer(editing, TimeProvider.System)
+            new CorpusEditor(editing, TimeProvider.System)
                 .Rename(editing.Nodes.Single(node => node.Id == coati), "Coatí")
                 .ShouldNotBeNull();
         }
@@ -403,7 +403,7 @@ public class MeetingClassificationRepositoryTests
         {
             var stories = Stories.WriteWithNothingFiled(editing);
             daily = stories.MeetingId(Stories.Daily);
-            coati = new HumanLayer(editing, TimeProvider.System).Root(NodeKind.Initiative, "Coatí suelto").Id;
+            coati = new CorpusEditor(editing, TimeProvider.System).Root(NodeKind.Initiative, "Coatí suelto").Id;
 
             new MeetingClassificationRepository(editing, TimeProvider.System)
                 .Save(daily, MeetingFiling.Empty with { WorkOf = [new ChosenPath([coati])] });
@@ -421,7 +421,7 @@ public class MeetingClassificationRepositoryTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
         var often = human.Root(NodeKind.Organization, "TechSed");
         var once = human.Root(NodeKind.Organization, "Acme");
         var started = UtcTimestamp.From(new DateTimeOffset(2026, 9, 25, 9, 0, 0, TimeSpan.Zero));
@@ -448,7 +448,7 @@ public class MeetingClassificationRepositoryTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
         var regular = human.Add("Vikram");
         var passing = human.Add("Priya");
         var started = UtcTimestamp.From(new DateTimeOffset(2026, 9, 25, 9, 0, 0, TimeSpan.Zero));

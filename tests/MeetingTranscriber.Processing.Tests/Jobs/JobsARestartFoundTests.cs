@@ -54,7 +54,7 @@ public sealed class JobsARestartFoundTests
         using (var context = corpus.OpenMigrated())
         {
             var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var job = new MeetingWork(context, When).Take(meeting);
+            var job = new MeetingJobs(context, When).Take(meeting);
             context.SaveChanges();
             jobId = job.Id;
         }

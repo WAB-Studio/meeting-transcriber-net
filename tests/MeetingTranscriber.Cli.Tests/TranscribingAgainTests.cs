@@ -185,7 +185,7 @@ public sealed class TranscribingAgainTests
 
         using (var context = corpus.Open())
         {
-            var human = new HumanLayer(context, TimeProvider.System);
+            var human = new CorpusEditor(context, TimeProvider.System);
             var somebody = human.Add("Ada");
 
             // A label no real fixture reaches: what matters is that the second fixture's turns

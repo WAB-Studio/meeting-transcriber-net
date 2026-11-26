@@ -26,7 +26,7 @@ public sealed class CorrectingWords(TimeProvider clock)
     {
         using var context = CorpusDatabase.Open(root);
 
-        var meeting = new MeetingReading(context, clock).Row(meetingId);
+        var meeting = new MeetingRepository(context, clock).Row(meetingId);
         var classifying = new MeetingClassificationRepository(context, clock);
         var places = classifying.Places(meetingId);
         var paths = places.ToDictionary(place => place.Node, place => place.Path.ToArray());
@@ -64,10 +64,10 @@ public sealed class CorrectingWords(TimeProvider clock)
         return FindingCorrections.AsMostOftenWritten(context, word);
     }
 
-    public void SayItIsRight(DirectoryInfo root, string word)
+    public void AddCorrectSpelling(DirectoryInfo root, string word)
     {
         using var context = CorpusDatabase.Open(root);
-        new CorpusSettings(context).SayItIsRight(word, UtcTimestamp.From(clock.GetUtcNow()));
+        new CorpusSettings(context).AddCorrectSpelling(word, UtcTimestamp.From(clock.GetUtcNow()));
     }
 
     public CorrectedWords Correct(DirectoryInfo root, string right, IReadOnlyCollection<string> wrong, Guid? under)
@@ -97,7 +97,7 @@ public sealed class CorrectingWords(TimeProvider clock)
                     ?? throw new ArgumentException($"This corpus holds no node {id}.", nameof(under));
             }
 
-            var layer = new HumanLayer(context, clock);
+            var layer = new CorpusEditor(context, clock);
             var inThatPlace = context.TerminologyCorrections
                 .Where(correction => correction.NodeId == under && correction.MeetingId == null)
                 .ToArray();

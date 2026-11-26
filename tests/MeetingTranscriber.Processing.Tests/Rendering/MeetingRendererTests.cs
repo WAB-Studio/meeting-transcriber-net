@@ -115,7 +115,7 @@ public class MeetingRendererTests
 
         var spoken = context.Utterances.First(turn => turn.MeetingId == meeting);
         var word = spoken.Text.Split(' ')[0];
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
         var somebody = human.Add("Renata");
         human.Assign(meeting, spoken.SpeakerLabel, somebody);
         human.Correct(word, "CORREGIDO");
@@ -149,7 +149,7 @@ public class MeetingRendererTests
         var everywhere = turns[0].Text.Split(' ')[0];
         var underANode = turns.SelectMany(turn => turn.Text.Split(' ')).First(word => word != everywhere);
 
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         human.Link(meeting, techsed, MeetingNodeRole.WorkOf);
         human.Correct(everywhere, "EN TODAS PARTES");
@@ -180,7 +180,7 @@ public class MeetingRendererTests
         var meeting = Recorded(context, corpus.Root);
         MeetingRenderer.Render(context, meeting, When);
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
-        new HumanLayer(context, TimeProvider.System).Correct(word, "CORREGIDO");
+        new CorpusEditor(context, TimeProvider.System).Correct(word, "CORREGIDO");
 
         var marked = MeetingRenderer.AsReadMarked(context, meeting);
 
@@ -201,7 +201,7 @@ public class MeetingRendererTests
         var meeting = Recorded(context, corpus.Root);
         MeetingRenderer.Render(context, meeting, When);
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
         human.Correct(word, "CORREGIDO");
         human.Correct("palabraqueningunodijo", "OTRA");
 
@@ -248,7 +248,7 @@ public class MeetingRendererTests
         MeetingRenderer.Render(context, meeting, When);
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
 
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var coati = human.Under(techsed, NodeKind.Initiative, "Coati");
         human.Link(meeting, coati, MeetingNodeRole.WorkOf);
@@ -263,7 +263,7 @@ public class MeetingRendererTests
     /// <summary>
     /// Of two corrections of one word the project's is the more specific inside the project, so it
     /// wins over its organization's. Both are added as rows with fixed ids, the organization's the
-    /// smaller: <c>HumanLayer.Correct</c> mints random ones, which would pass half the time without
+    /// smaller: <c>CorpusEditor.Correct</c> mints random ones, which would pass half the time without
     /// the depth reaching the renderer.
     /// </summary>
     [Fact]
@@ -275,7 +275,7 @@ public class MeetingRendererTests
         MeetingRenderer.Render(context, meeting, When);
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
 
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
         var techsed = human.Root(NodeKind.Organization, "TechSed");
         var coati = human.Under(techsed, NodeKind.Initiative, "Coati");
         human.Link(meeting, coati, MeetingNodeRole.WorkOf);
@@ -314,7 +314,7 @@ public class MeetingRendererTests
         MeetingRenderer.Render(context, meeting, When);
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
 
-        new HumanLayer(context, TimeProvider.System).Correct(word, "AJENO", meetingId: elsewhere);
+        new CorpusEditor(context, TimeProvider.System).Correct(word, "AJENO", meetingId: elsewhere);
 
         var rendered = MeetingRenderer.Render(context, meeting, When);
 
@@ -587,7 +587,7 @@ public class MeetingRendererTests
             new FileInfo(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelOneVoiceMe)),
             When + Duration.FromSeconds(1));
 
-        new MeetingReading(context, TimeProvider.System).TranscribedFrom(meeting)
+        new MeetingRepository(context, TimeProvider.System).TranscribedFrom(meeting)
             .ShouldBe(received.Response.Sha256);
     }
 
@@ -599,10 +599,10 @@ public class MeetingRendererTests
         var meeting = Recorded(context, corpus.Root);
 
         MeetingRenderer.Render(context, meeting, When);
-        var firstSha = new MeetingReading(context, TimeProvider.System).TranscribedFrom(meeting);
+        var firstSha = new MeetingRepository(context, TimeProvider.System).TranscribedFrom(meeting);
 
         // Put a second response in place by hand — not through ReceiveAgainInto, whose own render
-        // would meet the trigger below first — the way MeetingReadingTests adds one.
+        // would meet the trigger below first — the way MeetingRepositoryTests adds one.
         var second = CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, ResponseVersions.Named(2)));
         File.Copy(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelOneVoiceMe), second.FullName);
         context.Artifacts.Add(new Artifact
@@ -626,7 +626,7 @@ public class MeetingRendererTests
         Should.Throw<Exception>(() => MeetingRenderer.Render(context, meeting, When + Duration.FromSeconds(1)));
 
         using var reopened = corpus.Open();
-        new MeetingReading(reopened, TimeProvider.System).TranscribedFrom(meeting).ShouldBe(firstSha);
+        new MeetingRepository(reopened, TimeProvider.System).TranscribedFrom(meeting).ShouldBe(firstSha);
     }
 
     /// <summary>Every turn of one meeting as text, for comparing a render against the one before.</summary>
@@ -673,7 +673,7 @@ public class MeetingRendererTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context, corpus.Root);
-        var ada = new HumanLayer(context, When).ThisIsMe("Ada");
+        var ada = new CorpusEditor(context, When).SetMe("Ada");
 
         var rendered = MeetingRenderer.Render(context, meeting, When);
 
@@ -734,7 +734,7 @@ public class MeetingRendererTests
 
         using (var answering = corpus.OpenMigrated())
         {
-            new HumanLayer(answering, When).ThisIsMe("Ada");
+            new CorpusEditor(answering, When).SetMe("Ada");
         }
 
         using var rendering = corpus.OpenMigrated();
@@ -755,7 +755,7 @@ public class MeetingRendererTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context, corpus.Root);
-        new HumanLayer(context, When).ThisIsMe("Ada");
+        new CorpusEditor(context, When).SetMe("Ada");
         Resolved(context, meeting, "ch1:speaker_0", "Jo");
 
         var rendered = MeetingRenderer.Render(context, meeting, When);
@@ -813,7 +813,7 @@ public class MeetingRendererTests
     /// <see cref="A_render_outside_a_transaction_leaves_a_refused_meeting_the_turns_it_had"/> uses,
     /// and for the same reason: it is the one refusal that arrives from inside the save with the
     /// swap already under way. Red the day the delete is taken outside the swap's transaction —
-    /// which is what putting it in <c>Project</c>, beside <c>SettleTheMicrophone</c>, would do on
+    /// which is what putting it in <c>Project</c>, beside <c>AssignMicrophone</c>, would do on
     /// the path where the render holds no transaction of its own.
     /// </remarks>
     [Fact]

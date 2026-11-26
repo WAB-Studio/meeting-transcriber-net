@@ -445,7 +445,7 @@ public static class JobRunner
     /// <para>
     /// <b>A filed transcription queues the summary right after the job's own move commits</b> when
     /// the corpus says <see cref="PostRecordingAction.TranscribeAndSummarise"/>, through
-    /// <see cref="MeetingWork.TakeIfItIsOffered"/>. The setting is read here, when the transcription
+    /// <see cref="MeetingJobs.TakeIfOffered"/>. The setting is read here, when the transcription
     /// settles, so a change made between the stop and this moment applies.
     /// </para>
     /// <para>
@@ -493,7 +493,7 @@ public static class JobRunner
             {
                 if (new CorpusSettings(writing).WhenARecordingEnds() == PostRecordingAction.TranscribeAndSummarise)
                 {
-                    _ = new MeetingWork(writing, now).TakeIfItIsOffered(meetingId, JobKind.Extract);
+                    _ = new MeetingJobs(writing, now).TakeIfOffered(meetingId, JobKind.Extract);
                 }
             }
             catch (Exception refused) when (refused is not OutOfMemoryException)
@@ -520,7 +520,7 @@ public static class JobRunner
     /// token — is linked into a second one, and that second one is what <see cref="SummarisingAMeeting.SummariseAsync"/>
     /// is actually given. A background loop reads <paramref name="jobId"/>'s row every
     /// <see cref="HowOftenARunningSummaryIsWatched"/>; the moment it is no longer <c>Running</c> at
-    /// <paramref name="attempt"/> — <see cref="MeetingTranscriber.Infrastructure.Meetings.MeetingWork.StopTheSummary"/>
+    /// <paramref name="attempt"/> — <see cref="MeetingTranscriber.Infrastructure.Meetings.MeetingJobs.StopSummary"/>
     /// already moved it, from this process or another — the loop cancels the linked token, which is
     /// what makes the adapter kill the process tree. The same token ends the watch, once the call
     /// itself is over: the <c>finally</c> below cancels it either way, and the watcher's own loop
@@ -716,7 +716,7 @@ public static class JobRunner
 
             if (title is not null)
             {
-                _ = new MeetingReading(context, clock).NameIfNobodyHas(accepted.MeetingId, title);
+                _ = new MeetingRepository(context, clock).NameIfUntitled(accepted.MeetingId, title);
             }
 
             return [];

@@ -572,7 +572,7 @@ public class CommandLineTests
     /// That <c>SaveChanges</c> against this corpus really does throw this was measured rather than
     /// assumed: with the write lock held by a second connection it came back as
     /// <see cref="DbUpdateException"/> wrapping <c>SQLite Error 5: 'database is locked'</c>. The
-    /// untransacted saves that produce it live in <c>HumanLayer</c>, which is why all three of the
+    /// untransacted saves that produce it live in <c>CorpusEditor</c>, which is why all three of the
     /// window's predicates have named this type since they were written.
     /// </para>
     /// </remarks>

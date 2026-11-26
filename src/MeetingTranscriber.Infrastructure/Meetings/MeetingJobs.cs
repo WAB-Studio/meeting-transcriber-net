@@ -8,21 +8,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Meetings;
 
-public sealed record MeetingAndWork(Meeting Meeting, MeetingProgress Owed)
+public sealed record MeetingWithProgress(Meeting Meeting, MeetingProgress Owed)
 {
     public bool MayBeTriedAgain => Meeting.LifecycleState is LifecycleState.Active && Owed.IsAwaitingUser;
 }
 
-public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
+public sealed class MeetingJobs(CorpusDbContext context, TimeProvider clock)
 {
-    public MeetingWork(CorpusDbContext context, UtcTimestamp at)
+    public MeetingJobs(CorpusDbContext context, UtcTimestamp at)
         : this(context, new Frozen(at))
     {
     }
 
     private UtcTimestamp Now => UtcTimestamp.From(clock.GetUtcNow());
 
-    public IReadOnlyList<MeetingAndWork> Listed()
+    public IReadOnlyList<MeetingWithProgress> Listed()
     {
         var mightBeStopped = context.ProcessingJobs
             .Where(MeetingProgress.IsJobAwaitingUser)
@@ -43,7 +43,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
         var jobs = Jobs(wanted);
 
         return meetings
-            .Select(meeting => new MeetingAndWork(
+            .Select(meeting => new MeetingWithProgress(
                 meeting,
                 MeetingProgress.Of(meeting.Id, files[meeting.Id], jobs[meeting.Id])))
             .Where(listed => (listed.Meeting.LifecycleState is LifecycleState.Active
@@ -65,7 +65,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
 
     public ProcessingJob Take(Guid meetingId) => Answer(meetingId, decline: false);
 
-    public ProcessingJob? TakeIfItIsOffered(Guid meetingId, JobKind kind)
+    public ProcessingJob? TakeIfOffered(Guid meetingId, JobKind kind)
     {
         using var write = context.Database.CurrentTransaction is null
             ? context.Database.BeginTransaction()
@@ -96,7 +96,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
         var owed = On(meetingId);
         var meeting = context.Meetings.AsNoTracking().First(row => row.Id == meetingId);
 
-        if (!new MeetingAndWork(meeting, owed).MayBeTriedAgain)
+        if (!new MeetingWithProgress(meeting, owed).MayBeTriedAgain)
         {
             var why = meeting.LifecycleState is not LifecycleState.Active
                 ? "it is on its way out"
@@ -117,7 +117,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
         return jobs;
     }
 
-    public ProcessingJob StopTheSummary(Guid meetingId)
+    public ProcessingJob StopSummary(Guid meetingId)
     {
         using var write = context.Database.CurrentTransaction is null
             ? context.Database.BeginTransaction()
@@ -207,7 +207,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
         return job;
     }
 
-    public void EnsureMayBeTranscribedAgain(Guid meetingId)
+    public void EnsureCanTranscribeAgain(Guid meetingId)
     {
         var owed = On(meetingId);
         var meeting = context.Meetings.AsNoTracking().First(row => row.Id == meetingId);
@@ -264,7 +264,7 @@ public sealed class MeetingWork(CorpusDbContext context, TimeProvider clock)
             ? context.Database.BeginTransaction()
             : null;
 
-        EnsureMayBeTranscribedAgain(meetingId);
+        EnsureCanTranscribeAgain(meetingId);
 
         var job = ProcessingJob.Queue(
             Guid.NewGuid(), meetingId, JobKind.Transcribe, NextKey(meetingId, JobKind.Transcribe), Now);

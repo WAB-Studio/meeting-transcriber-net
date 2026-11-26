@@ -119,7 +119,7 @@ public sealed partial class MeetingClassificationViewModel(
 {
     private readonly HashSet<(MeetingNodeRole Role, int Row)> _deeper = [];
     private Guid? _meeting;
-    private MeetingAsClassified? _read;
+    private MeetingClassification? _read;
     private MeetingFiling _chosen = MeetingFiling.Empty;
     private NameField? _naming;
     private Guid? _keptChosen;
@@ -394,9 +394,9 @@ public sealed partial class MeetingClassificationViewModel(
         Refresh();
     }
 
-    private KeptClassification? LitKept() => _read?.Kept.FirstOrDefault(kept => kept.Template.Id == _keptChosen);
+    private ClassificationTemplate? LitKept() => _read?.Kept.FirstOrDefault(kept => kept.Template.Id == _keptChosen);
 
-    private void ChooseTheKept(KeptClassification kept)
+    private void ChooseTheKept(ClassificationTemplate kept)
     {
         _chosen = _chosen.FilledFrom(kept.Fills);
         _keptChosen = kept.Template.Id;
@@ -485,7 +485,7 @@ public sealed partial class MeetingClassificationViewModel(
 
     private string Say(string text, params object?[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
 
-    private IReadOnlyList<ClassificationColumn> TheColumns(MeetingAsClassified read)
+    private IReadOnlyList<ClassificationColumn> TheColumns(MeetingClassification read)
     {
         var byHand = _chosen.Shape is null or MeetingShape.FilledByHand;
         var columns = new List<ClassificationColumn>();
@@ -513,7 +513,7 @@ public sealed partial class MeetingClassificationViewModel(
         return columns;
     }
 
-    private ClassificationPath APath(MeetingAsClassified read, MeetingNodeRole role, int row, ChosenPath path)
+    private ClassificationPath APath(MeetingClassification read, MeetingNodeRole role, int row, ChosenPath path)
     {
         var count = Math.Max(1, path.Nodes.Count + (_deeper.Contains((role, row)) ? 1 : 0));
         var deepest = path.Deepest is { } node ? read.Tree.FirstOrDefault(found => found.Id == node) : null;
@@ -532,7 +532,7 @@ public sealed partial class MeetingClassificationViewModel(
             }));
     }
 
-    private PathLevel ALevel(MeetingAsClassified read, MeetingNodeRole role, int row, ChosenPath path, int level)
+    private PathLevel ALevel(MeetingClassification read, MeetingNodeRole role, int row, ChosenPath path, int level)
     {
         if (_naming is { } field && field.StandsIn(role, row, level))
         {
@@ -609,7 +609,7 @@ public sealed partial class MeetingClassificationViewModel(
     }
 
     private static IEnumerable<Node> WhatMayStandAt(
-        MeetingAsClassified read, MeetingNodeRole role, ChosenPath path, int level, PlaceName name, Guid? standing)
+        MeetingClassification read, MeetingNodeRole role, ChosenPath path, int level, PlaceName name, Guid? standing)
     {
         var holds = MeetingShapes.Holds(name);
 
@@ -711,7 +711,7 @@ public sealed partial class MeetingClassificationViewModel(
         Changed();
     }
 
-    private PersonPlace APlaceForSomebody(MeetingAsClassified read, int slot, ChosenPerson person)
+    private PersonPlace APlaceForSomebody(MeetingClassification read, int slot, ChosenPerson person)
     {
         var offered = read.Everybody
             .Select(found => found.Person)
@@ -743,7 +743,7 @@ public sealed partial class MeetingClassificationViewModel(
     private bool StandsInAnotherPlace(Guid person, int slot) =>
         _chosen.Somebody.Where((_, at) => at != slot).Any(place => place.PersonId == person);
 
-    private string WhereTheyBelonged(MeetingAsClassified read, Guid person) => DisplayFormatter.Beside(
+    private string WhereTheyBelonged(MeetingClassification read, Guid person) => DisplayFormatter.Beside(
     [
         .. (read.Everybody.FirstOrDefault(found => found.Person.Id == person)?.Belonged ?? []).Select(Spelt),
     ]);
@@ -768,7 +768,7 @@ public sealed partial class MeetingClassificationViewModel(
         Changed();
     }
 
-    private async Task AskWhoTheyAre(MeetingAsClassified read, int slot, Person? correcting)
+    private async Task AskWhoTheyAre(MeetingClassification read, int slot, Person? correcting)
     {
         var organizations = read.Tree.Where(node => node.ParentId is null && node.Kind is NodeKind.Organization).ToArray();
         var notOffered = read.Everybody

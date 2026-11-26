@@ -8,9 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Storage;
 
-public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
+public sealed class CorpusEditor(CorpusDbContext context, TimeProvider clock)
 {
-    public HumanLayer(CorpusDbContext context, UtcTimestamp at)
+    public CorpusEditor(CorpusDbContext context, UtcTimestamp at)
         : this(context, new Frozen(at))
     {
     }
@@ -233,7 +233,7 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
         return flagged.Length == 1 ? flagged[0] : null;
     }
 
-    public Person ThisIsMe(string displayName)
+    public Person SetMe(string displayName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
 
@@ -273,7 +273,7 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
         return person;
     }
 
-    public SpeakerAssignment? SettleTheMicrophone(
+    public SpeakerAssignment? AssignMicrophone(
         Guid meetingId,
         SourceProfile profile,
         IEnumerable<SpeechSegment> segments)
@@ -319,7 +319,7 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
         return stored;
     }
 
-    public void ThisIsMe(Person person)
+    public void SetMe(Person person)
     {
         var now = Now;
         foreach (var other in context.People.Where(candidate => candidate.IsMe).ToArray())
@@ -473,7 +473,7 @@ public sealed class HumanLayer(CorpusDbContext context, TimeProvider clock)
         }
     }
 
-    public int ForgetVoicesNoTurnHas(Guid meetingId)
+    public int RemoveUnusedAssignments(Guid meetingId)
     {
         var gone = context.SpeakerAssignments
             .Where(row => row.MeetingId == meetingId

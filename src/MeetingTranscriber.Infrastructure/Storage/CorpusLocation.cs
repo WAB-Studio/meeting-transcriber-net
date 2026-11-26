@@ -73,7 +73,7 @@ public sealed class CorpusLocation
             applicationFolder);
     }
 
-    public static IReadOnlyList<string> ApplicationDataOfThisUser() =>
+    public static IReadOnlyList<string> ApplicationDataFolders() =>
     [
         Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData"),
@@ -86,7 +86,7 @@ public sealed class CorpusLocation
         "AppData", "Local", "Packages");
 
     public static bool GoesWhenThePackageDoes(string path) =>
-        GoesWhenThePackageDoes(path, ApplicationDataOfThisUser());
+        GoesWhenThePackageDoes(path, ApplicationDataFolders());
 
     public static bool GoesWhenThePackageDoes(string path, IReadOnlyList<string> applicationData)
     {

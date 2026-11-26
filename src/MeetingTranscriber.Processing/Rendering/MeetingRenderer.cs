@@ -222,14 +222,14 @@ public static class MeetingRenderer
         // instant the pass is. It is handed to the swap rather than a clock the swap would only
         // pass on: the human layer is the single writer of these rows, which is the whole of why
         // the swap has to go through it at all.
-        var human = new HumanLayer(context, now);
+        var human = new CorpusEditor(context, now);
         Replace(context, meeting.Id, turns, human, response, now);
 
         // The profile is the meeting's own and not a caller's, which is what keeps the label this
         // writes and the label the turns carry the same one: both come off the row this render is
         // of. It never overrules a person — `Assign` refuses that in its own right — and it settles
         // nothing at all until somebody has said who is using this install.
-        human.SettleTheMicrophone(meeting.Id, meeting.SourceProfile, transcript.Segments);
+        human.AssignMicrophone(meeting.Id, meeting.SourceProfile, transcript.Segments);
 
         return turns;
     }
@@ -308,7 +308,7 @@ public static class MeetingRenderer
         CorpusDbContext context,
         Guid meeting,
         IReadOnlyList<Turn> turns,
-        HumanLayer human,
+        CorpusEditor human,
         Artifact response,
         UtcTimestamp now)
     {
@@ -354,10 +354,10 @@ public static class MeetingRenderer
             // below can still throw, and a render that was refused must not have taken assignments
             // off a meeting that still carries the turns they hang off: rows somebody made by
             // listening, gone for a render that did not happen.
-            human.ForgetVoicesNoTurnHas(meeting);
+            human.RemoveUnusedAssignments(meeting);
 
             // Which response these turns were swapped from, found and updated or added — the link
-            // MeetingReading.TranscribedFrom reads back. Written here and nowhere else: this swap
+            // MeetingRepository.TranscribedFrom reads back. Written here and nowhere else: this swap
             // is the one place a meeting's turns ever change.
             var source = context.TurnSources.FirstOrDefault(row => row.MeetingId == meeting);
             if (source is null)

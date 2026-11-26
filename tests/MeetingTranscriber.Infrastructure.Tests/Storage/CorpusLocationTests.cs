@@ -44,7 +44,7 @@ public class CorpusLocationTests
         var location = CorpusLocation.OfThisUser();
 
         foreach (var doomed in
-            CorpusLocation.ApplicationDataOfThisUser().Append(CorpusLocation.PackageContainerOfThisUser()))
+            CorpusLocation.ApplicationDataFolders().Append(CorpusLocation.PackageContainerOfThisUser()))
         {
             CorpusLocation.GoesWhenThePackageDoes(doomed)
                 .ShouldBeTrue($"A corpus in '{doomed}' goes when the package does.");
@@ -63,7 +63,7 @@ public class CorpusLocationTests
     {
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-        CorpusLocation.ApplicationDataOfThisUser().ShouldBe(
+        CorpusLocation.ApplicationDataFolders().ShouldBe(
             [
                 Path.Combine(profile, "AppData"),
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

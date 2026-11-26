@@ -185,7 +185,7 @@ public class CorpusSearchTests
                     '{Corpus.When}', '{Corpus.When}');
             """);
         var somewhereElse = context.Nodes.Single(node => node.Name == "Otra");
-        new HumanLayer(context, TimeProvider.System).Correct("cuokka", "Quokka", under: somewhereElse);
+        new CorpusEditor(context, TimeProvider.System).Correct("cuokka", "Quokka", under: somewhereElse);
 
         var found = CorpusSearch.Find(context, "Quokka");
 
@@ -199,7 +199,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Corpus.Write(context);
         Alone(context, "cuokka al fondo");
-        new HumanLayer(context, TimeProvider.System).Correct("cuokka", "Quokka");
+        new CorpusEditor(context, TimeProvider.System).Correct("cuokka", "Quokka");
 
         CorpusSearch.Find(context, "Quokka").ShouldNotBeEmpty();
         CorpusSearch.Find(context, "Quokka AND cuokka").ShouldBeEmpty();
@@ -213,7 +213,7 @@ public class CorpusSearchTests
         using var context = corpus.OpenMigrated();
         Corpus.Write(context);
         Alone(context, "cuok ka al fondo");
-        new HumanLayer(context, TimeProvider.System).Correct("cuok\"ka", "Quokka");
+        new CorpusEditor(context, TimeProvider.System).Correct("cuok\"ka", "Quokka");
 
         CorpusSearch.Find(context, "Quokka").ShouldContain(hit => hit.MeetingId == Guid.Parse(AloneId));
         CorpusSearch.Find(context, "\"quokka\"").ShouldContain(hit => hit.MeetingId == Guid.Parse(AloneId));
@@ -485,7 +485,7 @@ public class CorpusSearchTests
         byCreation.Snippet.ShouldContain(Tied.CreatedLast);
         byId.Snippet.ShouldContain(Tied.HighestId);
 
-        var reading = new MeetingReading(context, TimeProvider.System);
+        var reading = new MeetingRepository(context, TimeProvider.System);
 
         Decided(reading, Tied.BrokenByCreation).ShouldContain(Tied.CreatedLast);
         Decided(reading, Tied.BrokenById).ShouldContain(Tied.HighestId);
@@ -507,13 +507,13 @@ public class CorpusSearchTests
         CorpusSearch.Find(context, "segundazo").ShouldNotBeEmpty();
         CorpusSearch.Find(context, "primerazo").ShouldBeEmpty();
 
-        new MeetingReading(context, TimeProvider.System).ShowSummary(meeting, first);
+        new MeetingRepository(context, TimeProvider.System).ShowSummary(meeting, first);
 
         CorpusSearch.Find(context, "primerazo").ShouldNotBeEmpty();
         CorpusSearch.Find(context, "segundazo").ShouldBeEmpty();
     }
 
-    private static string Decided(MeetingReading reading, Guid meetingId) =>
+    private static string Decided(MeetingRepository reading, Guid meetingId) =>
         reading.Of(meetingId).Insights.Things
             .Single(thing => thing.Kind == InsightKind.Decision)
             .Says;

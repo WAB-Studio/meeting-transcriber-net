@@ -5,7 +5,7 @@ using MeetingTranscriber.Infrastructure.Tests.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 
-public class KeptClassificationTests
+public class ClassificationTemplateTests
 {
     [Fact]
     public void A_classification_put_by_under_a_name_is_read_back_after_the_corpus_is_opened_again()
@@ -56,7 +56,7 @@ public class KeptClassificationTests
 
         using (var context = corpus.Open())
         {
-            var human = new HumanLayer(context, TimeProvider.System);
+            var human = new CorpusEditor(context, TimeProvider.System);
             human.Keep("Soporte TechSed", new MeetingFiling(null, [new ChosenPath([a.Company])], [], [], []));
             Everything(corpus, a.Meeting, b).ShouldBe(before, "keeping the same name again");
 
@@ -68,7 +68,7 @@ public class KeptClassificationTests
 
         using (var context = corpus.Open())
         {
-            new HumanLayer(context, TimeProvider.System).Discard(context.Templates.Single());
+            new CorpusEditor(context, TimeProvider.System).Discard(context.Templates.Single());
         }
 
         Everything(corpus, a.Meeting, b).ShouldBe(before, "throwing it away");
@@ -86,7 +86,7 @@ public class KeptClassificationTests
         var (a, _, _) = Written(corpus);
 
         using var context = corpus.Open();
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
         var first = context.Templates.Single();
 
         var again = human.Keep("  Soporte TechSed  ", new MeetingFiling(null, [new ChosenPath([a.Company])], [], [], []));
@@ -105,7 +105,7 @@ public class KeptClassificationTests
         var (a, _, initiative) = Written(corpus);
 
         using var context = corpus.Open();
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
         var kept = new MeetingClassificationRepository(context, TimeProvider.System).Of(a.Meeting).Kept.Single().Fills;
 
         human.Keep("Soporte TechSed", kept with { About = [new ChosenPath([initiative])] });
@@ -121,7 +121,7 @@ public class KeptClassificationTests
         var (a, _, _) = Written(corpus);
 
         using var context = corpus.Open();
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
         human.Keep("Otra", new MeetingFiling(null, [new ChosenPath([a.Company])], [], [], []));
 
         Should.Throw<ClassificationException>(
@@ -134,7 +134,7 @@ public class KeptClassificationTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
 
         Should.Throw<ClassificationException>(() => human.Keep("nada", MeetingFiling.Empty))
             .Message.ShouldContain("would keep nothing");
@@ -147,7 +147,7 @@ public class KeptClassificationTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var human = new HumanLayer(context, TimeProvider.System);
+        var human = new CorpusEditor(context, TimeProvider.System);
 
         Should.Throw<ArgumentException>(
             () => human.Keep("nada", new MeetingFiling(null, [new ChosenPath([Guid.NewGuid()])], [], [], [])));
@@ -160,8 +160,8 @@ public class KeptClassificationTests
     private static (First A, Guid B, Guid Initiative) Written(TemporaryCorpus corpus)
     {
         using var context = corpus.OpenMigrated();
-        var fixture = new HumanLayerFixture(context, corpus.Root);
-        var human = fixture.HumanLayer;
+        var fixture = new CorpusEditorFixture(context, corpus.Root);
+        var human = fixture.CorpusEditor;
 
         var company = human.Root(NodeKind.Organization, "TechSed");
         var initiative = human.Under(company, NodeKind.Initiative, "Soporte");

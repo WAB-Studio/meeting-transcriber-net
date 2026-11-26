@@ -25,7 +25,7 @@ public sealed record ArtifactFinding(ArtifactState State, string RelativePath, s
     public override string ToString() => $"{State}: {RelativePath}: {Detail}";
 }
 
-public sealed record SweptFiles(IReadOnlyList<string> Removed, IReadOnlyList<string> Left);
+public sealed record SweepResult(IReadOnlyList<string> Removed, IReadOnlyList<string> Left);
 
 public static class ArtifactReconciler
 {
@@ -84,7 +84,7 @@ public static class ArtifactReconciler
         return findings;
     }
 
-    public static SweptFiles Sweep(CorpusDbContext context)
+    public static SweepResult Sweep(CorpusDbContext context)
     {
         var root = context.Root;
         var removed = new List<string>();
@@ -109,7 +109,7 @@ public static class ArtifactReconciler
 
         removed.Sort(StringComparer.Ordinal);
         left.Sort(StringComparer.Ordinal);
-        return new SweptFiles(removed, left);
+        return new SweepResult(removed, left);
     }
 
     private static bool ReplacementIsBack(FileInfo aside) =>

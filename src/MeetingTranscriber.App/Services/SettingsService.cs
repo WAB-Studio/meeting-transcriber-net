@@ -30,8 +30,8 @@ public sealed class SettingsService(TimeProvider clock)
             settings.WhenARecordingEnds(),
             settings.SummaryModel(),
             settings.SummaryEffort(),
-            new HumanLayer(context, clock).Me()?.DisplayName ?? string.Empty,
-            settings.LastExportMade());
+            new CorpusEditor(context, clock).Me()?.DisplayName ?? string.Empty,
+            settings.GetLastExport());
     }
 
     public bool IsMeMissing(CorpusFolder? corpus)
@@ -50,7 +50,7 @@ public sealed class SettingsService(TimeProvider clock)
         WriteAsync(root, context => write(new CorpusSettings(context), Now()));
 
     public Task KeepMeAsync(DirectoryInfo root, string name) =>
-        WriteAsync(root, context => new HumanLayer(context, clock).ThisIsMe(name));
+        WriteAsync(root, context => new CorpusEditor(context, clock).SetMe(name));
 
     public async Task<CorpusExported> ExportAsync(DirectoryInfo root, string into, IReadOnlySet<ExportKind> kinds, UtcTimestamp at)
     {

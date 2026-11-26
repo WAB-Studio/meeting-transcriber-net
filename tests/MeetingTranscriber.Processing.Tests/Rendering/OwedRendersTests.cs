@@ -281,7 +281,7 @@ public class OwedRendersTests
 
         using (var context = corpus.Open())
         {
-            var human = new HumanLayer(context, UtcTimestamp.From(start.AddMinutes(30)));
+            var human = new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)));
             renata = human.Add("Renata");
             human.Assign(meeting, label, renata);
         }
@@ -291,7 +291,7 @@ public class OwedRendersTests
 
         using (var context = corpus.Open())
         {
-            new HumanLayer(context, UtcTimestamp.From(start.AddHours(2))).Rename(renata, "Renata Corregida");
+            new CorpusEditor(context, UtcTimestamp.From(start.AddHours(2))).Rename(renata, "Renata Corregida");
         }
 
         var caught = OwedRenders.CatchUpOn(corpus.Root, new AClock(start.AddHours(3)));
@@ -319,7 +319,7 @@ public class OwedRendersTests
 
         using (var context = corpus.Open())
         {
-            new HumanLayer(context, UtcTimestamp.From(start.AddMinutes(30)))
+            new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
                 .Correct(word, "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 
@@ -340,7 +340,7 @@ public class OwedRendersTests
 
         using (var context = corpus.Open())
         {
-            new HumanLayer(context, UtcTimestamp.From(start.AddMinutes(30)))
+            new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
                 .Correct("zzzquux", "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 
@@ -357,7 +357,7 @@ public class OwedRendersTests
 
         using (var context = corpus.Open())
         {
-            var human = new HumanLayer(context, UtcTimestamp.From(start.AddMinutes(30)));
+            var human = new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)));
             var elsewhere = human.Root(NodeKind.Organization, "Otra");
             human.Correct(word, "Corregida", TerminologyMatchMode.IgnoreCase, elsewhere);
         }
@@ -385,7 +385,7 @@ public class OwedRendersTests
 
         using (var context = corpus.Open())
         {
-            new HumanLayer(context, UtcTimestamp.From(start.AddMinutes(30)))
+            new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
                 .Correct("zorvexal", "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 
@@ -424,7 +424,7 @@ public class OwedRendersTests
 
         using (var context = corpus.Open())
         {
-            new HumanLayer(context, UtcTimestamp.From(start.AddMinutes(30)))
+            new CorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)))
                 .Correct(word, "Corregida", TerminologyMatchMode.IgnoreCase);
         }
 

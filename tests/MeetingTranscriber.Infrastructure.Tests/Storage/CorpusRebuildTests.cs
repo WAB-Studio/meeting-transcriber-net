@@ -245,7 +245,7 @@ public class CorpusRebuildTests
     private static void WriteHumanLayer(CorpusDbContext context, DirectoryInfo root)
     {
         var clock = new SteppedClock(new DateTimeOffset(2026, 8, 7, 12, 0, 0, TimeSpan.Zero));
-        var human = new HumanLayer(context, clock);
+        var human = new CorpusEditor(context, clock);
         var meeting = Guid.Parse(MeetingId);
 
         var techsed = human.Root(NodeKind.Organization, "TechSed");
@@ -261,7 +261,7 @@ public class CorpusRebuildTests
                 [],
                 [new ChosenPerson(jo.Id, Attended: true, Subject: false)]));
 
-        human.ThisIsMe(ada);
+        human.SetMe(ada);
         human.Join(ada, techsed);
         human.Link(meeting, coati, MeetingNodeRole.WorkOf);
         human.Link(meeting, techsed, MeetingNodeRole.Counterpart);

@@ -458,7 +458,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
 
         try
         {
-            await Task.Run(() => words.SayItIsRight(folder, suspect.Word));
+            await Task.Run(() => words.AddCorrectSpelling(folder, suspect.Word));
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {

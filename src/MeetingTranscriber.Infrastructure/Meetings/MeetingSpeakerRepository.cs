@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Meetings;
 
-public sealed record VoicesAsHeard(
+public sealed record MeetingSpeakers(
     Meeting Meeting,
     SpeakerMap Voices,
     AudioAvailability TheRecording,
@@ -13,13 +13,13 @@ public sealed record VoicesAsHeard(
     IReadOnlyList<Person> Everybody,
     IReadOnlyList<Node> Organizations);
 
-public sealed record VoiceAnswer(string Label, Guid? PersonId);
+public sealed record SpeakerChoice(string Label, Guid? PersonId);
 
-public sealed class MeetingVoices(CorpusDbContext context, TimeProvider clock)
+public sealed class MeetingSpeakerRepository(CorpusDbContext context, TimeProvider clock)
 {
-    public VoicesAsHeard Of(Guid meetingId)
+    public MeetingSpeakers Of(Guid meetingId)
     {
-        var reading = new MeetingReading(context, clock);
+        var reading = new MeetingRepository(context, clock);
         var meeting = reading.Row(meetingId);
         var voices = Heard(meetingId);
         var audio = reading.Audio(meetingId, out var recorded);
@@ -46,12 +46,12 @@ public sealed class MeetingVoices(CorpusDbContext context, TimeProvider clock)
             .OrderBy(node => node.Name)
             .ToArray();
 
-        return new VoicesAsHeard(meeting, voices, recorded, audio, everybody, organizations);
+        return new MeetingSpeakers(meeting, voices, recorded, audio, everybody, organizations);
     }
 
     public SpeakerMap Heard(Guid meetingId)
     {
-        var reading = new MeetingReading(context, clock);
+        var reading = new MeetingRepository(context, clock);
         var meeting = reading.Row(meetingId);
         var turns = reading.EveryTurn(meetingId);
 
@@ -68,9 +68,9 @@ public sealed class MeetingVoices(CorpusDbContext context, TimeProvider clock)
         return SpeakerMap.Of(meeting.SourceProfile, turns, assigned);
     }
 
-    public int Save(Guid meetingId, IReadOnlyList<VoiceAnswer> answers)
+    public int Save(Guid meetingId, IReadOnlyList<SpeakerChoice> answers)
     {
-        var human = new HumanLayer(context, clock);
+        var human = new CorpusEditor(context, clock);
         using var saving = context.Database.CurrentTransaction is null
             ? context.Database.BeginTransaction()
             : null;

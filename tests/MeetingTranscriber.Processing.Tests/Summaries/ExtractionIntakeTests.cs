@@ -39,7 +39,7 @@ public class ExtractionIntakeTests
 
         context.ProcessingJobs.Single(row => row.Id == jobId).State.ShouldBe(JobState.Succeeded);
 
-        var read = new MeetingReading(context, TimeProvider.System).Of(meeting);
+        var read = new MeetingRepository(context, TimeProvider.System).Of(meeting);
         read.Progress.Stage.ShouldBe(MeetingStage.Summarised);
         read.Insights.Abstract.ShouldBe("Se decidio la fecha de lanzamiento.");
         read.Insights.Things.Select(thing => thing.Says).ShouldBe(["Lanzar el viernes."]);
@@ -111,7 +111,7 @@ public class ExtractionIntakeTests
             context, AttemptFor(secondJob.Id, prepared.Hash, broken), Recorded);
         second.Accepted.ShouldBeFalse();
 
-        var read = new MeetingReading(context, TimeProvider.System).Of(meeting);
+        var read = new MeetingRepository(context, TimeProvider.System).Of(meeting);
         read.Insights.Abstract.ShouldBe("Se decidio la fecha de lanzamiento.");
         read.Insights.Things.Select(thing => thing.Says).ShouldBe(["Lanzar el viernes."]);
     }
@@ -120,7 +120,7 @@ public class ExtractionIntakeTests
     /// <remarks>
     /// A fact over the door's own write and not over a row a test helper built by hand — a door
     /// that stored the wrong <c>Condition</c> or a <c>Statement</c> of <c>null</c> would leave
-    /// every other fact in this file and in <c>MeetingReadingTests</c> green, because none of them
+    /// every other fact in this file and in <c>MeetingRepositoryTests</c> green, because none of them
     /// reads a refusal <see cref="ExtractionIntake.Receive"/> itself wrote back through the screen.
     /// </remarks>
     [Fact]
@@ -137,7 +137,7 @@ public class ExtractionIntakeTests
         var received = ExtractionIntake.Receive(context, AttemptFor(jobId, prepared.Hash, broken), Recorded);
         received.Accepted.ShouldBeFalse();
 
-        var screen = new MeetingReading(context, TimeProvider.System).Of(meeting);
+        var screen = new MeetingRepository(context, TimeProvider.System).Of(meeting);
 
         screen.SummaryRefusal.ShouldBe(
             new ExtractionRefusal(ExtractionCondition.NoEvidence, "decisions[0]", "Lanzar el viernes."));

@@ -33,7 +33,7 @@ namespace MeetingTranscriber.Recording;
 /// queue does not depend on which meeting stopped — a meeting that has just been recorded is at
 /// the same stage as every other one. Whether <em>this</em> meeting still offers that stage is a
 /// different question with a different answer, it is about rows nothing here can see, and it has to
-/// be asked inside the transaction that writes: <c>MeetingWork.TakeIfItIsOffered</c> is where it
+/// be asked inside the transaction that writes: <c>MeetingJobs.TakeIfOffered</c> is where it
 /// lives. A parameter here that was read by nothing would only make the caller's own check look
 /// like a second opinion on this one.
 /// </para>

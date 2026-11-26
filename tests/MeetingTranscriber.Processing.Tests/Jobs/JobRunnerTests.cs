@@ -24,7 +24,7 @@ namespace MeetingTranscriber.Processing.Tests.Jobs;
 /// Sending every due transcription, one corpus at a time, under the corpus's own lease.
 /// </summary>
 /// <remarks>
-/// Every job here is queued through <see cref="MeetingWork.Take"/> or
+/// Every job here is queued through <see cref="MeetingJobs.Take"/> or
 /// <see cref="RecordedMeetings.Started"/>, and every pass takes the lease through
 /// <see cref="RunnerLease.TryTake"/> — the same two doors a real launch and a real press go
 /// through, so nothing here proves a shortcut the application does not have.
@@ -43,7 +43,7 @@ public sealed class JobRunnerTests
         using (var context = corpus.OpenMigrated())
         {
             meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var job = new MeetingWork(context, When).Take(meeting);
+            var job = new MeetingJobs(context, When).Take(meeting);
             context.SaveChanges();
             jobId = job.Id;
         }
@@ -72,14 +72,14 @@ public sealed class JobRunnerTests
         using (var context = corpus.OpenMigrated())
         {
             var waiting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var waitingJob = new MeetingWork(context, When).Take(waiting);
+            var waitingJob = new MeetingJobs(context, When).Take(waiting);
             waitingJob.Start(When);
             waitingJob.AwaitUser("a restart found this job running");
             context.SaveChanges();
 
             var retrying = RecordedMeetings.Recorded(
                 context, SourceProfile.Multichannel, When + Duration.FromSeconds(1));
-            var retryingJob = new MeetingWork(context, When).Take(retrying);
+            var retryingJob = new MeetingJobs(context, When).Take(retrying);
             retryingJob.Start(When);
 
             // An hour past whenever this really runs, and not past `When`: the pass below is asked
@@ -153,7 +153,7 @@ public sealed class JobRunnerTests
         using (var context = corpus.OpenMigrated())
         {
             var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var job = new MeetingWork(context, When).Take(meeting);
+            var job = new MeetingJobs(context, When).Take(meeting);
             context.SaveChanges();
             jobId = job.Id;
         }
@@ -186,7 +186,7 @@ public sealed class JobRunnerTests
         using (var context = corpus.OpenMigrated())
         {
             var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var job = new MeetingWork(context, When).Take(meeting);
+            var job = new MeetingJobs(context, When).Take(meeting);
             context.SaveChanges();
             jobId = job.Id;
         }
@@ -218,7 +218,7 @@ public sealed class JobRunnerTests
         using (var context = corpus.OpenMigrated())
         {
             var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var job = new MeetingWork(context, When).Take(meeting);
+            var job = new MeetingJobs(context, When).Take(meeting);
             context.SaveChanges();
             jobId = job.Id;
         }
@@ -290,7 +290,7 @@ public sealed class JobRunnerTests
         using (var context = corpus.OpenMigrated())
         {
             var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var job = new MeetingWork(context, When).Take(meeting);
+            var job = new MeetingJobs(context, When).Take(meeting);
             context.SaveChanges();
             jobId = job.Id;
         }
@@ -334,7 +334,7 @@ public sealed class JobRunnerTests
         using (var context = corpus.OpenMigrated())
         {
             var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var job = new MeetingWork(context, When).Take(meeting);
+            var job = new MeetingJobs(context, When).Take(meeting);
             context.SaveChanges();
             jobId = job.Id;
         }
@@ -407,7 +407,7 @@ public sealed class JobRunnerTests
         using (var context = corpus.OpenMigrated())
         {
             var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var job = new MeetingWork(context, When).Take(meeting);
+            var job = new MeetingJobs(context, When).Take(meeting);
             context.SaveChanges();
             jobId = job.Id;
         }
@@ -483,7 +483,7 @@ public sealed class JobRunnerTests
 
             var queued = RecordedMeetings.Recorded(
                 context, SourceProfile.Multichannel, When + Duration.FromSeconds(1));
-            var job = new MeetingWork(context, When).Take(queued);
+            var job = new MeetingJobs(context, When).Take(queued);
             context.SaveChanges();
             pendingJob = job.Id;
         }
@@ -542,13 +542,13 @@ public sealed class JobRunnerTests
         using (var context = corpus.OpenMigrated())
         {
             var first = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            var job1 = new MeetingWork(context, When).Take(first);
+            var job1 = new MeetingJobs(context, When).Take(first);
             context.SaveChanges();
             job1Id = job1.Id;
 
             var second = RecordedMeetings.Recorded(
                 context, SourceProfile.Multichannel, When + Duration.FromSeconds(1));
-            var job2 = new MeetingWork(context, When + Duration.FromSeconds(1)).Take(second);
+            var job2 = new MeetingJobs(context, When + Duration.FromSeconds(1)).Take(second);
             context.SaveChanges();
             job2Id = job2.Id;
         }
@@ -597,7 +597,7 @@ public sealed class JobRunnerTests
         using (var context = corpus.OpenMigrated())
         {
             meetingA = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-            jobA = new MeetingWork(context, When).Take(meetingA).Id;
+            jobA = new MeetingJobs(context, When).Take(meetingA).Id;
             context.SaveChanges();
 
             meetingB = RecordedMeetings.Recorded(
@@ -791,7 +791,7 @@ public sealed class JobRunnerTests
 
         using (var context = corpus.Open())
         {
-            new MeetingReading(context, TimeProvider.System).Name(meeting, "Mi nombre");
+            new MeetingRepository(context, TimeProvider.System).Name(meeting, "Mi nombre");
         }
 
         var provider = new FakeSummaries().Answering(new SummaryProviderAnswer.Extracted(
@@ -845,7 +845,7 @@ public sealed class JobRunnerTests
 
         using (var context = corpus.Open())
         {
-            new MeetingWork(context, clock).SummariseAgain(meeting);
+            new MeetingJobs(context, clock).SummariseAgain(meeting);
         }
 
         await JobRunner.RunWhatIsDueAsync(
@@ -863,7 +863,7 @@ public sealed class JobRunnerTests
             .ShouldBe("Se decidio la fecha de lanzamiento.");
         reopened.Decisions.Count(row => row.ExtractionRunId == firstRun.Id).ShouldBe(1);
 
-        new MeetingReading(reopened, clock).Of(meeting).Insights.Abstract
+        new MeetingRepository(reopened, clock).Of(meeting).Insights.Abstract
             .ShouldBe("Se movio la fecha de lanzamiento.");
     }
 
@@ -884,7 +884,7 @@ public sealed class JobRunnerTests
 
             var transcribing = RecordedMeetings.Recorded(
                 context, SourceProfile.Multichannel, When + Duration.FromSeconds(1));
-            transcribeJob = new MeetingWork(context, When + Duration.FromSeconds(1)).Take(transcribing).Id;
+            transcribeJob = new MeetingJobs(context, When + Duration.FromSeconds(1)).Take(transcribing).Id;
             context.SaveChanges();
         }
 
@@ -1071,7 +1071,7 @@ public sealed class JobRunnerTests
     /// <summary>
     /// Goes red with the watcher's token not handed on to the provider: a pass stopped from the
     /// screen would then either hang on a provider that never answers, or write a second move over
-    /// the one <c>MeetingWork.StopTheSummary</c> already made.
+    /// the one <c>MeetingJobs.StopSummary</c> already made.
     /// </summary>
     [Fact]
     public async Task A_summary_somebody_stopped_is_let_go_within_a_look()
@@ -1102,7 +1102,7 @@ public sealed class JobRunnerTests
 
         using (var stopping = corpus.OpenMigrated())
         {
-            new MeetingWork(stopping, When).StopTheSummary(meeting);
+            new MeetingJobs(stopping, When).StopSummary(meeting);
             stopping.SaveChanges();
         }
 
@@ -1133,9 +1133,9 @@ public sealed class JobRunnerTests
             first.Succeed(When);
             context.SaveChanges();
 
-            var work = new MeetingWork(context, When);
+            var work = new MeetingJobs(context, When);
             second = work.SummariseAgain(meeting).Id;
-            work.StopTheSummary(meeting);
+            work.StopSummary(meeting);
         }
 
         using var lease = RunnerLease.TryTake(corpus.Root);
@@ -1213,7 +1213,7 @@ public sealed class JobRunnerTests
             {
                 var second = RecordedMeetings.Recorded(
                     context, SourceProfile.Multichannel, When + Duration.FromSeconds(1));
-                transcription = new MeetingWork(context, When).Take(second).Id;
+                transcription = new MeetingJobs(context, When).Take(second).Id;
                 context.SaveChanges();
             }
 
@@ -1336,7 +1336,7 @@ public sealed class JobRunnerTests
     {
         using var context = corpus.OpenMigrated();
         var meeting = RecordedMeetings.Recorded(context, SourceProfile.Multichannel, When);
-        var job = new MeetingWork(context, When).Take(meeting);
+        var job = new MeetingJobs(context, When).Take(meeting);
         new CorpusSettings(context).WhenARecordingEnds(settled, When);
         context.SaveChanges();
         return (meeting, job.Id);

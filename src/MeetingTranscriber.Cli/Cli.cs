@@ -272,14 +272,14 @@ public static class Cli
     /// nothing anybody chose: every write path this program reaches from here opens a transaction
     /// first, and Microsoft.Data.Sqlite starts one with <c>BEGIN IMMEDIATE</c>, so a locked corpus
     /// is met one statement before <c>SaveChanges</c> and arrives unwrapped. An untransacted save
-    /// — which is most of <c>HumanLayer</c>, and why the windows have named this type all along —
+    /// — which is most of <c>CorpusEditor</c>, and why the windows have named this type all along —
     /// arrives wrapped. Letting the wrapper decide between an answer and a stack trace would make
     /// which one somebody gets a property of how the write happened to be written.
     /// </remarks>
     private static bool IsRefusal(Exception exception) => exception
         is CommandException
 
-        // No command reaches this one yet — nothing under `Cli` touches `HumanLayer` or the
+        // No command reaches this one yet — nothing under `Cli` touches `CorpusEditor` or the
         // classification tree, so today it is the only name here that cannot be thrown. It is here
         // anyway because this list and `ScreenFailures.Reportable` are two spellings of one policy
         // and `ScreenFailures`' own remarks say why they must not drift: a failure one surface has

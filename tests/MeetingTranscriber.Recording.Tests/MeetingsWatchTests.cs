@@ -97,11 +97,11 @@ public sealed class MeetingsWatchTests : IDisposable
 
         using (var elsewhere = corpus.Open())
         {
-            new MeetingWork(elsewhere, TimeProvider.System).Take(meeting);
+            new MeetingJobs(elsewhere, TimeProvider.System).Take(meeting);
         }
 
         (await telling.Arrived()).ShouldBeTrue();
-        new MeetingWork(context, TimeProvider.System).On(meeting)
+        new MeetingJobs(context, TimeProvider.System).On(meeting)
             .Standing.ShouldBe(StageStanding.Underway);
     }
 
@@ -237,7 +237,7 @@ public sealed class MeetingsWatchTests : IDisposable
         using var watch = Watching(Slowly);
         var told = new Telling(watch);
 
-        new MeetingWork(context, TimeProvider.System).Take(meeting);
+        new MeetingJobs(context, TimeProvider.System).Take(meeting);
         TheListHasRead(watch);
 
         (await told.Arrived(SeveralLooks)).ShouldBeFalse();
@@ -269,12 +269,12 @@ public sealed class MeetingsWatchTests : IDisposable
         using var watch = Watching();
 
         // The list's read, whole and through its own connection, the way the drawer takes it.
-        IReadOnlyList<MeetingAndWork> drawn;
+        IReadOnlyList<MeetingWithProgress> drawn;
         IReadOnlyList<WaitingRecording> waiting;
 
         using (var read = corpus.Open())
         {
-            drawn = new MeetingWork(read, TimeProvider.System).Listed();
+            drawn = new MeetingJobs(read, TimeProvider.System).Listed();
             waiting = WaitingRecordings.In(read);
         }
 
@@ -390,7 +390,7 @@ public sealed class MeetingsWatchTests : IDisposable
         // the failure it names is the one `ScreenFailures.Reportable` already has a sentence for.
         using (var refused = corpus.Open())
         {
-            Should.Throw<SqliteException>(() => new MeetingWork(refused, TimeProvider.System).Listed());
+            Should.Throw<SqliteException>(() => new MeetingJobs(refused, TimeProvider.System).Listed());
         }
 
         using var watch = new MeetingsWatch(corpus.Root, TimeProvider.System, Often);
@@ -634,7 +634,7 @@ public sealed class MeetingsWatchTests : IDisposable
         using var context = corpus.Open();
 
         watch.TheListHasRead(
-            new MeetingWork(context, TimeProvider.System).Listed(), WaitingRecordings.In(context));
+            new MeetingJobs(context, TimeProvider.System).Listed(), WaitingRecordings.In(context));
     }
 
     private MeetingsWatch Watching(TimeSpan? every = null)
@@ -648,7 +648,7 @@ public sealed class MeetingsWatchTests : IDisposable
         WaitingRecordings.In(context);
 
     private static MeetingStage Stage(CorpusDbContext context, Guid meeting) =>
-        new MeetingWork(context, TimeProvider.System).On(meeting).Stage;
+        new MeetingJobs(context, TimeProvider.System).On(meeting).Stage;
 
     /// <summary>
     /// A meeting recorded up to the moment the machine died: the row, the folder, the card, whole

@@ -252,7 +252,7 @@ public static class AudioIntake
                     settled.Language,
                     settled.Title,
                     settled.Context),
-                new ArrivedOn(
+                new SourceFile(
                     Kind: ArtifactKind.Audio,
                     FileName: MeetingAudio.FileName,
                     Contents: into =>

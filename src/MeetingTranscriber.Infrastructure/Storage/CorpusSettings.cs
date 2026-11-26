@@ -128,7 +128,7 @@ public sealed class CorpusSettings(CorpusDbContext context)
 
     public const string LastExportKey = "last-export";
 
-    public LastExport? LastExportMade()
+    public LastExport? GetLastExport()
     {
         var stored = context.Settings
             .AsNoTracking()
@@ -191,7 +191,7 @@ public sealed class CorpusSettings(CorpusDbContext context)
 
     public const string WordsSaidRightKey = "words-said-right";
 
-    public IReadOnlyList<string> WordsSaidRight()
+    public IReadOnlyList<string> CorrectSpellings()
     {
         var stored = context.Settings
             .AsNoTracking()
@@ -200,7 +200,7 @@ public sealed class CorpusSettings(CorpusDbContext context)
         return stored is null ? [] : Read(stored.Value);
     }
 
-    public void SayItIsRight(string word, UtcTimestamp at)
+    public void AddCorrectSpelling(string word, UtcTimestamp at)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(word);
 

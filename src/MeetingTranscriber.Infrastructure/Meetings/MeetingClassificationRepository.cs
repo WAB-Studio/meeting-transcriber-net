@@ -8,25 +8,25 @@ namespace MeetingTranscriber.Infrastructure.Meetings;
 
 public sealed record NodePath(IReadOnlyList<Node> Nodes);
 
-public sealed record PersonAsOfTheMeeting(
+public sealed record PersonAffiliations(
     Person Person,
     IReadOnlyList<(Node Organization, UtcTimestamp? Since)> Belonged);
 
-public sealed record KeptClassification(MeetingTemplate Template, MeetingFiling Fills);
+public sealed record ClassificationTemplate(MeetingTemplate Template, MeetingFiling Fills);
 
-public sealed record MeetingAsClassified(
+public sealed record MeetingClassification(
     Meeting Meeting,
     MeetingFiling Chosen,
     IReadOnlyList<Node> Tree,
-    IReadOnlyList<PersonAsOfTheMeeting> Everybody,
+    IReadOnlyList<PersonAffiliations> Everybody,
     Person? Me,
-    IReadOnlyList<KeptClassification> Kept,
+    IReadOnlyList<ClassificationTemplate> Kept,
     IReadOnlyDictionary<(Guid Node, MeetingNodeRole Role), int> NodesUsed,
     IReadOnlyDictionary<Guid, int> PeopleUsed);
 
 public sealed class MeetingClassificationRepository(CorpusDbContext context, TimeProvider clock)
 {
-    public MeetingAsClassified Of(Guid meetingId)
+    public MeetingClassification Of(Guid meetingId)
     {
         var meeting = context.Meetings.AsNoTracking().FirstOrDefault(row => row.Id == meetingId)
             ?? throw new MeetingStageException($"This corpus holds no meeting {meetingId}.");
@@ -57,12 +57,12 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
             Paths(links.Select(link => (link.NodeId, link.Role)), MeetingNodeRole.About, byId),
             Slots(named.Select(row => (row.PersonId, row.Role)), everybody));
 
-        return new MeetingAsClassified(
+        return new MeetingClassification(
             meeting,
             chosen,
             tree,
             everybody,
-            new HumanLayer(context, clock).Me(),
+            new CorpusEditor(context, clock).Me(),
             Kept(byId, everybody),
             NodesUsed(),
             PeopleUsed());
@@ -80,9 +80,9 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
         .GroupBy(row => row.PersonId)
         .ToDictionary(group => group.Key, group => group.Select(row => row.MeetingId).Distinct().Count());
 
-    private IReadOnlyList<KeptClassification> Kept(
+    private IReadOnlyList<ClassificationTemplate> Kept(
         IReadOnlyDictionary<Guid, Node> byId,
-        IReadOnlyList<PersonAsOfTheMeeting> everybody)
+        IReadOnlyList<PersonAffiliations> everybody)
     {
         var templates = context.Templates.AsNoTracking().ToArray();
         var nodes = context.TemplateNodes.AsNoTracking().ToArray().ToLookup(row => row.TemplateId);
@@ -96,7 +96,7 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
                 {
                     var links = nodes[template.Id].Select(row => (row.NodeId, row.Role)).ToArray();
 
-                    return new KeptClassification(
+                    return new ClassificationTemplate(
                         template,
                         new MeetingFiling(
                             null,
@@ -166,7 +166,7 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
 
     public void Save(Guid meetingId, MeetingFiling chosen)
     {
-        var human = new HumanLayer(context, clock);
+        var human = new CorpusEditor(context, clock);
         using var filing = context.Database.BeginTransaction();
 
         if (!context.Meetings.Any(row => row.Id == meetingId))
@@ -285,7 +285,7 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
 
     private static IReadOnlyList<ChosenPerson> Slots(
         IEnumerable<(Guid Person, MeetingPersonRole Role)> named,
-        IReadOnlyList<PersonAsOfTheMeeting> everybody)
+        IReadOnlyList<PersonAffiliations> everybody)
     {
         var byName = everybody.ToDictionary(
             found => found.Person.Id,
@@ -304,7 +304,7 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
         ];
     }
 
-    private IReadOnlyList<PersonAsOfTheMeeting> Everybody(
+    private IReadOnlyList<PersonAffiliations> Everybody(
         UtcTimestamp startedAt,
         IReadOnlyDictionary<Guid, Node> byId)
     {
@@ -320,7 +320,7 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
                 .AsNoTracking()
                 .OrderBy(person => person.DisplayName)
                 .ToArray()
-                .Select(person => new PersonAsOfTheMeeting(
+                .Select(person => new PersonAffiliations(
                     person,
                     [
                         .. affiliations[person.Id]

@@ -151,7 +151,7 @@ public static class MeetingIntake
                 details.Language,
                 details.Title,
                 details.Context),
-            new ArrivedOn(
+            new SourceFile(
                 Kind: ArtifactKind.DeepgramResponse,
                 FileName: ResponseVersions.First,
                 Contents: bytes.CopyTo,
@@ -255,7 +255,7 @@ public static class MeetingIntake
             var (stored, manifest) = MeetingArchive.Onto(
                 context,
                 meetingId,
-                new ArrivedOn(
+                new SourceFile(
                     Kind: ArtifactKind.DeepgramResponse,
                     FileName: ResponseVersions.First,
                     Contents: bytes.CopyTo,
@@ -329,7 +329,7 @@ public static class MeetingIntake
             var (stored, manifest) = MeetingArchive.Onto(
                 context,
                 meetingId,
-                new ArrivedOn(
+                new SourceFile(
                     Kind: ArtifactKind.DeepgramResponse,
                     FileName: ResponseVersions.Named(next),
                     Contents: bytes.CopyTo,
@@ -358,7 +358,7 @@ public static class MeetingIntake
     /// <para>
     /// <b>The job has to be <see cref="JobState.AwaitingUser"/>, and not merely the run
     /// unfinished.</b> Trying again is answered two ways: this door, and
-    /// <c>MeetingWork.TryAgain</c> requeuing the same job for a fresh attempt. A requeue that then
+    /// <c>MeetingJobs.TryAgain</c> requeuing the same job for a fresh attempt. A requeue that then
     /// succeeds leaves the old run's row exactly as it was — <c>FinishedAt</c> null, its kept file
     /// still on disk — even though the meeting now has a real, accepted response from the newer
     /// attempt. Matching on the run alone would let that stale, already-superseded copy be filed as
