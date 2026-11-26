@@ -18,6 +18,12 @@ namespace MeetingTranscriber.Cli.Summaries;
 // as "not a test", never as "did not leak".
 public static class ClaudeCodeCommands
 {
+#if DEBUG
+    private const string HomeName = CorpusLocation.DevelopmentFolderName;
+#else
+    private const string HomeName = CorpusLocation.ApplicationFolderName;
+#endif
+
     private const string ApiKeyName = "ANTHROPIC_API_KEY";
     private const string NotAKey = "sk-ant-not-a-key-planted-by-claude-live";
     private const string ReportName = "claude-live.txt";
@@ -79,7 +85,7 @@ public static class ClaudeCodeCommands
             // Built after the fake key is planted: the provider copies its allowlisted environment
             // when made, and the claim is that this key is not among it.
             var provider = ClaudeCodeSummaryProvider.OnThisMachine(
-                () => ClaudeCodeExecutable.Find(ClaudeCodeLocation.OfThisUser().Chosen(), Environment.GetEnvironmentVariable("PATH")),
+                () => ClaudeCodeExecutable.Find(ApplicationHome.OfThisUser(HomeName).ClaudeCode.Chosen(), Environment.GetEnvironmentVariable("PATH")),
                 workspaces);
 
             SummaryProviderAnswer Ask() => provider.ExtractAsync(MadeUpMeeting(), CancellationToken.None).GetAwaiter().GetResult();

@@ -40,11 +40,52 @@
     <ProjectReference Include="..\MeetingTranscriber.Recording\MeetingTranscriber.Recording.csproj" />
   </ItemGroup>
 
+  <!-- A Debug build is a second install beside the real one: its own identity, names and aliases
+       (DevManifest below) and its own data home (CorpusLocation.DevelopmentFolderName, chosen by #if DEBUG in the App, Cli and Mcp), so F5 never replaces the installed
+       app or writes into its corpus. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <FaceSuffix>-dev</FaceSuffix>
+    <DevManifest>$(BaseIntermediateOutputPath)Package.Dev.appxmanifest</DevManifest>
+    <ValidatePresenceOfAppxManifestItemsDependsOn>$(ValidatePresenceOfAppxManifestItemsDependsOn);UseDevManifest</ValidatePresenceOfAppxManifestItemsDependsOn>
+  </PropertyGroup>
+
   <!-- The CLI and MCP executables ship inside the package behind the manifest's app execution aliases. -->
   <ItemGroup>
-    <Face Include="..\MeetingTranscriber.Cli\MeetingTranscriber.Cli.csproj" Name="meeting-transcriber" />
-    <Face Include="..\MeetingTranscriber.Mcp\MeetingTranscriber.Mcp.csproj" Name="meeting-transcriber-mcp" />
+    <Face Include="..\MeetingTranscriber.Cli\MeetingTranscriber.Cli.csproj" Name="meeting-transcriber$(FaceSuffix)" Application="Cli" />
+    <Face Include="..\MeetingTranscriber.Mcp\MeetingTranscriber.Mcp.csproj" Name="meeting-transcriber-mcp$(FaceSuffix)" Application="Mcp" />
   </ItemGroup>
+
+  <Target Name="WriteDevManifest" Inputs="@(AppxManifest);$(MSBuildProjectFullPath)" Outputs="$(DevManifest)">
+    <PropertyGroup>
+      <_Namespaces>
+        &lt;Namespace Prefix="f" Uri="http://schemas.microsoft.com/appx/manifest/foundation/windows10" /&gt;
+        &lt;Namespace Prefix="uap" Uri="http://schemas.microsoft.com/appx/manifest/uap/windows10" /&gt;
+        &lt;Namespace Prefix="uap5" Uri="http://schemas.microsoft.com/appx/manifest/uap/windows10/5" /&gt;
+        &lt;Namespace Prefix="desktop7" Uri="http://schemas.microsoft.com/appx/manifest/desktop/windows10/7" /&gt;
+      </_Namespaces>
+    </PropertyGroup>
+    <Copy SourceFiles="@(AppxManifest)" DestinationFiles="$(DevManifest)" />
+    <XmlPeek XmlInputPath="$(DevManifest)" Namespaces="$(_Namespaces)" Query="/f:Package/f:Identity/@Name">
+      <Output TaskParameter="Result" PropertyName="_IdentityName" />
+    </XmlPeek>
+    <XmlPoke XmlInputPath="$(DevManifest)" Namespaces="$(_Namespaces)" Query="/f:Package/f:Identity/@Name" Value="$(_IdentityName).Dev" />
+    <XmlPoke XmlInputPath="$(DevManifest)" Namespaces="$(_Namespaces)"
+             Query="/f:Package/f:Properties/f:DisplayName | //f:Application[@Id='App']/uap:VisualElements/@DisplayName"
+             Value="Meeting Transcriber (Dev)" />
+    <XmlPoke XmlInputPath="$(DevManifest)" Namespaces="$(_Namespaces)" Query="//desktop7:Shortcut/@File" Value="[{Desktop}]\Meeting Transcriber (Dev).lnk" />
+    <XmlPoke XmlInputPath="$(DevManifest)" Namespaces="$(_Namespaces)"
+             Query="//f:Application[@Id='%(Face.Application)']/@Executable | //f:Application[@Id='%(Face.Application)']//uap5:Extension/@Executable | //f:Application[@Id='%(Face.Application)']//uap5:ExecutionAlias/@Alias"
+             Value="%(Face.Name).exe" />
+  </Target>
+
+  <!-- Runs before anything reads the manifest: the PRI index and the generated AppxManifest.xml both take the Dev identity. -->
+  <Target Name="UseDevManifest" DependsOnTargets="WriteDevManifest">
+    <ItemGroup>
+      <AppxManifest Remove="@(AppxManifest)" />
+      <AppxManifest Include="$(DevManifest)" />
+      <FileWrites Include="$(DevManifest)" />
+    </ItemGroup>
+  </Target>
 
   <Target Name="PublishFacesIntoPackage" AfterTargets="ComputeResolvedFilesToPublishList">
     <PropertyGroup>
@@ -54,7 +95,7 @@
     <MSBuild Projects="@(Face)"
              Targets="Publish"
              RemoveProperties="Platform;PublishProfile"
-             Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=true;PublishDir=$(_FacesRoot)%(Face.Name)\" />
+             Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=true;FaceName=%(Face.Name);PublishDir=$(_FacesRoot)%(Face.Name)\" />
     <ItemGroup>
       <_FaceFile Include="$(_FacesRoot)%(Face.Name)\**\*" Exclude="$(_FacesRoot)%(Face.Name)\**\*.pdb" />
       <_FaceFileInPackage Include="@(_FaceFile->'%(RecursiveDir)%(Filename)%(Extension)')">

@@ -96,7 +96,7 @@ public class PackagedAppTests
         // means the same thing and the same fix. It does not say the package is *older* - nothing
         // here compares a timestamp to anything, and a message that named an ordering it had not
         // checked would be a diagnosis this cannot make. A suffixed Name is the one difference
-        // that names its own cause: PackageIdentity.props is imported only under
+        // that names its own cause: MeetingTranscriber.App.csproj adds .Dev only under
         // Configuration == Debug, so a suffix here means the publish was not a Release one.
         const string Differs =
             "the package in AppPackages was built from a different manifest than the one now in "

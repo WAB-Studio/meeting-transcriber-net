@@ -6,6 +6,8 @@
     <IsPackable>false</IsPackable>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <AssemblyName>meeting-transcriber-mcp</AssemblyName>
+    <!-- The App's package publishes this under its alias's name, which a Debug package suffixes. -->
+    <AssemblyName Condition="'$(FaceName)' != ''">$(FaceName)</AssemblyName>
     <RootNamespace>MeetingTranscriber.Mcp</RootNamespace>
   </PropertyGroup>
 

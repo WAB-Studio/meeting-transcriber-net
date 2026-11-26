@@ -10,8 +10,6 @@ public sealed class ClaudeCodeLocation
 
     public FileInfo Setting { get; }
 
-    public static ClaudeCodeLocation OfThisUser() => Under(ApplicationHome.ProfileFolder());
-
     public static ClaudeCodeLocation Under(DirectoryInfo applicationFolder) =>
         new(new FileInfo(Path.Combine(applicationFolder.FullName, SettingName)));
 

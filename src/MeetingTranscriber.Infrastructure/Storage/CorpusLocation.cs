@@ -39,6 +39,8 @@ public sealed class CorpusLocation
 {
     public const string ApplicationFolderName = "MeetingTranscriber";
 
+    public const string DevelopmentFolderName = ApplicationFolderName + ".Dev";
+
     public const string SettingName = "corpus-location";
 
     private const string SettingBeingWritten = SettingName + ".new";
@@ -63,8 +65,6 @@ public sealed class CorpusLocation
     public FileInfo Setting { get; }
 
     public DirectoryInfo Fallback { get; }
-
-    public static CorpusLocation OfThisUser() => Under(ApplicationHome.ProfileFolder());
 
     public static CorpusLocation Under(DirectoryInfo applicationFolder)
     {

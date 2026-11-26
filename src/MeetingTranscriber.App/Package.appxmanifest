@@ -44,10 +44,6 @@
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
         <uap:SplashScreen Image="Assets\SplashScreen.png" />
       </uap:VisualElements>
-      <!-- A shortcut on the desktop, made by the install and removed by the uninstall. Nothing can
-           be seen of it from here: an installed copy is where it shows, which docs/packaging.md
-           says. `desktop7` is ignorable like `uap5`, so a block in the wrong namespace is dropped
-           silently, and PackageManifestTests reads it by namespace for that reason. -->
       <Extensions>
         <desktop7:Extension Category="windows.shortcut">
           <desktop7:Shortcut
@@ -57,33 +53,7 @@
       </Extensions>
     </Application>
 
-    <!--
-      The two faces of this product used from outside its window, each an `<Application>` of its own
-      because that is what carries an app execution alias.
-
-      **Why an alias.** Inside an MSIX the install directory is read-only, has closed ACLs, and its
-      path carries the version, so nothing outside the package can name either executable by path and
-      a path written into an MCP client's config today stops existing at the next update. An alias is
-      a name on the user's PATH that survives the update. It ends in `.exe` because
-      `ST_ExecutableNoPath` requires it; what a person types is `meeting-transcriber`.
-
-      **One `<Application>` each, and not one carrying both.** `MakeAppx` refuses two
-      `windows.appExecutionAlias` extensions under one application - one extension binds one
-      `Executable` - whatever the schema allows. `AppListEntry="none"` keeps a console face out of
-      the Start menu while leaving it activatable, and `uap:VisualElements` is required whatever
-      that says, which is why these two carry logos nothing draws. **The window stays first**:
-      `tools/MeetingTranscriber.UiProbe/ApplicationId.cs` activates the first `<Application>`, and
-      `PackageManifestTests` asserts the order for that reason.
-
-      **`uap5` is in `IgnorableNamespaces` by the tooling's convention, and what that buys is a
-      failure mode.** Nothing in this package's range ignores it. What being ignorable means is that
-      a mis-namespaced or malformed alias block is *dropped* by the appx tooling rather than refused
-      - green build, no alias - which only the generated `AppxManifest.xml` can show, and
-      `PackagedAppTests` is what reads it.
-
-      docs/packaging.md §3.1 is the rest: what gets these executables into the package, and what an
-      alias costs on a machine that installs two builds.
-    -->
+    <!-- An alias ends in .exe because ST_ExecutableNoPath requires it; what a person types is the name without it. -->
     <Application Id="Cli"
       Executable="meeting-transcriber.exe"
       EntryPoint="Windows.FullTrustApplication">
@@ -131,9 +101,7 @@
 
   <Capabilities>
     <rescap:Capability Name="runFullTrust" />
-    <!-- Channel 1. Without this Windows refuses IAudioClient activation to a packaged identity with
-         E_ACCESSDENIED, whatever the privacy pages say, so pressing record fails on every install.
-         PackageManifestTests is what stops it leaving again. -->
+    <!-- Channel 1: without it Windows refuses IAudioClient activation to a packaged identity with E_ACCESSDENIED. -->
     <DeviceCapability Name="microphone" />
   </Capabilities>
 </Package>

@@ -35,7 +35,7 @@ public class CorpusLocationTests
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             CorpusLocation.ApplicationFolderName);
 
-        var location = CorpusLocation.OfThisUser();
+        var location = ApplicationHome.OfThisUser(CorpusLocation.ApplicationFolderName).Corpus;
 
         location.Fallback.FullName.ShouldBe(expected);
         location.Setting.FullName.ShouldBe(Path.Combine(expected, CorpusLocation.SettingName));

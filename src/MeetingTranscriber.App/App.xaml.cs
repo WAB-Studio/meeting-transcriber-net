@@ -13,6 +13,12 @@ namespace MeetingTranscriber.App;
 
 public partial class App : Application
 {
+#if DEBUG
+    private const string HomeName = CorpusLocation.DevelopmentFolderName;
+#else
+    private const string HomeName = CorpusLocation.ApplicationFolderName;
+#endif
+
     private readonly IHost _host;
 
     public App()
@@ -45,7 +51,7 @@ public partial class App : Application
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<AppSession>();
-        services.AddSingleton(_ => ApplicationHome.FromLaunch(LaunchLine()));
+        services.AddSingleton(_ => ApplicationHome.FromLaunch(LaunchLine(), HomeName));
         services.AddSingleton(_ => CrashRecord.OfThisUser());
         services.AddSingleton(_ => ThemeChoice.OfThisUser());
         services.AddSingleton(_ => SourceChoiceStore.OfThisUser());

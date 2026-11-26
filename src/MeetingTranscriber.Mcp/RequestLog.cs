@@ -34,9 +34,9 @@ internal static class RequestLog
         DictionaryKeyPolicy = JsonNamingPolicy.SnakeCaseLower,
     };
 
-    internal static FileInfo DefaultFile() => new(Path.Combine(
+    internal static FileInfo DefaultFile(string folderName) => new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        CorpusLocation.ApplicationFolderName,
+        folderName,
         FileName));
 
     internal static void Append(FileInfo log, LoggedRequest request)

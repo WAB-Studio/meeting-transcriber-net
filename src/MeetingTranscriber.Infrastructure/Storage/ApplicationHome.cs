@@ -22,26 +22,25 @@ public sealed class ApplicationHome
 
     public ClaudeCodeLocation ClaudeCode { get; }
 
-    public static ApplicationHome OfThisUser() => Under(ProfileFolder());
-
-    public static DirectoryInfo ProfileFolder() => new(Path.Combine(
+    // The folder name is the front end's: a Debug build passes its own, so it never opens the real corpus.
+    public static ApplicationHome OfThisUser(string folderName) => Under(new DirectoryInfo(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        CorpusLocation.ApplicationFolderName));
+        folderName)));
 
     public static ApplicationHome Under(DirectoryInfo folder) => new(folder, asked: false);
 
-    public static ApplicationHome FromLaunch(string? arguments)
+    public static ApplicationHome FromLaunch(string? arguments, string folderName)
     {
         if (string.IsNullOrWhiteSpace(arguments))
         {
-            return OfThisUser();
+            return OfThisUser(folderName);
         }
 
         var found = System.Text.RegularExpressions.Regex.Match(
             arguments, @"(^|\s)" + Switch + @"(?=\s|$)");
         if (!found.Success)
         {
-            return OfThisUser();
+            return OfThisUser(folderName);
         }
 
         var after = arguments[(found.Index + found.Length)..].TrimStart();
