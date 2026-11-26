@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Tests;
 

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
+using MeetingTranscriber.Audio.Capture;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Devices;
 
 public sealed class DeviceRelease : IDisposable
 {
@@ -11,7 +12,7 @@ public sealed class DeviceRelease : IDisposable
 
     public bool Abandoned { get; private set; }
 
-    public static DeviceRelease Of(string name, Action release)
+    public static DeviceRelease Start(string name, Action release)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(release);
@@ -21,7 +22,7 @@ public sealed class DeviceRelease : IDisposable
         return releasing;
     }
 
-    public static void LetGoOf(IDisposable? handle)
+    public static void DisposeQuietly(IDisposable? handle)
     {
         try
         {

@@ -1,3 +1,6 @@
+using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Devices;
+
 namespace MeetingTranscriber.Audio.Tests;
 
 public class CaptureTargetTests
@@ -6,8 +9,8 @@ public class CaptureTargetTests
     public void A_target_names_what_a_person_would_call_it()
     {
         new CaptureTarget.Program(new AudioProcess(1000, "msedge", 900)).Name.ShouldBe("msedge (pid 1000)");
-        new CaptureTarget.Endpoint(new AudioDevice("{id}", "Altavoces", true)).Name.ShouldBe("Altavoces");
-        new CaptureTarget.TheWholeMachine().Name.ShouldBe("everything this machine plays");
+        new CaptureTarget.Microphone(new AudioDevice("{id}", "Altavoces", true)).Name.ShouldBe("Altavoces");
+        new CaptureTarget.WholeMachine().Name.ShouldBe("everything this machine plays");
     }
 
     [Fact]
@@ -15,7 +18,7 @@ public class CaptureTargetTests
     {
         var program = new AudioProcess(1000, "msedge", 900);
 
-        CaptureTarget.ForChannelZero(program).ShouldBe(new CaptureTarget.Program(program));
-        CaptureTarget.ForChannelZero(null).ShouldBeOfType<CaptureTarget.TheWholeMachine>();
+        CaptureTarget.Loopback(program).ShouldBe(new CaptureTarget.Program(program));
+        CaptureTarget.Loopback(null).ShouldBeOfType<CaptureTarget.WholeMachine>();
     }
 }

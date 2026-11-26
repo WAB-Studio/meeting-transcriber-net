@@ -1,12 +1,12 @@
 using MeetingTranscriber.Domain.Audio;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 public sealed class ProgramWatch : IDisposable
 {
     private volatile FollowedProgram? watching;
 
-    public bool HasGone => watching?.HasGone ?? false;
+    public bool HasExited => watching?.HasExited ?? false;
 
     public void Watch(CaptureTarget channelZero)
     {
@@ -20,7 +20,7 @@ public sealed class ProgramWatch : IDisposable
         }
 
         var next = channelZero is CaptureTarget.Program program
-            ? FollowedProgram.Watching(program.Process)
+            ? FollowedProgram.Open(program.Process)
             : null;
 
         var old = watching;

@@ -1,4 +1,4 @@
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 public static class Levels
 {
@@ -56,5 +56,5 @@ public static class Levels
         return new LevelReading(peak);
     }
 
-    public static void EnsureMeterable(StreamFormat format) => Peak([], format);
+    public static void EnsureSupported(StreamFormat format) => Peak([], format);
 }

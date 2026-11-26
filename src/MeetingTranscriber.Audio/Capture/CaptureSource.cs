@@ -2,8 +2,9 @@
 
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
+using MeetingTranscriber.Audio.Devices;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 public sealed class CaptureSource : IDisposable
 {
@@ -87,7 +88,7 @@ public sealed class CaptureSource : IDisposable
 
     public LevelReading Level() => meter.Read();
 
-    internal void ListenTo(CaptureTarget destination, Action sayingSo)
+    internal void Switch(CaptureTarget destination, Action sayingSo)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(sayingSo);
@@ -120,7 +121,7 @@ public sealed class CaptureSource : IDisposable
         {
             var taking = StreamFormat.Of(next.WaveFormat);
 
-            Levels.EnsureMeterable(taking);
+            Levels.EnsureSupported(taking);
 
             if (placedBy is not null && taking != Format)
             {
@@ -135,13 +136,13 @@ public sealed class CaptureSource : IDisposable
         }
         catch (COMException refused)
         {
-            DeviceRelease.LetGoOf(next);
+            DeviceRelease.DisposeQuietly(next);
             throw new AudioCaptureException(
                 $"Windows would not record '{destination.Name}': {refused.Message}", refused);
         }
         catch
         {
-            DeviceRelease.LetGoOf(next);
+            DeviceRelease.DisposeQuietly(next);
             throw;
         }
 
@@ -198,7 +199,7 @@ public sealed class CaptureSource : IDisposable
     {
         foreach (var earlier in replaced)
         {
-            DeviceRelease.LetGoOf(earlier);
+            DeviceRelease.DisposeQuietly(earlier);
         }
 
         try
@@ -267,8 +268,8 @@ public sealed class CaptureSource : IDisposable
                 return;
             }
 
-            DeviceRelease.LetGoOf(stream);
-            DeviceRelease.LetGoOf(spool);
+            DeviceRelease.DisposeQuietly(stream);
+            DeviceRelease.DisposeQuietly(spool);
 
             if (claimed)
             {
@@ -281,7 +282,7 @@ public sealed class CaptureSource : IDisposable
             stream = listening.Open(carryingOn: null);
             var format = StreamFormat.Of(stream.WaveFormat);
 
-            Levels.EnsureMeterable(format);
+            Levels.EnsureSupported(format);
 
             spool = SpoolWriter.Create(file, channel, format);
             claimed = true;
@@ -381,7 +382,7 @@ public sealed class CaptureSource : IDisposable
             return;
         }
 
-        DeviceRelease.LetGoOf(spool);
+        DeviceRelease.DisposeQuietly(spool);
         BlockSpool.Erase(File);
     }
 }

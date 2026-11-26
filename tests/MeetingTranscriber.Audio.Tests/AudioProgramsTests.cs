@@ -1,3 +1,5 @@
+using MeetingTranscriber.Audio.Capture;
+
 namespace MeetingTranscriber.Audio.Tests;
 
 public class AudioProgramsTests
@@ -13,7 +15,7 @@ public class AudioProgramsTests
         IReadOnlyList<AudioProcess> running,
         IReadOnlyList<ProgramWindow> windows,
         params int[] playing) =>
-        AudioPrograms.OnePerProgram(running, windows, playing.ToHashSet(), Me, Shell);
+        AudioPrograms.Group(running, windows, playing.ToHashSet(), Me, Shell);
 
     [Fact]
     public void A_browser_of_twenty_processes_is_one_entry()

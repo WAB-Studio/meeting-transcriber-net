@@ -1,4 +1,6 @@
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Devices;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
@@ -22,11 +24,11 @@ public sealed class RecordingService(AppSession session, SourcesChosenLastTime k
 
     public IReadOnlyList<AudioProcess> Running() => AudioProcesses.Running();
 
-    public DeviceChanges WatchDevices() => DeviceChanges.Listening();
+    public DeviceChanges WatchDevices() => DeviceChanges.Register();
 
     public IReadOnlyList<OfferedProgram> Programs() =>
     [
-        .. AudioPrograms.Offered()
+        .. AudioPrograms.List()
             .OrderBy(program => program.Process.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(program => program.Title, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(program => program.Process.Id),

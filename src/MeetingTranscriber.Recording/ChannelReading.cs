@@ -1,4 +1,5 @@
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 
@@ -29,12 +30,12 @@ public sealed record ChannelReading(
         new(listening.Channel, Named(listening), Same(listening, opened) ? null : Named(opened), level, stoppedAt);
 
     private static string? Named(CaptureTarget target) =>
-        target is CaptureTarget.TheWholeMachine ? null : target.Name;
+        target is CaptureTarget.WholeMachine ? null : target.Name;
 
     private static bool Same(CaptureTarget listening, CaptureTarget opened) =>
         (listening, opened) switch
         {
-            (CaptureTarget.Endpoint now, CaptureTarget.Endpoint before) =>
+            (CaptureTarget.Microphone now, CaptureTarget.Microphone before) =>
                 string.Equals(now.Device.Id, before.Device.Id, StringComparison.OrdinalIgnoreCase),
             _ => listening == opened,
         };

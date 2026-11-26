@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Tests;
 
@@ -8,7 +9,7 @@ public class CaptureLoopTests
     public void A_loop_that_stops_when_it_is_asked_is_waited_for()
     {
         using var draining = new ManualResetEventSlim(initialState: false);
-        var loop = CaptureLoop.Draining("stops when asked", running =>
+        var loop = CaptureLoop.Start("stops when asked", running =>
         {
             running.Underway();
 
@@ -34,7 +35,7 @@ public class CaptureLoopTests
         using var stuck = new ManualResetEventSlim(initialState: false);
         var cameBack = false;
 
-        var loop = CaptureLoop.Draining("will not come back", running =>
+        var loop = CaptureLoop.Start("will not come back", running =>
         {
             running.Underway();
 
@@ -69,7 +70,7 @@ public class CaptureLoopTests
         try
         {
             var clock = Stopwatch.StartNew();
-            var loop = CaptureLoop.Draining("will not start", running =>
+            var loop = CaptureLoop.Start("will not start", running =>
             {
                 stuck.Wait(Timeout.Infinite);
                 running.Underway();
@@ -93,7 +94,7 @@ public class CaptureLoopTests
     [Fact]
     public void A_loop_that_says_it_is_underway_is_waited_for_and_no_longer()
     {
-        var loop = CaptureLoop.Draining("starts", running =>
+        var loop = CaptureLoop.Start("starts", running =>
         {
             running.Underway();
 
@@ -119,7 +120,7 @@ public class CaptureLoopTests
         using var late = new ManualResetEventSlim(initialState: false);
         using var drained = new ManualResetEventSlim(initialState: false);
 
-        var loop = CaptureLoop.Draining("starts late", running =>
+        var loop = CaptureLoop.Start("starts late", running =>
         {
             late.Wait(Timeout.Infinite);
             running.Underway();

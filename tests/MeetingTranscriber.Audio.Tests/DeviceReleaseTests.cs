@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using MeetingTranscriber.Audio.Devices;
 
 namespace MeetingTranscriber.Audio.Tests;
 
@@ -10,7 +11,7 @@ public class DeviceReleaseTests
         using var stuck = new ManualResetEventSlim(initialState: false);
         var letGo = false;
 
-        var release = DeviceRelease.Of("will not let go", () =>
+        var release = DeviceRelease.Start("will not let go", () =>
         {
             stuck.Wait(Timeout.Infinite);
             letGo = true;
@@ -38,7 +39,7 @@ public class DeviceReleaseTests
     public void A_release_that_answers_lets_go_once_and_promptly()
     {
         var released = 0;
-        var release = DeviceRelease.Of("lets go", () => Interlocked.Increment(ref released));
+        var release = DeviceRelease.Start("lets go", () => Interlocked.Increment(ref released));
 
         Deadlines.Time(release.Dispose).ShouldNotHaveSpentTheDeadline();
         release.Abandoned.ShouldBeFalse();
@@ -58,7 +59,7 @@ public class DeviceReleaseTests
     {
         var reached = false;
 
-        var release = DeviceRelease.Of($"refuses to close, {refusal}", () =>
+        var release = DeviceRelease.Start($"refuses to close, {refusal}", () =>
         {
             reached = true;
 

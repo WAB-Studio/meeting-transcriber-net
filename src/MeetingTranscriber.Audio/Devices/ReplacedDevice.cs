@@ -1,4 +1,6 @@
-namespace MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Capture;
+
+namespace MeetingTranscriber.Audio.Devices;
 
 public static class ReplacedDevice
 {
@@ -6,7 +8,7 @@ public static class ReplacedDevice
     {
         ArgumentNullException.ThrowIfNull(listening);
 
-        return ended && listening is CaptureTarget.Endpoint;
+        return ended && listening is CaptureTarget.Microphone;
     }
 
     public static bool IsWorthTrying(AudioDevice replacement, string? lastTried, bool broughtNothing)

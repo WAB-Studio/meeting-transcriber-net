@@ -1,4 +1,4 @@
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Devices;
 
 public sealed record AudioDevice(string Id, string Name, bool IsDefault)
 {

@@ -1,4 +1,6 @@
-﻿namespace MeetingTranscriber.Audio;
+﻿using MeetingTranscriber.Audio.Capture;
+
+namespace MeetingTranscriber.Audio;
 
 public sealed class AudioDeviceWedgedException : AudioCaptureException
 {

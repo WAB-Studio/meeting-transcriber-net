@@ -1,4 +1,4 @@
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Devices;
 
 public enum EndpointKind
 {

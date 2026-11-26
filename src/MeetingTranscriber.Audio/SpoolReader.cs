@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 
 using MeetingTranscriber.Domain.Audio;
+using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio;
 
@@ -190,7 +191,7 @@ public sealed class SpoolReader : IDisposable
 
         try
         {
-            Levels.EnsureMeterable(format);
+            Levels.EnsureSupported(format);
         }
         catch (AudioCaptureException unreadable)
         {

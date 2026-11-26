@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Devices;
 
 namespace MeetingTranscriber.Recording;
 

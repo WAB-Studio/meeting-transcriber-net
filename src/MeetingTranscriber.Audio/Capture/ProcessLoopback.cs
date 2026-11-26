@@ -5,7 +5,7 @@ using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 using NAudio.Wasapi.CoreAudioApi.Interfaces;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 internal static class ProcessLoopback
 {

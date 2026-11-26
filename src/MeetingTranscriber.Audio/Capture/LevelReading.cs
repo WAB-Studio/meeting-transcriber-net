@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 public readonly record struct LevelReading(float Peak)
 {

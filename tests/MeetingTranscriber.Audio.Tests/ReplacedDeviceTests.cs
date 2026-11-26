@@ -1,3 +1,6 @@
+using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Devices;
+
 namespace MeetingTranscriber.Audio.Tests;
 
 public class ReplacedDeviceTests
@@ -30,10 +33,10 @@ public class ReplacedDeviceTests
     public static TheoryData<CaptureTarget, bool, bool> WhatEndedAndWhetherItIsFollowed() =>
         new()
         {
-            { new CaptureTarget.Endpoint(Jabra), true, true },
-            { new CaptureTarget.Endpoint(Jabra), false, false },
+            { new CaptureTarget.Microphone(Jabra), true, true },
+            { new CaptureTarget.Microphone(Jabra), false, false },
             { new CaptureTarget.Program(new AudioProcess(8124, "teams", StartedBy: 1084)), true, false },
-            { new CaptureTarget.TheWholeMachine(), true, false },
+            { new CaptureTarget.WholeMachine(), true, false },
         };
 
     public static TheoryData<string?, bool, bool> WhatIsWorthTrying() =>

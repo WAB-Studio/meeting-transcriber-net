@@ -1,4 +1,6 @@
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Devices;
 using MeetingTranscriber.Domain.Audio;
 
 namespace MeetingTranscriber.Recording;
@@ -20,9 +22,9 @@ namespace MeetingTranscriber.Recording;
 /// </remarks>
 public sealed class ListeningBeforeAMeeting : IDisposable
 {
-    private SourceListening[] open;
+    private SourceMonitor[] open;
 
-    private ListeningBeforeAMeeting(SourceListening[] open, IReadOnlyList<string> refused)
+    private ListeningBeforeAMeeting(SourceMonitor[] open, IReadOnlyList<string> refused)
     {
         this.open = open;
         Refused = refused;
@@ -48,15 +50,15 @@ public sealed class ListeningBeforeAMeeting : IDisposable
 
         if (source is not null)
         {
-            wanted.Add(CaptureTarget.ForChannelZero(source.Follow));
+            wanted.Add(CaptureTarget.Loopback(source.Follow));
         }
 
         if (microphone is not null)
         {
-            wanted.Add(new CaptureTarget.Endpoint(microphone));
+            wanted.Add(new CaptureTarget.Microphone(microphone));
         }
 
-        List<SourceListening> opened = [];
+        List<SourceMonitor> opened = [];
         List<string> refused = [];
 
         try
@@ -65,7 +67,7 @@ public sealed class ListeningBeforeAMeeting : IDisposable
             {
                 try
                 {
-                    opened.Add(SourceListening.Open(target));
+                    opened.Add(SourceMonitor.Open(target));
                 }
                 catch (Exception cannot) when (
                     cannot is AudioCaptureException

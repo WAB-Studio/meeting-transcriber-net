@@ -1,4 +1,6 @@
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Devices;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
@@ -139,13 +141,13 @@ public sealed class MeetingRecording : IDisposable
     /// enough that the program it is following is the wrong one. Nothing is done about it until
     /// somebody does.
     /// </summary>
-    public bool HeardNothingFromTheProgram() => session.HeardNothingFromTheProgram();
+    public bool IsProgramSilent() => session.IsProgramSilent();
 
     /// <summary>
     /// Whether the program channel 0 is following has ended since it began following it. Nothing
     /// is done about it until somebody does.
     /// </summary>
-    public bool TheProgramWentAway() => session.TheProgramWentAway();
+    public bool HasProgramExited() => session.HasProgramExited();
 
     /// <summary>
     /// The program channel 0 is listening to now, or nothing when it is on the whole machine. Asked
@@ -164,7 +166,7 @@ public sealed class MeetingRecording : IDisposable
     /// stops another, each with its own deadline for a driver that does not answer. Unlike
     /// <see cref="Stop"/>, the meeting is still being recorded the whole time it runs.
     /// </remarks>
-    public void RecordTheWholeMachine() => session.RecordTheWholeMachine();
+    public void RecordWholeMachine() => session.RecordWholeMachine();
 
     /// <summary>
     /// Somebody pointing channel 0 at another program: the wrong one of three with the same name, or
@@ -172,11 +174,11 @@ public sealed class MeetingRecording : IDisposable
     /// played is not evidence about this one.
     /// </summary>
     /// <remarks>
-    /// Like <see cref="RecordTheWholeMachine"/>, not on a thread somebody is looking at, and the
+    /// Like <see cref="RecordWholeMachine"/>, not on a thread somebody is looking at, and the
     /// meeting is recorded throughout.
     /// </remarks>
     /// <param name="program">The program channel 0 follows from here on.</param>
-    public void FollowAnotherProgram(AudioProcess program) => session.FollowAnotherProgram(program);
+    public void FollowProgram(AudioProcess program) => session.FollowProgram(program);
 
     /// <summary>
     /// Somebody asking for the microphone to be opened again, after its stream ended by itself. The
@@ -184,17 +186,17 @@ public sealed class MeetingRecording : IDisposable
     /// the stretch between.
     /// </summary>
     /// <remarks>
-    /// Like <see cref="RecordTheWholeMachine"/>, not on a thread somebody is looking at, and the
+    /// Like <see cref="RecordWholeMachine"/>, not on a thread somebody is looking at, and the
     /// meeting is being recorded on channel 0 the whole time it runs.
     /// </remarks>
-    public void OpenTheMicrophoneAgain() => session.OpenTheMicrophoneAgain();
+    public void ReopenMicrophone() => session.ReopenMicrophone();
 
     /// <summary>
     /// Somebody choosing another microphone while the meeting runs, paused or not. The channel moves
     /// and the meeting goes on.
     /// </summary>
     /// <remarks>
-    /// Like <see cref="RecordTheWholeMachine"/>, not on a thread somebody is looking at: the new
+    /// Like <see cref="RecordWholeMachine"/>, not on a thread somebody is looking at: the new
     /// device is opened before the old one is let go of.
     /// </remarks>
     /// <param name="microphone">The microphone channel 1 listens to from here on.</param>

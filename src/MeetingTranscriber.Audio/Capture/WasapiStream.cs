@@ -5,8 +5,9 @@ using MeetingTranscriber.Domain.Audio;
 
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
+using MeetingTranscriber.Audio.Devices;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 internal sealed class WasapiStream : IDisposable
 {

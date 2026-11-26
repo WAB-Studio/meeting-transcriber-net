@@ -1,4 +1,5 @@
 ﻿using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Cli;
 

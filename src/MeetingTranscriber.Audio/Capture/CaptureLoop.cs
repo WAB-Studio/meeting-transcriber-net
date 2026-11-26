@@ -1,4 +1,4 @@
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 public sealed class CaptureLoop : IDisposable
 {
@@ -23,7 +23,7 @@ public sealed class CaptureLoop : IDisposable
         private set => abandoned = value;
     }
 
-    public static CaptureLoop Draining(string name, Action<CaptureLoop> drain)
+    public static CaptureLoop Start(string name, Action<CaptureLoop> drain)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(drain);

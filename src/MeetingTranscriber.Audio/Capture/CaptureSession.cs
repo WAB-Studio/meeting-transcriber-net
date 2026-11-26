@@ -1,7 +1,8 @@
 ﻿using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
+using MeetingTranscriber.Audio.Devices;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 public sealed class CaptureSession : IDisposable
 {
@@ -98,7 +99,7 @@ public sealed class CaptureSession : IDisposable
 
         try
         {
-            foreach (var target in InChannelOrder(CaptureTarget.ForChannelZero(follow), microphone))
+            foreach (var target in InChannelOrder(CaptureTarget.Loopback(follow), microphone))
             {
                 try
                 {
@@ -137,7 +138,7 @@ public sealed class CaptureSession : IDisposable
                 .Select(source => new SpooledSource(
                     source.Channel,
                     source.Listening.Name,
-                    (source.Listening as CaptureTarget.Endpoint)?.Device.Id))]);
+                    (source.Listening as CaptureTarget.Microphone)?.Device.Id))]);
 
         try
         {
@@ -172,7 +173,7 @@ public sealed class CaptureSession : IDisposable
             var mine = On(AudioChannel.Microphone);
 
             if (!mine.HasEnded
-                && mine.Listening is CaptureTarget.Endpoint on
+                && mine.Listening is CaptureTarget.Microphone on
                 && on.Device.Id == microphone.Id)
             {
                 throw new AudioCaptureException(
@@ -180,19 +181,19 @@ public sealed class CaptureSession : IDisposable
                     + $"'{microphone.Name}'.");
             }
 
-            Move(AudioChannel.Microphone, new CaptureTarget.Endpoint(microphone), microphone.Id);
+            Move(AudioChannel.Microphone, new CaptureTarget.Microphone(microphone), microphone.Id);
         }
     }
 
-    public bool HeardNothingFromTheProgram()
+    public bool IsProgramSilent()
     {
         var others = On(AudioChannel.Loopback);
-        return SilentProgram.HeardNothing(others.Listening, others.Delivered, others.ListeningFor);
+        return SilentProgram.IsSilent(others.Listening, others.Delivered, others.ListeningFor);
     }
 
-    public bool TheProgramWentAway() => channelZero.HasGone;
+    public bool HasProgramExited() => channelZero.HasExited;
 
-    public void RecordTheWholeMachine()
+    public void RecordWholeMachine()
     {
         lock (gate)
         {
@@ -206,11 +207,11 @@ public sealed class CaptureSession : IDisposable
                     + $"'{others.Listening.Name}', which is the whole machine's audio.");
             }
 
-            Move(AudioChannel.Loopback, new CaptureTarget.TheWholeMachine(), deviceId: null);
+            Move(AudioChannel.Loopback, new CaptureTarget.WholeMachine(), deviceId: null);
         }
     }
 
-    public void FollowAnotherProgram(AudioProcess program)
+    public void FollowProgram(AudioProcess program)
     {
         ArgumentNullException.ThrowIfNull(program);
 
@@ -231,7 +232,7 @@ public sealed class CaptureSession : IDisposable
         }
     }
 
-    public void OpenTheMicrophoneAgain()
+    public void ReopenMicrophone()
     {
         lock (gate)
         {
@@ -246,7 +247,7 @@ public sealed class CaptureSession : IDisposable
             Move(
                 AudioChannel.Microphone,
                 mine.Listening,
-                (mine.Listening as CaptureTarget.Endpoint)?.Device.Id);
+                (mine.Listening as CaptureTarget.Microphone)?.Device.Id);
         }
     }
 
@@ -255,7 +256,7 @@ public sealed class CaptureSession : IDisposable
         var source = On(channel);
         var was = source.Listening.Name;
 
-        source.ListenTo(destination, () => SpoolChanges.Append(
+        source.Switch(destination, () => SpoolChanges.Append(
             folder,
             new SourceChanged(
                 UtcTimestamp.From(TimeProvider.System.GetUtcNow()),
@@ -330,7 +331,7 @@ public sealed class CaptureSession : IDisposable
             }
 
             followed[waiting.Channel] = (replacement.Id, waiting.Packets.Packets);
-            Move(waiting.Channel, new CaptureTarget.Endpoint(replacement), replacement.Id);
+            Move(waiting.Channel, new CaptureTarget.Microphone(replacement), replacement.Id);
         }
     }
 
@@ -477,6 +478,6 @@ public sealed class CaptureSession : IDisposable
     private static IEnumerable<CaptureTarget> InChannelOrder(
         CaptureTarget others,
         AudioDevice microphone) =>
-        new CaptureTarget[] { new CaptureTarget.Endpoint(microphone), others }
+        new CaptureTarget[] { new CaptureTarget.Microphone(microphone), others }
             .OrderBy(target => CapturedAudio.IndexOf(target.Channel));
 }

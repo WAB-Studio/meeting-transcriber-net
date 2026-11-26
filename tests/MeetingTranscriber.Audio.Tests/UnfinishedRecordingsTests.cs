@@ -909,7 +909,7 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
     [InlineData("from.CanMoveTo(to);", "")]
     [InlineData("MoveTo(JobState.Running);", "")]
     [InlineData(".OnDelete(DeleteBehavior.Cascade);", "")]
-    [InlineData("source.ListenTo(destination, sayingSo);", "")]
+    [InlineData("source.Switch(destination, sayingSo);", "")]
     public void A_call_that_is_not_a_folder_removal_is_read_as_what_it_is(string line, string way)
     {
         string[] expected = way.Length == 0 ? [] : [way];

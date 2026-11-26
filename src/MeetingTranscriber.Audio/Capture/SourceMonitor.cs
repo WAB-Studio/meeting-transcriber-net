@@ -1,14 +1,15 @@
 using MeetingTranscriber.Domain.Audio;
+using MeetingTranscriber.Audio.Devices;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
-public sealed class SourceListening : IDisposable
+public sealed class SourceMonitor : IDisposable
 {
     private readonly WasapiStream stream;
     private readonly SourceMeter meter = new();
     private volatile bool listening = true;
 
-    private SourceListening(CaptureTarget target, WasapiStream stream)
+    private SourceMonitor(CaptureTarget target, WasapiStream stream)
     {
         Target = target;
         this.stream = stream;
@@ -18,7 +19,7 @@ public sealed class SourceListening : IDisposable
 
     public bool Listening => listening;
 
-    public static SourceListening Open(CaptureTarget target)
+    public static SourceMonitor Open(CaptureTarget target)
     {
         ArgumentNullException.ThrowIfNull(target);
 
@@ -27,9 +28,9 @@ public sealed class SourceListening : IDisposable
         {
             var format = StreamFormat.Of(stream.WaveFormat);
 
-            Levels.EnsureMeterable(format);
+            Levels.EnsureSupported(format);
 
-            var opened = new SourceListening(target, stream);
+            var opened = new SourceMonitor(target, stream);
             stream.Start(
                 packet =>
                 {
@@ -43,7 +44,7 @@ public sealed class SourceListening : IDisposable
         }
         catch
         {
-            DeviceRelease.LetGoOf(stream);
+            DeviceRelease.DisposeQuietly(stream);
             throw;
         }
     }
@@ -53,6 +54,6 @@ public sealed class SourceListening : IDisposable
     public void Dispose()
     {
         listening = false;
-        DeviceRelease.LetGoOf(stream);
+        DeviceRelease.DisposeQuietly(stream);
     }
 }

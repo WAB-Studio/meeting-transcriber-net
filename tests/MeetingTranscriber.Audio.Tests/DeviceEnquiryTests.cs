@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using MeetingTranscriber.Audio.Devices;
 
 namespace MeetingTranscriber.Audio.Tests;
 
@@ -184,7 +185,7 @@ public class DeviceEnquiryTests
     public void Both_questions_this_application_asks_about_devices_go_through_the_deadline()
     {
         ItsOwnCallerIsRefused(DeviceQuestion.Microphones, () => AudioDevices.Microphones());
-        ItsOwnCallerIsRefused(DeviceQuestion.PlaybackDevice, () => AudioDevices.Playback());
+        ItsOwnCallerIsRefused(DeviceQuestion.PlaybackDevice, () => AudioDevices.DefaultPlayback());
     }
 
     private static void ItsOwnCallerIsRefused(DeviceQuestion question, Action caller)

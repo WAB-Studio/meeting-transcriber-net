@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Devices;
 
 public sealed class DeviceChanges : IMMNotificationClient, IDisposable
 {
@@ -15,7 +15,7 @@ public sealed class DeviceChanges : IMMNotificationClient, IDisposable
 
     public event EventHandler? Changed;
 
-    public static DeviceChanges Listening() =>
+    public static DeviceChanges Register() =>
         DeviceEnquiry.Answering(DeviceQuestion.DeviceChanges, () =>
         {
             var enumerator = new MMDeviceEnumerator();

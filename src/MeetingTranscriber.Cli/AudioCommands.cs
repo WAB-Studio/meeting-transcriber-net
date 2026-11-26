@@ -1,6 +1,8 @@
 ﻿using System.Globalization;
 
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Devices;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 
@@ -26,7 +28,7 @@ public static class AudioCommands
 
         arguments.EnsureNothingLeftOver();
 
-        var playback = AudioDevices.Playback();
+        var playback = AudioDevices.DefaultPlayback();
         Report.Line(output, "playback", playback.ToString());
         Report.Line(output, "id", playback.Id);
 
@@ -77,7 +79,7 @@ public static class AudioCommands
     /// Channel 0 moves onto another program at <c>--then-process-at</c>, for the reason
     /// <c>--then-microphone-at</c> exists: what that move costs is only measurable against two
     /// programs really playing, and nobody switches one at a stopwatch. It is somebody choosing —
-    /// <see cref="CaptureSession.FollowAnotherProgram"/> — and it waits on no offer, so unlike
+    /// <see cref="CaptureSession.FollowProgram"/> — and it waits on no offer, so unlike
     /// <c>--whole-machine-at</c> it takes no <c>--process</c>: from the whole machine it narrows
     /// channel 0 to one program, and from a program it moves it to another.
     /// </para>
@@ -619,7 +621,7 @@ public static class AudioCommands
 
         var wholeMachine = WholeMachine.AtThePrompt(said =>
         {
-            session.RecordTheWholeMachine();
+            session.RecordWholeMachine();
             Report.Line(said, "channel 0", $"{session.Mode.ToWireName()} — {session.On(AudioChannel.Loopback).Listening.Name}");
         });
 
@@ -649,7 +651,7 @@ public static class AudioCommands
                     string.Join("   ", session.Sources.Select(source => $"{Name(source.Channel)} {source.Level()}")));
 
                 wholeMachine.Consider(
-                    session.HeardNothingFromTheProgram(), output, wentAway: session.TheProgramWentAway());
+                    session.IsProgramSilent(), output, wentAway: session.HasProgramExited());
 
                 if (second == wholeMachineAt)
                 {
@@ -663,7 +665,7 @@ public static class AudioCommands
 
                 if (second == program.At && program.Process is { } thenOnto)
                 {
-                    session.FollowAnotherProgram(thenOnto);
+                    session.FollowProgram(thenOnto);
                 }
 
                 // Every move and every death, whoever made it. A microphone Windows takes away is

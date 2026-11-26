@@ -1,6 +1,8 @@
 using System.Globalization;
 
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Devices;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Recording;
@@ -244,7 +246,7 @@ public static class RecordingCommands
 
         var wholeMachine = WholeMachine.AtThePrompt(said =>
         {
-            recording.RecordTheWholeMachine();
+            recording.RecordWholeMachine();
 
             Report.Line(
                 said,
@@ -290,7 +292,7 @@ public static class RecordingCommands
                         recording.Sources.Select(source => $"{Name(source.Channel)} {source.Level()}")));
 
                 wholeMachine.Consider(
-                    recording.HeardNothingFromTheProgram(), output, wentAway: recording.TheProgramWentAway());
+                    recording.IsProgramSilent(), output, wentAway: recording.HasProgramExited());
 
                 if (recording.Sources.Any(source => source.HasEnded))
                 {

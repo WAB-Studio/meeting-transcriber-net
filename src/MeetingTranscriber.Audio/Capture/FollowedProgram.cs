@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 using Microsoft.Win32.SafeHandles;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 public sealed class FollowedProgram : IDisposable
 {
@@ -15,24 +15,24 @@ public sealed class FollowedProgram : IDisposable
     private const int Ancestors = 64;
 
     private readonly SafeProcessHandle? handle;
-    private readonly bool goneFromTheStart;
+    private readonly bool exitedAtOpen;
     private readonly int root;
     private readonly Func<IReadOnlyList<AudioProcess>> running;
     private volatile bool treeEnded;
 
     private FollowedProgram(
         SafeProcessHandle? handle,
-        bool goneFromTheStart,
+        bool exitedAtOpen,
         int root,
         Func<IReadOnlyList<AudioProcess>> running)
     {
         this.handle = handle;
-        this.goneFromTheStart = goneFromTheStart;
+        this.exitedAtOpen = exitedAtOpen;
         this.root = root;
         this.running = running;
     }
 
-    public static FollowedProgram Watching(
+    public static FollowedProgram Open(
         AudioProcess program,
         Func<IReadOnlyList<AudioProcess>>? running = null)
     {
@@ -43,19 +43,19 @@ public sealed class FollowedProgram : IDisposable
         var opened = OpenProcess(Synchronize, false, program.Id);
         if (!opened.IsInvalid)
         {
-            return new FollowedProgram(opened, goneFromTheStart: false, program.Id, running);
+            return new FollowedProgram(opened, exitedAtOpen: false, program.Id, running);
         }
 
         var why = Marshal.GetLastWin32Error();
         opened.Dispose();
-        return new FollowedProgram(null, goneFromTheStart: why == NothingRunsAsThat, program.Id, running);
+        return new FollowedProgram(null, exitedAtOpen: why == NothingRunsAsThat, program.Id, running);
     }
 
-    public bool HasGone
+    public bool HasExited
     {
         get
         {
-            if (goneFromTheStart)
+            if (exitedAtOpen)
             {
                 return true;
             }
@@ -84,7 +84,7 @@ public sealed class FollowedProgram : IDisposable
 
             try
             {
-                treeEnded = !AnythingStandsUnderTheRoot(running());
+                treeEnded = !HasDescendants(running());
             }
             catch (AudioCaptureException)
             {
@@ -95,7 +95,7 @@ public sealed class FollowedProgram : IDisposable
         }
     }
 
-    private bool AnythingStandsUnderTheRoot(IReadOnlyList<AudioProcess> processes)
+    private bool HasDescendants(IReadOnlyList<AudioProcess> processes)
     {
         var byId = processes.ToLookup(process => process.Id);
 

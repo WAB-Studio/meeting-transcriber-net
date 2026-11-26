@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 
 using MeetingTranscriber.Testing;
+using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Tests;
 

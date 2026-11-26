@@ -1,3 +1,5 @@
+using MeetingTranscriber.Audio.Capture;
+
 namespace MeetingTranscriber.Audio;
 
 internal sealed class SourcePositions

@@ -1,6 +1,7 @@
 using MeetingTranscriber.Domain.Audio;
+using MeetingTranscriber.Audio.Devices;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 public abstract record CaptureTarget
 {

@@ -1,6 +1,6 @@
 using MeetingTranscriber.Domain.Audio;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 public sealed record CapturePacket(
     AudioChannel Channel,

@@ -1,8 +1,9 @@
 using System.Runtime.ExceptionServices;
+using MeetingTranscriber.Audio.Capture;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Devices;
 
-internal static class AudioAsk
+internal static class TimedCall
 {
     internal static T Answering<T>(string named, Func<T> ask, Func<AudioDeviceWedgedException> gaveUp)
     {

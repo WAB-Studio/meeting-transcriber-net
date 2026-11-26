@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Tests;
 

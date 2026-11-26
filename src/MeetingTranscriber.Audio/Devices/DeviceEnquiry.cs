@@ -1,4 +1,4 @@
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Devices;
 
 public static class DeviceEnquiry
 {
@@ -18,7 +18,7 @@ public static class DeviceEnquiry
 
         try
         {
-            return AudioAsk.Answering(
+            return TimedCall.Answering(
                 question.Asked,
                 () =>
                 {

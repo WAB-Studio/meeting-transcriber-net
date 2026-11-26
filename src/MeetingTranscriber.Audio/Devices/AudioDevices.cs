@@ -3,17 +3,17 @@
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Devices;
 
 public static class AudioDevices
 {
     public static IReadOnlyList<AudioDevice> Microphones() =>
         DeviceEnquiry.Answering(DeviceQuestion.Microphones, () => Endpoints(DataFlow.Capture));
 
-    public static AudioDevice Playback() =>
-        DeviceEnquiry.Answering(DeviceQuestion.PlaybackDevice, PlayingThrough);
+    public static AudioDevice DefaultPlayback() =>
+        DeviceEnquiry.Answering(DeviceQuestion.PlaybackDevice, DefaultRenderDevice);
 
-    private static AudioDevice PlayingThrough() => Ask(() =>
+    private static AudioDevice DefaultRenderDevice() => Ask(() =>
     {
         using var enumerator = new MMDeviceEnumerator();
         if (!enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Console))

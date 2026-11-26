@@ -1,5 +1,7 @@
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Testing;
+using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Devices;
 
 namespace MeetingTranscriber.Audio.Tests;
 
@@ -18,11 +20,11 @@ public sealed class ProgramWatchTests
             watch.Watch(new CaptureTarget.Program(new AudioProcess(b.Id, "powershell", 0)));
 
             AnotherProcess.Kill(a);
-            watch.HasGone.ShouldBeFalse();
+            watch.HasExited.ShouldBeFalse();
 
             AnotherProcess.Kill(b);
 
-            SpinWait.SpinUntil(() => watch.HasGone, TimeSpan.FromSeconds(10)).ShouldBeTrue();
+            SpinWait.SpinUntil(() => watch.HasExited, TimeSpan.FromSeconds(10)).ShouldBeTrue();
         }
         finally
         {
@@ -41,11 +43,11 @@ public sealed class ProgramWatchTests
         {
             watch.Watch(new CaptureTarget.Program(new AudioProcess(a.Id, "powershell", 0)));
             AnotherProcess.Kill(a);
-            SpinWait.SpinUntil(() => watch.HasGone, TimeSpan.FromSeconds(10)).ShouldBeTrue();
+            SpinWait.SpinUntil(() => watch.HasExited, TimeSpan.FromSeconds(10)).ShouldBeTrue();
 
-            watch.Watch(new CaptureTarget.TheWholeMachine());
+            watch.Watch(new CaptureTarget.WholeMachine());
 
-            watch.HasGone.ShouldBeFalse();
+            watch.HasExited.ShouldBeFalse();
         }
         finally
         {
@@ -59,7 +61,7 @@ public sealed class ProgramWatchTests
         using var watch = new ProgramWatch();
 
         Should.Throw<AudioContractException>(() =>
-            watch.Watch(new CaptureTarget.Endpoint(new AudioDevice("{id}", "Micrófono", true))));
+            watch.Watch(new CaptureTarget.Microphone(new AudioDevice("{id}", "Micrófono", true))));
     }
 
     [Fact]

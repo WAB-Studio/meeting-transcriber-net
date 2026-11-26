@@ -1,3 +1,5 @@
+using MeetingTranscriber.Audio.Devices;
+
 namespace MeetingTranscriber.Audio.Tests;
 
 public class AudioDevicesTests

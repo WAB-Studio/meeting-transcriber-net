@@ -1,4 +1,4 @@
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Devices;
 
 public static class DeviceOpen
 {
@@ -7,6 +7,6 @@ public static class DeviceOpen
         ArgumentException.ThrowIfNullOrWhiteSpace(device);
         ArgumentNullException.ThrowIfNull(open);
 
-        return AudioAsk.Answering(device, open, () => AudioDeviceWedgedException.NoAnswerFrom(device));
+        return TimedCall.Answering(device, open, () => AudioDeviceWedgedException.NoAnswerFrom(device));
     }
 }

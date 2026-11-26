@@ -3,8 +3,9 @@ using System.Text;
 
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
+using MeetingTranscriber.Audio.Devices;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 public sealed record ProgramWindow(int Process, string Title);
 
@@ -21,7 +22,7 @@ public static class AudioPrograms
 
     private delegate bool WindowVisit(IntPtr window, IntPtr state);
 
-    public static IReadOnlyList<OfferedProgram> OnePerProgram(
+    public static IReadOnlyList<OfferedProgram> Group(
         IReadOnlyList<AudioProcess> running,
         IReadOnlyList<ProgramWindow> windows,
         IReadOnlySet<int> playing,
@@ -82,7 +83,7 @@ public static class AudioPrograms
         ];
     }
 
-    public static IReadOnlyList<OfferedProgram> Offered()
+    public static IReadOnlyList<OfferedProgram> List()
     {
         var running = AudioProcesses.Running();
         var windows = VisibleWindows();
@@ -90,7 +91,7 @@ public static class AudioPrograms
 
         GetWindowThreadProcessId(GetShellWindow(), out var shell);
 
-        return OnePerProgram(running, windows, playing, Environment.ProcessId, (int)shell);
+        return Group(running, windows, playing, Environment.ProcessId, (int)shell);
     }
 
     private static bool FoldsInto(

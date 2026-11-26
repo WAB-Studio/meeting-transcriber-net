@@ -1,4 +1,7 @@
-﻿namespace MeetingTranscriber.Audio.Tests;
+﻿using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Devices;
+
+namespace MeetingTranscriber.Audio.Tests;
 
 public sealed class CaptureMarkTests : IDisposable
 {

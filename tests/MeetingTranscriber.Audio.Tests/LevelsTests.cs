@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Tests;
 
@@ -87,10 +88,10 @@ public class LevelsTests
     public void A_format_that_could_never_be_metered_is_refused_before_anything_is_recorded()
     {
         Should.Throw<AudioCaptureException>(
-            () => Levels.EnsureMeterable(new StreamFormat(48_000, 2, 24, SampleEncoding.Pcm)));
+            () => Levels.EnsureSupported(new StreamFormat(48_000, 2, 24, SampleEncoding.Pcm)));
 
-        Should.NotThrow(() => Levels.EnsureMeterable(Float));
-        Should.NotThrow(() => Levels.EnsureMeterable(Pcm));
+        Should.NotThrow(() => Levels.EnsureSupported(Float));
+        Should.NotThrow(() => Levels.EnsureSupported(Pcm));
     }
 
     private static byte[] Floats(params float[] samples)

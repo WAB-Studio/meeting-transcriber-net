@@ -1,12 +1,12 @@
 using MeetingTranscriber.Domain.Time;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Capture;
 
 public static class SilentProgram
 {
     public static readonly Duration Waits = Duration.FromSeconds(10);
 
-    public static bool HeardNothing(
+    public static bool IsSilent(
         CaptureTarget listening,
         LevelReading delivered,
         Duration listeningFor)

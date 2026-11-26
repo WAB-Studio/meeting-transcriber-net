@@ -5,6 +5,8 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Devices;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Recording;
 
@@ -751,7 +753,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
 
         try
         {
-            await Task.Run(Recording!.RecordTheWholeMachine);
+            await Task.Run(Recording!.RecordWholeMachine);
             _source = RecorderSource.TheWholeMachine;
             Keep(() => _recorder.Keep(_source));
             _nothingCame = _wentAway = false;
@@ -816,11 +818,11 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
             {
                 if (source.Follow is { } program)
                 {
-                    recording.FollowAnotherProgram(program);
+                    recording.FollowProgram(program);
                 }
                 else
                 {
-                    recording.RecordTheWholeMachine();
+                    recording.RecordWholeMachine();
                 }
             });
 
@@ -905,7 +907,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
 
         try
         {
-            await Task.Run(Recording!.OpenTheMicrophoneAgain);
+            await Task.Run(Recording!.ReopenMicrophone);
 
             if (!_closed)
             {
@@ -938,12 +940,12 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (!_wentAway && !_openingAnotherProgram && Recording!.TheProgramWentAway())
+        if (!_wentAway && !_openingAnotherProgram && Recording!.HasProgramExited())
         {
             _wentAway = true;
             Refresh();
         }
-        else if (!_nothingCame && !_openingAnotherProgram && !IsPaused && Recording!.HeardNothingFromTheProgram())
+        else if (!_nothingCame && !_openingAnotherProgram && !IsPaused && Recording!.IsProgramSilent())
         {
             _nothingCame = true;
             Refresh();
