@@ -1,4 +1,5 @@
 ﻿using MeetingTranscriber.Domain.Artifacts;
+using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Processing.Intake;

@@ -347,7 +347,7 @@ public static class AudioCommands
             string.Create(
                 CultureInfo.InvariantCulture,
                 $"{recording.File.Name}, {Report.Offset(recording.Length)}, {recording.Frames} frames, "
-                + Report.Megabytes(recording.File.Length)));
+                + $"{Report.Megabytes(recording.File.Length)}"));
 
         foreach (var source in recording.Timeline.Sources)
         {
@@ -361,9 +361,9 @@ public static class AudioCommands
                     $"loudest {recording.Loudest(source.Channel)}, "
                     + $"{source.Missing.Milliseconds} ms missing, {source.Waited.Milliseconds} ms waited, "
                     + $"{source.MeasuredRate:0} Hz"
-                    + (source.CounterGivenUp ? ", counter given up on" : string.Empty)
-                    + (source.CounterUndecided ? ", counter undecided when it ended" : string.Empty)
-                    + (source.Stretches > 1 ? $", {source.Stretches} devices" : string.Empty)));
+                    + $"{(source.CounterGivenUp ? ", counter given up on" : string.Empty)}"
+                    + $"{(source.CounterUndecided ? ", counter undecided when it ended" : string.Empty)}"
+                    + $"{(source.Stretches > 1 ? $", {source.Stretches} devices" : string.Empty)}"));
         }
     }
 

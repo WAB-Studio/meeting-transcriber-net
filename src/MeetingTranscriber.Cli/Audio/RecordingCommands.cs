@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Audio.Devices;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
@@ -185,7 +186,7 @@ public static class RecordingCommands
                         string.Create(
                             CultureInfo.InvariantCulture,
                             $"{source.Blocks} blocks, {Report.Offset(source.Covers)}, {source.Lost.Milliseconds} ms lost"
-                            + (source.Discarded > 0 ? $", {source.Discarded} bytes cut off the end" : string.Empty)));
+                            + $"{(source.Discarded > 0 ? $", {source.Discarded} bytes cut off the end" : string.Empty)}"));
                 }
             }
 
