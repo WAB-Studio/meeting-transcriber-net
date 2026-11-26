@@ -2,7 +2,6 @@ using CommunityToolkit.Mvvm.Messaging;
 
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Presentation;
-using MeetingTranscriber.Processing.Jobs;
 using MeetingTranscriber.Recording;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -17,39 +16,28 @@ public partial class App : Application
 {
     private readonly IHost _host;
 
-    private MainWindow? _main;
-    private PackagingChecksWindow? _checks;
-    private CancellationTokenSource? _work;
-    private Task? _pump;
-
     public App()
     {
         InitializeComponent();
         _host = CreateHost();
 
-        var messenger = _host.Services.GetRequiredService<IMessenger>();
-        messenger.Register<App, LanguageChosen>(this, (app, chosen) => app.OnLanguageChosen(null, chosen.Language));
-        messenger.Register<App, CorpusChosen>(this, (app, _) => app.OnCorpusChosen());
-        messenger.Register<App, MeetingsMoved>(this, (app, moved) => app.OnMeetingsMoved(moved));
-
         UnhandledException += (_, thrown) => Crashes.Write("Application.UnhandledException", thrown.Exception, TimeProvider.System.GetUtcNow());
-        AppDomain.CurrentDomain.UnhandledException += (_, thrown) =>
-        {
-            if (thrown.ExceptionObject is Exception exception)
-            {
-                Crashes.Write("AppDomain.UnhandledException", exception, TimeProvider.System.GetUtcNow());
-            }
-        };
+        AppDomain.CurrentDomain.UnhandledException += (_, thrown) => Crashes.Write("AppDomain.UnhandledException", (Exception)thrown.ExceptionObject, TimeProvider.System.GetUtcNow());
         TaskScheduler.UnobservedTaskException += (_, thrown) => Crashes.Write("TaskScheduler.UnobservedTaskException", thrown.Exception, TimeProvider.System.GetUtcNow());
+
+        var messenger = GetService<IMessenger>();
+        messenger.Register<App, LanguageChosen>(this, (_, chosen) => RememberTheLanguage(chosen.Language));
+        messenger.Register<App, CorpusChosen>(this, (app, _) => app.OpenTheCorpus());
+        messenger.Register<App, MeetingsMoved>(this, (app, moved) => app.OnMeetingsMoved(moved));
     }
 
-    public static IServiceProvider Services => ((App)Current)._host.Services;
+    public static string IconPath { get; } = Path.Combine(AppContext.BaseDirectory, "Assets", "MeetingTranscriber.ico");
 
-    public static T GetService<T>() where T : notnull => Services.GetRequiredService<T>();
+    public static MainWindow MainWindow { get; private set; } = null!;
+
+    public static T GetService<T>() where T : notnull => ((App)Current)._host.Services.GetRequiredService<T>();
 
     public static CrashRecord Crashes => GetService<CrashRecord>();
-
-    public static ApplicationHome Home => GetService<ApplicationHome>();
 
     private static AppSession Session => GetService<AppSession>();
 
@@ -61,6 +49,9 @@ public partial class App : Application
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<AppSession>();
+        services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<JobRunnerService>();
         services.AddSingleton<PersonDirectory>();
         services.AddSingleton<NodeReading>();
         services.AddSingleton<CorrectingWords>();
@@ -73,16 +64,17 @@ public partial class App : Application
         services.AddSingleton<DeepgramTranscriptionService>();
         services.AddSingleton<PickerService>();
         services.AddTransient<RecordingService>();
-        services.AddTransient<ViewModels.SettingsViewModel>();
-        services.AddTransient<ViewModels.MeetingListViewModel>();
-        services.AddTransient<ViewModels.MeetingDetailViewModel>();
-        services.AddTransient<ViewModels.PlayerViewModel>();
-        services.AddTransient<ViewModels.MeetingClassificationViewModel>();
-        services.AddTransient<ViewModels.AddPersonDialogViewModel>();
-        services.AddTransient<ViewModels.NodeDetailViewModel>();
-        services.AddTransient<ViewModels.CorrectionsViewModel>();
-        services.AddTransient<ViewModels.SpeakerNamesViewModel>();
-        services.AddTransient<ViewModels.RecorderViewModel>();
+        services.AddTransient<ShellViewModel>();
+        services.AddTransient<SettingsViewModel>();
+        services.AddTransient<MeetingListViewModel>();
+        services.AddTransient<MeetingDetailViewModel>();
+        services.AddTransient<PlayerViewModel>();
+        services.AddTransient<MeetingClassificationViewModel>();
+        services.AddTransient<AddPersonDialogViewModel>();
+        services.AddTransient<NodeDetailViewModel>();
+        services.AddTransient<CorrectionsViewModel>();
+        services.AddTransient<SpeakerNamesViewModel>();
+        services.AddTransient<RecorderViewModel>();
         services.AddSingleton(_ => ApplicationHome.FromLaunch(LaunchLine()));
         services.AddSingleton(_ => CrashRecord.OfThisUser());
         services.AddSingleton(_ => LanguageChoice.OfThisUser());
@@ -101,106 +93,44 @@ public partial class App : Application
 
     protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
-        Home.ReportIfAsked();
-        Session.Language = UiLanguages.Resolve(GetService<LanguageChoice>().Read(), WindowsLanguages());
-        var corpus = Session.Corpus = Home.Corpus.Resolve();
-
-        var said = BringUp(corpus);
-
-        OpenMainWindow(corpus);
-
-        if (said is not null)
-        {
-            _main?.Report(UiTexts.ThatDidNotGoThrough, said);
-        }
-
-        StartWhatThisLaunchOwesTheCorpus(corpus);
+        GetService<ApplicationHome>().ReportIfAsked();
+        Session.Language = UiLanguages.Resolve(GetService<LanguageChoice>().Read(), GlobalizationPreferences.Languages);
+        OpenTheCorpus();
     }
 
-    private static readonly string TheMark =
-        Path.Combine(AppContext.BaseDirectory, "Assets", "MeetingTranscriber.ico");
-
-    private static string? BringUp(CorpusFolder corpus)
+    private void OpenTheCorpus()
     {
-        if (corpus.Folder is not { } folder)
-        {
-            return null;
-        }
+        var corpus = Session.Corpus = GetService<ApplicationHome>().Corpus.Resolve();
+        string? refused = null;
 
-        try
+        if (corpus.Folder is { } folder)
         {
-            CorpusDatabase.BringUpToThisBuild(folder);
-            return null;
-        }
-        catch (Exception stopped) when (ScreenFailures.Reportable(stopped))
-        {
-            return stopped.Message;
-        }
-    }
-
-    private void OpenMainWindow(CorpusFolder corpus)
-    {
-        var window = ActivatorUtilities.CreateInstance<MainWindow>(Services, Session.Language, corpus);
-
-        ThemeHelper.Apply(window, ChosenTheme());
-        window.AppWindow.SetIcon(TheMark);
-        window.PackagingChecksAsked += OnPackagingChecksAsked;
-        window.StopTheRunner = StopTheRunner;
-
-        window.Closed += (sender, _) =>
-        {
-            if (ReferenceEquals(sender, _main))
+            try
             {
-                _main = null;
+                CorpusDatabase.BringUpToThisBuild(folder);
             }
-        };
-
-        _main = window;
-        _main.Activate();
-    }
-
-    private void OnCorpusChosen()
-    {
-        var corpus = Session.Corpus = Home.Corpus.Resolve();
-
-        var closing = _main;
-
-        var said = BringUp(corpus);
-
-        OpenMainWindow(corpus);
-
-        if (said is not null)
-        {
-            _main?.Report(UiTexts.ThatDidNotGoThrough, said);
+            catch (Exception stopped) when (ScreenFailures.Reportable(stopped))
+            {
+                refused = stopped.Message;
+            }
         }
 
+        var closing = MainWindow;
+        MainWindow = new MainWindow();
+        MainWindow.Activate();
         closing?.Close();
 
-        StartWhatThisLaunchOwesTheCorpus(corpus);
-    }
-
-    private async Task<Action> StopTheRunner()
-    {
-        var corpus = Session.Corpus;
-        _work?.Cancel();
-
-        if (_pump is { } pump)
+        if (refused is not null)
         {
-            await pump;
+            Report(UiTexts.ThatDidNotGoThrough, refused);
         }
 
-        return () =>
-        {
-            if (corpus is not null)
-            {
-                StartWhatThisLaunchOwesTheCorpus(corpus);
-            }
-        };
+        GetService<JobRunnerService>().Start();
     }
 
     private async void OnMeetingsMoved(MeetingsMoved moved)
     {
-        OnCorpusChosen();
+        OpenTheCorpus();
 
         if (!moved.RemoveTheOld)
         {
@@ -213,70 +143,22 @@ public partial class App : Application
         }
         catch (Exception stuck) when (ScreenFailures.Reportable(stuck))
         {
-            _main?.Report(UiTexts.TheOldCopyWasNotRemoved);
+            Report(UiTexts.TheOldCopyWasNotRemoved);
         }
     }
 
-    private void StartWhatThisLaunchOwesTheCorpus(CorpusFolder corpus)
+    private static void RememberTheLanguage(UiLanguage language)
     {
-        if (corpus.Folder is { } folder)
-        {
-            _work?.Cancel();
-            var work = new CancellationTokenSource();
-            _work = work;
-
-            _pump = Task.Run(async () =>
-            {
-                WhatALaunchOwes.RunIn(folder);
-
-                await JobRunner.PumpAsync(
-                    folder,
-                    TimeProvider.System,
-                    GetService<DeepgramTranscriptionService>().Sending(),
-                    JobRunner.HowOftenTheQueueIsLookedAt,
-                    work.Token,
-                    GetService<ClaudeCodeService>().Provider()).ConfigureAwait(false);
-            });
-        }
-    }
-
-    private static AppTheme ChosenTheme() => GetService<ThemeChoice>().Read();
-
-    private static IReadOnlyList<string> WindowsLanguages() => GlobalizationPreferences.Languages;
-
-    private void OnPackagingChecksAsked(object? sender, EventArgs e)
-    {
-        if (_checks is not null)
-        {
-            _checks.Activate();
-            return;
-        }
-
-        var window = ActivatorUtilities.CreateInstance<PackagingChecksWindow>(Services, Session.Language);
-        ThemeHelper.Apply(window, ChosenTheme());
-        window.AppWindow.SetIcon(TheMark);
-        window.LanguageChosen += OnLanguageChosen;
-        window.Closed += (_, _) => _checks = null;
-
-        _checks = window;
-        _checks.Activate();
-    }
-
-    private void OnLanguageChosen(object? sender, UiLanguage language)
-    {
-        Session.Language = language;
-
-        _main?.ReadIn(language);
-        _checks?.ReadIn(language);
-
         try
         {
             GetService<LanguageChoice>().Write(language);
         }
         catch (Exception unwritable) when (unwritable is IOException or UnauthorizedAccessException)
         {
-            _main?.Report(UiTexts.LanguageNotRemembered);
-            _checks?.Report(UiTexts.LanguageNotRemembered);
+            Report(UiTexts.LanguageNotRemembered);
         }
     }
+
+    private static void Report(UiText text, params object?[] values) =>
+        GetService<IMessenger>().Send(new ReportRequest(TextLine.Says(text, values)));
 }

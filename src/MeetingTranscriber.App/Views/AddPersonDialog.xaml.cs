@@ -21,17 +21,12 @@ public sealed partial class AddPersonDialog : ContentDialog
 
     public string In(UiText text) => App.GetService<AppSession>().Text(text);
 
-    public async Task<Guid?> AskAsync(XamlRoot over, OpenedOver openedOver, IReadOnlyList<Node> organizations, Person? correcting)
+    public async Task<Guid?> AskAsync(FrameworkElement over, OpenedOver openedOver, IReadOnlyList<Node> organizations, Person? correcting)
     {
         ViewModel.Prepare(openedOver, organizations, correcting);
         Bindings.Update();
-        XamlRoot ??= over;
-
-        if (over.Content is FrameworkElement root)
-        {
-            RequestedTheme = root.ActualTheme;
-        }
-
+        XamlRoot = over.XamlRoot;
+        RequestedTheme = over.ActualTheme;
         await ShowAsync();
         return ViewModel.Made;
     }

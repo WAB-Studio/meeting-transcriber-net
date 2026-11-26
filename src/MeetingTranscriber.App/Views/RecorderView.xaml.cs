@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.Messaging;
+
 using MeetingTranscriber.Presentation;
 
 using Microsoft.UI.Xaml;
@@ -8,8 +10,6 @@ namespace MeetingTranscriber.App.Views;
 
 public sealed partial class RecorderView : UserControl
 {
-    private bool _travel;
-
     public RecorderView()
     {
         ViewModel = App.GetService<RecorderViewModel>();
@@ -21,6 +21,7 @@ public sealed partial class RecorderView : UserControl
                 FrameworkElementAutomationPeer.FromElement((UIElement)line)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged));
         }
 
+        App.GetService<IMessenger>().Register<RecorderView, LanguageChosen>(this, (view, _) => view.ReadIn());
         ViewModel.PropertyChanged += (_, _) =>
         {
             Place(Card, ViewModel.IsCardShown);
@@ -30,13 +31,7 @@ public sealed partial class RecorderView : UserControl
 
     public RecorderViewModel ViewModel { get; }
 
-    public void Show(bool hasTheRoom, bool travel)
-    {
-        _travel = travel;
-        ViewModel.HasTheRoom = hasTheRoom;
-    }
-
-    public void ReadIn()
+    private void ReadIn()
     {
         Bindings.Update();
         ViewModel.ReadIn();
@@ -49,7 +44,7 @@ public sealed partial class RecorderView : UserControl
             return;
         }
 
-        if (_travel)
+        if (ViewModel.Travels)
         {
             AnimationHelper.ArriveOrLeave(element, showing, Move.Travelling);
         }

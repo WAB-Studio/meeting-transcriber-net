@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Domain.Meetings;
@@ -130,7 +129,7 @@ public sealed partial class VoiceCard : ObservableObject
     private Task CorrectName() => _ask(this, Standing);
 }
 
-public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheVoices naming, IMessenger messenger) : ObservableObject
+public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheVoices naming, INavigationService navigation, IDialogService dialogs) : ObservableObject, INavigationAware
 {
     private static readonly TimeSpan HowOftenAClipIsChecked = TimeSpan.FromMilliseconds(100);
 
@@ -155,18 +154,26 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial bool HasVoices { get; private set; }
 
-    public bool IsOpen => _meeting is not null;
-
-    public void Show(Guid meeting)
+    public void OnNavigatedTo(object? parameter)
     {
-        _meeting = meeting;
-        _draft.Clear();
-        Status = null;
+        if (parameter is Guid meeting && meeting != _meeting)
+        {
+            _meeting = meeting;
+            _draft.Clear();
+            Status = null;
+        }
+
         Refresh();
     }
 
-    public void Close()
+    public void OnNavigatedFrom(bool goingBack)
     {
+        if (!goingBack)
+        {
+            StopClip();
+            return;
+        }
+
         _meeting = null;
         _heard = null;
         _draft.Clear();
@@ -285,7 +292,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
 
         var meeting = heard.Meeting.Id;
         var openedOver = new OpenedOver(meeting, [.. _draft.Values.OfType<Guid>()], [], new HashSet<Guid>());
-        var made = await messenger.Send(new WhoIsThisRequest(openedOver, heard.Organizations, correcting));
+        var made = await dialogs.AskWhoAsync(openedOver, heard.Organizations, correcting);
 
         if (_meeting != meeting)
         {
@@ -303,7 +310,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
     private void CorrectWords(Guid meeting, string words)
     {
         StopClip();
-        messenger.Send(new CorrectionRequest(meeting, words));
+        navigation.NavigateTo<CorrectionsViewModel>(new CorrectionTarget(meeting, words));
     }
 
     private async void Toggle(VoiceClip clip)
@@ -380,10 +387,9 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, NamingTheV
             return;
         }
 
-        Close();
-        messenger.Send(new VoicesNamed(meeting));
+        navigation.GoBack();
     }
 
     [RelayCommand]
-    private void Leave() => messenger.Send(new VoicesLeft());
+    private void Leave() => navigation.GoBack();
 }

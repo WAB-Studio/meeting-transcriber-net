@@ -9,5 +9,7 @@ public sealed class AppSession
 
     public CorpusFolder? Corpus { get; set; }
 
+    public bool IsRecording { get; set; }
+
     public string Text(UiText text, params object?[] values) => TextLine.Says(text, values).In(Language);
 }

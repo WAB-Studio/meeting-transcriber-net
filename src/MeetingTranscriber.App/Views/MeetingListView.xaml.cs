@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.Messaging;
+
 using System.ComponentModel;
 
 using MeetingTranscriber.Presentation;
@@ -8,12 +10,14 @@ using Microsoft.UI.Xaml.Input;
 
 namespace MeetingTranscriber.App.Views;
 
-public sealed partial class MeetingListView : UserControl
+public sealed partial class MeetingListView : Page
 {
     public MeetingListView()
     {
         ViewModel = App.GetService<MeetingListViewModel>();
+        DataContext = ViewModel;
         InitializeComponent();
+        App.GetService<IMessenger>().Register<MeetingListView, LanguageChosen>(this, (view, _) => view.ReadIn());
         ViewModel.PropertyChanged += OnViewModelChanged;
     }
 
@@ -34,7 +38,7 @@ public sealed partial class MeetingListView : UserControl
 
     public string ExpandGlyph(bool expanded) => expanded ? "" : "";
 
-    public void ReadIn()
+    private void ReadIn()
     {
         Bindings.Update();
         ViewModel.Reload();

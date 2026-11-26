@@ -2,6 +2,7 @@ using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Processing.Export;
+using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.Services;
 
@@ -31,6 +32,18 @@ public sealed class SettingsService(TimeProvider clock)
             settings.SummaryEffort(),
             new HumanLayer(context, clock).Me()?.DisplayName ?? string.Empty,
             settings.LastExportMade());
+    }
+
+    public bool IsMeMissing(CorpusFolder? corpus)
+    {
+        try
+        {
+            return corpus?.Folder is { } folder && Read(folder).Me.Length == 0;
+        }
+        catch (Exception unread) when (ScreenFailures.Reportable(unread))
+        {
+            return false;
+        }
     }
 
     public Task SaveAsync(DirectoryInfo root, Action<CorpusSettings, UtcTimestamp> write) =>

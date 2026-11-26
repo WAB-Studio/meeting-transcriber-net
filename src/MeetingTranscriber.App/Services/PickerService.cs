@@ -5,12 +5,14 @@ namespace MeetingTranscriber.App.Services;
 
 public sealed class PickerService
 {
-    public async Task<DirectoryInfo?> PickFolderAsync(WindowId window) =>
-        await new FolderPicker(window).PickSingleFolderAsync() is { } picked ? new DirectoryInfo(picked.Path) : null;
+    private static WindowId Window => App.MainWindow.AppWindow.Id;
 
-    public async Task<FileInfo?> PickFileAsync(WindowId window, params string[] types)
+    public async Task<DirectoryInfo?> PickFolderAsync() =>
+        await new FolderPicker(Window).PickSingleFolderAsync() is { } picked ? new DirectoryInfo(picked.Path) : null;
+
+    public async Task<FileInfo?> PickFileAsync(params string[] types)
     {
-        var picker = new FileOpenPicker(window);
+        var picker = new FileOpenPicker(Window);
         foreach (var type in types)
         {
             picker.FileTypeFilter.Add(type);

@@ -77,14 +77,22 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
 
         Others = new(session, "SourcePicker", OnSourceChosen, OnSourcesOpened);
         Mine = new(session, "MicrophonePicker", OnMicrophoneChosen, OnMicrophonesOpened);
+
+        messenger.Register<RecorderViewModel, RecorderRoomChanged>(this, (recorder, room) =>
+        {
+            recorder.Travels = room.Travel;
+            recorder.HasTheRoom = room.HasTheRoom;
+        });
     }
 
     public ChannelViewModel Others { get; }
 
     public ChannelViewModel Mine { get; }
 
+    public bool Travels { get; private set; }
+
     [ObservableProperty]
-    public partial bool HasTheRoom { get; set; } = true;
+    public partial bool HasTheRoom { get; private set; } = true;
 
     [ObservableProperty]
     public partial bool IsWindowActive { get; set; } = true;
@@ -462,6 +470,10 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     }
 
     partial void OnHasTheRoomChanged(bool value) => Refresh();
+
+    partial void OnIsInAMeetingChanged(bool value) => _session.IsRecording = value;
+
+    partial void OnSavingMeetingChanged(Guid? value) => _messenger.Send(new SavingMeetingChanged(value));
 
     partial void OnIsWindowActiveChanged(bool value) => ListenAsAsked();
 
@@ -1089,6 +1101,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _closed = true;
+        _messenger.UnregisterAll(this);
         _watch.Stop();
         _meters.Stop();
         ListenTo(null);

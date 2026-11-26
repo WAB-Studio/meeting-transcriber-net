@@ -1,13 +1,16 @@
+using CommunityToolkit.Mvvm.Messaging;
+
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Navigation;
 using Microsoft.UI.Xaml.Shapes;
 
 using Windows.System;
 
 namespace MeetingTranscriber.App.Views;
 
-public sealed partial class MeetingDetailView : UserControl
+public sealed partial class MeetingDetailView : Page
 {
     private const double MarkWidth = 2;
 
@@ -17,7 +20,9 @@ public sealed partial class MeetingDetailView : UserControl
     public MeetingDetailView()
     {
         ViewModel = App.GetService<MeetingDetailViewModel>();
+        DataContext = ViewModel;
         InitializeComponent();
+        App.GetService<IMessenger>().Register<MeetingDetailView, LanguageChosen>(this, (view, _) => view.ReadIn());
 
         ViewModel.Player.PropertyChanged += (_, changed) =>
         {
@@ -27,8 +32,6 @@ public sealed partial class MeetingDetailView : UserControl
             }
         };
 
-        RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => CorrectionPill.Dismiss());
-
         VolumeSlider.AddHandler(PointerPressedEvent, new PointerEventHandler((_, _) => DragTheVolume(true)), true);
         VolumeSlider.AddHandler(PointerReleasedEvent, new PointerEventHandler((_, _) => DragTheVolume(false)), true);
         VolumeSlider.AddHandler(PointerCaptureLostEvent, new PointerEventHandler((_, _) => DragTheVolume(false)), true);
@@ -36,7 +39,9 @@ public sealed partial class MeetingDetailView : UserControl
 
     public MeetingDetailViewModel ViewModel { get; }
 
-    public void ReadIn()
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => CorrectionPill.Dismiss();
+
+    private void ReadIn()
     {
         Bindings.Update();
         ViewModel.Refresh();

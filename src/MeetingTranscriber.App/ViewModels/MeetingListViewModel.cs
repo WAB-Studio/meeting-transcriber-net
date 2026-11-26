@@ -34,7 +34,8 @@ public sealed record MeetingRow(
     IRelayCommand Open,
     IRelayCommand? Leave,
     string? AdvanceLabel,
-    IRelayCommand? Advance)
+    IRelayCommand? Advance,
+    Guid Id)
 {
     public bool IsUnnamed => !IsNamed;
 
@@ -50,7 +51,8 @@ public sealed record WaitingRow(
     string Says,
     CardSurface Surface,
     IRelayCommand? Discard,
-    IAsyncRelayCommand? Keep)
+    IAsyncRelayCommand? Keep,
+    string Folder)
 {
     public bool IsUnnamed => !IsNamed;
 
@@ -63,7 +65,7 @@ public sealed record WaitingRow(
     public bool HasAnswers => CanDiscard || CanKeep;
 }
 
-public sealed record FoundRow(string Title, bool IsNamed, string When, string Band, IRelayCommand Open)
+public sealed record FoundRow(string Title, bool IsNamed, string When, string Band, IRelayCommand Open, Guid Id)
 {
     public bool IsUnnamed => !IsNamed;
 }
@@ -72,8 +74,9 @@ public sealed partial class MeetingListViewModel(
     AppSession session,
     MeetingListService meetings,
     ClaudeCodeService claude,
+    INavigationService navigation,
     IMessenger messenger,
-    TimeProvider clock) : ObservableObject, IDisposable
+    TimeProvider clock) : ObservableObject, INavigationAware
 {
     private enum Standing
     {
@@ -90,12 +93,10 @@ public sealed partial class MeetingListViewModel(
     private MeetingList _list = MeetingList.Empty;
     private IReadOnlyList<MeetingFound>? _found;
     private MeetingsWatch? _watch;
-    private DispatcherQueue? _ui;
     private string? _keeping;
     private bool _read = true;
     private bool _hadCorpus;
     private bool _expandedBeforeSearch;
-    private bool _disposed;
     private int _search;
 
     public ObservableCollection<WaitingRow> Waiting { get; } = [];
@@ -122,34 +123,38 @@ public sealed partial class MeetingListViewModel(
     [ObservableProperty]
     public partial string? Empty { get; private set; }
 
-    public Guid? SavingMeeting { get; set; }
+    private Guid? SavingMeeting { get; set; }
 
-    public void Start()
+    public void OnNavigatedTo(object? parameter)
     {
-        _ui = DispatcherQueue.GetForCurrentThread();
-        _hadCorpus = session.Corpus?.HoldsACorpus ?? false;
+        if (!messenger.IsRegistered<SavingMeetingChanged>(this))
+        {
+            _hadCorpus = session.Corpus?.HoldsACorpus ?? false;
+            messenger.Register<MeetingListViewModel, SavingMeetingChanged>(this, (list, saving) =>
+            {
+                list.SavingMeeting = saving.Meeting;
+                list.Reload();
+            });
+        }
 
         if (session.Corpus?.Folder is { } folder)
         {
+            var ui = DispatcherQueue.GetForCurrentThread();
             _watch = new MeetingsWatch(folder, clock);
-            _watch.Changed += (_, _) => _ui.TryEnqueue(() =>
+            _watch.Changed += (_, _) => ui.TryEnqueue(() =>
             {
-                if (_disposed)
-                {
-                    return;
-                }
-
                 var said = _read ? Status : null;
                 Reload();
                 Status ??= said;
             });
             _watch.Start();
         }
+
+        Reload();
     }
 
-    public void Dispose()
+    public void OnNavigatedFrom(bool goingBack)
     {
-        _disposed = true;
         _watch?.Dispose();
         _watch = null;
     }
@@ -203,10 +208,10 @@ public sealed partial class MeetingListViewModel(
         }
     }
 
-    public void Refresh() => Render();
-
     [RelayCommand]
     private void ToggleExpanded() => IsExpanded = !IsExpanded;
+
+    partial void OnIsExpandedChanged(bool value) => messenger.Send(new MeetingListExpanded(value));
 
     [RelayCommand]
     private void ToggleSearch()
@@ -270,7 +275,7 @@ public sealed partial class MeetingListViewModel(
         {
             var found = await Task.Run(() => meetings.Search(folder, typed));
 
-            if (asked == _search && IsSearching && !_disposed)
+            if (asked == _search && IsSearching)
             {
                 _found = found;
                 Render();
@@ -287,43 +292,33 @@ public sealed partial class MeetingListViewModel(
 
     private void Render()
     {
-        Waiting.Clear();
-        Meetings.Clear();
-        Found.Clear();
-
         if (IsSearching && _found is { } found)
         {
-            foreach (var one in found)
-            {
-                Found.Add(new FoundRow(
-                    TitleOf(one.Meeting.Title),
-                    IsNamed(one.Meeting.Title),
-                    DisplayFormatter.When(one.Meeting),
-                    session.Text(BandText(one.Band)),
-                    OpenCommand(one.Meeting.Id)));
-            }
+            Waiting.Clear();
+            Meetings.Clear();
+            Found.Sync([.. found.Select(one => new FoundRow(
+                TitleOf(one.Meeting.Title),
+                IsNamed(one.Meeting.Title),
+                DisplayFormatter.When(one.Meeting),
+                session.Text(BandText(one.Band)),
+                OpenCommand(one.Meeting.Id),
+                one.Meeting.Id))], row => row.Id);
 
             Empty = found.Count == 0 ? session.Text(UiTexts.NothingFound) : null;
             return;
         }
 
-        var waiting = _list.Waiting
+        Found.Clear();
+
+        Waiting.Sync([.. _list.Waiting
             .Select(recording => (Recording: recording, Standing: StandingOf(recording)))
             .OrderBy(row => WaitsOnSomebody(row.Standing))
             .ThenByDescending(row => Started(row.Recording) ?? DateTimeOffset.MinValue)
-            .ToList();
-
-        foreach (var (recording, standing) in waiting)
-        {
-            Waiting.Add(WaitingRowFor(recording, standing));
-        }
+            .Select(row => WaitingRowFor(row.Recording, row.Standing))], row => row.Folder);
 
         var drawn = _list.Waiting.Select(recording => recording.MeetingId).OfType<Guid>().ToHashSet();
 
-        foreach (var entry in _list.Meetings.Where(entry => !drawn.Contains(entry.Meeting.Id)))
-        {
-            Meetings.Add(MeetingRowFor(entry));
-        }
+        Meetings.Sync([.. _list.Meetings.Where(entry => !drawn.Contains(entry.Meeting.Id)).Select(MeetingRowFor)], row => row.Id);
 
         Empty = _list.Meetings.Count == 0 && _list.Waiting.Count == 0 && Status is null
             ? session.Text(UiTexts.NoMeetingsHereYet)
@@ -362,7 +357,8 @@ public sealed partial class MeetingListViewModel(
             OpenCommand(meeting),
             acts && owed.MayBeLeft ? Act(root => meetings.Decline(root, meeting), UiTexts.ItIsIgnoredForNow) : null,
             label,
-            advance);
+            advance,
+            meeting);
     }
 
     private WaitingRow WaitingRowFor(WaitingRecording recording, Standing standing)
@@ -387,7 +383,8 @@ public sealed partial class MeetingListViewModel(
             session.Text(says, Because(recording)),
             surface,
             offered && WaitsOnSomebody(standing) ? new RelayCommand(() => Discard(folder)) : null,
-            offered && _keeping is null && standing is Standing.Waiting ? new AsyncRelayCommand(() => KeepAsync(folder)) : null);
+            offered && _keeping is null && standing is Standing.Waiting ? new AsyncRelayCommand(() => KeepAsync(folder)) : null,
+            folder);
     }
 
     private Standing StandingOf(WaitingRecording recording) =>
@@ -428,11 +425,6 @@ public sealed partial class MeetingListViewModel(
                     return null;
                 }
             });
-
-            if (_disposed)
-            {
-                return;
-            }
 
             if (survived is null)
             {
@@ -495,7 +487,7 @@ public sealed partial class MeetingListViewModel(
 
     private static bool IsNamed(string? title) => !string.IsNullOrWhiteSpace(title);
 
-    private RelayCommand OpenCommand(Guid meeting) => new(() => messenger.Send(new MeetingOpenRequest(meeting)));
+    private RelayCommand OpenCommand(Guid meeting) => new(() => navigation.NavigateTo<MeetingDetailViewModel>(meeting));
 
     private RelayCommand Act(Action<DirectoryInfo> act, UiText done) => new(() => Answer(root =>
     {
@@ -556,11 +548,6 @@ public sealed partial class MeetingListViewModel(
         finally
         {
             _keeping = null;
-        }
-
-        if (_disposed)
-        {
-            return;
         }
 
         Reload();

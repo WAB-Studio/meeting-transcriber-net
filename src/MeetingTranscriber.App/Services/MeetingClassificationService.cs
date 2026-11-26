@@ -18,6 +18,12 @@ public sealed class MeetingClassificationService(TimeProvider clock)
         new MeetingClassificationRepository(context, clock).Save(meeting, filing);
     }
 
+    public bool HasUnnamedVoices(DirectoryInfo root, Guid meeting)
+    {
+        using var context = CorpusDatabase.Open(root);
+        return new MeetingVoices(context, clock).Heard(meeting).Voices.Any(voice => voice.PersonId is null && !voice.SettledByTheRecording);
+    }
+
     public Guid Keep(DirectoryInfo root, string name, MeetingFiling filing) => Write(root, human => human.Keep(name, filing).Id);
 
     public bool RenameKept(DirectoryInfo root, MeetingTemplate kept, string name) => Write(root, human => human.Rename(kept, name) is not null);

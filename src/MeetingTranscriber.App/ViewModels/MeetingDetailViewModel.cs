@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 
 using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Knowledge;
@@ -54,22 +53,24 @@ public sealed record FiledPlace(string Name, IRelayCommand Open);
 
 public sealed record CorrectionRow(string Before, string After, string? Times);
 
-public sealed partial class MeetingDetailViewModel : ObservableObject
+public sealed partial class MeetingDetailViewModel : ObservableObject, INavigationAware
 {
     private readonly AppSession _session;
     private readonly MeetingDetailService _meetings;
-    private readonly IMessenger _messenger;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialogs;
     private readonly DispatcherQueueTimer _workWatch;
     private Guid? _meeting;
     private MeetingDetail? _detail;
     private string _name = string.Empty;
     private bool _askingTheWork;
 
-    public MeetingDetailViewModel(AppSession session, MeetingDetailService meetings, IMessenger messenger, PlayerViewModel player)
+    public MeetingDetailViewModel(AppSession session, MeetingDetailService meetings, INavigationService navigation, IDialogService dialogs, PlayerViewModel player)
     {
         _session = session;
         _meetings = meetings;
-        _messenger = messenger;
+        _navigation = navigation;
+        _dialogs = dialogs;
         Player = player;
         _workWatch = DispatcherQueue.GetForCurrentThread().CreateTimer();
         _workWatch.Interval = TimeSpan.FromSeconds(2);
@@ -205,7 +206,34 @@ public sealed partial class MeetingDetailViewModel : ObservableObject
     [ObservableProperty]
     public partial bool MayDeleteMeeting { get; private set; }
 
-    public void Show(Guid meeting)
+    public void OnNavigatedTo(object? parameter)
+    {
+        if (parameter is Guid meeting && meeting != _meeting)
+        {
+            Show(meeting);
+        }
+        else
+        {
+            Refresh();
+        }
+    }
+
+    public void OnNavigatedFrom(bool goingBack)
+    {
+        if (goingBack)
+        {
+            Close();
+        }
+        else
+        {
+            _workWatch.Stop();
+            Player.Pause();
+        }
+    }
+
+    public bool CanNavigateFrom() => CommitTheName();
+
+    private void Show(Guid meeting)
     {
         Player.Stop();
         _meeting = meeting;
@@ -216,13 +244,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject
 
     public void Refresh() => Draw(theRecordingToo: false);
 
-    public void Pause()
-    {
-        _workWatch.Stop();
-        Player.Pause();
-    }
-
-    public void Close()
+    private void Close()
     {
         Player.Stop();
         _workWatch.Stop();
@@ -230,14 +252,6 @@ public sealed partial class MeetingDetailViewModel : ObservableObject
         _name = string.Empty;
         IsRenaming = false;
         Draw(theRecordingToo: false);
-    }
-
-    public void GoBack()
-    {
-        if (CommitTheName())
-        {
-            Leave();
-        }
     }
 
     public void StartRenaming()
@@ -266,13 +280,19 @@ public sealed partial class MeetingDetailViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Classify() => Away(meeting => _messenger.Send(new ClassificationRequest(meeting)));
+    private void Classify() => Away<MeetingClassificationViewModel>();
 
     [RelayCommand]
-    private void NameTheVoices() => Away(meeting => _messenger.Send(new SpeakerNamesRequest(meeting)));
+    private void NameTheVoices() => Away<SpeakerNamesViewModel>();
 
     [RelayCommand]
-    private void Correct(string? asWritten) => Away(meeting => _messenger.Send(new CorrectionRequest(meeting, asWritten)));
+    private void Correct(string? asWritten)
+    {
+        if (_meeting is { } meeting)
+        {
+            _navigation.NavigateTo<CorrectionsViewModel>(new CorrectionTarget(meeting, asWritten));
+        }
+    }
 
     [RelayCommand]
     private void Ignore() => Write((root, meeting) => _meetings.Decline(root, meeting));
@@ -329,8 +349,8 @@ public sealed partial class MeetingDetailViewModel : ObservableObject
 
         try
         {
-            if (!await _messenger.Send(new ConfirmationRequest(
-                _session.Text(title), _session.Text(loses), _session.Text(UiTexts.Delete), _session.Text(UiTexts.Cancel))))
+            if (!await _dialogs.ConfirmAsync(
+                _session.Text(title), _session.Text(loses), _session.Text(UiTexts.Delete), _session.Text(UiTexts.Cancel)))
             {
                 Draw(theRecordingToo: !keepsTheAudio);
                 return;
@@ -375,21 +395,14 @@ public sealed partial class MeetingDetailViewModel : ObservableObject
     private void Leave()
     {
         Close();
-        _messenger.Send(new MeetingLeft());
+        _navigation.GoBack();
     }
 
-    private void Away(Action<Guid> send)
+    private void Away<TViewModel>()
     {
-        if (!CommitTheName())
-        {
-            return;
-        }
-
-        Pause();
-
         if (_meeting is { } meeting)
         {
-            send(meeting);
+            _navigation.NavigateTo<TViewModel>(meeting);
         }
     }
 
@@ -645,7 +658,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject
             .Select(group => group.First().Path)
             .Select(path => new FiledPlace(
                 DisplayFormatter.Inside([.. path.Nodes.Select(node => node.Name)]),
-                new RelayCommand(() => Away(_ => _messenger.Send(new NodeOpenRequest(path.Nodes[^1].Id))))))];
+                new RelayCommand(() => _navigation.NavigateTo<NodeDetailViewModel>(path.Nodes[^1].Id))))];
         IsFiledUnderNothing = Filed.Count == 0;
 
         Voices = [.. detail.Voices.Voices.Select(voice => DisplayFormatter.Beside(

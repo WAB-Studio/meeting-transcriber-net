@@ -3,7 +3,6 @@ using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
@@ -39,7 +38,9 @@ public sealed record SuspectItem(string Word, string Data, IAsyncRelayCommand It
 
 public sealed record FixedItem(string Right, string Scope, string Forms);
 
-public sealed partial class CorrectionsViewModel(AppSession session, CorrectingWords words, IMessenger messenger) : ObservableObject
+public sealed record CorrectionTarget(Guid Meeting, string? AsWritten);
+
+public sealed partial class CorrectionsViewModel(AppSession session, CorrectingWords words) : ObservableObject, INavigationAware
 {
     private const double TickedAtFirst = 0.8;
     private const int SuspectsShown = 3;
@@ -107,14 +108,11 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
 
     public bool IsIdle => !IsSaving;
 
-    public bool IsOpen => _meeting is not null;
-
-    public bool MayGoBack => !IsSaving;
-
     private bool CanSave => !IsSaving && Typed.Trim() is { Length: > 0 } right && right == _searched && FormsToSave(right).Length > 0;
 
-    public async void Show(Guid meeting, string? asWritten)
+    public async void OnNavigatedTo(object? parameter)
     {
+        var (meeting, asWritten) = (CorrectionTarget)parameter!;
         Reset();
         _meeting = meeting;
         var asked = string.IsNullOrWhiteSpace(asWritten) ? null : asWritten.Trim();
@@ -128,7 +126,9 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
         await LoadAsync(_generation, asked);
     }
 
-    public void Close()
+    public bool CanNavigateFrom() => !IsSaving;
+
+    public void OnNavigatedFrom(bool goingBack)
     {
         Reset();
         _meeting = null;
@@ -153,8 +153,6 @@ public sealed partial class CorrectionsViewModel(AppSession session, CorrectingW
             _ = SearchAfterTypingAsync();
         }
     }
-
-    partial void OnIsSavingChanged(bool value) => messenger.Send(new MayGoBackChanged());
 
     private void Reset()
     {

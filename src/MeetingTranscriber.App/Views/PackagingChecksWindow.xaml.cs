@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Diagnostics;
 
+using CommunityToolkit.Mvvm.Messaging;
+
 using MeetingTranscriber.Presentation;
 
 using Microsoft.UI.Xaml;
@@ -18,42 +20,35 @@ public sealed partial class PackagingChecksWindow : Window
     private const string ProbeFileName = "meeting-transcriber-probe.txt";
     private const string ReportFileName = "packaging-checks.txt";
 
+    private readonly AppSession _session = App.GetService<AppSession>();
     private readonly List<TextLine> _report = [];
-
-    private UiLanguage _language;
-
     private TextLine? _status;
 
-    public PackagingChecksWindow(UiLanguage language)
+    public PackagingChecksWindow()
     {
-        _language = language;
-
         InitializeComponent();
+        AppWindow.SetIcon(App.IconPath);
+        ThemeHelper.Apply(this, App.GetService<ThemeChoice>().Read());
+        App.GetService<IMessenger>().Register<PackagingChecksWindow, LanguageChosen>(this, (window, _) => window.ReadIn());
+        Closed += (_, _) => App.GetService<IMessenger>().UnregisterAll(this);
 
         Say(UiTexts.Package, Package.Current.Id.FamilyName);
         Say(UiTexts.InstalledAt, Package.Current.InstalledLocation.Path);
         Say(UiTexts.Process, Environment.ProcessPath ?? string.Empty);
 
-        ReadIn(language);
+        ReadIn();
     }
 
-    public event EventHandler<UiLanguage>? LanguageChosen;
+    public string In(UiText text) => _session.Text(text);
 
-    public void ReadIn(UiLanguage language)
+    private void ReadIn()
     {
-        _language = language;
         Bindings.Update();
-        Title = UiTexts.PackagingChecks.In(language);
+        Title = In(UiTexts.PackagingChecks);
         Render();
 
         LanguagePicker.ItemsSource = Languages.Select(offered => In(UiLanguages.Endonym(offered))).ToArray();
-        LanguagePicker.SelectedIndex = Array.IndexOf(Languages, language);
-    }
-
-    public string In(UiText text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        return text.In(_language);
+        LanguagePicker.SelectedIndex = Array.IndexOf(Languages, _session.Language);
     }
 
     private async void OnRunEnvironmentProbe(object sender, RoutedEventArgs e)
@@ -200,23 +195,13 @@ public sealed partial class PackagingChecksWindow : Window
         }
     }
 
-    public void Report(UiText text) => Say(text);
-
     private void OnLanguageChosen(object sender, SelectionChangedEventArgs e)
     {
-        if (LanguagePicker.SelectedIndex < 0)
+        if (LanguagePicker.SelectedIndex >= 0 && Languages[LanguagePicker.SelectedIndex] != _session.Language)
         {
-            return;
+            _session.Language = Languages[LanguagePicker.SelectedIndex];
+            App.GetService<IMessenger>().Send(new LanguageChosen(_session.Language));
         }
-
-        var chosen = Languages[LanguagePicker.SelectedIndex];
-
-        if (chosen == _language)
-        {
-            return;
-        }
-
-        LanguageChosen?.Invoke(this, chosen);
     }
 
     private async Task ReportChildRedirectionAsync()
@@ -279,28 +264,8 @@ public sealed partial class PackagingChecksWindow : Window
             .ToDictionary(parts => parts[0], parts => parts[1], StringComparer.OrdinalIgnoreCase);
     }
 
-    private static IEnumerable<string> FindShadows(string packageRoot)
-    {
-        if (!Directory.Exists(packageRoot))
-        {
-            yield break;
-        }
-
-        IEnumerable<string> matches;
-        try
-        {
-            matches = Directory.EnumerateFiles(packageRoot, ProbeFileName, SearchOption.AllDirectories);
-        }
-        catch (UnauthorizedAccessException)
-        {
-            yield break;
-        }
-
-        foreach (var match in matches)
-        {
-            yield return match;
-        }
-    }
+    private static IEnumerable<string> FindShadows(string packageRoot) =>
+        Directory.Exists(packageRoot) ? Directory.EnumerateFiles(packageRoot, ProbeFileName, SearchOption.AllDirectories) : [];
 
     private static UiText Word(bool value) => value ? UiTexts.Yes : UiTexts.No;
 
@@ -325,11 +290,11 @@ public sealed partial class PackagingChecksWindow : Window
     }
 
     private string ReportText() =>
-        string.Join(Environment.NewLine, _report.Select(line => line.In(_language)));
+        string.Join(Environment.NewLine, _report.Select(line => line.In(_session.Language)));
 
     private void Render()
     {
         OutputText.Text = ReportText();
-        StatusText.Text = _status?.In(_language) ?? string.Empty;
+        StatusText.Text = _status?.In(_session.Language) ?? string.Empty;
     }
 }

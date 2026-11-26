@@ -10,8 +10,6 @@ using MeetingTranscriber.Processing.Export;
 using MeetingTranscriber.Processing.Summaries;
 using MeetingTranscriber.Recording;
 
-using Microsoft.UI;
-
 namespace MeetingTranscriber.App.ViewModels;
 
 public sealed partial class SettingsViewModel(
@@ -22,7 +20,9 @@ public sealed partial class SettingsViewModel(
     ThemeChoice themeChoice,
     ApplicationHome home,
     PickerService pickers,
-    IMessenger messenger) : ObservableObject
+    JobRunnerService jobRunner,
+    INavigationService navigation,
+    IMessenger messenger) : ObservableObject, INavigationAware
 {
     private static readonly UiLanguage[] Languages = Enum.GetValues<UiLanguage>();
     private static readonly AppTheme[] Themes = Enum.GetValues<AppTheme>();
@@ -30,8 +30,6 @@ public sealed partial class SettingsViewModel(
     private static readonly SummaryEffort[] Efforts = Enum.GetValues<SummaryEffort>();
     private static readonly AfterARecording[] Afters = [AfterARecording.TranscribeAndSummarise, AfterARecording.Transcribe, AfterARecording.DoNothing];
 
-    private readonly CancellationTokenSource _closing = new();
-    private WindowId _window;
     private CorpusPreferences? _saved;
     private AppTheme _theme;
     private bool? _keyIsKept;
@@ -41,20 +39,13 @@ public sealed partial class SettingsViewModel(
     private bool _claudeCodeTested;
     private int _claudeCodeAsk;
 
-    public bool ARecordingIsUnderWay { get; set; }
-
-    public Func<Task<Action>>? StopTheRunner { get; set; }
-
-    public bool MayGoBack => !IsMoving;
-
     public bool IsIdle => !IsMoving;
 
     public bool IsWhole => !IsFirstStep;
 
     public bool PreferencesAreLive => HasFolder && _saved is not null;
 
-    [ObservableProperty]
-    public partial bool IsOpen { get; private set; }
+    public bool IsOpen { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWhole))]
@@ -150,23 +141,10 @@ public sealed partial class SettingsViewModel(
     [ObservableProperty]
     public partial string? ClaudeCodeStatus { get; private set; }
 
-    public void Open(WindowId window)
-    {
-        _window = window;
-        Load();
-
-        if (HasFolder && _saved is { Me.Length: 0 })
-        {
-            IsOpen = true;
-            IsFirstStep = true;
-            Render();
-        }
-    }
-
-    public async void Show()
+    public async void OnNavigatedTo(object? parameter)
     {
         IsOpen = true;
-        IsFirstStep = false;
+        IsFirstStep = parameter is true;
         Status = null;
         _claudeCode = null;
         _claudeCodeTested = false;
@@ -175,7 +153,9 @@ public sealed partial class SettingsViewModel(
         await CheckClaudeCodeAsync();
     }
 
-    public void Close()
+    public bool CanNavigateFrom() => !IsMoving;
+
+    public void OnNavigatedFrom(bool goingBack)
     {
         IsOpen = false;
         IsFirstStep = false;
@@ -184,20 +164,10 @@ public sealed partial class SettingsViewModel(
         Key = string.Empty;
     }
 
-    public void Closing() => _closing.Cancel();
-
     public void Refresh() => Render();
 
     [RelayCommand]
-    public void GoBack()
-    {
-        if (!IsMoving)
-        {
-            messenger.Send(new SettingsLeft());
-        }
-    }
-
-    partial void OnIsMovingChanged(bool value) => messenger.Send(new MayGoBackChanged());
+    private void GoBack() => navigation.GoBack();
 
     partial void OnAfterIndexChanged(int value)
     {
@@ -230,7 +200,8 @@ public sealed partial class SettingsViewModel(
     {
         if (value >= 0 && Languages[value] != session.Language)
         {
-            messenger.Send(new LanguageChosen(Languages[value]));
+            session.Language = Languages[value];
+            messenger.Send(new LanguageChosen(session.Language));
         }
     }
 
@@ -505,29 +476,19 @@ public sealed partial class SettingsViewModel(
             return;
         }
 
-        if (ARecordingIsUnderWay)
+        if (session.IsRecording)
         {
             Say(UiTexts.AMeetingIsBeingRecorded);
             return;
         }
 
-        var stopping = _closing.Token;
-        Action? carryOn = null;
         IsMoving = true;
         Say(UiTexts.Moving);
 
         try
         {
-            if (StopTheRunner is { } stop)
-            {
-                carryOn = await stop();
-            }
-
-            await Task.Run(() => CorpusMove.Copy(from, to, stopping, whenWhole: () => home.Corpus.Choose(to)), stopping);
-        }
-        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
-        {
-            return;
+            await jobRunner.StopAsync();
+            await Task.Run(() => CorpusMove.Copy(from, to, CancellationToken.None, whenWhole: () => home.Corpus.Choose(to)));
         }
         catch (Exception failed) when (failed is CorpusMoveRefused || ScreenFailures.Reportable(failed))
         {
@@ -541,7 +502,7 @@ public sealed partial class SettingsViewModel(
                 Say(UiTexts.TheMeetingsCouldNotBeMoved, failed.Message);
             }
 
-            carryOn?.Invoke();
+            jobRunner.Start();
             return;
         }
 
@@ -633,7 +594,7 @@ public sealed partial class SettingsViewModel(
 
         try
         {
-            executable = await pickers.PickFileAsync(_window, ".exe", ".cmd");
+            executable = await pickers.PickFileAsync(".exe", ".cmd");
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {
@@ -679,7 +640,7 @@ public sealed partial class SettingsViewModel(
     {
         try
         {
-            return await pickers.PickFolderAsync(_window);
+            return await pickers.PickFolderAsync();
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {

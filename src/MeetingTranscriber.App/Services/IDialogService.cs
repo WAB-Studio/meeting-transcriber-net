@@ -1,0 +1,12 @@
+using MeetingTranscriber.Domain.Meetings;
+
+namespace MeetingTranscriber.App.Services;
+
+public interface IDialogService
+{
+    bool IsShowing { get; }
+
+    Task<bool> ConfirmAsync(string title, string says, string confirm, string cancel);
+
+    Task<Guid?> AskWhoAsync(OpenedOver openedOver, IReadOnlyList<Node> organizations, Person? correcting);
+}

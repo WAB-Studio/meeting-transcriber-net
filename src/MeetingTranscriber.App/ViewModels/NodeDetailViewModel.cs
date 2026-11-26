@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
@@ -21,7 +20,7 @@ public sealed record NodeStatement(LeftKind Kind, string Says, string At);
 
 public sealed record NodeMeeting(string Heading, string StartedAt, IReadOnlyList<NodeStatement> Statements, IRelayCommand Open);
 
-public sealed partial class NodeDetailViewModel(AppSession session, NodeReading reading, IMessenger messenger) : ObservableObject
+public sealed partial class NodeDetailViewModel(AppSession session, NodeReading reading, INavigationService navigation) : ObservableObject, INavigationAware
 {
     private const int MostStatementsRead = 500;
 
@@ -43,15 +42,13 @@ public sealed partial class NodeDetailViewModel(AppSession session, NodeReading 
     [ObservableProperty]
     public partial bool HasMore { get; private set; }
 
-    public bool IsOpen => _node is not null;
-
-    public void Show(Guid node)
+    public void OnNavigatedTo(object? parameter)
     {
-        _node = node;
+        _node = (Guid)parameter!;
         Refresh();
     }
 
-    public void Close()
+    public void OnNavigatedFrom(bool goingBack)
     {
         _node = null;
         Clear();
@@ -118,7 +115,7 @@ public sealed partial class NodeDetailViewModel(AppSession session, NodeReading 
             string.IsNullOrWhiteSpace(first.Title) ? session.Text(UiTexts.AMeetingNobodyHasNamed) : first.Title,
             DisplayFormatter.At(first.StartedAt),
             [.. meeting.Select(statement => new NodeStatement(statement.Kind, statement.Says, DisplayFormatter.Long(statement.At)))],
-            new RelayCommand(() => messenger.Send(new MeetingOpenRequest(first.MeetingId))));
+            new RelayCommand(() => navigation.NavigateTo<MeetingDetailViewModel>(first.MeetingId)));
     }
 
     private void Clear()

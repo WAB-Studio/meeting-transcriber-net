@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
@@ -115,7 +114,7 @@ public sealed partial class NameField(
 }
 
 public sealed partial class MeetingClassificationViewModel(
-    AppSession session, MeetingClassificationService classification, IMessenger messenger) : ObservableObject
+    AppSession session, MeetingClassificationService classification, INavigationService navigation, IDialogService dialogs) : ObservableObject, INavigationAware
 {
     private readonly HashSet<(MeetingNodeRole Role, int Row)> _deeper = [];
     private Guid? _meeting;
@@ -162,10 +161,9 @@ public sealed partial class MeetingClassificationViewModel(
     [ObservableProperty]
     public partial IReadOnlyList<PersonPlace> People { get; private set; } = [];
 
-    public bool IsOpen => _meeting is not null;
-
-    public void Show(Guid meeting)
+    public void OnNavigatedTo(object? parameter)
     {
+        var meeting = (Guid)parameter!;
         _meeting = meeting;
         ResetTheDraft();
         Load();
@@ -178,20 +176,13 @@ public sealed partial class MeetingClassificationViewModel(
         Refresh();
     }
 
-    public void Close()
+    public void OnNavigatedFrom(bool goingBack)
     {
         _meeting = null;
         _read = null;
         Status = null;
         ResetTheDraft();
         Refresh();
-    }
-
-    [RelayCommand]
-    public void GoBack()
-    {
-        Close();
-        messenger.Send(new ClassificationLeft());
     }
 
     public void Refresh()
@@ -338,9 +329,12 @@ public sealed partial class MeetingClassificationViewModel(
             return;
         }
 
+        var unnamed = false;
+
         if (!Try(root =>
         {
             classification.Save(root, meeting, _chosen);
+            unnamed = classification.HasUnnamedVoices(root, meeting);
             return true;
         }))
         {
@@ -348,8 +342,12 @@ public sealed partial class MeetingClassificationViewModel(
             return;
         }
 
-        Close();
-        messenger.Send(new MeetingFiled(meeting));
+        navigation.GoBack();
+
+        if (unnamed)
+        {
+            navigation.NavigateTo<SpeakerNamesViewModel>(meeting);
+        }
     }
 
     [RelayCommand]
@@ -783,7 +781,7 @@ public sealed partial class MeetingClassificationViewModel(
             [.. _chosen.Links.Select(link => link.Node)],
             notOffered);
 
-        if (await messenger.Send(new WhoIsThisRequest(openedOver, organizations, correcting)) is { } made)
+        if (await dialogs.AskWhoAsync(openedOver, organizations, correcting) is { } made)
         {
             Load();
             PutSomebodyIn(slot, made);

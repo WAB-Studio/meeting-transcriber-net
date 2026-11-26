@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.Messaging;
+
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -6,12 +8,14 @@ using Windows.System;
 
 namespace MeetingTranscriber.App.Views;
 
-public sealed partial class MeetingClassificationView : UserControl
+public sealed partial class MeetingClassificationView : Page
 {
     public MeetingClassificationView()
     {
         ViewModel = App.GetService<MeetingClassificationViewModel>();
+        DataContext = ViewModel;
         InitializeComponent();
+        App.GetService<IMessenger>().Register<MeetingClassificationView, LanguageChosen>(this, (view, _) => view.ReadIn());
     }
 
     public MeetingClassificationViewModel ViewModel { get; }
@@ -21,7 +25,7 @@ public sealed partial class MeetingClassificationView : UserControl
 
     public static Style BadgeStyle(bool on) => Resource(on ? "BadgeOn" : "Badge");
 
-    public void ReadIn()
+    private void ReadIn()
     {
         Bindings.Update();
         ViewModel.Refresh();

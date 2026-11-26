@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.Messaging;
+
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Presentation;
 
@@ -7,12 +9,14 @@ using Microsoft.UI.Xaml.Media;
 
 namespace MeetingTranscriber.App.Views;
 
-public sealed partial class NodeDetailView : UserControl
+public sealed partial class NodeDetailView : Page
 {
     public NodeDetailView()
     {
         ViewModel = App.GetService<NodeDetailViewModel>();
+        DataContext = ViewModel;
         InitializeComponent();
+        App.GetService<IMessenger>().Register<NodeDetailView, LanguageChosen>(this, (view, _) => view.ReadIn());
     }
 
     public NodeDetailViewModel ViewModel { get; }
@@ -26,7 +30,7 @@ public sealed partial class NodeDetailView : UserControl
         _ => "LineBrush",
     }];
 
-    public void ReadIn()
+    private void ReadIn()
     {
         Bindings.Update();
         ViewModel.Refresh();
