@@ -394,7 +394,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
         return new WaitingRow(
             TitleOf(title),
             IsNamed(title),
-            Facts(recording),
+            Facts(recording, standing),
             string.Format(CultureInfo.CurrentCulture, says, Because(recording)),
             surface,
             offered && IsAwaitingUser(standing) ? new RelayCommand(() => Discard(folder)) : null,
@@ -455,7 +455,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
         }
     }
 
-    private string Facts(WaitingRecording recording)
+    private string Facts(WaitingRecording recording, Standing standing)
     {
         var line = new List<string>();
 
@@ -469,7 +469,11 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
             line.Add(DisplayFormatter.Long(survived.Length));
         }
 
-        line.Add(string.Create(CultureInfo.InvariantCulture, $"{recording.Bytes / 1024d / 1024d:0.0} MB"));
+        // The size is read once per reload, so a recording still growing would show a stale one.
+        if (standing is not (Standing.Recording or Standing.Saving))
+        {
+            line.Add(string.Create(CultureInfo.InvariantCulture, $"{recording.Bytes / 1024d / 1024d:0.0} MB"));
+        }
 
         return DisplayFormatter.Beside([.. line]);
     }
