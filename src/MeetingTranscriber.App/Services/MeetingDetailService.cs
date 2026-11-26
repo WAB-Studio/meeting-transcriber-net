@@ -1,4 +1,6 @@
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Progress;
+using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;

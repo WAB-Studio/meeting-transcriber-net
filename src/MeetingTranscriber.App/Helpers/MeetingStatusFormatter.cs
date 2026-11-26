@@ -1,5 +1,5 @@
 using MeetingTranscriber.Domain.Jobs;
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Progress;
 
 namespace MeetingTranscriber.App.Helpers;
 

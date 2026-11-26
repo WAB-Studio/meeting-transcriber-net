@@ -5,6 +5,11 @@ using System.Text.Json;
 
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.ActionItems;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.People;
+using MeetingTranscriber.Domain.Meetings.Terminology;
+using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Meetings;

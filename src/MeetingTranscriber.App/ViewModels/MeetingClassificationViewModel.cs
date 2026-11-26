@@ -1,7 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.People;
+using MeetingTranscriber.Domain.Meetings.Progress;
+using MeetingTranscriber.Domain.Meetings.Shapes;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Recording;

@@ -2,6 +2,7 @@ using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Storage;

@@ -1,4 +1,5 @@
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Tests.Meetings;

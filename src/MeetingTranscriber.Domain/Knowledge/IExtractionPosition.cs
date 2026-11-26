@@ -1,4 +1,3 @@
-using MeetingTranscriber.Domain.Meetings;
 
 namespace MeetingTranscriber.Domain.Knowledge;
 

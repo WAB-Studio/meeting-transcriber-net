@@ -5,6 +5,10 @@ using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.ActionItems;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Terminology;
+using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
 

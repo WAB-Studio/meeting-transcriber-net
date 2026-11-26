@@ -1,4 +1,4 @@
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Infrastructure.Meetings;
 
 namespace MeetingTranscriber.App.Services;

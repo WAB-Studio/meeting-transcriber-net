@@ -5,12 +5,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 
-using MeetingTranscriber.Recording.Recovery;
 using MeetingTranscriber.Domain.Jobs;
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Recovery;
 
 using Microsoft.UI.Dispatching;
 

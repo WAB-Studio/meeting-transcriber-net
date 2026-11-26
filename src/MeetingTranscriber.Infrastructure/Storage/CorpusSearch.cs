@@ -1,6 +1,9 @@
 using System.Data.Common;
 
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.People;
+using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
 
 using Microsoft.Data.Sqlite;

@@ -1,11 +1,11 @@
-using MeetingTranscriber.Recording.Editing;
 using MeetingTranscriber.Domain.Artifacts;
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Processing.Rendering;
+using MeetingTranscriber.Recording.Editing;
 
 namespace MeetingTranscriber.Recording.Tests;
 

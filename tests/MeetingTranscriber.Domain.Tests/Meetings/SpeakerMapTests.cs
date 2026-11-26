@@ -1,6 +1,6 @@
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Knowledge;
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Tests.Meetings;

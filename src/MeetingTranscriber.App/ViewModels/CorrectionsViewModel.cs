@@ -4,11 +4,12 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using MeetingTranscriber.Recording.Editing;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Processing.Rendering;
 using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Editing;
 
 namespace MeetingTranscriber.App.ViewModels;
 

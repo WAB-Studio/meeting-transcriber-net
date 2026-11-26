@@ -1,4 +1,5 @@
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Templates;
 using MeetingTranscriber.Infrastructure.Meetings;
 
 namespace MeetingTranscriber.App.Services;

@@ -3,12 +3,15 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using MeetingTranscriber.Recording.Editing;
-using MeetingTranscriber.Audio.Playback;
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Playback;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.People;
+using MeetingTranscriber.Domain.Meetings.Progress;
+using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Editing;
 
 namespace MeetingTranscriber.App.ViewModels;
 

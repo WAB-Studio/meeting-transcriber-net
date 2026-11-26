@@ -1,14 +1,15 @@
-using MeetingTranscriber.Recording.Recorder;
-using MeetingTranscriber.Recording.Import;
-using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Recording.Import;
+using MeetingTranscriber.Recording.Recorder;
 
 namespace MeetingTranscriber.Recording.Tests;
 

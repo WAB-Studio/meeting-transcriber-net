@@ -1,10 +1,11 @@
-using MeetingTranscriber.Domain.Meetings;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 
 using Windows.System;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.People;
 
 namespace MeetingTranscriber.App.Views;
 

@@ -3,12 +3,13 @@ using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
-using MeetingTranscriber.Recording.Editing;
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Processing.Rendering;
 using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Editing;
 
 namespace MeetingTranscriber.App.ViewModels;
 

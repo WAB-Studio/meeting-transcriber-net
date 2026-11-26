@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Settings;
 using MeetingTranscriber.Domain.Time;
 
 using Microsoft.EntityFrameworkCore;
@@ -27,12 +27,12 @@ public sealed class CorpusSettings(CorpusDbContext context)
     public void WhenARecordingEnds(PostRecordingAction chosen, UtcTimestamp at) =>
         Put(AfterARecordingKey, WireNames<PostRecordingAction>.Of(chosen), at);
 
-    public SummaryModel SummaryModel() => Choice(SummaryModelKey, Domain.Meetings.SummaryModel.Sonnet);
+    public SummaryModel SummaryModel() => Choice(SummaryModelKey, Domain.Meetings.Settings.SummaryModel.Sonnet);
 
     public void SummaryModel(SummaryModel chosen, UtcTimestamp at) =>
         Put(SummaryModelKey, WireNames<SummaryModel>.Of(chosen), at);
 
-    public SummaryEffort SummaryEffort() => Choice(SummaryEffortKey, Domain.Meetings.SummaryEffort.High);
+    public SummaryEffort SummaryEffort() => Choice(SummaryEffortKey, Domain.Meetings.Settings.SummaryEffort.High);
 
     public void SummaryEffort(SummaryEffort chosen, UtcTimestamp at) =>
         Put(SummaryEffortKey, WireNames<SummaryEffort>.Of(chosen), at);

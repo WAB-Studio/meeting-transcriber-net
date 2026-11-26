@@ -1,7 +1,8 @@
 using System.Text;
 
 using MeetingTranscriber.Domain.Knowledge;
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Terminology;
 
 namespace MeetingTranscriber.Processing.Rendering;
 

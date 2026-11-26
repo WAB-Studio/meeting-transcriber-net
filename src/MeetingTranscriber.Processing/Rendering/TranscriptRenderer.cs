@@ -4,7 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 
 using MeetingTranscriber.Domain.Knowledge;
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Processing.Rendering;

@@ -1,4 +1,4 @@
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Processing.Deepgram;
 using MeetingTranscriber.Processing.Rendering;
 

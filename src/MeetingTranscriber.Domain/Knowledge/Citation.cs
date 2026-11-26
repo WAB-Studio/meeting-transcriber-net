@@ -1,4 +1,3 @@
-using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Knowledge;

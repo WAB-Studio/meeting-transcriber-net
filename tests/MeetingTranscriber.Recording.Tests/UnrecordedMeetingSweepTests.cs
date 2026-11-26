@@ -1,18 +1,21 @@
 using System.Diagnostics;
 
-using MeetingTranscriber.Recording.Recorder;
-using MeetingTranscriber.Recording.Recovery;
-using MeetingTranscriber.Audio.Spool;
-using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Files;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Terminology;
+using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Recording.Recorder;
+using MeetingTranscriber.Recording.Recovery;
 using MeetingTranscriber.Testing;
 
 using Microsoft.EntityFrameworkCore;
