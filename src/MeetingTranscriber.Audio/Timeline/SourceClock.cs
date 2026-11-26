@@ -1,45 +1,43 @@
 using MeetingTranscriber.Domain.Audio;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Timeline;
 
+// How fast one device really runs: frames it produced over QPC ticks elapsed. Two "48 kHz"
+// devices are two crystals, and this measured difference is the drift the timeline removes.
 internal sealed class SourceClock
 {
+    // A real audio clock is within 100 ppm of its label; 0.5% off is a counter describing
+    // something else, and nothing would line the two streams up.
     private const double Tolerance = 0.005;
 
+    // Packet instants jitter by about a millisecond, so the label is used until 5 s of either
+    // clock have passed (either, so a frozen counter cannot keep the window short for ever).
     private const int SettlesSeconds = 5;
 
     private readonly AudioChannel channel;
     private readonly int nominal;
+    private bool started;
+    private MonotonicInstant anchor;
+    private long anchorPosition;
     private long latestPosition;
     private MonotonicInstant latest;
 
     internal SourceClock(AudioChannel channel, int nominalRate)
     {
-        if (nominalRate <= 0)
-        {
-            throw new AudioCaptureException($"A device cannot run at {nominalRate} Hz.");
-        }
-
         this.channel = channel;
         nominal = nominalRate;
         Rate = nominalRate;
     }
 
-    internal bool Started { get; private set; }
-
-    internal MonotonicInstant Anchor { get; private set; }
-
-    internal long AnchorPosition { get; private set; }
-
     internal double Rate { get; private set; }
 
     internal void Observe(long position, MonotonicInstant at)
     {
-        if (!Started)
+        if (!started)
         {
-            Started = true;
-            Anchor = at;
-            AnchorPosition = position;
+            started = true;
+            anchor = at;
+            anchorPosition = position;
             latestPosition = position;
             latest = at;
             return;
@@ -54,13 +52,9 @@ internal sealed class SourceClock
 
         latestPosition = position;
         latest = at;
-        Measure();
-    }
 
-    private void Measure()
-    {
-        var frames = latestPosition - AnchorPosition;
-        var ticks = latest.Since(Anchor);
+        var frames = latestPosition - anchorPosition;
+        var ticks = latest.Since(anchor);
 
         if (ticks < SettlesSeconds * MonotonicInstant.TicksPerSecond
             && frames < (long)SettlesSeconds * nominal)

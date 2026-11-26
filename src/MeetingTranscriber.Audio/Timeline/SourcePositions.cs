@@ -1,16 +1,25 @@
 using MeetingTranscriber.Audio.Capture;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Timeline;
 
+// Where one source's packets sit, in the frames it hands over. A shared-mode client is handed the
+// format it asked for, converted, but the device position beside it is not: a 16 kHz webcam
+// opened at 48 kHz hands over 480 frames a packet and advances its counter by 160. A counter in
+// the client's frames never advances by less than what was handed over, so a position short of
+// where the last packet ended is the detection. From there the source is placed by the clock for
+// a second while the counter's advance over the frames handed over is summed; if that ratio lands
+// within half a percent of a rate in the table below the label, the counter is rescaled by it,
+// and otherwise it is given up and the clock places the rest of the source.
 internal sealed class SourcePositions
 {
     private const double Tolerance = 0.005;
 
+    // The rates audio hardware is built to count in. Snapping to one is how a unit is told from drift.
     private static readonly int[] CountingRates =
         [8_000, 11_025, 12_000, 16_000, 22_050, 24_000, 32_000, 44_100, 48_000, 88_200, 96_000, 176_400];
 
     private readonly int sampleRate;
-    private FramePositions? placed;
+    private readonly FramePositions placed;
     private long origin;
     private long next;
     private bool started;
@@ -27,8 +36,8 @@ internal sealed class SourcePositions
 
     internal SourcePositions(int sampleRate)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
         this.sampleRate = sampleRate;
+        placed = new FramePositions(sampleRate);
     }
 
     private enum Phase
@@ -46,11 +55,10 @@ internal sealed class SourcePositions
 
     internal bool CounterUndecided => phase is Phase.Window;
 
+    // Called once per packet in device order. The clock's placement is kept in step on every packet,
+    // so there is a position to carry on from the moment the counter is found wrong.
     internal long For(CapturePacket packet, int frames)
     {
-        ArgumentNullException.ThrowIfNull(packet);
-
-        placed ??= new FramePositions(sampleRate);
         var elsewhere = origin + placed.For(packet.CapturedAt, packet.TimingIsSound, frames);
 
         if (!started)

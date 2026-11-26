@@ -1,13 +1,20 @@
+using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
-using MeetingTranscriber.Audio.Capture;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Timeline;
 
+// The one timeline both sources land on, rebuilt from the spools in a single pass when a meeting
+// is finished: packets go in, interleaved stereo comes out with both channels describing the same
+// instant at every frame (channel 0 loopback, channel 1 microphone). Each source is resampled onto
+// the interchange rate at its measured clock rate, which is what removes drift between two crystals.
 public sealed class SharedTimeline
 {
     private const int WriteFrames = 4096;
 
+    // Neither source goes quiet on its own (a microphone hands over room noise, a process loopback
+    // hands over silence), so half a minute behind the other is a device gone. The meeting goes on
+    // without it rather than holding the survivor in memory waiting.
     private static readonly long Stalls = 30L * CapturedAudio.SampleRate;
 
     private readonly TimelineSource[] sources;
@@ -15,13 +22,10 @@ public sealed class SharedTimeline
     private readonly long[] offsets;
     private readonly bool[] gone;
     private readonly short[][] blocks;
-    private int inside;
+    private readonly IReadOnlyList<(long From, long? To)> leftOut;
     private bool anchored;
-    private bool closed;
     private long emitted;
     private long written;
-
-    private readonly IReadOnlyList<(long From, long? To)> leftOut;
 
     private (long From, long To)[] cut = [];
 
@@ -36,16 +40,13 @@ public sealed class SharedTimeline
         blocks = [.. sources.Select(_ => new short[WriteFrames])];
     }
 
+    // leftOut: the paused stretches in QPC ticks; a stretch with no end runs to the end.
     public static SharedTimeline Of(
         StreamFormat loopback,
         StreamFormat microphone,
         IAlignedAudio into,
         IReadOnlyList<(long From, long? To)>? leftOut = null)
     {
-        ArgumentNullException.ThrowIfNull(loopback);
-        ArgumentNullException.ThrowIfNull(microphone);
-        ArgumentNullException.ThrowIfNull(into);
-
         var sources = new TimelineSource[CapturedAudio.ChannelCount];
         sources[CapturedAudio.IndexOf(AudioChannel.Loopback)] = new TimelineSource(AudioChannel.Loopback, loopback);
         sources[CapturedAudio.IndexOf(AudioChannel.Microphone)] = new TimelineSource(AudioChannel.Microphone, microphone);
@@ -55,98 +56,55 @@ public sealed class SharedTimeline
 
     public void Take(CapturePacket packet)
     {
-        ArgumentNullException.ThrowIfNull(packet);
-
-        Alone();
-        try
+        var index = CapturedAudio.IndexOf(packet.Channel);
+        if (gone[index])
         {
-            if (closed)
+            // Only a new device (a stretch) or a fresh start after silence can come back; a late
+            // packet of the stalled device would land on frames that are already the meeting.
+            if (packet.Opening is null && !sources[index].Between)
             {
-                throw new AudioCaptureException($"A {packet.Channel} packet arrived after the timeline was closed.");
+                throw new AudioCaptureException(
+                    $"The {packet.Channel} source went quiet for {Stalls / CapturedAudio.SampleRate} seconds "
+                    + "and the recording went on without it, so this packet has nowhere left to go.");
             }
 
-            var index = CapturedAudio.IndexOf(packet.Channel);
-            if (gone[index])
-            {
-                if (packet.Opening is null && !sources[index].Between)
-                {
-                    throw new AudioCaptureException(
-                        $"The {packet.Channel} source went quiet for {Stalls / CapturedAudio.SampleRate} seconds "
-                        + "and the recording went on without it, so this packet has nowhere left to go.");
-                }
-
-                sources[index].GivenUpAt(Math.Max(0, emitted - offsets[index]));
-                gone[index] = false;
-            }
-
-            sources[index].Take(packet);
-            Emit(flushing: false);
+            sources[index].GivenUpAt(Math.Max(0, emitted - offsets[index]));
+            gone[index] = false;
         }
-        finally
-        {
-            Leave();
-        }
+
+        sources[index].Take(packet);
+        Emit(flushing: false);
     }
 
+    // Hands on everything left, padding the source that ran out first so both channels end together.
     public TimelineSummary Close()
     {
-        Alone();
-        try
+        foreach (var source in sources)
         {
-            if (closed)
-            {
-                throw new AudioCaptureException("This timeline is already closed.");
-            }
-
-            closed = true;
-
-            foreach (var source in sources)
-            {
-                source.Finish();
-            }
-
-            Emit(flushing: true);
-
-            return new TimelineSummary(
-                Length(written),
-                [.. sources.Select(Summarise)]);
+            source.Finish();
         }
-        finally
-        {
-            Leave();
-        }
+
+        Emit(flushing: true);
+
+        return new TimelineSummary(Length(written), [.. sources.Select(Summarise)]);
     }
 
     private static Duration Length(long frames) =>
         Duration.FromMilliseconds(frames * 1000 / CapturedAudio.SampleRate);
 
-    private void Alone()
-    {
-        if (Interlocked.Increment(ref inside) != 1)
-        {
-            Interlocked.Decrement(ref inside);
-            throw new AudioCaptureException(
-                "Two callers reached this timeline at once. It is rebuilt in one pass on one "
-                + "thread, in the order the devices read the packets.");
-        }
-    }
+    // Missing is everything of the recording this source produced nothing for: dropped stretches,
+    // the wait before it opened, and the rest of the meeting after it went quiet.
+    private SourceSummary Summarise(TimelineSource source, int index) => new(
+        source.Channel,
+        source.Rate,
+        Length(source.Missing + offsets[index] + Math.Max(0, emitted - Covers(index))),
+        Length(offsets[index]),
+        source.CounterGivenUp,
+        source.CounterUndecided,
+        source.Stretches);
 
-    private void Leave() => Interlocked.Decrement(ref inside);
-
-    private SourceSummary Summarise(TimelineSource source, int index)
-    {
-        var covered = source.Started ? offsets[index] + source.Produced : 0;
-
-        return new SourceSummary(
-            source.Channel,
-            source.Rate,
-            Length(source.Missing + offsets[index] + Math.Max(0, emitted - covered)),
-            Length(offsets[index]),
-            source.CounterGivenUp,
-            source.CounterUndecided,
-            source.Stretches);
-    }
-
+    // Writes every frame both sources cover, or at the close every frame either does. Until both
+    // have spoken there is no origin to measure from, unless one is already Stalls ahead.
     private void Emit(bool flushing)
     {
         if (!anchored)
@@ -195,6 +153,8 @@ public sealed class SharedTimeline
     private long Covers(int index) =>
         sources[index].Started ? offsets[index] + sources[index].Produced : 0;
 
+    // The origin is the earlier source's first frame, so a stream opened 40 ms after the other
+    // starts 40 ms of silence in: closing that gap would shift one side of the call for good.
     private void Anchor()
     {
         var origin = sources
@@ -242,7 +202,7 @@ public sealed class SharedTimeline
             block[(lead + body)..].Clear();
         }
 
-        var kept = LeaveOut(frames);
+        var kept = LeaveOutPauses(frames);
         if (kept > 0)
         {
             into.Write(CapturedAudio.Interleave(
@@ -254,7 +214,8 @@ public sealed class SharedTimeline
         written += kept;
     }
 
-    private int LeaveOut(int frames)
+    // Drops the frames inside a paused stretch from both channels alike, compacting what is kept.
+    private int LeaveOutPauses(int frames)
     {
         if (cut.Length == 0)
         {

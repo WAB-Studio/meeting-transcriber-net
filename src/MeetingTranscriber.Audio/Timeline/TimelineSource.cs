@@ -1,20 +1,26 @@
 using System.Diagnostics.CodeAnalysis;
 
+using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Domain.Audio;
-using MeetingTranscriber.Domain.Time;
 
 using NAudio.Dsp;
-using MeetingTranscriber.Audio.Capture;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Timeline;
 
+// One source on its way onto the shared timeline: decoded to mono, gaps put back as silence, and
+// resampled onto the interchange rate. Drift correction is the resampling ratio alone, steered on
+// every feed so the source lands where the shared clock says that stretch belongs; that keeps it
+// aligned at every point (a citation an hour in lands on the right words) and is inaudible.
+// A source is a sequence of stretches, one per device it was handed over to, each with its own
+// format, clock, counter and resampler; the gap between two is silence counted as missing.
 internal sealed class TimelineSource
 {
+    // How far the ratio may be steered off the label. Wider than SourceClock's 0.5% tolerance on
+    // purpose: the leftover half percent works off accumulated error (50 ms in 10 s) inaudibly.
     private const double Steering = 0.01;
 
     private const int FeedFrames = 16_384;
 
-    private readonly AudioChannel channel;
     private readonly SampleBuffer buffer = new();
 
     private StreamFormat format;
@@ -28,39 +34,36 @@ internal sealed class TimelineSource
     private float[] silence = [];
     private short[] quiet = [];
 
-    private MonotonicInstant origin;
-
     private long stretchStart;
-
     private long stretchFirstPosition;
 
+    // How much of this source's timeline the recording went on without after giving it up.
     private long writtenWithout;
 
     private long nextPosition;
-    private long missing;
-    private int stretches;
-    private bool started;
     private bool speaking;
     private bool counterGivenUp;
     private bool counterUndecided;
 
     internal TimelineSource(AudioChannel channel, StreamFormat format)
     {
-        this.channel = channel;
+        Channel = channel;
         Open(format);
     }
 
-    internal AudioChannel Channel => channel;
+    internal AudioChannel Channel { get; }
 
-    internal bool Started => started;
+    internal bool Started { get; private set; }
 
+    // Between devices, or before the first one has spoken.
     internal bool Between => !speaking;
 
-    internal MonotonicInstant Anchor => origin;
+    // When this source's very first frame was read, which is what it is placed by.
+    internal MonotonicInstant Anchor { get; private set; }
 
     internal double Rate => clock.Rate;
 
-    internal int Stretches => stretches;
+    internal int Stretches { get; private set; }
 
     internal bool CounterGivenUp => counterGivenUp || positions.CounterGivenUp;
 
@@ -70,16 +73,14 @@ internal sealed class TimelineSource
 
     internal int Waiting => buffer.Count;
 
-    internal void Read(Span<short> into) => buffer.Take(into);
+    internal long Missing { get; private set; }
 
-    internal long Missing => missing;
+    internal void Read(Span<short> into) => buffer.Take(into);
 
     internal void Finish() => Drain();
 
     internal void Take(CapturePacket packet)
     {
-        ArgumentNullException.ThrowIfNull(packet);
-
         if (packet.Opening is { } opening)
         {
             Drain();
@@ -90,12 +91,14 @@ internal sealed class TimelineSource
 
         var first = !speaking;
 
+        // A device may disown the instant on its first blocks; a stretch is placed from the first
+        // one it vouches for.
         if (first && !packet.TimingIsSound)
         {
-            if (!started)
+            if (!Started)
             {
                 throw new AudioCaptureException(
-                    $"The {channel} source opened with a packet whose position and instant the "
+                    $"The {Channel} source opened with a packet whose position and instant the "
                     + "device would not vouch for, and there is nothing to measure the rest of it "
                     + "against.");
             }
@@ -104,7 +107,6 @@ internal sealed class TimelineSource
         }
 
         var frames = Samples.FramesIn(packet.Samples.Length, format);
-
         var position = positions.For(packet, frames);
 
         if (packet.TimingIsSound)
@@ -119,22 +121,21 @@ internal sealed class TimelineSource
             Begin(packet);
             nextPosition = position;
         }
-        else if (position < nextPosition)
-        {
-            throw new AudioCaptureException(
-                $"The {channel} source was placed at frame {position} after reaching {nextPosition}, "
-                + "which is a fault in this build rather than anything the device did.");
-        }
         else if (position > nextPosition)
         {
+            // Frames the device skipped: real silence through the resampler, so the filter keeps phase.
             var before = Produced;
             FeedSilence(position - nextPosition, nextPosition);
-            missing += Produced - before;
+            Missing += Produced - before;
         }
 
         if (frames > 0)
         {
-            EnsureDecoded(frames);
+            if (decoded.Length < frames)
+            {
+                decoded = new float[frames];
+            }
+
             Samples.ToMono(packet.Samples.Span, format, decoded);
             Feed(decoded.AsSpan(0, frames), position);
         }
@@ -145,32 +146,30 @@ internal sealed class TimelineSource
     [MemberNotNull(nameof(format), nameof(clock), nameof(positions), nameof(resampler))]
     private void Open(StreamFormat opening)
     {
-        ArgumentNullException.ThrowIfNull(opening);
-
-        Samples.ReaderFor(opening);
-
         format = opening;
-        clock = new SourceClock(channel, opening.SampleRate);
+        clock = new SourceClock(Channel, opening.SampleRate);
         positions = new SourcePositions(opening.SampleRate);
         speaking = false;
-        stretches++;
+        Stretches++;
 
         resampler = new WdlResampler();
-
         resampler.SetMode(interp: true, filtercnt: 2, sinc: false);
         resampler.SetFeedMode(wantInputDriven: true);
     }
 
+    // Places a stretch's first frame: by its own instant against the source's first one, never
+    // before what is already written. The seam to the previous stretch is plain zeroes at the
+    // interchange rate, since nothing on either side is inside a resampler.
     private void Begin(CapturePacket packet)
     {
-        if (!started)
+        if (!Started)
         {
-            started = true;
-            origin = packet.CapturedAt;
+            Started = true;
+            Anchor = packet.CapturedAt;
         }
 
         var since = (long)Math.Round(
-            packet.CapturedAt.Since(origin) * (double)CapturedAudio.SampleRate
+            packet.CapturedAt.Since(Anchor) * (double)CapturedAudio.SampleRate
             / MonotonicInstant.TicksPerSecond);
 
         var already = Math.Max(Produced, writtenWithout);
@@ -179,7 +178,7 @@ internal sealed class TimelineSource
         var seam = stretchStart - Produced;
         var queued = stretchStart - already;
 
-        missing += seam;
+        Missing += seam;
         Produced += seam - queued;
         Quiet(queued);
     }
@@ -208,6 +207,7 @@ internal sealed class TimelineSource
         Produced += frames;
     }
 
+    // Flushes what the resampler's filter still holds, at the end of a stretch.
     private void Drain()
     {
         if (!speaking)
@@ -245,11 +245,13 @@ internal sealed class TimelineSource
         }
     }
 
+    // Closed loop on the output: aims at where the shared clock says this source should have
+    // reached by endPosition, minus what it has produced, so filter delay and rounding are
+    // absorbed by the next feed instead of accumulating.
     private void Resample(ReadOnlySpan<float> input, long endPosition)
     {
-        var rate = clock.Rate;
         var target = stretchStart
-            + ((endPosition - stretchFirstPosition) * CapturedAudio.SampleRate / rate);
+            + ((endPosition - stretchFirstPosition) * CapturedAudio.SampleRate / clock.Rate);
         var wanted = target - Produced;
 
         var ratio = wanted > 0 ? input.Length * (double)CapturedAudio.SampleRate / wanted : double.MaxValue;
@@ -261,10 +263,6 @@ internal sealed class TimelineSource
         {
             var room = resampler.ResamplePrepare(input.Length - fed, 1, out var into, out var offset);
             var taken = Math.Min(room, input.Length - fed);
-            if (taken <= 0)
-            {
-                throw new AudioCaptureException($"The {channel} resampler stopped taking samples.");
-            }
 
             input.Slice(fed, taken).CopyTo(into.AsSpan(offset, taken));
             fed += taken;
@@ -284,14 +282,6 @@ internal sealed class TimelineSource
         Samples.ToPcm16(resampled.AsSpan(0, made), written);
         buffer.Add(written.AsSpan(0, made));
         Produced += made;
-    }
-
-    private void EnsureDecoded(int frames)
-    {
-        if (decoded.Length < frames)
-        {
-            decoded = new float[frames];
-        }
     }
 
     private void EnsureResampled(int input)

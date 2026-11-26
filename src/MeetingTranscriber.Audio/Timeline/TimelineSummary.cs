@@ -1,14 +1,9 @@
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 
-namespace MeetingTranscriber.Audio;
+namespace MeetingTranscriber.Audio.Timeline;
 
-public sealed record TimelineSummary(Duration Length, IReadOnlyList<SourceSummary> Sources)
-{
-    public SourceSummary On(AudioChannel channel) =>
-        Sources.FirstOrDefault(source => source.Channel == channel)
-        ?? throw new AudioContractException($"This timeline has no {channel} source.");
-}
+public sealed record TimelineSummary(Duration Length, IReadOnlyList<SourceSummary> Sources);
 
 public sealed record SourceSummary(
     AudioChannel Channel,
