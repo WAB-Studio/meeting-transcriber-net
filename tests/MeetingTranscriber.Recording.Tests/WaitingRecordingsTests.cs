@@ -406,9 +406,9 @@ public sealed class WaitingRecordingsTests : IDisposable
         var card = Killed(context, seconds: 2);
         var spool = CorpusFiles.SpoolFolderFor(corpus.Root, card.MeetingId);
 
-        Elsewhere().Standing.ShouldBe(WaitingStanding.Waiting);
+        Elsewhere().BeingSaved.ShouldBeFalse();
 
-        var during = new List<WaitingStanding>();
+        var during = new List<bool>();
         var heldWhenTold = new List<bool>();
 
         MeetingRecordings.Finish(
@@ -417,11 +417,11 @@ public sealed class WaitingRecordingsTests : IDisposable
             openedAgainAt,
             new Watcher(_ =>
             {
-                during.Add(Elsewhere().Standing);
+                during.Add(Elsewhere().BeingSaved);
                 heldWhenTold.Add(SavingMark.IsHeldIn(spool));
             }));
 
-        during.ShouldBe([WaitingStanding.BeingSavedNow]);
+        during.ShouldBe([true]);
         heldWhenTold.ShouldBe([true]);
 
         // And the folder is gone by the time the save ends — the corpus holds this recording's
@@ -432,15 +432,11 @@ public sealed class WaitingRecordingsTests : IDisposable
         using var reopened = corpus.Open();
         WaitingRecordings.In(reopened).ShouldBeEmpty();
 
-        WaitingRow Elsewhere()
+        WaitingRecording Elsewhere()
         {
             using var second = corpus.Open();
 
-            return WaitingRows.Of(
-                    WaitingRecordings.In(second),
-                    beingSavedNow: null,
-                    new HashSet<string>(StringComparer.OrdinalIgnoreCase))
-                .Single(row => row.Recording.MeetingId == card.MeetingId);
+            return WaitingRecordings.In(second).Single(recording => recording.MeetingId == card.MeetingId);
         }
     }
 

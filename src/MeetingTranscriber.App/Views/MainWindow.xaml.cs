@@ -129,9 +129,14 @@ public sealed partial class MainWindow : Window
         TheOthers.StyleWantingAnAnswer = WantingAnAnswer();
         Mine.StyleWantingAnAnswer = WantingAnAnswer();
 
-        Meetings.Open(corpus);
-        Meetings.OpennessChanged += OnMeetingsMoved;
-        Meetings.MeetingChosen += OnMeetingChosen;
+        Meetings.ViewModel.Start();
+        Meetings.ViewModel.PropertyChanged += (_, changed) =>
+        {
+            if (changed.PropertyName == nameof(MeetingListViewModel.IsExpanded))
+            {
+                Refresh();
+            }
+        };
 
         Reading.Open(corpus);
         Reading.Left += OnLeftTheMeeting;
@@ -157,7 +162,7 @@ public sealed partial class MainWindow : Window
 
         Settings.ViewModel.Open(AppWindow.Id);
 
-        OnMeetingsMoved(Meetings, EventArgs.Empty);
+        Refresh();
 
         var microphones = Ask(AudioDevices.Microphones, UiTexts.WindowsDidNotSayWhatMicrophonesThereAre);
         _microphones = [.. microphones ?? []];
@@ -282,7 +287,7 @@ public sealed partial class MainWindow : Window
         Render();
         Refresh();
 
-        Meetings.ReadIn(language);
+        Meetings.ReadIn();
         Reading.ReadIn(language);
         NodeStory.ReadIn();
         Classifying.ReadIn();
@@ -321,7 +326,7 @@ public sealed partial class MainWindow : Window
             TheMicrophoneDied = Meters(state).TheMicrophoneDied,
             TheMicrophoneIsBeingOpenedAgain = _openingTheMicrophoneAgain,
 
-            TheRoomBelowHasTheWindow = Meetings.HasTheWholeWindow || TheSubScreenWithTheRoom() is not null,
+            TheRoomBelowHasTheWindow = Meetings.ViewModel.IsExpanded || TheSubScreenWithTheRoom() is not null,
         };
     }
 
@@ -965,8 +970,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnMeetingsMoved(object? sender, EventArgs e) => Refresh();
-
     private void ShowWhatTheRoomIsShowing(RecorderScreen screen)
     {
         var room = TheSubScreenWithTheRoom();
@@ -1071,15 +1074,9 @@ public sealed partial class MainWindow : Window
     private bool TheRoomMayBeLeft() =>
         TheSubScreens().FirstOrDefault(sub => sub.HasTheRoom) is not { Screen: not null } room || room.MayBeLeft;
 
-    private void OnMeetingChosen(object? sender, Guid meeting)
-    {
-        Reading.Show(meeting);
-        Refresh();
-    }
-
     private void OnLeftTheMeeting(object? sender, EventArgs e)
     {
-        Meetings.Read();
+        Meetings.ViewModel.Reload();
         Refresh();
     }
 
@@ -1184,7 +1181,7 @@ public sealed partial class MainWindow : Window
     private void OnLeftTheSettings()
     {
         Settings.ViewModel.Close();
-        Meetings.Read();
+        Meetings.ViewModel.Reload();
         Refresh();
     }
 
@@ -1333,8 +1330,8 @@ public sealed partial class MainWindow : Window
         _meters.Stop();
         _step = RecorderStep.Finishing;
 
-        Meetings.BeingSavedNow(recording.MeetingId);
-        Meetings.Read();
+        Meetings.ViewModel.SavingMeeting = recording.MeetingId;
+        Meetings.ViewModel.Reload();
 
         Refresh();
 
@@ -1367,7 +1364,7 @@ public sealed partial class MainWindow : Window
             _step = RecorderStep.Nothing;
 
             _saving = null;
-            Meetings.BeingSavedNow(null);
+            Meetings.ViewModel.SavingMeeting = null;
 
             _changingTheMicrophone = false;
             _openingAnotherProgram = false;
@@ -1380,7 +1377,7 @@ public sealed partial class MainWindow : Window
                 FillThePickers();
                 Refresh();
 
-                Meetings.Read();
+                Meetings.ViewModel.Reload();
             }
         }
     }
@@ -1776,7 +1773,7 @@ public sealed partial class MainWindow : Window
 
         ListenTo(null);
 
-        Meetings.Closing();
+        Meetings.ViewModel.Dispose();
 
         Reading.Close();
         Classifying.ViewModel.Close();
