@@ -32,7 +32,7 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Restore
-        run: dotnet restore MeetingTranscriber.slnx
+        run: dotnet restore MeetingTranscriber.slnx -p:Configuration=Release
 
       # Code style is enforced by the build (EnforceCodeStyleInBuild); this only covers what the
       # compiler cannot see, such as a missing final newline, and needs no project loaded.
