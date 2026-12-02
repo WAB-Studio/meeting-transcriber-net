@@ -1,6 +1,6 @@
-using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 

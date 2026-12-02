@@ -2,12 +2,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 
-using MeetingTranscriber.Recording.Recorder;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Audio.Devices;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Recorder;
 
 using Microsoft.UI.Dispatching;
 

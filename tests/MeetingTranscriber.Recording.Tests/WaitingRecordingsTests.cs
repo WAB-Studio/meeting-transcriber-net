@@ -1,13 +1,13 @@
 ﻿using MeetingTranscriber.Audio;
-using MeetingTranscriber.Recording.Recorder;
-using MeetingTranscriber.Recording.Recovery;
-using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Audio.Files;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Recording.Recorder;
+using MeetingTranscriber.Recording.Recovery;
 
 using NAudio.Wave;
 

@@ -1,7 +1,7 @@
 ﻿using System.Reflection;
 
-using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Storage;

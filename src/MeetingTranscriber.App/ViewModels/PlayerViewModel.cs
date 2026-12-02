@@ -1,8 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using MeetingTranscriber.Audio.Playback;
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Playback;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Recording;
 

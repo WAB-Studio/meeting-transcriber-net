@@ -25,15 +25,15 @@ public class Affiliation
 
     public static Affiliation At(
         Guid id, Person person, Node organization, UtcTimestamp now, UtcTimestamp? from = null, UtcTimestamp? until = null) => new()
-    {
-        Id = id,
-        PersonId = person.Id,
-        OrganizationId = organization.Id,
-        OrganizationKind = NodeKind.Organization,
-        StartedAt = from,
-        EndedAt = until,
-        CreatedAt = now,
-    };
+        {
+            Id = id,
+            PersonId = person.Id,
+            OrganizationId = organization.Id,
+            OrganizationKind = NodeKind.Organization,
+            StartedAt = from,
+            EndedAt = until,
+            CreatedAt = now,
+        };
 
     public bool Held(UtcTimestamp at) =>
         (StartedAt is not { } start || start <= at) && (EndedAt is not { } end || at < end);
