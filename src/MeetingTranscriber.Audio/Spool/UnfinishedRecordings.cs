@@ -59,9 +59,9 @@ public sealed record UnfinishedRecording(
         throw new AudioCaptureException(BeingSaved
             ? $"A save of the recording in '{Folder.FullName}' is running. Once it is over, keeping "
                 + "it, taking it out and throwing it away are all open again."
-            : $"Something is holding the blocks in '{Folder.FullName}' open, which on this machine "
-                + "is a capture still writing them. Once nothing is holding them, keeping it, taking "
-                + "it out and throwing it away are all open.");
+            : $"The recording in '{Folder.FullName}' is still being recorded: something is holding "
+                + "its blocks, which on this machine is a capture writing them. Once nothing is "
+                + "holding them, keeping it, taking it out and throwing it away are all open.");
     }
 
     public IReadOnlyList<SurvivingSource> Keep()
@@ -106,6 +106,10 @@ public sealed record UnfinishedRecording(
                 }
                 catch (AudioCaptureException unreadable) when (unreadable is not SpoolInUseException)
                 {
+                    // A spool that would not open never reached ToWav's own cleanup, so the empty
+                    // claim is still standing under the source's name: somebody would take it for
+                    // the exported audio and throw the only copy away.
+                    BlockSpool.Erase(wav);
                     wouldNotRead.Add(new SourceThatWouldNotRead(source.Channel, unreadable.Message));
                 }
             }

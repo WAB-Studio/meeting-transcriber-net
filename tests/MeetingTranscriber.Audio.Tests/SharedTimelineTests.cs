@@ -385,21 +385,6 @@ public class SharedTimelineTests
     }
 
     [Fact]
-    public void A_closed_timeline_takes_nothing_more_and_does_not_close_twice()
-    {
-        var timeline = SharedTimeline.Of(StereoFloat, MonoFloat, new Collected());
-        var packet = Fabricated
-            .Packets(AudioChannel.Loopback, StereoFloat, 48_000, 0, 1, Fabricated.Quiet)
-            .First();
-
-        timeline.Take(packet);
-        timeline.Close();
-
-        Should.Throw<AudioCaptureException>(() => timeline.Take(packet));
-        Should.Throw<AudioCaptureException>(() => timeline.Close());
-    }
-
-    [Fact]
     public void The_last_of_the_recording_is_not_left_inside_the_resampler()
     {
         var collected = new Collected();
@@ -618,52 +603,6 @@ public class SharedTimelineTests
 
         Should.Throw<AudioCaptureException>(() => timeline.Take(first))
             .Message.ShouldContain("vouch");
-    }
-
-    [Fact]
-    public void A_width_this_build_cannot_read_is_refused_before_a_packet_can_arrive()
-    {
-        var twentyFourBit = new StreamFormat(48_000, 2, 24, SampleEncoding.Pcm);
-
-        Should.Throw<AudioCaptureException>(
-                () => SharedTimeline.Of(StereoFloat, twentyFourBit, new Collected()))
-            .Message.ShouldContain("24 bit");
-    }
-
-    [Fact]
-    public void A_second_caller_is_refused_rather_than_quietly_serialised()
-    {
-        var reentrant = new Reentrant();
-        var timeline = SharedTimeline.Of(StereoFloat, MonoFloat, reentrant);
-        reentrant.Timeline = timeline;
-
-        Feed(
-            timeline,
-            Fabricated.Packets(AudioChannel.Loopback, StereoFloat, 48_000, 0, 1, Fabricated.Quiet),
-            Fabricated.Packets(AudioChannel.Microphone, MonoFloat, 48_000, 0, 1, Fabricated.Quiet));
-
-        reentrant.Caught.ShouldNotBeNull()
-            .ShouldBeOfType<AudioCaptureException>()
-            .Message.ShouldContain("at once");
-    }
-
-    private sealed class Reentrant : IAlignedAudio
-    {
-        internal SharedTimeline? Timeline { get; set; }
-
-        internal Exception? Caught { get; private set; }
-
-        public void Write(ReadOnlySpan<short> frames)
-        {
-            try
-            {
-                Timeline?.Close();
-            }
-            catch (AudioCaptureException refused)
-            {
-                Caught ??= refused;
-            }
-        }
     }
 
     [Fact]

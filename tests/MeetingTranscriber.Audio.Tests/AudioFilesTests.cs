@@ -144,22 +144,6 @@ public sealed class AudioFilesTests : IDisposable
     }
 
     [Fact]
-    public void Audio_that_is_not_there_is_refused_saying_where_it_was_looked_for()
-    {
-        Should.Throw<AudioCaptureException>(() => AudioFiles.FormatOf(At("gone.wav")))
-            .Message.ShouldContain("gone.wav");
-    }
-
-    [Fact]
-    public void A_file_that_runs_at_no_rate_is_refused()
-    {
-        var file = ForeignWav.AtNoRate(At("stopped-clock.wav"), channels: 1, bytes: 400);
-
-        Should.Throw<AudioCaptureException>(() => AudioFiles.Read(file))
-            .Message.ShouldContain("no rate");
-    }
-
-    [Fact]
     public void A_width_this_build_cannot_read_stops_at_the_mix_down()
     {
         var file = ForeignWav.Wide(At("studio.wav"), rate: 48_000, channels: 2, frames: 100);

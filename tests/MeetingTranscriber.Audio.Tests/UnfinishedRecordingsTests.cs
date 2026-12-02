@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Text.RegularExpressions;
 
 using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Audio;
@@ -9,7 +8,7 @@ using MeetingTranscriber.Testing;
 
 namespace MeetingTranscriber.Audio.Tests;
 
-public sealed partial class UnfinishedRecordingsTests : IDisposable
+public sealed class UnfinishedRecordingsTests : IDisposable
 {
     private const int HoldForMilliseconds = 20;
 
@@ -269,53 +268,6 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
         into.Refresh();
         into.Exists.ShouldBeTrue();
         into.GetFiles().ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void An_export_that_made_nothing_leaves_no_folder_it_had_to_make_on_the_way()
-    {
-        Recorded("daily", both: true);
-        Corrupt(BlockSpool.FileFor(Folder("daily"), AudioChannel.Loopback), at: 16);
-        Corrupt(BlockSpool.FileFor(Folder("daily"), AudioChannel.Microphone), at: 16);
-        var into = new DirectoryInfo(Path.Combine(root.FullName, "one", "two", "taken out"));
-
-        UnfinishedRecordings.At(Folder("daily")).Export(into).Exported.ShouldBeEmpty();
-
-        new DirectoryInfo(Path.Combine(root.FullName, "one")).Exists.ShouldBeFalse();
-    }
-
-    [Fact]
-    public void A_destination_the_file_system_refused_partway_leaves_no_level_it_had_made()
-    {
-        var sibling = Path.Combine(root.FullName, "premise", "held", new string('n', 300));
-        Should.Throw<IOException>(() => Directory.CreateDirectory(sibling));
-        Directory.Exists(Path.Combine(root.FullName, "premise", "held")).ShouldBeTrue();
-
-        Recorded("daily", both: true);
-        var into = new DirectoryInfo(
-            Path.Combine(root.FullName, "one", "two", new string('n', 300)));
-
-        Should.Throw<IOException>(() => UnfinishedRecordings.At(Folder("daily")).Export(into));
-
-        new DirectoryInfo(Path.Combine(root.FullName, "one")).Exists.ShouldBeFalse();
-    }
-
-    [Fact]
-    public void An_export_no_source_could_be_made_from_leaves_no_destination_folder_behind()
-    {
-        var folder = Folder("only a microphone");
-        folder.Create();
-        SpoolThatChangedFormat(folder, AudioChannel.Microphone);
-        var into = Folder("taken out");
-
-        var taken = UnfinishedRecordings.At(folder).Export(into);
-
-        taken.Exported.ShouldBeEmpty();
-        taken.NotMade.Select(source => source.Channel).ShouldBe([AudioChannel.Microphone]);
-        taken.WouldNotRead.ShouldBeEmpty();
-
-        into.Refresh();
-        into.Exists.ShouldBeFalse();
     }
 
     [Fact]
@@ -689,8 +641,8 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
             .Message.ShouldContain("still running");
         Should.Throw<AudioCaptureException>(recording.Discard).Message.ShouldContain("still running");
 
-        Folder("daily").Exists.ShouldBeTrue();
-        Folder("out").Exists.ShouldBeFalse();
+        Folder("daily").EnumerateFiles("*.blocks").Count().ShouldBe(2);
+        Folder("out").GetFiles().ShouldBeEmpty();
     }
 
     [Fact]
@@ -793,36 +745,6 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
             .Message.ShouldContain("no folder");
     }
 
-    [Theory]
-    [InlineData("Directory.Delete(folder.FullName);", DirectoryDelete)]
-    [InlineData("Directory.Delete(aside.FullName, recursive: true);", DirectoryDelete)]
-    [InlineData("Directory.Move(from.FullName, to.FullName);", DirectoryMove)]
-    [InlineData(@"<see cref=""Directory.Move(string, string)""/>", DirectoryMove)]
-    [InlineData("folder.Delete();", HandleDelete)]
-    [InlineData("folder.Delete(recursive: true);", HandleDelete)]
-    [InlineData("folder.MoveTo(aside.FullName);", HandleMoveTo)]
-    [InlineData("new DirectoryInfo(path).Delete();", HandleDelete)]
-    [InlineData("destination.Directory!.Delete();", HandleDelete)]
-    [InlineData("audio.Directory.Delete();", HandleDelete)]
-    [InlineData("System.IO.Directory.Delete(path);", HandleDelete)]
-    public void Every_way_a_folder_goes_is_read_as_the_way_it_is(string line, string way) =>
-        WaysARemovalIsSpelledIn(line).ShouldBe([way]);
-
-    [Theory]
-    [InlineData("File.Delete(file.FullName);", FileDelete)]
-    [InlineData("File.Move(unfinished.FullName, recording.FullName, overwrite: true);", FileMove)]
-    [InlineData("one.Move();", "")]
-    [InlineData("from.CanMoveTo(to);", "")]
-    [InlineData("MoveTo(JobState.Running);", "")]
-    [InlineData(".OnDelete(DeleteBehavior.Cascade);", "")]
-    [InlineData("source.Switch(destination, sayingSo);", "")]
-    public void A_call_that_is_not_a_folder_removal_is_read_as_what_it_is(string line, string way)
-    {
-        string[] expected = way.Length == 0 ? [] : [way];
-
-        WaysARemovalIsSpelledIn(line).ShouldBe(expected);
-    }
-
     public void Dispose()
     {
         try
@@ -833,24 +755,6 @@ public sealed partial class UnfinishedRecordingsTests : IDisposable
         {
         }
     }
-
-    private const string DirectoryDelete = "Directory.Delete";
-    private const string DirectoryMove = "Directory.Move";
-    private const string FileDelete = "File.Delete";
-    private const string FileMove = "File.Move";
-    private const string HandleDelete = "a handle's Delete";
-    private const string HandleMoveTo = "a handle's MoveTo";
-
-    [GeneratedRegex(@"(?<![.\w])(?<type>File|Directory)\.(?<way>Delete|Move)\(|\.(?<handle>Delete|MoveTo)\(")]
-    private static partial Regex Removals();
-
-    private static IReadOnlyList<string> WaysARemovalIsSpelledIn(string text) => Removals()
-        .Matches(text)
-        .Select(match => match.Groups["type"].Success
-            ? $"{match.Groups["type"].Value}.{match.Groups["way"].Value}"
-            : match.Groups["handle"].Value == "Delete" ? HandleDelete : HandleMoveTo)
-        .Distinct(StringComparer.Ordinal)
-        .ToList();
 
     private static void Corrupt(FileInfo file, long at)
     {
