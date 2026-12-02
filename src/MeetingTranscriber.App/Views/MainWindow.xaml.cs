@@ -14,7 +14,6 @@ public sealed partial class MainWindow : Window
 
     private readonly INavigationService _navigation = App.GetService<INavigationService>();
     private IReadOnlyList<PixelRect> _caption = [];
-    private PackagingChecksWindow? _checks;
     private bool _closed;
 
     public MainWindow()
@@ -97,17 +96,6 @@ public sealed partial class MainWindow : Window
             NonClientRegionKind.Caption,
             [.. rects.Select(r => new Windows.Graphics.RectInt32(r.X, r.Y, r.Width, r.Height))]);
     });
-
-    private void OnOpenPackagingChecks(object sender, RoutedEventArgs e)
-    {
-        if (_checks is null)
-        {
-            _checks = new PackagingChecksWindow();
-            _checks.Closed += (_, _) => _checks = null;
-        }
-
-        _checks.Activate();
-    }
 
     private void OnActivated(object sender, WindowActivatedEventArgs args) =>
         Recorder.ViewModel.IsWindowActive = args.WindowActivationState != WindowActivationState.Deactivated;

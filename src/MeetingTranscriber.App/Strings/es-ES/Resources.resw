@@ -255,17 +255,11 @@
   <data name="Common_EnglishName" xml:space="preserve">
     <value>English</value>
   </data>
-  <data name="Common_Failed" xml:space="preserve">
-    <value>FALLÓ:</value>
-  </data>
   <data name="Common_MeetingsCounted" xml:space="preserve">
     <value>{0} reuniones</value>
   </data>
   <data name="Common_NameANewOne" xml:space="preserve">
     <value>Nuevo…</value>
-  </data>
-  <data name="Common_No" xml:space="preserve">
-    <value>no</value>
   </data>
   <data name="Common_NoneOfThese" xml:space="preserve">
     <value>Vaciar</value>
@@ -305,9 +299,6 @@
   </data>
   <data name="Common_TryAgain" xml:space="preserve">
     <value>Reintentar</value>
-  </data>
-  <data name="Common_Yes" xml:space="preserve">
-    <value>sí</value>
   </data>
   <data name="Corrections_AlreadyCorrected" xml:space="preserve">
     <value>Ya está corregida</value>
@@ -726,129 +717,6 @@
   <data name="Node_WhatWasSaidAboutThis.Text" xml:space="preserve">
     <value>lo que se dijo de esto</value>
   </data>
-  <data name="PackagingChecks_CheckTheWritePathByHand" xml:space="preserve">
-    <value>PASO MANUAL: abrir {0} en el Explorador y confirmar que {1} está ahí de verdad y no sólo desde adentro de la app.</value>
-  </data>
-  <data name="PackagingChecks_ChildEnvironmentCheck.Content" xml:space="preserve">
-    <value>1 · Entorno del proceso hijo</value>
-  </data>
-  <data name="PackagingChecks_ChildEnvironmentCheckDone" xml:space="preserve">
-    <value>Comprobación 1 lista.</value>
-  </data>
-  <data name="PackagingChecks_ChildEnvironmentCheckFailed" xml:space="preserve">
-    <value>La comprobación 1 falló.</value>
-  </data>
-  <data name="PackagingChecks_ChildEnvironmentHeading" xml:space="preserve">
-    <value>1 · ENTORNO DEL PROCESO HIJO</value>
-  </data>
-  <data name="PackagingChecks_ChildInheritsTheRedirection" xml:space="preserve">
-    <value>  =&gt; el hijo HEREDA la redirección: su %LOCALAPPDATA% no es el del usuario.</value>
-  </data>
-  <data name="PackagingChecks_ChildWriteToLocalAppData" xml:space="preserve">
-    <value>Escritura del hijo en %LOCALAPPDATA%:</value>
-  </data>
-  <data name="PackagingChecks_ChildWritesOutsideTheContainer" xml:space="preserve">
-    <value>  =&gt; el hijo escribe FUERA del contenedor. Confirmar a mano en {0}</value>
-  </data>
-  <data name="PackagingChecks_ChosenPath" xml:space="preserve">
-    <value>Ruta elegida: {0}</value>
-  </data>
-  <data name="PackagingChecks_CompareTheEnvironmentByHand" xml:space="preserve">
-    <value>PASO MANUAL: correr `cmd /c set` desde el Explorador y comparar contra el bloque de arriba. La diferencia es lo que inyecta o tapa el contenedor.</value>
-  </data>
-  <data name="PackagingChecks_ContentsMatch" xml:space="preserve">
-    <value>Coincide: {0}</value>
-  </data>
-  <data name="PackagingChecks_ContentsReadBack" xml:space="preserve">
-    <value>Contenido leído: {0}</value>
-  </data>
-  <data name="PackagingChecks_ExistsThere" xml:space="preserve">
-    <value>Existe ahí: {0}</value>
-  </data>
-  <data name="PackagingChecks_InTheContainer" xml:space="preserve">
-    <value>  en el contenedor: {0}  {1}</value>
-  </data>
-  <data name="PackagingChecks_InstalledAt" xml:space="preserve">
-    <value>Instalado en: {0}</value>
-  </data>
-  <data name="PackagingChecks_Language.Text" xml:space="preserve">
-    <value>Idioma</value>
-  </data>
-  <data name="PackagingChecks_LanguageComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Idioma</value>
-  </data>
-  <data name="PackagingChecks_LocalAppDataResolvedTo" xml:space="preserve">
-    <value>LOCALAPPDATA resuelto a: {0}</value>
-  </data>
-  <data name="PackagingChecks_NoFolderWasChosen" xml:space="preserve">
-    <value>Cancelado: no se eligió carpeta.</value>
-  </data>
-  <data name="PackagingChecks_OnlyInTheApp" xml:space="preserve">
-    <value>Sólo en la app ({0}):</value>
-  </data>
-  <data name="PackagingChecks_OnlyInTheChild" xml:space="preserve">
-    <value>Sólo en el hijo ({0}):</value>
-  </data>
-  <data name="PackagingChecks_Package" xml:space="preserve">
-    <value>Paquete: {0}</value>
-  </data>
-  <data name="PackagingChecks_PackageRoot" xml:space="preserve">
-    <value>Raíz del paquete: {0}</value>
-  </data>
-  <data name="PackagingChecks_PackageRootExists" xml:space="preserve">
-    <value>Existe la raíz: {0}</value>
-  </data>
-  <data name="PackagingChecks_PackagingChecks.Text" xml:space="preserve">
-    <value>Comprobaciones de empaquetado</value>
-  </data>
-  <data name="PackagingChecks_PackagingChecksAreScaffolding.Text" xml:space="preserve">
-    <value>Andamio temporal: se borra cuando estas dos comprobaciones dejen de hacer falta.</value>
-  </data>
-  <data name="PackagingChecks_Process" xml:space="preserve">
-    <value>Proceso: {0}</value>
-  </data>
-  <data name="PackagingChecks_RedirectedCopy" xml:space="preserve">
-    <value>  copia redirigida: {0}</value>
-  </data>
-  <data name="PackagingChecks_ReportNotSaved" xml:space="preserve">
-    <value>No se pudo guardar: {0}</value>
-  </data>
-  <data name="PackagingChecks_ReportSavedAt" xml:space="preserve">
-    <value>Informe en {0}</value>
-  </data>
-  <data name="PackagingChecks_SaveReport.Content" xml:space="preserve">
-    <value>Guardar informe</value>
-  </data>
-  <data name="PackagingChecks_StampWritten" xml:space="preserve">
-    <value>  sello escrito: {0}</value>
-  </data>
-  <data name="PackagingChecks_TheChildEnvironmentInFull" xml:space="preserve">
-    <value>Entorno completo del hijo:</value>
-  </data>
-  <data name="PackagingChecks_VariablesInTheApp" xml:space="preserve">
-    <value>Variables en la app: {0}</value>
-  </data>
-  <data name="PackagingChecks_VariablesInTheChild" xml:space="preserve">
-    <value>Variables en el hijo: {0}</value>
-  </data>
-  <data name="PackagingChecks_WritePathCheck.Content" xml:space="preserve">
-    <value>2 · Ruta de escritura</value>
-  </data>
-  <data name="PackagingChecks_WritePathCheckCancelled" xml:space="preserve">
-    <value>Comprobación 2 cancelada.</value>
-  </data>
-  <data name="PackagingChecks_WritePathCheckDone" xml:space="preserve">
-    <value>Comprobación 2 lista.</value>
-  </data>
-  <data name="PackagingChecks_WritePathCheckFailed" xml:space="preserve">
-    <value>La comprobación 2 falló.</value>
-  </data>
-  <data name="PackagingChecks_WritePathHeading" xml:space="preserve">
-    <value>2 · RUTA DE ESCRITURA</value>
-  </data>
-  <data name="PackagingChecks_WrittenAt" xml:space="preserve">
-    <value>Escrito en: {0}</value>
-  </data>
   <data name="Recorder_AnotherProgramCouldNotBeFollowed" xml:space="preserve">
     <value>No se pudo seguir a {0}; todo sigue como estaba.</value>
   </data>
@@ -899,9 +767,6 @@
   </data>
   <data name="Recorder_NothingIsArriving" xml:space="preserve">
     <value>nada</value>
-  </data>
-  <data name="Recorder_PackagingChecks" xml:space="preserve">
-    <value>Comprobaciones de empaquetado</value>
   </data>
   <data name="Recorder_PickTheSpokenLanguage" xml:space="preserve">
     <value>Elige el idioma de la reunión para empezar.</value>
@@ -1298,9 +1163,6 @@
   </data>
   <data name="Shell_Back.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Volver</value>
-  </data>
-  <data name="Shell_PackagingChecks.Content" xml:space="preserve">
-    <value>Comprobaciones de empaquetado</value>
   </data>
   <data name="Shell_Settings.Content" xml:space="preserve">
     <value>Configuración</value>

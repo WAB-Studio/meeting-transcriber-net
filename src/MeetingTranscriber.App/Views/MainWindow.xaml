@@ -83,7 +83,6 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <Button x:Uid="Shell_Settings"
@@ -98,10 +97,6 @@
                 Style="{StaticResource BodyText}"
                 Foreground="{ThemeResource SecondaryTextBrush}"
                 TextWrapping="Wrap" />
-            <Button x:Uid="Shell_PackagingChecks"
-                Grid.Column="2"
-                Style="{StaticResource ButtonAtTheMargin}"
-                Click="OnOpenPackagingChecks" />
         </Grid>
     </Grid>
 </Window>
