@@ -76,6 +76,8 @@ public partial class App : Application
         services.AddSingleton<IJobRunnerService>(provider => provider.GetRequiredService<JobRunnerWorker>());
         services.AddHostedService(provider => provider.GetRequiredService<JobRunnerWorker>());
         services.AddSingleton<IClaudeCodeService, ClaudeCodeService>();
+        services.AddSingleton<NodexAccess>();
+        services.AddSingleton<INodexService, NodexService>();
         services.AddSingleton<ISettingsService, SettingsService>();
         services.AddSingleton<IMeetingListService, MeetingListService>();
         services.AddSingleton<IMeetingDetailService, MeetingDetailService>();
@@ -96,6 +98,7 @@ public partial class App : Application
         services.AddTransient<GeneralSettingsViewModel>();
         services.AddTransient<DeepgramSettingsViewModel>();
         services.AddTransient<SummarySettingsViewModel>();
+        services.AddTransient<NodexSettingsViewModel>();
         services.AddTransient<StorageSettingsViewModel>();
         services.AddTransient<PeopleViewModel>();
 

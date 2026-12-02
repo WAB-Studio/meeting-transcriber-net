@@ -9,6 +9,7 @@ using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Nodex;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
@@ -377,6 +378,9 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
             nameof(OpenQuestion),
             nameof(SpeakerAssignment),
             nameof(Citation),
+
+            // Only a filed summary marks one, and a summary needs a transcript: downstream too.
+            nameof(NodexNote),
 
             // Somebody's typing on a meeting, which the row's own fields answer for: nothing files
             // or names a meeting it has not first been able to see and write on.

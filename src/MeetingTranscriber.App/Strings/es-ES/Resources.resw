@@ -1254,4 +1254,76 @@
   <data name="SpeakerNames_YourMicrophone" xml:space="preserve">
     <value>Tu micrófono</value>
   </data>
+  <data name="Settings_Nodex.Content" xml:space="preserve">
+    <value>Nodex</value>
+  </data>
+  <data name="Settings_NodexHeading.Text" xml:space="preserve">
+    <value>Nodex</value>
+  </data>
+  <data name="Settings_NodexNotes.Text" xml:space="preserve">
+    <value>Notas</value>
+  </data>
+  <data name="Settings_WhatGoesToNodex.Text" xml:space="preserve">
+    <value>Cuando el resumen de una reunión está listo se convierte en una nota en Nodex, y la nota sigue los cambios posteriores en la clasificación de la reunión y en quién es quién. Solo se envía el resumen, nunca la transcripción.</value>
+  </data>
+  <data name="Settings_NodexServer.Text" xml:space="preserve">
+    <value>Servidor y clave</value>
+  </data>
+  <data name="Settings_NodexUrl.Header" xml:space="preserve">
+    <value>URL del servidor</value>
+  </data>
+  <data name="Settings_NodexUrl.PlaceholderText" xml:space="preserve">
+    <value>https://…/mcp</value>
+  </data>
+  <data name="Settings_NodexKey.Header" xml:space="preserve">
+    <value>Clave</value>
+  </data>
+  <data name="Settings_NodexKey.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Clave de Nodex</value>
+  </data>
+  <data name="Settings_SaveNodex.Content" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Settings_SaveNodex.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Guardar el servidor y la clave de Nodex</value>
+  </data>
+  <data name="Settings_RemoveNodex.Content" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="Settings_RemoveNodex.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Quitar de esta máquina el servidor y la clave de Nodex</value>
+  </data>
+  <data name="Settings_NodexSync.Text" xml:space="preserve">
+    <value>Sincronización</value>
+  </data>
+  <data name="Settings_NodexIsSetUp" xml:space="preserve">
+    <value>Guardado · {0}</value>
+  </data>
+  <data name="Settings_NodexIsNotSetUp" xml:space="preserve">
+    <value>Sin configurar: no se envía nada a Nodex</value>
+  </data>
+  <data name="Settings_NodexKept" xml:space="preserve">
+    <value>Nodex guardado. Los resúmenes pendientes salen en breve.</value>
+  </data>
+  <data name="Settings_NodexWasNotRemoved" xml:space="preserve">
+    <value>No se quitó: Windows no dejó quitar la clave.</value>
+  </data>
+  <data name="Settings_NodexRefusedTheKey" xml:space="preserve">
+    <value>Nodex rechazó la clave. Las notas esperan hasta que se guarde una nueva en Configuración › Nodex.</value>
+  </data>
+  <data name="Settings_NodexLastSynced" xml:space="preserve">
+    <value>Última sincronización {0}</value>
+  </data>
+  <data name="Settings_NodexNeverSynced" xml:space="preserve">
+    <value>Nada sincronizado todavía</value>
+  </data>
+  <data name="Settings_NodexPending" xml:space="preserve">
+    <value>{0} pendientes</value>
+  </data>
+  <data name="Settings_NodexLastError" xml:space="preserve">
+    <value>Último error: {0}</value>
+  </data>
+  <data name="Settings_NodexStateUnread" xml:space="preserve">
+    <value>No se pudo leer el estado de la sincronización.</value>
+  </data>
 </root>

@@ -5,6 +5,7 @@ using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Meetings.ActionItems;
 using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Nodex;
 using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Meetings.Settings;
 using MeetingTranscriber.Domain.Meetings.Templates;
@@ -79,6 +80,8 @@ public sealed class CorpusDbContext(DbContextOptions<CorpusDbContext> options) :
     public DbSet<Setting> Settings => Set<Setting>();
 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+
+    public DbSet<NodexNote> NodexNotes => Set<NodexNote>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {

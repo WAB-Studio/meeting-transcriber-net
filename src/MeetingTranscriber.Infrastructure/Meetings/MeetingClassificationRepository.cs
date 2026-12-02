@@ -198,6 +198,7 @@ public sealed class MeetingClassificationRepository(CorpusDbContext context, Tim
             links.Unname(meetingId, people[row.PersonId], row.Role);
         }
 
+        NodexOutbox.Requeue(context, [meetingId], UtcTimestamp.From(clock.GetUtcNow()));
         filing.Commit();
     }
 
