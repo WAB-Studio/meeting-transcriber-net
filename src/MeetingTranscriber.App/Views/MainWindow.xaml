@@ -39,22 +39,11 @@
                 <FontIcon Glyph="&#xE72B;" FontSize="{StaticResource BodySize}" />
             </Button>
 
-            <Viewbox Grid.Column="1" Width="22" Height="22" VerticalAlignment="Center">
-                <Canvas Width="24" Height="24">
-                    <Path
-                        Data="M8 7a7 7 0 0 0 0 10"
-                        Stroke="{ThemeResource InkBrush}"
-                        StrokeThickness="2.2"
-                        StrokeStartLineCap="Round"
-                        StrokeEndLineCap="Round" />
-                    <Path
-                        Data="M14.5 5a9.5 9.5 0 0 1 0 14"
-                        Stroke="{ThemeResource OliveBrush}"
-                        StrokeThickness="2.2"
-                        StrokeStartLineCap="Round"
-                        StrokeEndLineCap="Round" />
-                </Canvas>
-            </Viewbox>
+            <Image Grid.Column="1" Width="24" Height="24" VerticalAlignment="Center">
+                <Image.Source>
+                    <SvgImageSource UriSource="ms-appx:///Assets/Mark.svg" />
+                </Image.Source>
+            </Image>
 
             <TextBlock
                 x:Name="TheApplicationsName"

@@ -3,8 +3,15 @@ name: CI
 on:
   push:
     branches: [develop]
+    paths-ignore: ['**/*.md', '.claude/**']
   pull_request:
     branches: [develop, main]
+    paths-ignore: ['**/*.md', '.claude/**']
+
+# A new push to a pull request supersedes the run still going on its previous one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -25,13 +32,17 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Restore
-        run: dotnet restore MeetingTranscriber.slnx
+        run: dotnet restore MeetingTranscriber.slnx -p:Configuration=Release
 
-      - name: Format
-        run: dotnet format MeetingTranscriber.slnx --verify-no-changes --no-restore
+      # Code style is enforced by the build (EnforceCodeStyleInBuild); this only covers what the
+      # compiler cannot see, such as a missing final newline, and needs no project loaded.
+      - name: Whitespace
+        run: dotnet format whitespace --folder --verify-no-changes
 
+      # Release: the CPU-bound audio tests (two hours of timeline drift) run several times faster
+      # optimised than in Debug.
       - name: Build
-        run: dotnet build MeetingTranscriber.slnx --no-restore -warnaserror
+        run: dotnet build MeetingTranscriber.slnx --no-restore -c Release -warnaserror
 
       # Defender scanning the thousands of small databases the tests create under %TEMP% is what
       # makes the suite slow on a runner. Needs elevation, so a refusal only costs time.
@@ -41,4 +52,4 @@ jobs:
         run: Add-MpPreference -ExclusionPath ([IO.Path]::GetTempPath())
 
       - name: Test
-        run: dotnet test MeetingTranscriber.slnx --no-build
+        run: dotnet test MeetingTranscriber.slnx --no-build -c Release
