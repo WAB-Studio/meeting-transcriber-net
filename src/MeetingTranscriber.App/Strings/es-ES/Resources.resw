@@ -714,7 +714,7 @@
   <data name="Node_WhatWasSaidAboutThis.Text" xml:space="preserve">
     <value>lo que se dijo de esto</value>
   </data>
-  <data name="People_Delete.Content" xml:space="preserve">
+  <data name="People_Delete.Text" xml:space="preserve">
     <value>Borrar</value>
   </data>
   <data name="People_DeleteThisPerson" xml:space="preserve">
@@ -732,8 +732,11 @@
   <data name="People_NobodyYet.Text" xml:space="preserve">
     <value>Aún no se ha nombrado a nadie. Las personas se añaden desde los nombres de los hablantes de una reunión.</value>
   </data>
-  <data name="People_Rename.Content" xml:space="preserve">
+  <data name="People_Rename.Text" xml:space="preserve">
     <value>Renombrar</value>
+  </data>
+  <data name="People_WhatToDoWith" xml:space="preserve">
+    <value>Qué hacer con {0}</value>
   </data>
   <data name="Recorder_AnotherProgramCouldNotBeFollowed" xml:space="preserve">
     <value>No se pudo seguir a {0}; todo sigue como estaba.</value>

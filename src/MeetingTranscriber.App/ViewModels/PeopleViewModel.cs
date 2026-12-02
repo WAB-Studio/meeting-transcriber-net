@@ -10,9 +10,11 @@ using MeetingTranscriber.Recording.Editing;
 
 namespace MeetingTranscriber.App.ViewModels;
 
-public sealed record PersonRow(string Name, bool IsMe, string Meetings, IAsyncRelayCommand Rename, IAsyncRelayCommand Delete)
+public sealed record PersonRow(Guid Id, string Name, bool IsMe, string Meetings, IAsyncRelayCommand Rename, IAsyncRelayCommand Delete)
 {
-    public bool CanBeDeleted => !IsMe;
+    public string Actions => "People_WhatToDoWith".GetLocalized(Name);
+
+    public string ActionsId => $"person-{Id}-actions";
 }
 
 public sealed partial class PeopleViewModel(
@@ -45,11 +47,13 @@ public sealed partial class PeopleViewModel(
             foreach (var listed in people.All(folder))
             {
                 People.Add(new PersonRow(
+                    listed.Person.Id,
                     listed.Person.DisplayName,
                     listed.Person.IsMe,
                     Meetings(listed.Meetings),
                     new AsyncRelayCommand(() => guard.RunAsync(() => RenameAsync(listed.Person))),
-                    new AsyncRelayCommand(() => guard.RunAsync(() => DeleteAsync(folder, listed)))));
+                    // The microphone's voice is named after me, so me is renamed but never deleted.
+                    new AsyncRelayCommand(() => guard.RunAsync(() => DeleteAsync(folder, listed)), () => !listed.Person.IsMe)));
             }
         }
         catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))

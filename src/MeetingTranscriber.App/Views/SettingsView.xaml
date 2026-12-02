@@ -402,33 +402,56 @@
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
+                                    <!-- Name and its marks, then the meetings, then the actions: fixed columns, so nothing
+                                         moves from one row to the next. A person's tags go under the name. -->
                                     <DataTemplate x:DataType="vm:PersonRow">
-                                        <Border Style="{StaticResource Card}">
+                                        <Border Style="{StaticResource Card}" Padding="{StaticResource RowPadding}">
                                             <Grid ColumnSpacing="16">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="120" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
 
-                                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                                                    <TextBlock Style="{StaticResource SectionText}" Text="{x:Bind Name}" VerticalAlignment="Center" />
-                                                    <Border Style="{StaticResource Pill}" Visibility="{x:Bind IsMe}">
-                                                        <TextBlock x:Uid="People_Me" Style="{StaticResource BodyText}" VerticalAlignment="Center" />
-                                                    </Border>
-                                                    <TextBlock Style="{StaticResource DataText}" Text="{x:Bind Meetings}" VerticalAlignment="Center" />
+                                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource BodyText}" FontWeight="SemiBold" Text="{x:Bind Name}" VerticalAlignment="Center" />
+                                                    <TextBlock x:Uid="People_Me"
+                                                        Style="{StaticResource BodyText}"
+                                                        Foreground="{ThemeResource OliveBrush}"
+                                                        VerticalAlignment="Center"
+                                                        Visibility="{x:Bind IsMe}" />
                                                 </StackPanel>
 
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                    <Button x:Uid="People_Rename"
-                                                        AutomationProperties.AutomationId="PeopleRename"
-                                                        Style="{StaticResource RowButtonOnCard}"
-                                                        Command="{x:Bind Rename}" />
-                                                    <Button x:Uid="People_Delete"
-                                                        AutomationProperties.AutomationId="PeopleDelete"
-                                                        Style="{StaticResource RowButtonThatLosesSomething}"
-                                                        Visibility="{x:Bind CanBeDeleted}"
-                                                        Command="{x:Bind Delete}" />
-                                                </StackPanel>
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource DataText}"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Center"
+                                                    Text="{x:Bind Meetings}" />
+
+                                                <Button
+                                                    Grid.Column="2"
+                                                    Style="{StaticResource IconButton}"
+                                                    BorderThickness="0"
+                                                    AutomationProperties.Name="{x:Bind Actions}"
+                                                    AutomationProperties.AutomationId="{x:Bind ActionsId}"
+                                                    ToolTipService.ToolTip="{x:Bind Actions}">
+                                                    <FontIcon Glyph="&#xE712;" FontSize="{StaticResource BodySize}" />
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                            <MenuFlyoutItem x:Uid="People_Rename" Command="{x:Bind Rename}">
+                                                                <MenuFlyoutItem.Icon>
+                                                                    <FontIcon Glyph="&#xE8AC;" />
+                                                                </MenuFlyoutItem.Icon>
+                                                            </MenuFlyoutItem>
+                                                            <MenuFlyoutItem x:Uid="People_Delete" Command="{x:Bind Delete}">
+                                                                <MenuFlyoutItem.Icon>
+                                                                    <FontIcon Glyph="&#xE74D;" />
+                                                                </MenuFlyoutItem.Icon>
+                                                            </MenuFlyoutItem>
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                </Button>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

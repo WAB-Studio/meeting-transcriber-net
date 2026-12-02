@@ -714,7 +714,7 @@
   <data name="Node_WhatWasSaidAboutThis.Text" xml:space="preserve">
     <value>what was said about this</value>
   </data>
-  <data name="People_Delete.Content" xml:space="preserve">
+  <data name="People_Delete.Text" xml:space="preserve">
     <value>Delete</value>
   </data>
   <data name="People_DeleteThisPerson" xml:space="preserve">
@@ -732,8 +732,11 @@
   <data name="People_NobodyYet.Text" xml:space="preserve">
     <value>Nobody has been named yet. People are added from a meeting's speaker names.</value>
   </data>
-  <data name="People_Rename.Content" xml:space="preserve">
+  <data name="People_Rename.Text" xml:space="preserve">
     <value>Rename</value>
+  </data>
+  <data name="People_WhatToDoWith" xml:space="preserve">
+    <value>What to do with {0}</value>
   </data>
   <data name="Recorder_AnotherProgramCouldNotBeFollowed" xml:space="preserve">
     <value>{0} could not be followed; nothing changed.</value>
