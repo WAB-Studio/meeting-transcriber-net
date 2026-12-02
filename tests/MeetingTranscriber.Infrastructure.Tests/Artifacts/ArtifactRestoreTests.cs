@@ -74,7 +74,7 @@ public class ArtifactRestoreTests
         var refused = Should.Throw<ArtifactException>(
             () => ArtifactRestore.Restore(context, stranger, Later));
 
-        refused.Message.ShouldContain(stranger.FullName);
+        refused.Message.ShouldContain(CorpusFiles.Sha256Of(stranger));
         CorpusFiles.Locate(corpus.Root, response.RelativePath).Exists.ShouldBeFalse();
         ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem()
             .State.ShouldBe(ArtifactState.Missing);

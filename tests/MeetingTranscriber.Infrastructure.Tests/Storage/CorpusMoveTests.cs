@@ -16,8 +16,8 @@ public class CorpusMoveTests
     [Fact]
     public void A_moved_corpus_opens_with_every_file_whole()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         var meetings = FillIn(old, meetings: 2);
 
         var moved = Copy(old.Root, arrived.Root);
@@ -46,14 +46,14 @@ public class CorpusMoveTests
     [Fact]
     public void What_the_write_ahead_log_still_holds_is_moved_too()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
 
         using var held = old.OpenMigrated();
         var meeting = Meeting(held);
         held.SaveChanges();
 
-        File.Exists(old.DatabasePath + "-wal").ShouldBeTrue();
+        File.Exists(CorpusDatabase.PathIn(old.Root) + "-wal").ShouldBeTrue();
 
         Copy(old.Root, arrived.Root);
 
@@ -64,8 +64,8 @@ public class CorpusMoveTests
     [Fact]
     public void A_file_that_does_not_arrive_whole_undoes_the_move()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 2);
 
         string damaged;
@@ -88,8 +88,8 @@ public class CorpusMoveTests
     [Fact]
     public void A_copy_not_found_whole_is_never_recorded()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 1);
 
         string damaged;
@@ -115,8 +115,8 @@ public class CorpusMoveTests
     [Fact]
     public void A_file_the_corpus_records_and_the_folder_does_not_hold_undoes_the_move()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 1);
 
         string missing;
@@ -136,8 +136,8 @@ public class CorpusMoveTests
     [Fact]
     public void A_folder_with_something_in_it_is_refused()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 1);
         File.WriteAllText(Path.Combine(arrived.Root.FullName, "somebody's.txt"), "mine");
 
@@ -146,9 +146,23 @@ public class CorpusMoveTests
     }
 
     [Fact]
+    public void A_folder_an_uninstall_deletes_is_refused()
+    {
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        FillIn(old, meetings: 1);
+        var packageData = new DirectoryInfo(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Packages",
+            "not-made-" + Guid.NewGuid().ToString("n")));
+
+        Refusal(old.Root, packageData).ShouldBe(CorpusMoveRefusal.InsidePackageData);
+        packageData.Exists.ShouldBeFalse();
+    }
+
+    [Fact]
     public void A_folder_that_is_not_there_is_refused()
     {
-        using var old = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 1);
 
         Refusal(old.Root, new DirectoryInfo(Path.Combine(old.Root.FullName, "..", "not-made-" + Guid.NewGuid().ToString("n"))))
@@ -158,7 +172,7 @@ public class CorpusMoveTests
     [Fact]
     public void A_folder_inside_the_old_one_is_refused()
     {
-        using var old = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 1);
         var inside = old.Root.CreateSubdirectory("inside");
 
@@ -171,8 +185,8 @@ public class CorpusMoveTests
     [InlineData(JobState.Running)]
     public void Work_that_is_queued_or_running_refuses_the_move(JobState state)
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
 
         using (var context = old.OpenMigrated())
         {
@@ -196,8 +210,8 @@ public class CorpusMoveTests
     [Fact]
     public void Work_that_has_finished_does_not_refuse_the_move()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
 
         using (var context = old.OpenMigrated())
         {
@@ -216,8 +230,8 @@ public class CorpusMoveTests
     [Fact]
     public void A_recording_in_the_spool_refuses_the_move()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 1);
         Directory.CreateDirectory(Path.Combine(CorpusFiles.SpoolRootIn(old.Root).FullName, Guid.NewGuid().ToString()));
 
@@ -228,8 +242,8 @@ public class CorpusMoveTests
     [Fact]
     public void A_recording_being_thrown_away_does_not_refuse_the_move_and_is_not_carried()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 1);
         var leaving = Path.Combine(
             CorpusFiles.SpoolRootIn(old.Root).FullName,
@@ -247,8 +261,8 @@ public class CorpusMoveTests
     [Fact]
     public void A_write_that_never_finished_is_not_carried()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         var meetings = FillIn(old, meetings: 1);
         var leftover = CorpusFiles.Locate(
             old.Root, $"meetings/{meetings[0]}/transcript.md.f00d{CorpusFiles.UnfinishedSuffix}");
@@ -263,8 +277,8 @@ public class CorpusMoveTests
     [Fact]
     public void A_folder_that_could_not_be_recorded_is_left_empty()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 1);
 
         Should.Throw<IOException>(
@@ -279,8 +293,8 @@ public class CorpusMoveTests
     [Fact]
     public void A_file_that_cannot_be_read_leaves_the_new_folder_empty()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         var meetings = FillIn(old, meetings: 2);
 
         var held = CorpusFiles.Locate(old.Root, CorpusFiles.PathFor(meetings[1], "transcript.md"));
@@ -294,8 +308,8 @@ public class CorpusMoveTests
     [Fact]
     public void A_move_on_its_own_leaves_the_old_copy_whole()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 2);
         var before = Everything(old.Root);
 
@@ -307,8 +321,8 @@ public class CorpusMoveTests
     [Fact]
     public async Task Removing_the_old_copy_needs_the_new_one_whole()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 2);
         Copy(old.Root, arrived.Root);
 
@@ -333,8 +347,8 @@ public class CorpusMoveTests
     [Fact]
     public async Task Removing_the_old_copy_leaves_nothing_behind()
     {
-        using var old = new TemporaryCorpus();
-        using var arrived = new TemporaryCorpus();
+        using var old = new CorpusOutsideApplicationData("corpus-move");
+        using var arrived = new CorpusOutsideApplicationData("corpus-move");
         FillIn(old, meetings: 2);
         Copy(old.Root, arrived.Root);
 
@@ -350,7 +364,7 @@ public class CorpusMoveTests
         context.Meetings.Count().ShouldBe(2);
     }
 
-    private static List<Guid> FillIn(TemporaryCorpus corpus, int meetings)
+    private static List<Guid> FillIn(CorpusOutsideApplicationData corpus, int meetings)
     {
         using var context = corpus.OpenMigrated();
         var ids = new List<Guid>();

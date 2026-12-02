@@ -269,6 +269,12 @@ public class CorpusRebuildTests
         human.Assign(meeting, "ch1:speaker_0", ada);
         human.Correct("quati", "Coati", under: coati);
 
+        // Nothing in src marks an action any more, but corpora written before that still hold the rows.
+        Sql.Execute(context, $"""
+            INSERT INTO action_item_progress (extraction_run_id, ordinal, state, owner_person_id, updated_at)
+            VALUES ('{ExtractionRunId}', 0, 'done', '{ada.Id.ToString().ToUpperInvariant()}', '{When}');
+            """);
+
         Sql.Execute(context, $"UPDATE extraction_runs SET accepted_at = '{When}' WHERE id = '{ExtractionRunId}';");
         human.ShowSummary(meeting, Guid.Parse(ExtractionRunId));
 
