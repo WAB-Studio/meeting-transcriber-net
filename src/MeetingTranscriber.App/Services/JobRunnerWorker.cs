@@ -5,12 +5,12 @@ using Microsoft.Extensions.Hosting;
 
 namespace MeetingTranscriber.App.Services;
 
-// Runs queued jobs in the background: a transcription job is what sends audio to Deepgram and
+// Runs queued jobs, and the Nodex sync beside them, in the background: a transcription job is what sends audio to Deepgram and
 // spends credits. A job a restart found running waits for a person instead of being sent again.
 // The host runs it for as long as the application runs; opening or moving a corpus restarts or
 // pauses it in between.
 public sealed class JobRunnerWorker(
-    AppSession session, DeepgramTranscriptionService deepgram, IClaudeCodeService claudeCode, TimeProvider clock)
+    AppSession session, DeepgramTranscriptionService deepgram, IClaudeCodeService claudeCode, INodexService nodex, TimeProvider clock)
     : BackgroundService, IJobRunnerService
 {
     private CancellationToken _stopping = new(canceled: true);
@@ -31,7 +31,9 @@ public sealed class JobRunnerWorker(
         _pump = Task.Run(async () =>
         {
             StartupMaintenance.RunIn(folder);
-            await JobRunner.RunAsync(folder, clock, deepgram.Sending(), JobRunner.PollInterval, work.Token, claudeCode.Provider()).ConfigureAwait(false);
+            await Task.WhenAll(
+                JobRunner.RunAsync(folder, clock, deepgram.Sending(), JobRunner.PollInterval, work.Token, claudeCode.Provider()),
+                nodex.SyncAsync(folder, work.Token)).ConfigureAwait(false);
         });
     }
 

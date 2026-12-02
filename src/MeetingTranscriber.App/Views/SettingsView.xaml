@@ -65,6 +65,11 @@
                         <FontIcon Glyph="&#xE8BD;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Uid="Settings_Nodex" Tag="Nodex" AutomationProperties.AutomationId="SettingsNodex">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE70B;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem x:Uid="Settings_Storage" Tag="Storage" AutomationProperties.AutomationId="SettingsStorage">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE8B7;" />
@@ -268,6 +273,71 @@
                                             Command="{x:Bind ViewModel.Summaries.ChangeClaudeCodeCommand}" />
                                     </StackPanel>
                                 </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Nodex -->
+                        <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.ShowsNodex, Mode=OneWay}">
+                            <TextBlock x:Uid="Settings_NodexHeading" Style="{StaticResource SectionHeading}" />
+
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock x:Uid="Settings_NodexNotes" Style="{StaticResource CardHeading}" />
+                                    <TextBlock x:Uid="Settings_WhatGoesToNodex" Style="{StaticResource BodyText}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock x:Uid="Settings_NodexServer" Style="{StaticResource CardHeading}" />
+
+                                    <TextBox x:Uid="Settings_NodexUrl"
+                                        AutomationProperties.AutomationId="SettingsNodexUrl"
+                                        Text="{x:Bind ViewModel.Nodex.Url, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        Style="{StaticResource TypedField}" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PasswordBox x:Uid="Settings_NodexKey"
+                                            MinWidth="320"
+                                            AutomationProperties.AutomationId="SettingsNodexKey"
+                                            Password="{x:Bind ViewModel.Nodex.Key, Mode=TwoWay}"
+                                            Style="{StaticResource TypedSecret}" />
+                                        <Button x:Uid="Settings_SaveNodex"
+                                            VerticalAlignment="Bottom"
+                                            AutomationProperties.AutomationId="SettingsSaveNodex"
+                                            Style="{StaticResource ButtonBesideAField}"
+                                            Command="{x:Bind ViewModel.Nodex.KeepCommand}" />
+                                    </StackPanel>
+
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            Text="{x:Bind ViewModel.Nodex.AccountState, Mode=OneWay}"
+                                            Style="{StaticResource CardHeading}" />
+                                        <Button x:Uid="Settings_RemoveNodex"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.AutomationId="SettingsRemoveNodex"
+                                            Style="{StaticResource TheKeysRemovePress}"
+                                            Command="{x:Bind ViewModel.Nodex.RemoveCommand}"
+                                            Visibility="{x:Bind ViewModel.Nodex.AccountMayBeRemoved, Mode=OneWay}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}" Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Nodex.SyncState), Mode=OneWay}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock x:Uid="Settings_NodexSync" Style="{StaticResource CardHeading}" />
+                                    <TextBlock
+                                        Text="{x:Bind ViewModel.Nodex.SyncState, Mode=OneWay}"
+                                        Style="{StaticResource BodyText}"
+                                        TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Text="{x:Bind ViewModel.Nodex.LastError, Mode=OneWay}"
+                                        Style="{StaticResource CardHeading}"
+                                        TextWrapping="Wrap"
+                                        IsTextSelectionEnabled="True"
+                                        Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Nodex.LastError), Mode=OneWay}" />
+                                </StackPanel>
                             </Border>
                         </StackPanel>
 

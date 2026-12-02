@@ -8,6 +8,7 @@ public enum SettingsSection
     General,
     Deepgram,
     Summaries,
+    Nodex,
     Storage,
     People,
 }
@@ -18,6 +19,7 @@ public sealed partial class SettingsViewModel(
     GeneralSettingsViewModel general,
     DeepgramSettingsViewModel deepgram,
     SummarySettingsViewModel summaries,
+    NodexSettingsViewModel nodex,
     StorageSettingsViewModel storage,
     PeopleViewModel people,
     INavigationService navigation) : ObservableObject, INavigationAware
@@ -27,6 +29,8 @@ public sealed partial class SettingsViewModel(
     public DeepgramSettingsViewModel Deepgram { get; } = deepgram;
 
     public SummarySettingsViewModel Summaries { get; } = summaries;
+
+    public NodexSettingsViewModel Nodex { get; } = nodex;
 
     public StorageSettingsViewModel Storage { get; } = storage;
 
@@ -40,16 +44,18 @@ public sealed partial class SettingsViewModel(
 
     public bool ShowsSummaries => IsWhole && Section is SettingsSection.Summaries;
 
+    public bool ShowsNodex => IsWhole && Section is SettingsSection.Nodex;
+
     public bool ShowsStorage => IsWhole && Section is SettingsSection.Storage;
 
     public bool ShowsPeople => IsWhole && Section is SettingsSection.People;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsWhole), nameof(ShowsGeneral), nameof(ShowsDeepgram), nameof(ShowsSummaries), nameof(ShowsStorage), nameof(ShowsPeople))]
+    [NotifyPropertyChangedFor(nameof(IsWhole), nameof(ShowsGeneral), nameof(ShowsDeepgram), nameof(ShowsSummaries), nameof(ShowsNodex), nameof(ShowsStorage), nameof(ShowsPeople))]
     public partial bool IsFirstStep { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsGeneral), nameof(ShowsDeepgram), nameof(ShowsSummaries), nameof(ShowsStorage), nameof(ShowsPeople))]
+    [NotifyPropertyChangedFor(nameof(ShowsGeneral), nameof(ShowsDeepgram), nameof(ShowsSummaries), nameof(ShowsNodex), nameof(ShowsStorage), nameof(ShowsPeople))]
     public partial SettingsSection Section { get; set; }
 
     public void OnNavigatedTo(object? parameter)
@@ -58,6 +64,7 @@ public sealed partial class SettingsViewModel(
         General.Open();
         Deepgram.Open();
         Summaries.Open();
+        Nodex.Open();
         Storage.Open();
         People.Refresh();
     }
@@ -70,6 +77,7 @@ public sealed partial class SettingsViewModel(
         Summaries.Close();
         Storage.CancelMove();
         Deepgram.Close();
+        Nodex.Close();
     }
 
     [RelayCommand]
