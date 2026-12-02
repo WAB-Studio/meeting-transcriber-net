@@ -75,7 +75,7 @@
                     Text="{x:Bind ViewModel.NoAudio, Mode=OneWay}"
                     Visibility="{x:Bind helpers:Ui.Shown(ViewModel.NoAudio), Mode=OneWay}" />
 
-                <ScrollViewer Grid.Row="1">
+                <ScrollViewer Grid.Row="1" ViewChanged="OnScrolled">
                     <ItemsControl ItemsSource="{x:Bind ViewModel.Voices}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

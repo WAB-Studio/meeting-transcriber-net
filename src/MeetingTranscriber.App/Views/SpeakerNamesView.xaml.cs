@@ -15,4 +15,6 @@ public sealed partial class SpeakerNamesView : Page
     public SpeakerNamesViewModel ViewModel { get; }
 
     public static Thickness Edge(bool unnamed) => new(unnamed ? 1.5 : 0);
+
+    private void OnScrolled(object sender, ScrollViewerViewChangedEventArgs e) => CorrectionPill.Dismiss();
 }

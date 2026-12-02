@@ -113,13 +113,6 @@ public static class CorrectionPill
             _open = popup;
         };
 
-        words.EffectiveViewportChanged += (_, _) =>
-        {
-            if (held is not null)
-            {
-                Hide();
-            }
-        };
         words.Unloaded += (_, _) => Hide();
     }
 }

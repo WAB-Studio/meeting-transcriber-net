@@ -145,7 +145,7 @@
                 <ColumnDefinition Width="320" />
             </Grid.ColumnDefinitions>
 
-            <ScrollViewer Grid.Column="0">
+            <ScrollView Grid.Column="0" VerticalAnchorRatio="0" ViewChanged="OnTranscriptScrolled">
                 <StackPanel Spacing="12">
                     <Border Style="{StaticResource TheAbstract}" Visibility="{x:Bind ViewModel.HasAbstract, Mode=OneWay}">
                         <StackPanel Spacing="10">
@@ -247,7 +247,7 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-            </ScrollViewer>
+            </ScrollView>
 
             <ScrollViewer Grid.Column="1">
                 <StackPanel Spacing="12">
