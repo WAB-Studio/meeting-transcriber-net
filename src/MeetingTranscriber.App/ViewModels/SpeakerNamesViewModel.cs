@@ -77,6 +77,8 @@ public sealed partial class VoiceCard : ObservableObject
 
     public string Label { get; }
 
+    public string PickerId => $"voice-{Label}";
+
     public bool IsTheMicrophonesOwn { get; }
 
     public bool IsSettled { get; }
@@ -233,7 +235,7 @@ public sealed partial class SpeakerNamesViewModel(
         string[] choices =
         [
             "Common_NoneOfThese".GetLocalized(),
-            .. heard.Everybody.Select(person => person.DisplayName),
+            .. heard.Everybody.Select(DisplayFormatter.Offered),
             "Common_NameANewOne".GetLocalized(),
         ];
 

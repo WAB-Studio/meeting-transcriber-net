@@ -45,7 +45,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Button Style="{StaticResource TheRowItself}" Command="{x:Bind Open}" AutomationProperties.Name="{x:Bind Title}">
+                    <Button Style="{StaticResource TheRowItself}" Command="{x:Bind Open}" AutomationProperties.Name="{x:Bind Title}" AutomationProperties.AutomationId="{x:Bind OpenId}">
                         <Grid>
                             <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingName}" Visibility="{x:Bind IsNamed}" />
                             <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingUnnamed}" Visibility="{x:Bind IsUnnamed}" />
@@ -108,7 +108,7 @@
         <DataTemplate x:Key="FoundTemplate" x:DataType="vm:FoundRow">
             <Border Style="{StaticResource Card}" Padding="{StaticResource RowPadding}">
                 <StackPanel Spacing="4">
-                    <Button Style="{StaticResource TheRowItself}" Command="{x:Bind Open}" AutomationProperties.Name="{x:Bind Title}">
+                    <Button Style="{StaticResource TheRowItself}" Command="{x:Bind Open}" AutomationProperties.Name="{x:Bind Title}" AutomationProperties.AutomationId="{x:Bind OpenId}">
                         <Grid>
                             <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingName}" Visibility="{x:Bind IsNamed}" />
                             <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingUnnamed}" Visibility="{x:Bind IsUnnamed}" />

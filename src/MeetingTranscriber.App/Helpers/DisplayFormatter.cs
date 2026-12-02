@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.App.Helpers;
@@ -27,6 +28,10 @@ internal static class DisplayFormatter
         length.ToTimeSpan().ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture);
 
     public static string Between(Duration from, Duration to) => $"{Long(from)} – {Long(to)}";
+
+    // How a person is offered in a picker: the one the microphone belongs to is marked as me.
+    public static string Offered(Person person) =>
+        person.IsMe ? "Common_PersonIsMe".GetLocalized(person.DisplayName) : person.DisplayName;
 
     public static string Which(Meeting meeting) =>
         string.IsNullOrWhiteSpace(meeting.Title) ? At(meeting.StartedAt) : Beside(meeting.Title, At(meeting.StartedAt));

@@ -151,6 +151,7 @@
                                                 Style="{StaticResource Picker}"
                                                 VerticalAlignment="Top"
                                                 AutomationProperties.Name="{x:Bind Handle}"
+                                                AutomationProperties.AutomationId="{x:Bind PickerId}"
                                                 ItemsSource="{x:Bind Choices}"
                                                 SelectedIndex="{x:Bind Chosen, Mode=TwoWay}" />
                                             <Button x:Uid="SpeakerNames_CorrectThisName"

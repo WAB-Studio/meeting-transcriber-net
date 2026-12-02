@@ -267,6 +267,9 @@
   <data name="Common_OneMeeting" xml:space="preserve">
     <value>1 reunión</value>
   </data>
+  <data name="Common_PersonIsMe" xml:space="preserve">
+    <value>{0} (yo)</value>
+  </data>
   <data name="Common_Pause" xml:space="preserve">
     <value>Pausar</value>
   </data>

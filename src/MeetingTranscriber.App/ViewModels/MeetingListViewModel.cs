@@ -42,6 +42,8 @@ public sealed record MeetingRow(
     public bool IsPlain => !IsRunning && !IsStopped;
 
     public bool CanLeave => Leave is not null;
+
+    public string OpenId => $"meeting-{Id}";
 }
 
 public sealed record WaitingRow(
@@ -68,6 +70,8 @@ public sealed record WaitingRow(
 public sealed record FoundRow(string Title, bool IsNamed, string When, string Band, IRelayCommand Open, Guid Id)
 {
     public bool IsUnnamed => !IsNamed;
+
+    public string OpenId => $"found-{Id}";
 }
 
 public sealed partial class MeetingListViewModel : ObservableObject, INavigationAware

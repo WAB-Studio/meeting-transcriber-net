@@ -139,8 +139,8 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
                 Suggestions.Add(new PersonSuggestion(
                     possible.Person.Id,
                     organization is null
-                        ? possible.Person.DisplayName
-                        : "Classify_SomebodyAndWhereTheyBelong".GetLocalized(possible.Person.DisplayName, organization.Name)));
+                        ? DisplayFormatter.Offered(possible.Person)
+                        : "Classify_SomebodyAndWhereTheyBelong".GetLocalized(DisplayFormatter.Offered(possible.Person), organization.Name)));
             }
         }
 
