@@ -213,6 +213,39 @@ public class PersonDirectoryTests
         reading.Utterances.Any(turn => turn.MeetingId == meeting).ShouldBeFalse();
     }
 
+    [Fact]
+    public void Deleting_somebody_takes_their_name_off_every_transcript_and_never_deletes_me()
+    {
+        using var corpus = new TemporaryCorpus();
+        var meeting = ARenderedVoiceMeeting.RenderedIn(corpus, When, out var label);
+        Person somebody;
+        Person me;
+
+        using (var context = corpus.OpenMigrated())
+        {
+            var human = new TestCorpusEditor(context, When);
+            somebody = human.Add("Renata");
+            human.Assign(meeting, label, somebody);
+            me = new PersonRepository(context, TimeProvider.System).SetMe("Yo");
+        }
+
+        Rerenderer.Each(corpus.Root, [meeting], When).NotRendered.ShouldBeEmpty();
+
+        using (var context = corpus.OpenMigrated())
+        {
+            Transcript(context, corpus.Root, meeting).ShouldContain("## Renata");
+        }
+
+        var directory = new PersonDirectory(TimeProvider.System);
+        Should.Throw<InvalidOperationException>(() => directory.Delete(corpus.Root, me));
+        directory.Delete(corpus.Root, somebody).ShouldBeTrue();
+
+        using var reading = corpus.OpenMigrated();
+        reading.People.Select(row => row.Id).ShouldBe([me.Id]);
+        reading.SpeakerAssignments.Any(row => row.PersonId == somebody.Id).ShouldBeFalse();
+        Transcript(reading, corpus.Root, meeting).ShouldNotContain("Renata");
+    }
+
     private static string Transcript(CorpusDbContext context, DirectoryInfo root, Guid meeting)
     {
         var transcript = context.Artifacts.Single(

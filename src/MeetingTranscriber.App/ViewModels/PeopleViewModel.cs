@@ -1,0 +1,104 @@
+using System.Collections.ObjectModel;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+using MeetingTranscriber.Domain.Meetings.People;
+using MeetingTranscriber.Processing.Rendering;
+using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Editing;
+
+namespace MeetingTranscriber.App.ViewModels;
+
+public sealed record PersonRow(string Name, bool IsMe, string Meetings, IAsyncRelayCommand Rename, IAsyncRelayCommand Delete)
+{
+    public bool CanBeDeleted => !IsMe;
+}
+
+public sealed partial class PeopleViewModel(AppSession session, IPersonDirectory people, IDialogService dialogs, CommandGuard guard)
+    : ObservableObject, INavigationAware
+{
+    private static readonly PersonLookupContext Nowhere = new(Guid.Empty, [], [], new HashSet<Guid>());
+
+    public ObservableCollection<PersonRow> People { get; } = [];
+
+    [ObservableProperty]
+    public partial string? Status { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsEmpty { get; private set; }
+
+    public void OnNavigatedTo(object? parameter)
+    {
+        Status = null;
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        People.Clear();
+
+        if (session.Corpus?.Folder is not { } folder)
+        {
+            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
+            return;
+        }
+
+        try
+        {
+            foreach (var listed in people.All(folder))
+            {
+                People.Add(new PersonRow(
+                    listed.Person.DisplayName,
+                    listed.Person.IsMe,
+                    Meetings(listed.Meetings),
+                    new AsyncRelayCommand(() => guard.RunAsync(() => RenameAsync(listed.Person))),
+                    new AsyncRelayCommand(() => guard.RunAsync(() => DeleteAsync(folder, listed)))));
+            }
+        }
+        catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
+        {
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
+        }
+
+        IsEmpty = People.Count == 0;
+    }
+
+    private async Task RenameAsync(Person person)
+    {
+        await dialogs.AskWhoAsync(Nowhere, [], person);
+        Refresh();
+    }
+
+    private async Task DeleteAsync(DirectoryInfo folder, ListedPerson listed)
+    {
+        var name = listed.Person.DisplayName;
+
+        if (!await dialogs.ConfirmAsync(
+            "People_DeleteThisPerson".GetLocalized(name),
+            "People_DeletingRewrites".GetLocalized(Meetings(listed.Meetings)),
+            "Meeting_Delete".GetLocalized(),
+            "Common_Cancel".GetLocalized()))
+        {
+            return;
+        }
+
+        try
+        {
+            Status = await Task.Run(() => people.Delete(folder, listed.Person)) ? null : "Common_ThatIsNoLongerHowItWas".GetLocalized(name);
+        }
+        catch (RenderException unrendered)
+        {
+            Status = "People_DeletedButStillNamedIn".GetLocalized(name, Meetings(unrendered.Meetings.Count));
+        }
+        catch (Exception refused) when (ScreenFailures.Reportable(refused))
+        {
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+        }
+
+        Refresh();
+    }
+
+    private static string Meetings(int count) =>
+        count == 1 ? "Common_OneMeeting".GetLocalized() : "Common_MeetingsCounted".GetLocalized(count);
+}

@@ -15,6 +15,7 @@ public sealed class NavigationService : INavigationService
         [typeof(SpeakerNamesViewModel)] = typeof(SpeakerNamesView),
         [typeof(CorrectionsViewModel)] = typeof(CorrectionsView),
         [typeof(SettingsViewModel)] = typeof(SettingsView),
+        [typeof(PeopleViewModel)] = typeof(PeopleView),
     };
 
     private Frame? _frame;

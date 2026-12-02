@@ -82,16 +82,24 @@
         <Grid Grid.Row="4" ColumnSpacing="8" Margin="6,0,6,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <Button x:Uid="Shell_Settings"
                 Grid.Column="0"
+                AutomationProperties.AutomationId="ShellSettings"
                 Style="{StaticResource ButtonAtTheMargin}"
                 Visibility="{x:Bind ViewModel.IsOnTheList, Mode=OneWay}"
                 Command="{x:Bind ViewModel.OpenSettingsCommand}" />
-            <TextBlock
+            <Button x:Uid="Shell_People"
                 Grid.Column="1"
+                AutomationProperties.AutomationId="ShellPeople"
+                Style="{StaticResource ButtonAtTheMargin}"
+                Visibility="{x:Bind ViewModel.IsOnTheList, Mode=OneWay}"
+                Command="{x:Bind ViewModel.OpenPeopleCommand}" />
+            <TextBlock
+                Grid.Column="2"
                 Text="{x:Bind ViewModel.Status, Mode=OneWay}"
                 VerticalAlignment="Center"
                 Style="{StaticResource BodyText}"

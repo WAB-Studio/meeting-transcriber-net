@@ -717,6 +717,30 @@
   <data name="Node_WhatWasSaidAboutThis.Text" xml:space="preserve">
     <value>lo que se dijo de esto</value>
   </data>
+  <data name="People_Delete.Content" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="People_DeleteThisPerson" xml:space="preserve">
+    <value>¿Borrar a {0}?</value>
+  </data>
+  <data name="People_DeletedButStillNamedIn" xml:space="preserve">
+    <value>{0} se ha borrado, pero las transcripciones de {1} no se han podido volver a escribir y aún muestran el nombre.</value>
+  </data>
+  <data name="People_DeletingRewrites" xml:space="preserve">
+    <value>Las transcripciones de {0} se vuelven a escribir sin este nombre y esas voces quedan sin nombre. No se puede deshacer.</value>
+  </data>
+  <data name="People_Me.Text" xml:space="preserve">
+    <value>yo</value>
+  </data>
+  <data name="People_NobodyYet.Text" xml:space="preserve">
+    <value>Aún no se ha nombrado a nadie. Las personas se añaden desde los nombres de los hablantes de una reunión.</value>
+  </data>
+  <data name="People_People.Text" xml:space="preserve">
+    <value>Personas</value>
+  </data>
+  <data name="People_Rename.Content" xml:space="preserve">
+    <value>Renombrar</value>
+  </data>
   <data name="Recorder_AnotherProgramCouldNotBeFollowed" xml:space="preserve">
     <value>No se pudo seguir a {0}; todo sigue como estaba.</value>
   </data>
@@ -1163,6 +1187,9 @@
   </data>
   <data name="Shell_Back.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Volver</value>
+  </data>
+  <data name="Shell_People.Content" xml:space="preserve">
+    <value>Personas</value>
   </data>
   <data name="Shell_Settings.Content" xml:space="preserve">
     <value>Configuración</value>

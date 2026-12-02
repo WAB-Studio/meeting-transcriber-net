@@ -77,6 +77,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void OpenSettings() => _navigation.NavigateTo<SettingsViewModel>();
 
+    [RelayCommand]
+    private void OpenPeople() => _navigation.NavigateTo<PeopleViewModel>();
+
     private void OnNavigated(object? sender, Type current)
     {
         IsOnTheList = current == typeof(MeetingListViewModel);

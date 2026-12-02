@@ -717,6 +717,30 @@
   <data name="Node_WhatWasSaidAboutThis.Text" xml:space="preserve">
     <value>what was said about this</value>
   </data>
+  <data name="People_Delete.Content" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="People_DeleteThisPerson" xml:space="preserve">
+    <value>Delete {0}?</value>
+  </data>
+  <data name="People_DeletedButStillNamedIn" xml:space="preserve">
+    <value>{0} was deleted, but the transcripts of {1} could not be written again and still show the name.</value>
+  </data>
+  <data name="People_DeletingRewrites" xml:space="preserve">
+    <value>The transcripts of {0} are written again without this name, and those voices go back to unnamed. This cannot be undone.</value>
+  </data>
+  <data name="People_Me.Text" xml:space="preserve">
+    <value>me</value>
+  </data>
+  <data name="People_NobodyYet.Text" xml:space="preserve">
+    <value>Nobody has been named yet. People are added from a meeting's speaker names.</value>
+  </data>
+  <data name="People_People.Text" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="People_Rename.Content" xml:space="preserve">
+    <value>Rename</value>
+  </data>
   <data name="Recorder_AnotherProgramCouldNotBeFollowed" xml:space="preserve">
     <value>{0} could not be followed; nothing changed.</value>
   </data>
@@ -1163,6 +1187,9 @@
   </data>
   <data name="Shell_Back.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Back</value>
+  </data>
+  <data name="Shell_People.Content" xml:space="preserve">
+    <value>People</value>
   </data>
   <data name="Shell_Settings.Content" xml:space="preserve">
     <value>Settings</value>
