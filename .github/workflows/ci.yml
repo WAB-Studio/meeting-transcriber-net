@@ -39,8 +39,10 @@ jobs:
       - name: Whitespace
         run: dotnet format whitespace --folder --verify-no-changes
 
+      # Release: the CPU-bound audio tests (two hours of timeline drift) run several times faster
+      # optimised than in Debug.
       - name: Build
-        run: dotnet build MeetingTranscriber.slnx --no-restore -warnaserror
+        run: dotnet build MeetingTranscriber.slnx --no-restore -c Release -warnaserror
 
       # Defender scanning the thousands of small databases the tests create under %TEMP% is what
       # makes the suite slow on a runner. Needs elevation, so a refusal only costs time.
@@ -50,4 +52,4 @@ jobs:
         run: Add-MpPreference -ExclusionPath ([IO.Path]::GetTempPath())
 
       - name: Test
-        run: dotnet test MeetingTranscriber.slnx --no-build
+        run: dotnet test MeetingTranscriber.slnx --no-build -c Release
