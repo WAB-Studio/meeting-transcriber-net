@@ -15,13 +15,13 @@ internal sealed class FakeDeepgram : HttpMessageHandler
     internal byte[] Sent { get; private set; } = [];
 
     internal static FakeDeepgram Answering(string fixture) => Serving(
-        () => new Arriving(File.OpenRead(DeepgramFixtures.PathOf(fixture)), HowItEnds.Whole));
+        () => new Arriving(File.OpenRead(DeepgramFixtures.PathOf(fixture)), HowItEnds.Whole, () => { }));
 
     internal static FakeDeepgram AnsweringPartOf(string fixture, int bytes) => Serving(
-        () => new Arriving(new MemoryStream(FirstOf(fixture, bytes)), HowItEnds.Truncated));
+        () => new Arriving(new MemoryStream(FirstOf(fixture, bytes)), HowItEnds.Truncated, () => { }));
 
-    internal static FakeDeepgram AnsweringAndGoingQuiet(string fixture, int bytes) => Serving(
-        () => new Arriving(new MemoryStream(FirstOf(fixture, bytes)), HowItEnds.Quiet));
+    internal static FakeDeepgram AnsweringAndGoingQuiet(string fixture, int bytes, Action wentQuiet) => Serving(
+        () => new Arriving(new MemoryStream(FirstOf(fixture, bytes)), HowItEnds.Quiet, wentQuiet));
 
     internal static FakeDeepgram AnsweringWith(HttpStatusCode status, string body) => new(
         (_, _) => Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body) }));
@@ -78,7 +78,7 @@ internal sealed class FakeDeepgram : HttpMessageHandler
         Quiet,
     }
 
-    private sealed class Arriving(Stream behind, HowItEnds ends) : Stream
+    private sealed class Arriving(Stream behind, HowItEnds ends, Action wentQuiet) : Stream
     {
         public override bool CanRead => true;
 
@@ -115,6 +115,7 @@ internal sealed class FakeDeepgram : HttpMessageHandler
                 return Ended();
             }
 
+            wentQuiet();
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
             throw new UnreachableException();
         }

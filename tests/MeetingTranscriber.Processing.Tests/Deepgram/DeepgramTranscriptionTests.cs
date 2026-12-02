@@ -259,9 +259,9 @@ public sealed class DeepgramTranscriptionTests : IDisposable
     [Fact]
     public async Task A_body_that_goes_quiet_ends_when_the_caller_says_so()
     {
-        using var fake = FakeDeepgram.AnsweringAndGoingQuiet(DeepgramFixtures.TwoChannelShort, 4096);
+        using var giveUp = new CancellationTokenSource();
+        using var fake = FakeDeepgram.AnsweringAndGoingQuiet(DeepgramFixtures.TwoChannelShort, 4096, giveUp.Cancel);
         using var written = new MemoryStream();
-        using var giveUp = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
 
         var stopped = await Should.ThrowAsync<OperationCanceledException>(
             () => SendAsync(fake, SourceProfile.Multichannel, written, giveUp.Token));
