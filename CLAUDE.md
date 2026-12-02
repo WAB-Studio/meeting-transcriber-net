@@ -7,6 +7,14 @@ with Deepgram and keeps them as a local SQLite + files corpus.
 
 `dotnet build MeetingTranscriber.slnx`
 
+## Branches and releases
+
+- `develop` is development, `main` is production. Work happens on a branch off `develop` and goes
+  back through a PR into `develop`; CI (`.github/workflows/ci.yml`) builds and tests every PR.
+- Never push to `main`. A release is a PR `develop` → `main`, made only through the `release`
+  skill (`.claude/skills/release/SKILL.md`), which bumps the package version, merges, and publishes
+  the signed MSIX and its `.appinstaller` on this machine.
+
 ## Projects
 
 | Project | Holds |
