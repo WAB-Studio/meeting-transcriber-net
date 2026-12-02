@@ -15,6 +15,8 @@
     <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">true</PublishReadyToRun>
     <!-- EF Core and SQLitePCLRaw resolve types by reflection the trimmer cannot see. -->
     <PublishTrimmed>false</PublishTrimmed>
+    <!-- CsWinRT1032 is about trimming and AOT, neither of which this app uses. -->
+    <NoWarn>$(NoWarn);CsWinRT1032</NoWarn>
     <AppxBundle>Never</AppxBundle>
     <UapAppxPackageBuildMode>SideloadOnly</UapAppxPackageBuildMode>
   </PropertyGroup>
