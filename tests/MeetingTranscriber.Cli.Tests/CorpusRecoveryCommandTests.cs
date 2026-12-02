@@ -1,12 +1,12 @@
 ﻿using MeetingTranscriber.Audio;
-using MeetingTranscriber.Recording.Recorder;
-using MeetingTranscriber.Audio.Spool;
-using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Files;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Recorder;
 
 namespace MeetingTranscriber.Cli.Tests;
 

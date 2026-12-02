@@ -1,9 +1,9 @@
 ﻿using System.Buffers.Binary;
 
-using MeetingTranscriber.Audio.Spool;
-using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Audio.Files;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;

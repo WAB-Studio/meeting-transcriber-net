@@ -1,8 +1,9 @@
 
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
 using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.People;
+
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 namespace MeetingTranscriber.App.Services;
 

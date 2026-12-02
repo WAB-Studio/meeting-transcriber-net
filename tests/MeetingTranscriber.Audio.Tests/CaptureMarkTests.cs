@@ -1,6 +1,6 @@
 ﻿using MeetingTranscriber.Audio.Capture;
-using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Audio.Devices;
+using MeetingTranscriber.Audio.Spool;
 
 namespace MeetingTranscriber.Audio.Tests;
 

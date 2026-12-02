@@ -1,5 +1,5 @@
-using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Processing.Deepgram;
 using MeetingTranscriber.Testing;
 

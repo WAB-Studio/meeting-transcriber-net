@@ -1,7 +1,8 @@
 
+using MeetingTranscriber.Domain.Meetings.Settings;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using MeetingTranscriber.Domain.Meetings.Settings;
 
 namespace MeetingTranscriber.Infrastructure.Storage.Configurations;
 

@@ -1,5 +1,5 @@
-using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Audio.Tests;
 

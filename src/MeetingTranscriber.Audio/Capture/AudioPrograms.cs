@@ -1,9 +1,10 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
+using MeetingTranscriber.Audio.Devices;
+
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
-using MeetingTranscriber.Audio.Devices;
 
 namespace MeetingTranscriber.Audio.Capture;
 
