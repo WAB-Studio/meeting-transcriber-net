@@ -27,8 +27,16 @@ public sealed class NodexMcpNotes(NodexAccount account, HttpClient http) : INode
             arguments["baseVersion"] = version;
         }
 
+        return await CallAsync("write_note", arguments, stopping).ConfigureAwait(false);
+    }
+
+    public Task<NoteWritten> RenameAsync(string noteId, string title, JsonElement baseVersion, CancellationToken stopping) =>
+        CallAsync("rename_note", new Dictionary<string, object?> { ["note"] = noteId, ["title"] = title, ["baseVersion"] = baseVersion }, stopping);
+
+    private async Task<NoteWritten> CallAsync(string tool, Dictionary<string, object?> arguments, CancellationToken stopping)
+    {
         await using var client = await ConnectAsync(stopping).ConfigureAwait(false);
-        var answer = Read(await client.CallToolAsync("write_note", arguments, cancellationToken: stopping).ConfigureAwait(false));
+        var answer = Read(await client.CallToolAsync(tool, arguments, cancellationToken: stopping).ConfigureAwait(false));
 
         if (!answer.IsError)
         {

@@ -121,6 +121,7 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
         context.SaveChanges();
 
         MeetingManifest.Write(context, meeting.Id, now);
+        NodexOutbox.Requeue(context, [meeting.Id], now);
 
         edit.Commit();
     }

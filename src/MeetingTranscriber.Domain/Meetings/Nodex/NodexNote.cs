@@ -7,7 +7,6 @@ public class NodexNote
 {
     public Guid MeetingId { get; set; }
 
-    // Fixed when the note is created: Nodex cannot rename a note.
     public string? Title { get; set; }
 
     public string? NoteId { get; set; }

@@ -23,7 +23,7 @@ public sealed class NodexSyncTests
             MeetingRows.Add(context, new NodexNote
             {
                 MeetingId = meeting,
-                Title = "2026-09-25 Campaña",
+                Title = "2026-09-25 Campaña lanzamiento",
                 NoteId = "n1",
                 Version = "1",
                 PendingSince = When,
@@ -40,13 +40,48 @@ public sealed class NodexSyncTests
         nodex.Writes.Select(write => write.BaseVersion).ShouldBe(["1", "2"]);
         nodex.Writes[1].Body.ShouldBe(nodex.Writes[0].Body);
         nodex.Writes[1].Body.ShouldContain($"meeting_id: {meeting}");
-        nodex.Writes[1].Title.ShouldBe("2026-09-25 Campaña");
+        nodex.Writes[1].Title.ShouldBe("2026-09-25 Campaña lanzamiento");
 
         using var reopened = corpus.Open();
         var note = reopened.NodexNotes.Single();
         note.Version.ShouldBe("3");
         note.PendingSince.ShouldBeNull();
         note.LastError.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_renamed_meeting_renames_its_note_and_writes_the_body_over_the_renamed_version()
+    {
+        using var corpus = new TemporaryCorpus();
+        var meeting = Summarised(corpus);
+        using (var context = corpus.Open())
+        {
+            MeetingRows.Add(context, new NodexNote
+            {
+                MeetingId = meeting,
+                Title = "2026-09-25 Reunión",
+                NoteId = "n1",
+                Version = "4",
+                PendingSince = When,
+            });
+        }
+
+        var nodex = new FakeNodex(
+            () => new NoteWritten.Saved("n1", Json("5")),
+            () => new NoteWritten.Saved("n1", Json("6")));
+
+        (await NodexSync.SyncDueAsync(corpus.Root, nodex, new FrozenClock(When), TimeZoneInfo.Utc, TestContext.Current.CancellationToken))
+            .ShouldBe(new NodexPass(1, KeyRefused: false));
+
+        nodex.Renames.ShouldBe([("n1", "2026-09-25 Campaña lanzamiento", "4")]);
+        nodex.Writes.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            write => write.Title.ShouldBe("2026-09-25 Campaña lanzamiento"),
+            write => write.BaseVersion.ShouldBe("5"));
+
+        using var reopened = corpus.Open();
+        var note = reopened.NodexNotes.Single();
+        note.Title.ShouldBe("2026-09-25 Campaña lanzamiento");
+        note.Version.ShouldBe("6");
     }
 
     [Fact]
@@ -103,9 +138,17 @@ public sealed class NodexSyncTests
 
         public List<(string Title, string Body, string? BaseVersion)> Writes { get; } = [];
 
+        public List<(string NoteId, string Title, string BaseVersion)> Renames { get; } = [];
+
         public Task<NoteWritten> WriteAsync(string title, string body, string? folder, JsonElement? baseVersion, CancellationToken stopping)
         {
             Writes.Add((title, body, baseVersion?.GetRawText()));
+            return Task.FromResult(_answers.Dequeue()());
+        }
+
+        public Task<NoteWritten> RenameAsync(string noteId, string title, JsonElement baseVersion, CancellationToken stopping)
+        {
+            Renames.Add((noteId, title, baseVersion.GetRawText()));
             return Task.FromResult(_answers.Dequeue()());
         }
     }

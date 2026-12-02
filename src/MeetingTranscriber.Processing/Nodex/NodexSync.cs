@@ -120,7 +120,7 @@ public static class NodexSync
 
         return note.NoteId is null
             ? await CreateAsync(notes, content, stopping).ConfigureAwait(false)
-            : await ReplaceAsync(notes, note, content, stopping).ConfigureAwait(false);
+            : await ReplaceAsync(root, notes, note, content, stopping).ConfigureAwait(false);
     }
 
     private static async Task<Wrote> CreateAsync(INodexNotes notes, NodexNoteContent content, CancellationToken stopping)
@@ -142,22 +142,39 @@ public static class NodexSync
         throw new InvalidOperationException("Every title offered for the note is already taken in Nodex.");
     }
 
-    private static async Task<Wrote> ReplaceAsync(INodexNotes notes, NodexNote note, NodexNoteContent content, CancellationToken stopping)
+    private static async Task<Wrote> ReplaceAsync(
+        DirectoryInfo root, INodexNotes notes, NodexNote note, NodexNoteContent content, CancellationToken stopping)
     {
-        var title = note.Title!;
-        var body = content.Body(title);
         var version = JsonDocument.Parse(note.Version!).RootElement.Clone();
 
-        for (var conflicts = 0; conflicts <= MostConflicts; conflicts++)
+        // The meeting was renamed: the note follows under the first title Nodex takes, as at creation.
+        var title = content.Titles().Contains(note.Title!) ? note.Title : null;
+        var offered = new Queue<string>(content.Titles());
+
+        for (var conflicts = 0; conflicts <= MostConflicts;)
         {
-            switch (await notes.WriteAsync(title, body, content.Folder, version, stopping).ConfigureAwait(false))
+            var written = title is null
+                ? await notes.RenameAsync(note.NoteId!, offered.Peek(), version, stopping).ConfigureAwait(false)
+                : await notes.WriteAsync(title, content.Body(title), content.Folder, version, stopping).ConfigureAwait(false);
+
+            switch (written)
             {
+                case NoteWritten.Saved saved when title is null:
+                    title = offered.Peek();
+                    version = saved.Version;
+                    // Kept at once: a body write that fails now must not rename the note again from the old title.
+                    Renamed(root, note.MeetingId, title, version);
+                    break;
                 case NoteWritten.Saved saved:
                     return new Wrote(title, saved.NoteId, saved.Version);
                 case NoteWritten.Conflict conflict:
                     // The app owns its meeting notes: a change made in Nodex is written over. Nodex keeps
                     // every replaced version, so that edit can still be recovered from the note's web history.
                     version = conflict.Version;
+                    conflicts++;
+                    break;
+                case NoteWritten.TitleTaken when title is null && offered.Count > 1:
+                    offered.Dequeue();
                     break;
                 case NoteWritten.NotFound:
                     // Deleted in Nodex: the meeting gets a new note.
@@ -168,6 +185,17 @@ public static class NodexSync
         }
 
         throw new InvalidOperationException($"The note changed in Nodex on each of {MostConflicts + 1} writes; it is tried again later.");
+    }
+
+    private static void Renamed(DirectoryInfo root, Guid meetingId, string title, JsonElement version)
+    {
+        using var context = CorpusDatabase.Open(root);
+        if (context.NodexNotes.Find(meetingId) is { } note)
+        {
+            note.Title = title;
+            note.Version = version.GetRawText();
+            context.SaveChanges();
+        }
     }
 
     private static void Settle(DirectoryInfo root, NodexNote read, Wrote? wrote, TimeProvider clock)
