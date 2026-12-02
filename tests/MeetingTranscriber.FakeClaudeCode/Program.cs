@@ -2,13 +2,6 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 
-// The body of the fake Claude Code CLI the Processing suite runs ClaudeCodeSummaries against. It is
-// a compiled program, not a script, so a runner without a usable PowerShell cannot stop it from
-// starting: the generated claude.cmd only has to reach dotnet.exe by absolute path.
-//
-// Usage: <dll> <fake folder> [the arguments Claude Code was called with]. The folder holds
-// `queue/` (behaviours, one JSON file per run, consumed in order), `calls/` (one JSON file per call,
-// written once the call has been read), `version.txt`, `version-refused` and `trace.log`.
 var noBom = new UTF8Encoding(false);
 var json = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 var root = args[0];
@@ -24,8 +17,6 @@ int Run()
 {
     var isVersion = asked.Length > 0 && asked[0] == "--version";
 
-    // Only a real run is given a redirected stream to read; a --version ask inherits whatever the
-    // parent had, and reading it would block on it.
     var prompt = string.Empty;
     if (!isVersion)
     {
@@ -50,8 +41,6 @@ int Run()
         prompt,
     };
 
-    // Written under another name and renamed, so a test reading `calls/` while this runs never
-    // finds half a file.
     var number = Directory.GetFiles(callsFolder, "*.json").Length;
     var pending = Path.Combine(callsFolder, $"{number:D6}.tmp");
     File.WriteAllText(pending, JsonSerializer.Serialize(call, json), noBom);

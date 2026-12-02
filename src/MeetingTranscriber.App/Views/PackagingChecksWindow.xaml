@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="MeetingTranscriber.App.Views.PackagingChecksWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid
+        Background="{ThemeResource PaperBrush}"
+        Padding="{StaticResource ScreenPadding}"
+        RowSpacing="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock x:Uid="PackagingChecks_PackagingChecks" Style="{StaticResource ScreenTitleText}" />
+            <TextBlock x:Uid="PackagingChecks_PackagingChecksAreScaffolding"
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource SecondaryTextBrush}" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+            <Button x:Uid="PackagingChecks_ChildEnvironmentCheck" x:Name="EnvironmentButton" Style="{StaticResource NormalButtonOnPaper}" Click="OnRunEnvironmentProbe" />
+            <Button x:Uid="PackagingChecks_WritePathCheck" x:Name="FileSystemButton" Style="{StaticResource NormalButtonOnPaper}" Click="OnRunFileSystemProbe" />
+            <Button x:Uid="PackagingChecks_SaveReport" Style="{StaticResource NormalButtonOnPaper}" Click="OnSaveReport" />
+            <TextBlock x:Uid="PackagingChecks_Language"
+                VerticalAlignment="Center"
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource SecondaryTextBrush}" />
+            <ComboBox x:Uid="PackagingChecks_LanguageComboBox"
+                x:Name="LanguagePicker"
+                SelectionChanged="OnLanguageChosen" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto">
+            <TextBlock
+                x:Name="OutputText"
+                Style="{StaticResource DataText}"
+                Foreground="{ThemeResource InkBrush}"
+                IsTextSelectionEnabled="True"
+                TextWrapping="NoWrap" />
+        </ScrollViewer>
+
+        <TextBlock
+            Grid.Row="3"
+            x:Name="StatusText"
+            Style="{StaticResource BodyText}"
+            Foreground="{ThemeResource SecondaryTextBrush}" />
+    </Grid>
+</Window>

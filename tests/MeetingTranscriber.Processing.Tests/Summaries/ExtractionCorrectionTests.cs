@@ -3,10 +3,6 @@ using MeetingTranscriber.Processing.Summaries;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries;
 
-/// <summary>
-/// Whether a refusal may be handed back once, what the correction is asked for, and whether it
-/// still brings back a statement it was asked to remove.
-/// </summary>
 public class ExtractionCorrectionTests
 {
     public static TheoryData<ExtractionCondition, bool> EveryConditionAloneAgainstWhetherItMayBeHandedBack()
@@ -28,14 +24,14 @@ public class ExtractionCorrectionTests
     public void Only_a_refusal_of_the_shape_or_of_what_the_meeting_supports_is_handed_back(
         ExtractionCondition condition, bool mayBeHandedBack)
     {
-        ExtractionCorrection.MayBeHandedBack([new ExtractionRefusal(condition, "$", null)])
+        ExtractionCorrection.CanRetry([new ExtractionRefusal(condition, "$", null)])
             .ShouldBe(mayBeHandedBack);
     }
 
     [Fact]
     public void One_refusal_that_cannot_be_corrected_rules_out_the_whole_hand_back()
     {
-        ExtractionCorrection.MayBeHandedBack([
+        ExtractionCorrection.CanRetry([
                 new ExtractionRefusal(ExtractionCondition.NoEvidence, "decisions[0]", "Lanzar el viernes."),
                 new ExtractionRefusal(ExtractionCondition.AnotherMeeting, "meeting_id", null),
             ])
@@ -45,7 +41,7 @@ public class ExtractionCorrectionTests
     [Fact]
     public void What_was_wrong_asks_for_the_shape_to_be_fixed_and_an_unsupported_statement_removed()
     {
-        var text = ExtractionCorrection.WhatWasWrong([
+        var text = ExtractionCorrection.Feedback([
             new ExtractionRefusal(ExtractionCondition.NotTheSchema, "actions[0].due_date", null),
             new ExtractionRefusal(ExtractionCondition.SpeakerNotInTheMeeting, "participants[1]", null),
             new ExtractionRefusal(ExtractionCondition.NoEvidence, "decisions[0]", "Lanzar el viernes."),
@@ -83,8 +79,6 @@ public class ExtractionCorrectionTests
             new ExtractionRefusal(ExtractionCondition.NoEvidence, "decisions[0]", "Lanzar el viernes."),
         };
 
-        // Brought back as an action, with different whitespace and case, and a different ordinal
-        // than the refusal named — none of which is what "the same statement" means here.
         var corrected = Document(
             decisions: [],
             actions: ["  LANZAR   el viernes.  "],

@@ -1,9 +1,7 @@
+using MeetingTranscriber.Audio.Capture;
+
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// How a name somebody typed becomes the one program channel 0 follows. Nothing here asks the
-/// machine what is running: that is the machine's answer, and this is the rule applied to it.
-/// </summary>
 public class AudioProcessesTests
 {
     private const int Shell = 900;
@@ -38,22 +36,12 @@ public class AudioProcessesTests
         AudioProcesses.Choose([Browser, Teams], "teams").ShouldBe(Teams);
     }
 
-    /// <summary>
-    /// The rule the whole class is here for. A browser in a meeting is a dozen processes of one
-    /// name and the audio comes out of a child, so the name has to resolve to the root of that
-    /// tree — which is also the only process whose tree contains the rest of them.
-    /// </summary>
     [Fact]
     public void A_name_that_is_a_whole_tree_finds_the_process_that_started_it()
     {
         AudioProcesses.Choose([Renderer, Audio, Browser], "msedge").ShouldBe(Browser);
     }
 
-    /// <summary>
-    /// And the step between two processes of one name is usually a process of another: an
-    /// application launches a helper and the helper launches what plays the audio. Stopping at the
-    /// immediate parent would call both ends of that roots and refuse a name with one answer.
-    /// </summary>
     [Fact]
     public void A_name_reappearing_under_a_helper_is_still_one_tree()
     {
@@ -63,10 +51,6 @@ public class AudioProcessesTests
         AudioProcesses.Choose([again, helper, Browser], "msedge").ShouldBe(Browser);
     }
 
-    /// <summary>
-    /// Process ids are reused, so a snapshot can describe a parent chain that loops. Walking it
-    /// has to end whatever the machine says.
-    /// </summary>
     [Fact]
     public void A_parent_chain_that_loops_is_not_walked_forever()
     {
@@ -76,10 +60,6 @@ public class AudioProcessesTests
         AudioProcesses.Choose([one, two], "msedge").ShouldBe(one);
     }
 
-    /// <summary>
-    /// An exact name wins over a part of another one, so a program cannot be made unreachable by
-    /// another whose name contains its own.
-    /// </summary>
     [Fact]
     public void A_name_that_is_also_part_of_another_still_finds_its_own()
     {
@@ -89,10 +69,6 @@ public class AudioProcessesTests
         AudioProcesses.Choose([helper, teams], "Teams").ShouldBe(teams);
     }
 
-    /// <summary>
-    /// Two windows of the same application really are two trees, and picking one of them is
-    /// picking which meeting gets recorded.
-    /// </summary>
     [Fact]
     public void Two_trees_of_one_name_are_refused_with_both_named()
     {

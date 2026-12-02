@@ -1,3 +1,5 @@
+using System.CommandLine;
+
 using MeetingTranscriber.Infrastructure.Storage;
 
 using Microsoft.Data.Sqlite;
@@ -5,88 +7,66 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Cli;
 
-/// <summary>
-/// The corpus a command was pointed at, and the four ways one is opened.
-/// </summary>
-/// <remarks>
-/// <para>
-/// The directory is always given and never inferred. A default would be a corpus in whichever
-/// folder this build happened to guess, and the corpus holds artifacts that cannot be obtained a
-/// second time — the same reason nothing in <c>Infrastructure</c> has one either.
-/// </para>
-/// <para>
-/// Only <see cref="Migrate"/> brings a corpus into existence or moves its schema. Every other
-/// command refuses a directory with no corpus in it rather than creating one, because the usual
-/// cause of a corpus that is not there is a path typed wrong, and answering that with an empty
-/// corpus reads as success.
-/// </para>
-/// </remarks>
-public sealed class Corpus
+// The corpus a command was pointed at. The directory is always given, never guessed, and only
+// Migrate creates one: a wrong path answered with an empty corpus would read as success.
+public sealed class Corpus(DirectoryInfo root)
 {
-    /// <summary>The option every command takes.</summary>
     public const string Option = "--corpus";
 
-    public Corpus(DirectoryInfo root) => Root = root;
-
-    public DirectoryInfo Root { get; }
+    public DirectoryInfo Root { get; } = root;
 
     public string DatabasePath => CorpusDatabase.PathIn(Root);
 
-    public static Corpus At(Arguments arguments)
+    public static Option<DirectoryInfo> Given() => new(Option)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
-        return new Corpus(new DirectoryInfo(arguments.Required(Option)));
+        Description = "the folder the corpus is in",
+        Required = true,
+    };
+
+    // A command that reads nothing but the corpus it is pointed at.
+    public static Command Over(string name, string description, Func<Corpus, TextWriter, ExitCode> run)
+    {
+        var given = Given();
+        return new Command(name, description) { given }
+            .Does((parsed, output) => run(new Corpus(parsed.GetRequiredValue(given)), output));
     }
 
-    /// <summary>
-    /// Read only, and behind is allowed. What <c>status</c> opens, so the command that says why
-    /// the others refused can still answer.
-    /// </summary>
+    // Read-only and allowed to be behind, so `status` can say why everything else refuses.
     public CorpusDbContext Inspect() => CorpusDatabase.OpenReadOnly(Existing());
 
-    /// <summary>Read only and up to date: the connection itself refuses to write.</summary>
     public CorpusDbContext Read() => Current(CorpusDatabase.OpenReadOnly(Existing()));
 
-    /// <summary>Read and write, up to date.</summary>
     public CorpusDbContext Write() => Current(CorpusDatabase.Open(Existing()));
 
-    /// <summary>Creates the corpus if there is none and brings its schema up to this build.</summary>
-    public CorpusDbContext Migrate() => Answered(() =>
+    public CorpusDbContext Migrate() => NamingTheFile(() =>
     {
         Root.Create();
-        DiscardEmpty();
+
+        // An interrupted create leaves an empty corpus.db, which SQLite refuses to put into WAL.
+        var file = new FileInfo(DatabasePath);
+        if (file.Exists && file.Length == 0)
+        {
+            File.Delete(file.FullName);
+        }
+
         return CorpusDatabase.OpenMigrated(Root);
     });
 
-    /// <summary>
-    /// The migrations this build has and the corpus does not. It is also the first thing anything
-    /// asks the file, so it is where a file SQLite will not have is found out about.
-    /// </summary>
-    public IReadOnlyList<string> Pending(CorpusDbContext context)
+    // The first query anything makes, so it is where a file that is not a database shows up.
+    public IReadOnlyList<string> Pending(CorpusDbContext context) => NamingTheFile(() =>
     {
-        ArgumentNullException.ThrowIfNull(context);
-
-        return Answered(() =>
+        try
         {
-            try
-            {
-                return context.Database.GetPendingMigrations().ToArray();
-            }
-            catch
-            {
-                // Every caller throws the corpus away on the way out, and one that did not would
-                // leave the file held by a process on its way to printing why it could not read it.
-                context.Dispose();
-                throw;
-            }
-        });
-    }
+            return context.Database.GetPendingMigrations().ToArray();
+        }
+        catch
+        {
+            context.Dispose();
+            throw;
+        }
+    });
 
-    /// <summary>
-    /// Throws unless there is a corpus here. What a command that only touches the files calls, so
-    /// that a path typed wrong is refused by the same sentence as everywhere else.
-    /// </summary>
-    public void EnsureThere()
+    private DirectoryInfo Existing()
     {
         var file = new FileInfo(DatabasePath);
         if (!file.Exists)
@@ -101,37 +81,10 @@ public sealed class Corpus
                 $"The {CorpusDatabase.DatabaseName} in '{Root.FullName}' is empty: nothing was ever written into "
                 + "it. 'migrate' makes one there.");
         }
-    }
 
-    /// <summary>
-    /// Throws away a <c>corpus.db</c> with nothing in it, which is what a create that was cut off
-    /// leaves behind.
-    /// </summary>
-    /// <remarks>
-    /// SQLite will not put an empty file into WAL — the attempt comes back as <c>attempt to write
-    /// a readonly database</c> — so that file is the one thing that can stop a corpus from ever
-    /// being made in this directory, and it holds nothing that deleting it could lose. It is also
-    /// the only file this program removes without being asked to.
-    /// </remarks>
-    private void DiscardEmpty()
-    {
-        var file = new FileInfo(DatabasePath);
-        if (file.Exists && file.Length == 0)
-        {
-            File.Delete(file.FullName);
-        }
-    }
-
-    private DirectoryInfo Existing()
-    {
-        EnsureThere();
         return Root;
     }
 
-    /// <summary>
-    /// Refuses a corpus this build's schema has moved past. The alternative is a command failing
-    /// against a missing column, which names the column and not the thing to do about it.
-    /// </summary>
     private CorpusDbContext Current(CorpusDbContext context)
     {
         var pending = Pending(context);
@@ -146,17 +99,8 @@ public sealed class Corpus
             + $"'{pending[0]}'. 'migrate' brings it up.");
     }
 
-    /// <summary>
-    /// Names the file when SQLite will not have it.
-    /// </summary>
-    /// <remarks>
-    /// A <c>corpus.db</c> that is not a database — half a copy, a disk that filled part way
-    /// through one — comes back as <c>file is not a database</c>, and a corpus this user may not
-    /// write to comes back as something equally short. SQLite's own words are kept, because this
-    /// program cannot tell those two apart and guessing would send somebody to look at the wrong
-    /// thing. What it can add is which file, which is the part the message never has.
-    /// </remarks>
-    private T Answered<T>(Func<T> ask)
+    // SQLite's message never says which file; this adds it.
+    private T NamingTheFile<T>(Func<T> ask)
     {
         try
         {

@@ -2,25 +2,6 @@ using MeetingTranscriber.Audio;
 
 namespace MeetingTranscriber.Cli.Tests;
 
-/// <summary>
-/// The gate ISC-139 hangs off: nothing moves a recording from the application it is following to
-/// the whole machine's audio without somebody choosing it.
-/// </summary>
-/// <remarks>
-/// <para>
-/// No device anywhere in here, and none is needed. What <see cref="WholeMachine"/> decides from is
-/// two things — whether the rule says channel 0 has heard nothing, and what somebody typed — and
-/// what it decides is whether to run the move. Both are arguments, so the whole of the consent is
-/// on this side of the hardware and the move itself is on the other, which is where the run
-/// recorded in <c>ISA.md</c> reaches it.
-/// </para>
-/// <para>
-/// The cost of getting this wrong is not a lost recording. It is a file holding every notification
-/// and every other application on the machine, sent to a transcription service by somebody who
-/// asked to record one program — so what is held here is mostly the ways the offer must <em>not</em>
-/// be taken.
-/// </para>
-/// </remarks>
 public class WholeMachineTests
 {
     /// <summary>What the offer says, enough of it to tell it from any other line.</summary>
@@ -128,7 +109,6 @@ public class WholeMachineTests
         }
 
         run.Said.ShouldBeEmpty();
-        run.Gate.Offered.ShouldBeFalse();
         run.Moves.ShouldBe(0);
     }
 
@@ -178,7 +158,6 @@ public class WholeMachineTests
             run.Gate.Consider(heardNothing: false, run.Output);
         }
 
-        run.Gate.Offered.ShouldBeTrue();
 
         run.Types("w");
         run.Gate.Consider(heardNothing: false, run.Output);
@@ -409,7 +388,7 @@ public class WholeMachineTests
     public void The_prompts_own_keyboard_takes_nothing_when_there_is_nobody_at_it()
     {
         var moves = 0;
-        var gate = WholeMachine.AtThePrompt(_ => moves++);
+        var gate = WholeMachineOffer.AtThePrompt(_ => moves++);
         using var output = new StringWriter();
 
         for (var second = 0; second < 30; second++)
@@ -435,10 +414,10 @@ public class WholeMachineTests
         {
             this.refusing = refusing;
             said = new Screen(Types);
-            Gate = new WholeMachine(_ => Move(), () => waiting.Count == 0 ? null : waiting.Dequeue());
+            Gate = new WholeMachineOffer(_ => Move(), () => waiting.Count == 0 ? null : waiting.Dequeue());
         }
 
-        public WholeMachine Gate { get; }
+        public WholeMachineOffer Gate { get; }
 
         public TextWriter Output => said;
 

@@ -4,9 +4,6 @@ using MeetingTranscriber.Processing.Summaries;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries;
 
-/// <summary>
-/// The words a provider is shown answer to the one reader that decides what an extraction is.
-/// </summary>
 public class ExtractionInstructionsTests
 {
     [Fact]

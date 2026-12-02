@@ -6,10 +6,6 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 
-/// <summary>
-/// What the domain types actually become on disk. Reading the columns back as raw values is the
-/// point: a round trip through EF alone would pass even if both directions were wrong.
-/// </summary>
 public class CorpusStorageTests
 {
     private static readonly UtcTimestamp When =
@@ -107,11 +103,6 @@ public class CorpusStorageTests
         Sql.Scalar(context, "SELECT next_attempt_at FROM processing_jobs;").ShouldBe("2026-08-05T14:31:12.345Z");
     }
 
-    /// <summary>
-    /// A job only moves through its own methods, so every setter it has is private and its
-    /// constructor takes the one property that is required. Reading one back is what proves EF
-    /// can still materialise that, and it is the kind of break a domain test cannot see.
-    /// </summary>
     [Fact]
     public void A_job_comes_back_off_disk_where_its_own_methods_left_it()
     {

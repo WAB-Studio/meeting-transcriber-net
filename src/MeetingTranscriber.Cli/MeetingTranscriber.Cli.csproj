@@ -1,33 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- Windows because recording is: the same floor MeetingTranscriber.Audio declares, since
-         `capture` is how a two hour drift run gets made. The corpus commands would target
-         anything, and a second target framework for a platform this product does not ship on
-         would cost a conditional around every audio line to serve nobody. -->
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <!-- These two ship only inside an x64 package, so the RID is a fact about the project and not
-         a thing the build that publishes them has to pass down. -->
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-    <!-- The name the app execution alias publishes on the PATH, since the install directory's
-         path changes with every version. `Package.appxmanifest` declares the alias and
-         `MeetingTranscriber.App.csproj` is what puts this executable inside the package —
-         ISC-113. -->
     <AssemblyName>meeting-transcriber</AssemblyName>
+    <!-- The App's package publishes this under its alias's name, which a Debug package suffixes. -->
+    <AssemblyName Condition="'$(FaceName)' != ''">$(FaceName)</AssemblyName>
     <RootNamespace>MeetingTranscriber.Cli</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Every command is a call into these. There is no further reference and no pipeline of its
-         own: what the CLI adds is argument parsing, a report and an exit code. -->
     <ProjectReference Include="..\MeetingTranscriber.Audio\MeetingTranscriber.Audio.csproj" />
     <ProjectReference Include="..\MeetingTranscriber.Domain\MeetingTranscriber.Domain.csproj" />
     <ProjectReference Include="..\MeetingTranscriber.Infrastructure\MeetingTranscriber.Infrastructure.csproj" />
     <ProjectReference Include="..\MeetingTranscriber.Processing\MeetingTranscriber.Processing.csproj" />
     <ProjectReference Include="..\MeetingTranscriber.Recording\MeetingTranscriber.Recording.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
   </ItemGroup>
 
 </Project>

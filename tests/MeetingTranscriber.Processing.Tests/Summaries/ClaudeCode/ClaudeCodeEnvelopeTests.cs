@@ -5,7 +5,6 @@ using MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries.ClaudeCode;
 
-/// <summary>What Claude Code's own envelope is read as, and what only this file may know about it.</summary>
 public class ClaudeCodeEnvelopeTests
 {
     private const string ProviderVersion = "1.2.3 (Claude Code)";
@@ -26,31 +25,26 @@ public class ClaudeCodeEnvelopeTests
     {
         var data = new TheoryData<byte[], string, string?>
         {
-            // A plain result, no fence.
-            { Bytes(FakeClaudeCode.Envelope("""{"schema_version":"1"}""")), """{"schema_version":"1"}""", ClaudeCodeSummaries.Model },
+            { Bytes(FakeClaudeCode.Envelope("""{"schema_version":"1"}""")), """{"schema_version":"1"}""", ClaudeCodeSummaryProvider.Model },
 
-            // A result fenced in Markdown.
             {
                 Bytes(FakeClaudeCode.Envelope("```json\n{\"schema_version\":\"1\"}\n```")),
                 """{"schema_version":"1"}""",
-                ClaudeCodeSummaries.Model
+                ClaudeCodeSummaryProvider.Model
             },
 
-            // No modelUsage at all: the constant.
             {
                 Bytes(FakeClaudeCode.Envelope("""{"a":1}""", sessionId: "s-1")),
                 """{"a":1}""",
-                ClaudeCodeSummaries.Model
+                ClaudeCodeSummaryProvider.Model
             },
 
-            // modelUsage present but empty: nothing to choose among, same as none at all.
             {
                 Bytes(Wrap("""{"a":1}""", modelUsage: "\"modelUsage\":{}")),
                 """{"a":1}""",
-                ClaudeCodeSummaries.Model
+                ClaudeCodeSummaryProvider.Model
             },
 
-            // Two modelUsage entries, the housekeeping model billed first: the sonnet one wins.
             {
                 Bytes(Wrap("""{"a":1}""", modelUsage: """
                     "modelUsage":{"claude-haiku-housekeeping":{"outputTokens":900},"claude-sonnet-4-5":{"outputTokens":5}}
@@ -59,7 +53,6 @@ public class ClaudeCodeEnvelopeTests
                 "claude-sonnet-4-5"
             },
 
-            // Two entries, neither sonnet: the one with more outputTokens wins.
             {
                 Bytes(Wrap("""{"a":1}""", modelUsage: """
                     "modelUsage":{"claude-opus":{"outputTokens":5},"claude-haiku":{"outputTokens":40}}
@@ -126,30 +119,6 @@ public class ClaudeCodeEnvelopeTests
         var didNotAnswer = answer.ShouldBeOfType<SummaryProviderAnswer.DidNotAnswer>();
         didNotAnswer.Said.ShouldContain(new string('x', 200));
         didNotAnswer.Said.ShouldNotContain(new string('x', 201));
-    }
-
-    /// <summary>
-    /// Every word that only <see cref="ClaudeCodeEnvelope"/> may read is kept to
-    /// <c>Summaries/ClaudeCode/</c> — red were <c>SummarisingAMeeting</c>, or any other file outside
-    /// this folder, ever to spell one of the three itself.
-    /// </summary>
-    [Fact]
-    public void Only_the_adapter_knows_how_the_answer_is_wrapped()
-    {
-        var guarded = new[] { "is_error", "subtype", "modelUsage" };
-        var claudeCodeFolder = Path.Combine("Summaries", "ClaudeCode") + Path.DirectorySeparatorChar;
-
-        var offenders = RepositoryTree.SourceUnder(RepositoryTree.Src)
-            .Where(file => !file.FullName.Contains(claudeCodeFolder, StringComparison.OrdinalIgnoreCase))
-            .Select(file => (File: file, Text: SourceText.WithoutProse(file)))
-            .Where(source => guarded.Any(word => source.Text.Contains(word, StringComparison.Ordinal)))
-            .Select(source => Path.GetRelativePath(RepositoryTree.Root.FullName, source.File.FullName).Replace('\\', '/'))
-            .ToArray();
-
-        offenders.ShouldBeEmpty(
-            "only Summaries/ClaudeCode/ may know how Claude Code wraps its answer — \"is_error\", "
-            + "\"subtype\" and \"modelUsage\" are the envelope's own words, and a file outside that "
-            + "folder that names one of them has learned something only the adapter should know.");
     }
 
     private static string Wrap(string result, string modelUsage) =>

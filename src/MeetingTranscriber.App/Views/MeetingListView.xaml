@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    NavigationCacheMode="Required"
+    x:Class="MeetingTranscriber.App.Views.MeetingListView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:helpers="using:MeetingTranscriber.App.Helpers"
+    xmlns:views="using:MeetingTranscriber.App.Views"
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels">
+
+    <Page.Resources>
+        <Style x:Key="MeetingName" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <Style x:Key="MeetingUnnamed" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+            <Setter Property="Foreground" Value="{ThemeResource SecondaryTextBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <Style x:Key="MeetingLine" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+            <Setter Property="Foreground" Value="{ThemeResource SecondaryTextBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="MeetingEmphasised" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="MeetingRunning" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+            <Setter Property="Foreground" Value="{ThemeResource OliveBrush}" />
+        </Style>
+
+        <DataTemplate x:Key="MeetingTemplate" x:DataType="vm:MeetingRow">
+            <Border Style="{StaticResource Card}" Padding="{StaticResource RowPadding}">
+                <Grid ColumnSpacing="16" RowSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Button Style="{StaticResource TheRowItself}" Command="{x:Bind Open}" AutomationProperties.Name="{x:Bind Title}">
+                        <Grid>
+                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingName}" Visibility="{x:Bind IsNamed}" />
+                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingUnnamed}" Visibility="{x:Bind IsUnnamed}" />
+                        </Grid>
+                    </Button>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16">
+                        <TextBlock Text="{x:Bind When}" Style="{StaticResource DataText}" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Bind Status}" Style="{StaticResource MeetingLine}" Visibility="{x:Bind IsPlain}" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Bind Status}" Style="{StaticResource MeetingRunning}" Visibility="{x:Bind IsRunning}" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Bind Status}" Style="{StaticResource MeetingEmphasised}" Visibility="{x:Bind IsStopped}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Grid.RowSpan="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button x:Uid="Meetings_Ignore" Style="{StaticResource RowButtonAtTheMargin}" Command="{x:Bind Leave}" Visibility="{x:Bind CanLeave}" />
+                        <Button Style="{StaticResource RowButtonOnCard}" Content="{x:Bind AdvanceLabel}" Command="{x:Bind Advance}" Visibility="{x:Bind helpers:Ui.Shown(AdvanceLabel)}" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{x:Bind Failure}" Style="{StaticResource MeetingEmphasised}" Visibility="{x:Bind helpers:Ui.Shown(Failure)}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="WaitingTemplate" x:DataType="vm:WaitingRow">
+            <Border Style="{x:Bind views:MeetingListView.Surface(Surface)}" Padding="{StaticResource RowPadding}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Path
+                        Visibility="{x:Bind IsLost}"
+                        Margin="0,0,12,0"
+                        Stroke="{ThemeResource PeakBrush}"
+                        StrokeThickness="1.9"
+                        StrokeLineJoin="Round"
+                        StrokeStartLineCap="Round"
+                        StrokeEndLineCap="Round"
+                        Width="18"
+                        Height="18"
+                        Stretch="Uniform"
+                        VerticalAlignment="Top"
+                        Data="M12 4.6L21.2 19.4H2.8z M12 10.2v3.9 M12 16.9v.1" />
+
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingName}" Visibility="{x:Bind IsNamed}" />
+                        <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingUnnamed}" Visibility="{x:Bind IsUnnamed}" />
+                        <TextBlock Text="{x:Bind Facts}" Style="{StaticResource DataText}" />
+                        <TextBlock Text="{x:Bind Says}" Style="{StaticResource MeetingLine}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" Visibility="{x:Bind HasAnswers}">
+                            <Button x:Uid="Meetings_Discard" Style="{StaticResource RowButtonThatLosesSomething}" Command="{x:Bind Discard}" Visibility="{x:Bind CanDiscard}" />
+                            <Button x:Uid="Meetings_Keep" Style="{StaticResource RowButtonOnCard}" Command="{x:Bind Keep}" Visibility="{x:Bind CanKeep}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FoundTemplate" x:DataType="vm:FoundRow">
+            <Border Style="{StaticResource Card}" Padding="{StaticResource RowPadding}">
+                <StackPanel Spacing="4">
+                    <Button Style="{StaticResource TheRowItself}" Command="{x:Bind Open}" AutomationProperties.Name="{x:Bind Title}">
+                        <Grid>
+                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingName}" Visibility="{x:Bind IsNamed}" />
+                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingUnnamed}" Visibility="{x:Bind IsUnnamed}" />
+                        </Grid>
+                    </Button>
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <TextBlock Text="{x:Bind When}" Style="{StaticResource DataText}" />
+                        <TextBlock Text="{x:Bind Band}" Style="{StaticResource MeetingLine}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <ItemsPanelTemplate x:Key="Cards">
+            <StackPanel Spacing="6" />
+        </ItemsPanelTemplate>
+    </Page.Resources>
+
+    <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock x:Uid="Meetings_Meetings"
+                VerticalAlignment="Center"
+                Style="{StaticResource SectionText}"
+                Visibility="{x:Bind ViewModel.IsNotSearching, Mode=OneWay}" />
+
+            <TextBox x:Uid="Meetings_SearchTheMeetingsTextBox"
+                x:Name="SearchBox"
+                Style="{StaticResource TypedField}"
+                Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                Visibility="{x:Bind ViewModel.IsSearching, Mode=OneWay}"
+                KeyDown="OnSearchKeyDown" />
+
+            <Button
+                Grid.Column="1"
+                Style="{StaticResource IconButton}"
+                Command="{x:Bind ViewModel.ToggleSearchCommand}"
+                AutomationProperties.Name="{x:Bind ViewModel.SearchLabel, Mode=OneWay}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.SearchLabel, Mode=OneWay}">
+                <FontIcon Glyph="{x:Bind ViewModel.SearchGlyph, Mode=OneWay}" FontSize="{StaticResource BodySize}" />
+            </Button>
+
+            <Button
+                Grid.Column="2"
+                Style="{StaticResource IconButton}"
+                Command="{x:Bind ViewModel.ToggleExpandedCommand}"
+                AutomationProperties.Name="{x:Bind ViewModel.ExpandLabel, Mode=OneWay}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.ExpandLabel, Mode=OneWay}">
+                <FontIcon Glyph="{x:Bind ViewModel.ExpandGlyph, Mode=OneWay}" FontSize="{StaticResource BodySize}" />
+            </Button>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Spacing="6">
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Waiting}" ItemTemplate="{StaticResource WaitingTemplate}" ItemsPanel="{StaticResource Cards}" />
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Meetings}" ItemTemplate="{StaticResource MeetingTemplate}" ItemsPanel="{StaticResource Cards}" />
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Found}" ItemTemplate="{StaticResource FoundTemplate}" ItemsPanel="{StaticResource Cards}" />
+                <TextBlock
+                    Text="{x:Bind ViewModel.Empty, Mode=OneWay}"
+                    Style="{StaticResource DataText}"
+                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Empty), Mode=OneWay}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock
+            Grid.Row="2"
+            Text="{x:Bind ViewModel.Status, Mode=OneWay}"
+            Style="{StaticResource BodyText}"
+            Foreground="{ThemeResource SecondaryTextBrush}"
+            TextWrapping="Wrap" />
+    </Grid>
+</Page>

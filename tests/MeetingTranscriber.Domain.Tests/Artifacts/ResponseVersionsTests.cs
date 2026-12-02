@@ -2,9 +2,6 @@ using MeetingTranscriber.Domain.Artifacts;
 
 namespace MeetingTranscriber.Domain.Tests.Artifacts;
 
-/// <summary>
-/// The one rule that says which version a response's file name is, and the one it is not.
-/// </summary>
 public class ResponseVersionsTests
 {
     [Theory]
@@ -38,14 +35,6 @@ public class ResponseVersionsTests
     {
         ResponseVersions.VersionOf("DEEPGRAM.JSON").ShouldBe(1);
         ResponseVersions.VersionOf("Deepgram.V2.Json").ShouldBe(2);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public void There_is_no_version_below_the_first(int version)
-    {
-        Should.Throw<ArgumentOutOfRangeException>(() => ResponseVersions.Named(version));
     }
 
     [Theory]

@@ -84,9 +84,7 @@ internal static class PackageManifest
     /// <remarks>
     /// Not everything an application needs travels inside its package. A framework dependency is
     /// resolved at install time and its absence is the whole of the install failing, so which ones
-    /// there are decides what somebody has to be handed beside the <c>.msix</c> —
-    /// <c>docs/packaging.md</c> is written off this list and would otherwise drift from it
-    /// silently.
+    /// there are decides what somebody has to be handed beside the <c>.msix</c>.
     /// </remarks>
     internal static IReadOnlyList<string> DependenciesOf(XDocument manifest)
     {

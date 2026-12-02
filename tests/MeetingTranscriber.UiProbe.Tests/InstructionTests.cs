@@ -26,10 +26,10 @@ public class InstructionTests
     [Fact]
     public void A_new_verb_missing_its_words_is_refused()
     {
-        Should.Throw<ProbeFailed>(() => Instruction.Read(["drag", "Track"]));
-        Should.Throw<ProbeFailed>(() => Instruction.Read(["select", "Line"]));
-        Should.Throw<ProbeFailed>(() => Instruction.Read(["hover"]));
-        Should.Throw<ProbeFailed>(() => Instruction.Read(["size"]));
+        Should.Throw<ProbeException>(() => Instruction.Read(["drag", "Track"]));
+        Should.Throw<ProbeException>(() => Instruction.Read(["select", "Line"]));
+        Should.Throw<ProbeException>(() => Instruction.Read(["hover"]));
+        Should.Throw<ProbeException>(() => Instruction.Read(["size"]));
     }
 
     /// <summary>
@@ -44,7 +44,7 @@ public class InstructionTests
     [InlineData("1,2,3")]
     [InlineData("")]
     public void A_drag_that_is_not_two_numbers_is_refused_before_anything_starts(string by) =>
-        Should.Throw<ProbeFailed>(() => Instruction.Read(["drag", "Track", by]));
+        Should.Throw<ProbeException>(() => Instruction.Read(["drag", "Track", by]));
 
     [Theory]
     [InlineData("0,0")]
@@ -63,7 +63,7 @@ public class InstructionTests
     [InlineData("-1100x700")]
     [InlineData("1100x700x3")]
     public void A_size_that_is_not_width_by_height_is_refused(string size) =>
-        Should.Throw<ProbeFailed>(() => Instruction.Read(["size", size]));
+        Should.Throw<ProbeException>(() => Instruction.Read(["size", size]));
 
     [Theory]
     [InlineData("200x200")]

@@ -1,0 +1,99 @@
+using MeetingTranscriber.Domain.Artifacts;
+using MeetingTranscriber.Domain.Audio;
+using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Time;
+using MeetingTranscriber.Infrastructure.Artifacts;
+using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Processing.Rendering;
+
+namespace MeetingTranscriber.Processing.Tests.Rendering;
+
+public class RerendererTests
+{
+    private static readonly UtcTimestamp When =
+        UtcTimestamp.From(new DateTimeOffset(2026, 3, 4, 14, 0, 0, TimeSpan.Zero));
+
+    [Fact]
+    public void A_summarised_meeting_is_rendered_again_with_its_claims_where_they_were()
+    {
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var meeting = Recorded(context, corpus.Root);
+        MeetingRenderer.Render(context, meeting, When);
+        MeetingRows.Extracted(context, meeting, When, accepted: When, "lo que se dijo");
+
+        var spoken = context.Utterances.First(turn => turn.MeetingId == meeting);
+        var human = new TestCorpusEditor(context, When);
+        var somebody = human.Add("Renata");
+        human.Assign(meeting, spoken.SpeakerLabel, somebody);
+
+        RenderedMeeting rendered;
+        using (var transaction = context.Database.BeginTransaction())
+        {
+            rendered = Rerenderer.RenderMeeting(context, meeting, When);
+            transaction.Commit();
+        }
+
+        File.ReadAllText(CorpusFiles.Locate(corpus.Root, rendered.Transcript.RelativePath).FullName)
+            .ShouldContain("## Renata");
+        context.Decisions.Count(row => row.MeetingId == meeting).ShouldBe(1);
+        context.ActionItems.Count(row => row.MeetingId == meeting).ShouldBe(1);
+        context.OpenQuestions.Count(row => row.MeetingId == meeting).ShouldBe(1);
+    }
+
+    [Fact]
+    public void Each_renders_every_meeting_it_is_given_and_names_the_ones_it_could_not()
+    {
+        using var corpus = new TemporaryCorpus();
+        Guid refused;
+        Guid first;
+        Guid last;
+
+        using (var context = corpus.OpenMigrated())
+        {
+            refused = Recorded(context, corpus.Root);
+            first = Recorded(context, corpus.Root);
+            last = Recorded(context, corpus.Root);
+
+            var response = context.Artifacts.Single(
+                artifact => artifact.MeetingId == refused && artifact.Kind == ArtifactKind.DeepgramResponse);
+            File.Delete(CorpusFiles.Locate(corpus.Root, response.RelativePath).FullName);
+        }
+
+        var again = Rerenderer.Each(corpus.Root, [refused, first, last], When);
+
+        again.Rendered.ShouldBe([first, last]);
+        again.NotRendered.Select(not => not.Meeting).ShouldBe([refused]);
+        again.NotRendered.Single().Why.ShouldNotBeNullOrWhiteSpace();
+    }
+
+    private static Guid Recorded(CorpusDbContext context, DirectoryInfo root)
+    {
+        var meeting = new Meeting
+        {
+            Id = Guid.NewGuid(),
+            StartedAt = When,
+            SourceProfile = DeepgramFixtures.ProfileOf(DeepgramFixtures.TwoChannelOneVoiceMe),
+            Language = "es",
+            CreatedAt = When,
+            UpdatedAt = When,
+        };
+
+        context.Meetings.Add(meeting);
+        context.SaveChanges();
+
+        DurableArtifact.Write(
+            context,
+            meeting.Id,
+            ArtifactKind.DeepgramResponse,
+            CorpusFiles.PathFor(meeting.Id, "deepgram.json"),
+            When,
+            stream =>
+            {
+                using var response = File.OpenRead(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelOneVoiceMe));
+                response.CopyTo(stream);
+            });
+
+        return meeting.Id;
+    }
+}

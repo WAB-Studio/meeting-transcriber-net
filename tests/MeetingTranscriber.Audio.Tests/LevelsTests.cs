@@ -1,11 +1,8 @@
 using System.Buffers.Binary;
+using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// What a block of bytes turns out to be, which is the number a person reads off a meter and the
-/// only evidence, while a meeting is running, that a source is hearing anything at all.
-/// </summary>
 public class LevelsTests
 {
     private static readonly StreamFormat Float = new(48_000, 2, 32, SampleEncoding.IeeeFloat);
@@ -39,10 +36,6 @@ public class LevelsTests
         reading.Decibels.ShouldBe(-6.02f, 0.01f);
     }
 
-    /// <summary>
-    /// A device is free to hand over anything a float holds. Since NaN wins every comparison it
-    /// takes part in, one of them would otherwise stick to the meter for the rest of a recording.
-    /// </summary>
     [Fact]
     public void A_sample_that_is_not_a_number_does_not_take_the_meter_with_it()
     {
@@ -51,10 +44,6 @@ public class LevelsTests
         reading.Peak.ShouldBe(0.25f);
     }
 
-    /// <summary>
-    /// Float samples are not bounded at one, and a source clipping is something to see rather
-    /// than something to round away.
-    /// </summary>
     [Fact]
     public void A_sample_past_full_scale_is_reported_past_full_scale()
     {
@@ -64,11 +53,6 @@ public class LevelsTests
         reading.Decibels.ShouldBeGreaterThan(0);
     }
 
-    /// <summary>
-    /// The loudest sample a 16 bit device can send is the negative one, which reaches a step
-    /// further than the positive side. Dividing by the positive side would put full scale past
-    /// one, and every meter would then read a fraction of a decibel high.
-    /// </summary>
     [Fact]
     public void The_loudest_a_sixteen_bit_device_can_be_reads_as_full_scale()
     {
@@ -91,10 +75,6 @@ public class LevelsTests
             .Message.ShouldContain("6 bytes");
     }
 
-    /// <summary>
-    /// The failure that has to be loud: a format nothing here decodes has to stop the capture,
-    /// because the alternative is a meter reading silent through a meeting that was recorded fine.
-    /// </summary>
     [Fact]
     public void A_width_this_build_cannot_read_is_refused_rather_than_metered()
     {
@@ -104,19 +84,14 @@ public class LevelsTests
             .Message.ShouldContain("24 bit");
     }
 
-    /// <summary>
-    /// The same refusal, asked before a device is opened rather than answered by its first block.
-    /// A capture that started and died a second in is one somebody has already begun holding a
-    /// meeting into.
-    /// </summary>
     [Fact]
     public void A_format_that_could_never_be_metered_is_refused_before_anything_is_recorded()
     {
         Should.Throw<AudioCaptureException>(
-            () => Levels.EnsureMeterable(new StreamFormat(48_000, 2, 24, SampleEncoding.Pcm)));
+            () => Levels.EnsureSupported(new StreamFormat(48_000, 2, 24, SampleEncoding.Pcm)));
 
-        Should.NotThrow(() => Levels.EnsureMeterable(Float));
-        Should.NotThrow(() => Levels.EnsureMeterable(Pcm));
+        Should.NotThrow(() => Levels.EnsureSupported(Float));
+        Should.NotThrow(() => Levels.EnsureSupported(Pcm));
     }
 
     private static byte[] Floats(params float[] samples)

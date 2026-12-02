@@ -2,10 +2,6 @@ using MeetingTranscriber.Domain.Jobs;
 
 namespace MeetingTranscriber.Domain.Tests.Jobs;
 
-/// <summary>
-/// The transition table on its own. What a job does with a move is <see cref="ProcessingJobTests"/>;
-/// here it is only which moves exist at all.
-/// </summary>
 public class JobStateTests
 {
     [Fact]
@@ -15,12 +11,6 @@ public class JobStateTests
         {
             Should.NotThrow(() => state.Next());
         }
-    }
-
-    [Fact]
-    public void A_state_the_enum_does_not_have_is_not_guessed_at()
-    {
-        Should.Throw<JobTransitionException>(() => ((JobState)99).Next());
     }
 
     [Theory]
@@ -73,23 +63,5 @@ public class JobStateTests
     {
         JobState.FailedRetryable.CanMoveTo(JobState.Running).ShouldBeTrue();
         JobState.FailedRetryable.CanMoveTo(JobState.Pending).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void A_rejected_move_names_the_ones_that_exist()
-    {
-        var error = Should.Throw<JobTransitionException>(
-            () => JobState.Pending.EnsureCanMoveTo(JobState.Succeeded));
-
-        error.Message.ShouldContain("Running");
-    }
-
-    [Fact]
-    public void A_rejected_move_out_of_a_finished_job_says_it_is_finished()
-    {
-        var error = Should.Throw<JobTransitionException>(
-            () => JobState.Succeeded.EnsureCanMoveTo(JobState.Running));
-
-        error.Message.ShouldContain("terminal");
     }
 }

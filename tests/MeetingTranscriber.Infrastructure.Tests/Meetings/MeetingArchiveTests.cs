@@ -3,6 +3,7 @@ using System.Diagnostics;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Settings;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Meetings;
@@ -10,17 +11,6 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
 
-/// <summary>
-/// The one path every door files a meeting down: what lands, in what order, and what survives a
-/// refusal halfway through it.
-/// </summary>
-/// <remarks>
-/// The bytes under the two sources here are not a WAV and not a response, and that is deliberate
-/// rather than something to fix with a fixture: <see cref="DurableArtifact.Write"/> hashes and
-/// stores what it is given and never parses it, and nothing in this suite reads either file back as
-/// audio or as JSON. What a real response has to be is `MeetingIntakeTests`' subject; what a real
-/// recording has to be is `AudioIntakeTests`'.
-/// </remarks>
 public sealed class MeetingArchiveTests : IDisposable
 {
     private readonly TemporaryCorpus corpus = new();
@@ -37,28 +27,20 @@ public sealed class MeetingArchiveTests : IDisposable
         "Kickoff con el cliente",
         "lo que quedó por decidir");
 
-    /// <summary>
-    /// A response door: a file that may never be written over, and its own verb.
-    /// </summary>
-    private static ArrivedOn AResponse() => new(
+    private static SourceFile AResponse() => new(
         Kind: ArtifactKind.DeepgramResponse,
         FileName: ResponseVersions.First,
         Contents: into => into.Write("{}"u8),
         Verb: "imported",
         Detail: "the response at 'C:\\elsewhere\\paid.json'");
 
-    /// <summary>The audio door, which is the same path and a different file and word.</summary>
-    private static ArrivedOn SomeAudio() => new(
+    private static SourceFile SomeAudio() => new(
         Kind: ArtifactKind.Audio,
-        FileName: RecordingFiles.Recording,
+        FileName: RecordingFiles.Audio,
         Contents: into => into.Write("RIFF"u8),
         Verb: "audio imported",
         Detail: "the audio at 'C:\\elsewhere\\meeting.wav'");
 
-    /// <summary>
-    /// Every field the door said, and none it did not: the lifecycle comes off <c>Meeting</c>'s own
-    /// initializer and the archive never restates it.
-    /// </summary>
     [Fact]
     public void A_meeting_arriving_carries_what_the_door_said_and_nothing_it_did_not()
     {
@@ -70,8 +52,6 @@ public sealed class MeetingArchiveTests : IDisposable
             filed = MeetingArchive.New(context, AMeeting(meetingId), AResponse(), Now);
         }
 
-        // Read back through a second connection, so what is asserted is the column rather than the
-        // object still in the first context's tracker.
         using var reopened = corpus.Open();
         var meeting = reopened.Meetings.Single();
 
@@ -97,23 +77,11 @@ public sealed class MeetingArchiveTests : IDisposable
         stored.Select(row => row.Id).ShouldContain(filed.Card.Id);
     }
 
-    /// <summary>
-    /// The card is written after the commit that filed the source, so a card that cannot be written
-    /// leaves the meeting and its source in the corpus rather than rolling a row back out from
-    /// under a file already renamed into place.
-    /// </summary>
-    /// <remarks>
-    /// The folder is not empty when the archive runs, and that is harmless: nothing in
-    /// <see cref="MeetingArchive"/> sweeps a folder, and the door that does —
-    /// <c>AudioIntake.RemoveIfNothingLanded</c> — removes only an empty one.
-    /// </remarks>
     [Fact]
     public void The_recovery_card_is_written_after_the_source_is_committed()
     {
         var meetingId = Guid.NewGuid();
 
-        // A brand-new meeting has no card yet, so there is nothing to hold open until this writes
-        // one. The archive takes the id, which is what lets the file be named before anything runs.
         var card = CorpusFiles.Locate(
             corpus.Root, CorpusFiles.PathFor(meetingId, MeetingManifest.FileName));
         card.Directory!.Create();
@@ -131,10 +99,6 @@ public sealed class MeetingArchiveTests : IDisposable
             var refused = Should.Throw<Exception>(
                 () => MeetingArchive.New(context, AMeeting(meetingId), SomeAudio(), Now));
 
-            // Which of the two Windows gives is its own business and not this method's contract:
-            // a replace over a handle held with no sharing comes back as access denied, and the
-            // same thing refused as a sharing violation comes back as an `IOException`. What is
-            // being proved is where the throw lands relative to the commit, not its type.
             (refused is IOException or UnauthorizedAccessException).ShouldBeTrue(
                 $"the card write should refuse over a held file; it threw {refused.GetType()}");
         }
@@ -147,10 +111,6 @@ public sealed class MeetingArchiveTests : IDisposable
         CorpusFiles.Locate(corpus.Root, audio.RelativePath).Exists.ShouldBeTrue();
     }
 
-    /// <summary>
-    /// A file arriving onto a meeting the corpus already holds adds the file and the audit line,
-    /// and never a second meeting.
-    /// </summary>
     [Fact]
     public void A_file_arriving_onto_a_meeting_adds_no_second_meeting()
     {
@@ -172,7 +132,6 @@ public sealed class MeetingArchiveTests : IDisposable
             .ToList()
             .ShouldBe(["imported", "audio imported"]);
 
-        // One card, because the second write replaced the first rather than adding a row.
         reopened.Artifacts
             .Where(row => row.MeetingId == meetingId)
             .Select(row => row.Kind)
@@ -182,10 +141,6 @@ public sealed class MeetingArchiveTests : IDisposable
                 ignoreOrder: true);
     }
 
-    /// <summary>
-    /// The verb is the door's and never this method's: one word for two doors would make the audit
-    /// unable to say which way a meeting arrived.
-    /// </summary>
     [Fact]
     public void Each_door_keeps_its_own_word_in_the_audit()
     {
@@ -212,11 +167,6 @@ public sealed class MeetingArchiveTests : IDisposable
         brought.Detail.ShouldBe("the audio at 'C:\\elsewhere\\meeting.wav'");
     }
 
-    /// <summary>
-    /// The write lock this method takes is over the rows and the rename, and never over copying
-    /// the file in — so a caller with a setting to save is not made to wait out
-    /// <see cref="CorpusDatabase.BusyTimeoutMilliseconds"/> for as long as the copy takes.
-    /// </summary>
     [Fact]
     public void A_second_writer_is_not_kept_waiting_while_the_file_is_copied()
     {
@@ -230,7 +180,7 @@ public sealed class MeetingArchiveTests : IDisposable
                 var clock = Stopwatch.StartNew();
                 using (var second = corpus.Open())
                 {
-                    new CorpusSettings(second).WhenARecordingEnds(AfterARecording.Transcribe, Now);
+                    new CorpusSettings(second).WhenARecordingEnds(PostRecordingAction.Transcribe, Now);
                 }
 
                 elapsed = clock.Elapsed;
@@ -248,7 +198,7 @@ public sealed class MeetingArchiveTests : IDisposable
             "a second writer should not be kept waiting on a lock the copy has not yet taken");
 
         using var reopened = corpus.Open();
-        new CorpusSettings(reopened).WhenARecordingEnds().ShouldBe(AfterARecording.Transcribe);
+        new CorpusSettings(reopened).WhenARecordingEnds().ShouldBe(PostRecordingAction.Transcribe);
     }
 
     public void Dispose() => corpus.Dispose();

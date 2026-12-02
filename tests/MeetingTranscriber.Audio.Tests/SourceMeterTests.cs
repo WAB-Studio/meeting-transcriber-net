@@ -1,9 +1,7 @@
+using MeetingTranscriber.Audio.Capture;
+
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// The two questions a meter answers, which are not the same question: how loud it is now, and
-/// how loud it has ever been.
-/// </summary>
 public class SourceMeterTests
 {
     [Fact]
@@ -27,11 +25,6 @@ public class SourceMeterTests
         meter.Read().Peak.ShouldBe(0.6f);
     }
 
-    /// <summary>
-    /// What makes a meter a meter. A peak that was never cleared shows the loudest moment of the
-    /// meeting for the rest of the meeting, and a person watching it cannot tell that their
-    /// microphone died ten minutes ago.
-    /// </summary>
     [Fact]
     public void Reading_it_starts_the_next_stretch()
     {

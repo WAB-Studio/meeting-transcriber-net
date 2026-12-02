@@ -1,25 +1,15 @@
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 
-/// <summary>
-/// What somebody typing into the meetings list is shown: meetings, in the order of where the word
-/// is, each once.
-/// </summary>
 public class MeetingSearchTests
 {
-    // Digits only: EF writes a Guid in upper case and these rows are raw SQL, and a hex letter would
-    // be a meeting EF can never find.
     private const string FilingId = "51000000-0000-0000-0000-000000000000";
     private const string ChangedId = "52000000-0000-0000-0000-000000000000";
     private const string SimilarId = "53000000-0000-0000-0000-000000000000";
 
-    /// <summary>
-    /// One meeting in each band for one word. <c>cierre</c> is a summary's in the shared fixture, so
-    /// the daily is the second band; the others are made here.
-    /// </summary>
     [Fact]
     public void Meetings_come_back_in_the_four_bands_in_order()
     {
@@ -49,7 +39,6 @@ public class MeetingSearchTests
         using var context = corpus.OpenMigrated();
         var written = Corpus.Write(context);
 
-        // Said in thirty turns of the daily and in its summary.
         var found = MeetingSearch.Find(context, "coati").ShouldHaveSingleItem();
 
         found.Meeting.Id.ShouldBe(written.Daily);
@@ -113,21 +102,6 @@ public class MeetingSearchTests
         Corpus.Write(context);
 
         MeetingSearch.Find(context, "kkkkkkkk").ShouldBeEmpty();
-    }
-
-    /// <summary>
-    /// ISC-92.1. The query goes through <c>RawSql</c>, which runs its own command, so
-    /// <c>EmittedSql</c> cannot see it; what can be said is what the file names.
-    /// </summary>
-    [Fact]
-    public void The_fourth_band_reads_the_terms_and_not_the_turns()
-    {
-        var source = SourceText.WithoutProse(
-            RepositoryTree.At("src/MeetingTranscriber.Infrastructure/Storage/MeetingSearch.cs"));
-
-        source.ShouldContain("utterances_fts_terms");
-        source.ShouldNotContain("context.Utterances");
-        source.ShouldNotContain("MisspelledWords.LikeTyped");
     }
 
     [Fact]

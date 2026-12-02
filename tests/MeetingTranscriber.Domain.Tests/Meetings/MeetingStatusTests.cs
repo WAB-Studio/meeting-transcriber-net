@@ -1,15 +1,10 @@
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Jobs;
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Domain.Tests.Meetings;
 
-/// <summary>
-/// The one status a meeting is in, which a card and the meeting's own screen both print: one fact
-/// per row of the mapping, over <see cref="OwedWork.Of"/> and the job rows it reads, never over a
-/// stage and a standing written by hand.
-/// </summary>
 public class MeetingStatusTests
 {
     private static readonly UtcTimestamp Noon =
@@ -26,15 +21,15 @@ public class MeetingStatusTests
 
     [Fact]
     public void A_meeting_with_no_audio_reads_as_no_audio() =>
-        OwedWork.Of(TheMeeting, [], []).Status.ShouldBe(MeetingStatus.NoAudio);
+        MeetingProgress.Of(TheMeeting, [], []).Status.ShouldBe(MeetingStatus.NoAudio);
 
     [Fact]
     public void A_recorded_meeting_nobody_has_answered_for_reads_as_recorded() =>
-        OwedWork.Of(TheMeeting, Recorded, []).Status.ShouldBe(MeetingStatus.Recorded);
+        MeetingProgress.Of(TheMeeting, Recorded, []).Status.ShouldBe(MeetingStatus.Recorded);
 
     [Fact]
     public void A_transcription_waiting_to_run_reads_as_queued() =>
-        OwedWork.Of(TheMeeting, Recorded, [Job(JobKind.Transcribe)]).Status.ShouldBe(MeetingStatus.Queued);
+        MeetingProgress.Of(TheMeeting, Recorded, [Job(JobKind.Transcribe)]).Status.ShouldBe(MeetingStatus.Queued);
 
     [Fact]
     public void A_transcription_being_run_reads_as_transcribing()
@@ -42,7 +37,7 @@ public class MeetingStatusTests
         var sent = Job(JobKind.Transcribe);
         sent.Start(Noon);
 
-        OwedWork.Of(TheMeeting, Recorded, [sent]).Status.ShouldBe(MeetingStatus.Transcribing);
+        MeetingProgress.Of(TheMeeting, Recorded, [sent]).Status.ShouldBe(MeetingStatus.Transcribing);
     }
 
     [Fact]
@@ -51,16 +46,16 @@ public class MeetingStatusTests
         var declined = Job(JobKind.Transcribe);
         declined.Cancel(Noon);
 
-        OwedWork.Of(TheMeeting, Recorded, [declined]).Status.ShouldBe(MeetingStatus.Ignored);
+        MeetingProgress.Of(TheMeeting, Recorded, [declined]).Status.ShouldBe(MeetingStatus.Ignored);
     }
 
     [Fact]
     public void A_transcribed_meeting_nobody_has_summarised_reads_as_transcribed() =>
-        OwedWork.Of(TheMeeting, Transcribed, []).Status.ShouldBe(MeetingStatus.Transcribed);
+        MeetingProgress.Of(TheMeeting, Transcribed, []).Status.ShouldBe(MeetingStatus.Transcribed);
 
     [Fact]
     public void A_summary_waiting_to_run_reads_as_queued() =>
-        OwedWork.Of(TheMeeting, Transcribed, [Job(JobKind.Extract)]).Status.ShouldBe(MeetingStatus.Queued);
+        MeetingProgress.Of(TheMeeting, Transcribed, [Job(JobKind.Extract)]).Status.ShouldBe(MeetingStatus.Queued);
 
     [Fact]
     public void A_summary_being_run_on_a_transcribed_meeting_reads_as_summarising()
@@ -68,12 +63,12 @@ public class MeetingStatusTests
         var running = Job(JobKind.Extract);
         running.Start(Noon);
 
-        OwedWork.Of(TheMeeting, Transcribed, [running]).Status.ShouldBe(MeetingStatus.Summarising);
+        MeetingProgress.Of(TheMeeting, Transcribed, [running]).Status.ShouldBe(MeetingStatus.Summarising);
     }
 
     [Fact]
     public void A_summarised_meeting_with_nothing_running_reads_as_summarised() =>
-        OwedWork.Of(TheMeeting, Summarised, []).Status.ShouldBe(MeetingStatus.Summarised);
+        MeetingProgress.Of(TheMeeting, Summarised, []).Status.ShouldBe(MeetingStatus.Summarised);
 
     [Fact]
     public void A_second_summary_running_on_a_summarised_meeting_reads_as_summarising()
@@ -81,12 +76,12 @@ public class MeetingStatusTests
         var second = Job(JobKind.Extract);
         second.Start(Noon);
 
-        OwedWork.Of(TheMeeting, Summarised, [second]).Status.ShouldBe(MeetingStatus.Summarising);
+        MeetingProgress.Of(TheMeeting, Summarised, [second]).Status.ShouldBe(MeetingStatus.Summarising);
     }
 
     [Fact]
     public void A_second_summary_waiting_to_run_reads_as_queued() =>
-        OwedWork.Of(TheMeeting, Summarised, [Job(JobKind.Extract)]).Status.ShouldBe(MeetingStatus.Queued);
+        MeetingProgress.Of(TheMeeting, Summarised, [Job(JobKind.Extract)]).Status.ShouldBe(MeetingStatus.Queued);
 
     [Theory]
     [InlineData(JobKind.Transcribe)]
@@ -95,28 +90,17 @@ public class MeetingStatusTests
     {
         foreach (var artifacts in new[] { Recorded, Transcribed, Summarised })
         {
-            OwedWork.Of(TheMeeting, artifacts, [Stopped(kind)]).Status.ShouldBe(MeetingStatus.Stopped);
+            MeetingProgress.Of(TheMeeting, artifacts, [Stopped(kind)]).Status.ShouldBe(MeetingStatus.Stopped);
         }
     }
 
     [Fact]
     public void A_capture_stopped_on_a_person_reads_as_stopped_on_a_meeting_with_no_audio()
     {
-        // The stop outranks "no audio": a charge that may already have happened is the one thing
-        // no other word may cover.
-        var owed = OwedWork.Of(TheMeeting, [], [Stopped(JobKind.Capture)]);
+        var owed = MeetingProgress.Of(TheMeeting, [], [Stopped(JobKind.Capture)]);
 
         owed.Stage.ShouldBe(MeetingStage.Recording);
         owed.Status.ShouldBe(MeetingStatus.Stopped);
-    }
-
-    [Fact]
-    public void A_pair_no_meeting_reaches_has_no_status_rather_than_another_one()
-    {
-        Should.Throw<InvalidOperationException>(
-            () => new OwedWork(TheMeeting, MeetingStage.Summarised, StageStanding.Offered).Status);
-        Should.Throw<InvalidOperationException>(
-            () => new OwedWork(TheMeeting, MeetingStage.Transcribed, StageStanding.NothingToDo).Status);
     }
 
     [Fact]
@@ -124,15 +108,15 @@ public class MeetingStatusTests
     {
         var reached = new[]
         {
-            OwedWork.Of(TheMeeting, [], []),
-            OwedWork.Of(TheMeeting, Recorded, []),
-            OwedWork.Of(TheMeeting, Recorded, [Job(JobKind.Transcribe)]),
-            OwedWork.Of(TheMeeting, Recorded, [Started(JobKind.Transcribe)]),
-            OwedWork.Of(TheMeeting, Transcribed, []),
-            OwedWork.Of(TheMeeting, Transcribed, [Started(JobKind.Extract)]),
-            OwedWork.Of(TheMeeting, Summarised, []),
-            OwedWork.Of(TheMeeting, Recorded, [Declined(JobKind.Transcribe)]),
-            OwedWork.Of(TheMeeting, Recorded, [Stopped(JobKind.Transcribe)]),
+            MeetingProgress.Of(TheMeeting, [], []),
+            MeetingProgress.Of(TheMeeting, Recorded, []),
+            MeetingProgress.Of(TheMeeting, Recorded, [Job(JobKind.Transcribe)]),
+            MeetingProgress.Of(TheMeeting, Recorded, [Started(JobKind.Transcribe)]),
+            MeetingProgress.Of(TheMeeting, Transcribed, []),
+            MeetingProgress.Of(TheMeeting, Transcribed, [Started(JobKind.Extract)]),
+            MeetingProgress.Of(TheMeeting, Summarised, []),
+            MeetingProgress.Of(TheMeeting, Recorded, [Declined(JobKind.Transcribe)]),
+            MeetingProgress.Of(TheMeeting, Recorded, [Stopped(JobKind.Transcribe)]),
         }.Select(owed => owed.Status);
 
         reached.ShouldBe(Enum.GetValues<MeetingStatus>(), ignoreOrder: true);

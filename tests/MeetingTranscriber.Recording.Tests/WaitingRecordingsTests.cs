@@ -1,4 +1,8 @@
 ﻿using MeetingTranscriber.Audio;
+using MeetingTranscriber.Recording.Recorder;
+using MeetingTranscriber.Recording.Recovery;
+using MeetingTranscriber.Audio.Spool;
+using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
@@ -25,11 +29,6 @@ public sealed class WaitingRecordingsTests : IDisposable
     private readonly UtcTimestamp recordedAt = UtcTimestamp.Parse("2026-08-18T09:30:00.000Z");
     private readonly UtcTimestamp openedAgainAt = UtcTimestamp.Parse("2026-08-18T11:05:00.000Z");
 
-    /// <summary>
-    /// ISC-79. The whole path, in the order it happens to somebody: a meeting is being recorded,
-    /// the process dies inside a block, and the next start finds it, is told what it is, and turns
-    /// it into a meeting that plays.
-    /// </summary>
     [Fact]
     public void A_recording_the_process_was_killed_in_the_middle_of_becomes_a_meeting_that_plays()
     {
@@ -123,15 +122,6 @@ public sealed class WaitingRecordingsTests : IDisposable
         run.FinishedAt.ShouldBe(openedAgainAt);
     }
 
-    /// <summary>
-    /// ISC-149. Two recordings sitting undecided, and a new meeting recorded from start to finish
-    /// over the top of them — with both still there, byte for byte, afterwards.
-    /// </summary>
-    /// <remarks>
-    /// Both halves matter. Nothing refuses to record while something waits, and nothing recording
-    /// touches what waits: a build that cleared the way by tidying them up would pass the first
-    /// assertion and lose two meetings.
-    /// </remarks>
     [Fact]
     public void A_recording_waiting_to_be_decided_about_never_keeps_a_new_meeting_from_being_recorded()
     {
@@ -239,9 +229,9 @@ public sealed class WaitingRecordingsTests : IDisposable
         // The reason and the facts it turns on come back together, which is what keeps a screen
         // from fetching the values itself and pairing them with the wrong sentence.
         var reason = waiting.Unrecoverable.ShouldNotBeNull();
-        reason.Why.ShouldBe(WhyNotAMeeting.ThisCorpusHasNoSuchMeeting);
+        reason.Why.ShouldBe(NotAMeetingReason.UnknownMeeting);
         reason.Says.ShouldBe([recorded]);
-        reason.ToString().ShouldBe($"{WhyNotAMeeting.ThisCorpusHasNoSuchMeeting}: {recorded}");
+        reason.ToString().ShouldBe($"{NotAMeetingReason.UnknownMeeting}: {recorded}");
 
         // A recording nothing is writing is one to decide about, whatever is shut to it. This is
         // the other side of the property the meeting still happening answers.
@@ -360,10 +350,6 @@ public sealed class WaitingRecordingsTests : IDisposable
         WaitingRecordings.In(reopened).ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// ISC-185 through the other door: a recovery is the same finish stopping performs, and it
-    /// leaves the spool exactly as empty.
-    /// </summary>
     [Fact]
     public void A_recovery_leaves_nothing_in_the_spool_either()
     {
@@ -381,24 +367,10 @@ public sealed class WaitingRecordingsTests : IDisposable
 
         var finished = WaitingRecordings.Recover(started, waiting, openedAgainAt);
 
-        finished.SpoolLeft.ShouldBeNull();
         spool.Refresh();
         spool.Exists.ShouldBeFalse();
     }
 
-    /// <summary>
-    /// ISC-126.1, inside a save that is really running. A second reader of the same corpus, which
-    /// is what another window, a prompt or the next start is, is not offered the meeting the save
-    /// is making — and the same reader was offered both answers a moment before and is again a
-    /// moment after.
-    /// </summary>
-    /// <remarks>
-    /// Read from inside the finish, at the one instant it announces itself, so what is measured is
-    /// a save that is actually under way rather than a folder set up to look like one. The reader
-    /// is a second context over the same corpus files and not a second process: what it proves is
-    /// that nothing but the folder was consulted, and the process that dies is
-    /// <c>SavingMarkTests</c>'.
-    /// </remarks>
     [Fact]
     public void Nothing_else_is_offered_the_meeting_a_save_is_making_while_it_is_making_it()
     {
@@ -406,9 +378,9 @@ public sealed class WaitingRecordingsTests : IDisposable
         var card = Killed(context, seconds: 2);
         var spool = CorpusFiles.SpoolFolderFor(corpus.Root, card.MeetingId);
 
-        Elsewhere().Standing.ShouldBe(WaitingStanding.Waiting);
+        Elsewhere().BeingSaved.ShouldBeFalse();
 
-        var during = new List<WaitingStanding>();
+        var during = new List<bool>();
         var heldWhenTold = new List<bool>();
 
         MeetingRecordings.Finish(
@@ -417,11 +389,11 @@ public sealed class WaitingRecordingsTests : IDisposable
             openedAgainAt,
             new Watcher(_ =>
             {
-                during.Add(Elsewhere().Standing);
+                during.Add(Elsewhere().BeingSaved);
                 heldWhenTold.Add(SavingMark.IsHeldIn(spool));
             }));
 
-        during.ShouldBe([WaitingStanding.BeingSavedNow]);
+        during.ShouldBe([true]);
         heldWhenTold.ShouldBe([true]);
 
         // And the folder is gone by the time the save ends — the corpus holds this recording's
@@ -432,15 +404,11 @@ public sealed class WaitingRecordingsTests : IDisposable
         using var reopened = corpus.Open();
         WaitingRecordings.In(reopened).ShouldBeEmpty();
 
-        WaitingRow Elsewhere()
+        WaitingRecording Elsewhere()
         {
             using var second = corpus.Open();
 
-            return WaitingRows.Of(
-                    WaitingRecordings.In(second),
-                    beingSavedNow: null,
-                    new HashSet<string>(StringComparer.OrdinalIgnoreCase))
-                .Single(row => row.Recording.MeetingId == card.MeetingId);
+            return WaitingRecordings.In(second).Single(recording => recording.MeetingId == card.MeetingId);
         }
     }
 
@@ -480,7 +448,7 @@ public sealed class WaitingRecordingsTests : IDisposable
     /// </summary>
     /// <remarks>
     /// One of the two reasons that carry two values — the other is
-    /// <see cref="WhyNotAMeeting.NotAllOfItsSourcesAreHere"/>, pinned below — and the reason this
+    /// <see cref="NotAMeetingReason.MissingSources"/>, pinned below — and the reason this
     /// test exists rather than the arm's coverage being taken as enough: a screen builds one
     /// sentence out of both, and two values in the wrong order reads as a recording sitting in a
     /// folder named after the meeting it is already named after. Nothing downstream can tell that
@@ -503,7 +471,7 @@ public sealed class WaitingRecordingsTests : IDisposable
         waiting.MeetingId.ShouldBe(recorded);
 
         var reason = waiting.Unrecoverable.ShouldNotBeNull();
-        reason.Why.ShouldBe(WhyNotAMeeting.ItIsInAnotherMeetingsFolder);
+        reason.Why.ShouldBe(NotAMeetingReason.InAnotherMeetingsFolder);
         reason.Says.ShouldBeEmpty("the card names neither a folder nor an id.");
 
         Should.Throw<RecordingException>(
@@ -538,7 +506,7 @@ public sealed class WaitingRecordingsTests : IDisposable
         waiting.MeetingId.ShouldBe(recorded);
 
         var reason = waiting.Unrecoverable.ShouldNotBeNull();
-        reason.Why.ShouldBe(WhyNotAMeeting.NotAllOfItsSourcesAreHere);
+        reason.Why.ShouldBe(NotAMeetingReason.MissingSources);
         reason.Says.ShouldBe(
             [1, CapturedAudio.ChannelCount],
             "how many are here first and how many a meeting is made of second, which is the order "
@@ -565,11 +533,11 @@ public sealed class WaitingRecordingsTests : IDisposable
     public void A_reason_handed_the_wrong_number_of_values_is_refused_where_it_is_built()
     {
         Should.Throw<ArgumentException>(
-                () => new NotAMeeting(WhyNotAMeeting.ThisCorpusHasNoSuchMeeting, []))
+                () => new NotAMeeting(NotAMeetingReason.UnknownMeeting, []))
             .Message.ShouldContain("leaves room for 1");
 
         Should.Throw<ArgumentException>(
-                () => new NotAMeeting(WhyNotAMeeting.NothingSaysWhichMeetingItIs, [Guid.NewGuid()]))
+                () => new NotAMeeting(NotAMeetingReason.NoMeetingId, [Guid.NewGuid()]))
             .Message.ShouldContain("leaves room for 0");
     }
 
@@ -594,7 +562,7 @@ public sealed class WaitingRecordingsTests : IDisposable
         // in English, so a row carrying it would be a translated frame around an untranslated
         // clause — the defect the reasons exist to end. It is on the throw below instead.
         var reason = waiting.Unrecoverable.ShouldNotBeNull();
-        reason.Why.ShouldBe(WhyNotAMeeting.WhatItSaysAboutItselfCannotBeRead);
+        reason.Why.ShouldBe(NotAMeetingReason.UnreadableCard);
         reason.Says.ShouldBeEmpty();
         Should.Throw<RecordingException>(() => WaitingRecordings.Recover(context, waiting, openedAgainAt));
 

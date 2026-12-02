@@ -6,46 +6,12 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Processing.Summaries;
 
-/// <summary>
-/// Reads an extraction's raw output against the one shape schema version <c>"1"</c> is, and
-/// reports every way it fails to be that shape rather than stopping at the first.
-/// </summary>
-/// <remarks>
-/// <para>
-/// This is the shape's only definition. There is no JSON Schema document beside it: a document a
-/// person maintains and a validator that reads bytes are two definitions of one contract, and they
-/// drift the first time somebody edits one and not the other. A provider that needs to be told the
-/// shape is told by a document #119 generates from this reader, not the other way round.
-/// </para>
-/// <para>
-/// Every refusal this produces carries <see cref="ExtractionCondition.NotTheSchema"/> and a
-/// <c>null</c> statement: a shape problem is not about what a decision or a question said, it is
-/// about the document not being readable as one. It never throws for malformed input — output that
-/// is not JSON, or whose root is not an object, is one refusal at <c>$</c> — because a provider's
-/// mistake is exactly the case this exists to report rather than to crash on.
-/// </para>
-/// <para>
-/// A required field missing or of the wrong JSON kind is refused where it stands, and nothing
-/// beneath it is asked about: an object that is not there has no fields of its own to be wrong, and
-/// an array that is a string has no elements to walk. Refusals are collected in the order this
-/// reader asks about each field — schema version, meeting id, abstract, the optional title, summary, participants,
-/// decisions, actions, then open questions, each before its own children — and a key the shape does
-/// not name is reported last, in the order the document itself carries it.
-/// </para>
-/// <para>
-/// <see cref="Summaries.ExtractionInstructions.Schema"/> is this shape read out loud: its document
-/// holds the same rules in prose, followed by an example this reader has to accept with no refusal —
-/// so the words a provider is shown and what this reader checks against cannot drift the way a
-/// document a person maintains and a validator that reads bytes eventually do.
-/// </para>
-/// </remarks>
+// Reads what Claude Code answered. Any key, type or value outside the schema is a refusal, not an
+// exception, so the answer can be handed back once for correction.
 public static class ExtractionReader
 {
-    /// <summary>The only schema version this build reads. Anything else is refused, not upgraded.</summary>
     public const string SchemaVersion = "1";
 
-    /// <summary>What came back from reading one extraction's output: the document, or why not.</summary>
-    /// <remarks><see cref="Document"/> is set exactly when <see cref="Refusals"/> is empty.</remarks>
     public sealed record ExtractionRead(ExtractionDocument? Document, IReadOnlyList<ExtractionRefusal> Refusals);
 
     private static readonly HashSet<string> TopLevelKeys =
@@ -113,11 +79,6 @@ public static class ExtractionReader
             title);
     }
 
-    /// <summary>
-    /// A title is a courtesy, so only a string with something in it is one: absent, <c>null</c>, blank
-    /// or of another kind all read as no title. Refusing a whole summary — a paid answer — because its
-    /// optional name was malformed would cost more than the name is worth.
-    /// </summary>
     private static string? ReadOptionalTitle(JsonElement owner)
     {
         if (owner.TryGetProperty("title", out var value)
@@ -155,11 +116,6 @@ public static class ExtractionReader
         return new ExtractedQuestion(question ?? string.Empty, evidence);
     }
 
-    /// <summary>
-    /// Absent or JSON <c>null</c> reads as no evidence at all, and never as a shape problem: an
-    /// action with no due date and a statement with no citation are both things a provider may
-    /// honestly have nothing to say about.
-    /// </summary>
     private static ExtractedEvidence? ReadEvidence(
         JsonElement owner, string key, string path, List<ExtractionRefusal> refusals)
     {
@@ -174,9 +130,9 @@ public static class ExtractionReader
             return null;
         }
 
-        var ordinal = RequireInt(value, "utterance_ordinal", $"{path}.utterance_ordinal", refusals, min: 0);
-        var start = RequireInt(value, "start_ms", $"{path}.start_ms", refusals, min: 0);
-        var end = RequireInt(value, "end_ms", $"{path}.end_ms", refusals, min: 0);
+        var ordinal = RequireInt(value, "utterance_ordinal", $"{path}.utterance_ordinal", refusals);
+        var start = RequireInt(value, "start_ms", $"{path}.start_ms", refusals);
+        var end = RequireInt(value, "end_ms", $"{path}.end_ms", refusals);
         var speakerLabel = RequireString(value, "speaker_label", $"{path}.speaker_label", refusals);
         var quotedText = RequireString(value, "quoted_text", $"{path}.quoted_text", refusals);
 
@@ -270,12 +226,12 @@ public static class ExtractionReader
     }
 
     private static int? RequireInt(
-        JsonElement owner, string key, string path, List<ExtractionRefusal> refusals, int min = int.MinValue)
+        JsonElement owner, string key, string path, List<ExtractionRefusal> refusals)
     {
         if (!owner.TryGetProperty(key, out var value)
             || value.ValueKind != JsonValueKind.Number
             || !value.TryGetInt32(out var parsed)
-            || parsed < min)
+            || parsed < 0)
         {
             refusals.Add(NotTheSchema(path));
             return null;
@@ -345,7 +301,6 @@ public static class ExtractionReader
         return items;
     }
 
-    /// <summary>Every key an object carries that this shape does not name, refused where it stands.</summary>
     private static void RefuseUnknownKeys(
         JsonElement owner, string path, IReadOnlySet<string> known, List<ExtractionRefusal> refusals)
     {

@@ -1,4 +1,4 @@
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
 
@@ -52,7 +52,7 @@ internal static class AMeeting
     internal static (Guid Organization, Guid Initiative, Guid Topic) FiledUnder(
         CorpusDbContext context, Guid meeting)
     {
-        var human = new HumanLayer(context, StartedAt);
+        var human = new TestCorpusEditor(context, StartedAt);
         var organization = human.Root(NodeKind.Organization, "acme");
         var initiative = human.Under(organization, NodeKind.Initiative, "migración");
         var topic = human.Under(initiative, NodeKind.Topic, "presupuesto");

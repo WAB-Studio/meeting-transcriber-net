@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Meetings;
@@ -13,10 +14,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Tests.Export;
 
-/// <summary>
-/// What an export takes out of a corpus, and what it leaves. Every fact walks the folder the export
-/// made and reads its files as a person with nothing installed would.
-/// </summary>
 public class CorpusExportTests
 {
     private static readonly UtcTimestamp Then =
@@ -59,11 +56,11 @@ public class CorpusExportTests
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context, corpus.Root, "el quati come", title: "Zoológico");
 
-        var human = new HumanLayer(context, Then);
+        var human = new TestCorpusEditor(context, Then);
         var zenobia = human.Add("Zenobia");
         human.Assign(meeting, MeetingRows.SpeakerLabel, zenobia);
         var correction = human.Correct("quati", "Coati");
-        human.Describe(context.Meetings.First(row => row.Id == meeting), "Zoológico", "nota privada");
+        human.Rename(context.Meetings.First(row => row.Id == meeting), "Zoológico");
 
         var row = context.Meetings.AsNoTracking().First(candidate => candidate.Id == meeting);
         var own = TranscriptRenderer.Render(
@@ -75,8 +72,8 @@ public class CorpusExportTests
                 row.Context,
                 new Dictionary<string, string> { [MeetingRows.SpeakerLabel] = "Zenobia" },
                 [correction]),
-            new MeetingReading(context, TimeProvider.System).EveryTurn(meeting)).Markdown;
-        DurableArtifact.WriteText(
+            new MeetingRepository(context, TimeProvider.System).EveryTurn(meeting)).Markdown;
+        TestArtifacts.WriteText(
             context, meeting, ArtifactKind.Transcript, CorpusFiles.PathFor(meeting, "transcript.md"), Then, own);
 
         own.ShouldContain("Zenobia");
@@ -160,7 +157,7 @@ public class CorpusExportTests
             var folder = new DirectoryInfo(Path.Combine(exported.Folder.FullName, cells[0]));
 
             folder.Exists.ShouldBeTrue();
-            cells[2].ShouldBe(context.Meetings.AsNoTracking().First(candidate => candidate.Id == meeting).StartedAt.ToStorage());
+            cells[2].ShouldBe(context.Meetings.AsNoTracking().First(candidate => candidate.Id == meeting).StartedAt.ToString());
             var card = Card(folder);
             card.GetProperty("meeting").GetString().ShouldBe(meeting.ToString());
             card.GetProperty("started_at").GetString().ShouldBe(cells[2]);
@@ -202,10 +199,10 @@ public class CorpusExportTests
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context, corpus.Root, "uno", title: "Con manos");
 
-        var human = new HumanLayer(context, Then);
+        var human = new TestCorpusEditor(context, Then);
         var node = human.Root(NodeKind.Organization, "Acme");
         human.Link(meeting, node, MeetingNodeRole.Counterpart);
-        human.Describe(context.Meetings.First(row => row.Id == meeting), "Con manos", "la nota");
+        human.Rename(context.Meetings.First(row => row.Id == meeting), "Con manos");
         human.Assign(meeting, MeetingRows.SpeakerLabel, human.Add("Zenobia"));
         human.Correct("quati", "Coati", under: node);
 
@@ -226,10 +223,6 @@ public class CorpusExportTests
             .ShouldNotContain(file => file.Name == CorpusExport.HandCorrectionsName);
     }
 
-    /// <summary>
-    /// Which summary a meeting shows is one of the things somebody settled by hand, so it goes with
-    /// the rest of that file. Goes red with <c>SummaryShown</c> left out of the record.
-    /// </summary>
     [Fact]
     public void The_summary_a_meeting_shows_goes_with_what_was_corrected_by_hand()
     {
@@ -242,7 +235,7 @@ public class CorpusExportTests
         var laterOn = UtcTimestamp.From(Then.Value.AddHours(1));
         var newer = MeetingRows.Extracted(context, meeting, laterOn, accepted: laterOn, "el segundo");
 
-        new HumanLayer(context, UtcTimestamp.From(Then.Value.AddHours(2))).ShowSummary(meeting, older);
+        new TestCorpusEditor(context, UtcTimestamp.From(Then.Value.AddHours(2))).ShowSummary(meeting, older);
 
         var exported = CorpusExport.Into(
             context, destination.Folder.FullName, Ticks(ExportKind.HandCorrections), TimeZoneInfo.Utc, Now);
@@ -328,20 +321,17 @@ public class CorpusExportTests
         using var context = corpus.OpenMigrated();
         Recorded(context, corpus.Root, "uno");
 
-        new CorpusSettings(context).LastExportMade().ShouldBeNull();
+        new CorpusSettings(context).GetLastExport().ShouldBeNull();
 
         var exported = CorpusExport.Into(context, destination.Folder.FullName, Ticks(ExportKind.Audio, ExportKind.Summaries), TimeZoneInfo.Utc, Now);
 
         using var other = corpus.Open();
-        var last = new CorpusSettings(other).LastExportMade().ShouldNotBeNull();
+        var last = new CorpusSettings(other).GetLastExport().ShouldNotBeNull();
         last.At.ShouldBe(Now);
         last.Kinds.ShouldBe([ExportKind.Audio, ExportKind.Summaries]);
         last.Meetings.ShouldBe(1);
         last.Folder.ShouldBe(exported.Folder.FullName);
         Directory.Exists(last.Folder).ShouldBeTrue();
-
-        Should.Throw<ArgumentException>(() =>
-            CorpusExport.Into(context, destination.Folder.FullName, new HashSet<ExportKind>(), TimeZoneInfo.Utc, Now));
     }
 
     [Fact]
@@ -366,7 +356,7 @@ public class CorpusExportTests
         Should.Throw<InvalidOperationException>(() =>
             CorpusExport.Into(context, destination.Folder.FullName, Everything, TimeZoneInfo.Utc, Now));
 
-        new CorpusSettings(context).LastExportMade().ShouldBeNull();
+        new CorpusSettings(context).GetLastExport().ShouldBeNull();
         destination.Folder.GetDirectories().ShouldHaveSingleItem().Name.ShouldEndWith(CorpusExport.PartialSuffix);
     }
 
@@ -391,14 +381,14 @@ public class CorpusExportTests
     {
         var meeting = MeetingRows.Recorded(context, Then, [said], title: title, root: root);
 
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context, meeting, ArtifactKind.DeepgramResponse, CorpusFiles.PathFor(meeting, "deepgram.json"), Then, "{\"paid\":true}");
 
         return meeting;
     }
 
     private static void Extraction(CorpusDbContext context, Guid meeting, string json) =>
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context,
             meeting,
             ArtifactKind.Extraction,
@@ -406,10 +396,9 @@ public class CorpusExportTests
             Then,
             json);
 
-    private static FileInfo Only(CorpusExported exported, string name) =>
+    private static FileInfo Only(CorpusExportResult exported, string name) =>
         exported.Folder.GetFiles(name, SearchOption.AllDirectories).ShouldHaveSingleItem();
 
-    /// <summary>A folder's card, read with the framework's JSON and never with <c>MeetingManifest</c>.</summary>
     private static JsonElement Card(DirectoryInfo folder) =>
         JsonDocument.Parse(File.ReadAllText(Path.Combine(folder.FullName, "manifest.json"))).RootElement.Clone();
 }

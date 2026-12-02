@@ -40,7 +40,7 @@ public class SourcesTests
         // walk below the project can never reach this file at any depth.
         File.SetLastWriteTimeUtc(props, DateTime.UtcNow.AddHours(1));
 
-        var newest = Sources.NewestUnder([project.FullName], Sources.OfThisTool);
+        var newest = Sources.NewestUnder([project.FullName], Sources.ToolFileKinds);
 
         newest.ShouldNotBeNull();
         newest.Value.Path.ShouldBe(props);
@@ -68,7 +68,7 @@ public class SourcesTests
 
         File.SetLastWriteTimeUtc(newer, DateTime.UtcNow.AddHours(1));
 
-        var newest = Sources.NewestUnder([project.FullName], Sources.OfThisTool);
+        var newest = Sources.NewestUnder([project.FullName], Sources.ToolFileKinds);
 
         newest.ShouldNotBeNull();
         newest.Value.Path.ShouldBe(newer);
@@ -89,7 +89,7 @@ public class SourcesTests
         var screen = checkout.Write(Path.Combine(project.FullName, "Screen.xaml"), "<Page />");
         File.SetLastWriteTimeUtc(screen, DateTime.UtcNow.AddHours(1));
 
-        Sources.NewestUnder([project.FullName], Sources.OfTheApplication)!.Value.Path.ShouldBe(screen);
-        Sources.NewestUnder([project.FullName], Sources.OfThisTool)!.Value.Path.ShouldNotBe(screen);
+        Sources.NewestUnder([project.FullName], Sources.AppFileKinds)!.Value.Path.ShouldBe(screen);
+        Sources.NewestUnder([project.FullName], Sources.ToolFileKinds)!.Value.Path.ShouldNotBe(screen);
     }
 }

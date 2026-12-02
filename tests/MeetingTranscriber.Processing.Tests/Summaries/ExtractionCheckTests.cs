@@ -9,10 +9,6 @@ using static MeetingTranscriber.Processing.Tests.Summaries.JsonNodeMutations;
 
 namespace MeetingTranscriber.Processing.Tests.Summaries;
 
-/// <summary>
-/// Whether the meeting behind a <see cref="MeetingInput"/> supports every word of an extraction:
-/// the input, the meeting, each participant, and each statement's own citation.
-/// </summary>
 public class ExtractionCheckTests
 {
     private static readonly Guid MeetingId = Guid.NewGuid();
@@ -38,7 +34,7 @@ public class ExtractionCheckTests
 
         var verdict = ExtractionCheck.Of(Utf8(Valid()), prepared.Hash, prepared);
 
-        verdict.IsAccepted.ShouldBeTrue();
+        verdict.Accepted.ShouldNotBeNull();
         verdict.Refusals.ShouldBeEmpty();
         verdict.Accepted.ShouldNotBeNull().Abstract.ShouldBe("Se decidio la fecha de lanzamiento.");
     }
@@ -50,11 +46,9 @@ public class ExtractionCheckTests
         var node = Valid();
         Remove(node, "abstract");
 
-        // The input hash is wrong too, so an accepting implementation would find two things to
-        // refuse. Only the shape problem may come back.
         var verdict = ExtractionCheck.Of(Utf8(node), new string('z', 64), prepared);
 
-        verdict.IsAccepted.ShouldBeFalse();
+        verdict.Accepted.ShouldBeNull();
         verdict.Refusals.ShouldBe([new ExtractionRefusal(ExtractionCondition.NotTheSchema, "abstract", null)]);
     }
 
@@ -146,7 +140,6 @@ public class ExtractionCheckTests
             new ExtractionRefusal(ExtractionCondition.NotTheTurnCited, "decisions[0].evidence.start_ms", "Lanzar el viernes."),
         ]);
 
-        // A real speaker of this meeting, but the voice of turn 1 and 2 rather than turn 0's own.
         var wrongLabel = Valid();
         Set(wrongLabel, "decisions[0].evidence.speaker_label", JsonValue.Create("ch1:speaker_0"));
         ExtractionCheck.Of(Utf8(wrongLabel), prepared.Hash, prepared).Refusals.ShouldBe([
@@ -163,7 +156,7 @@ public class ExtractionCheckTests
 
         var verdict = ExtractionCheck.Of(Utf8(node), prepared.Hash, prepared);
 
-        verdict.IsAccepted.ShouldBeTrue();
+        verdict.Accepted.ShouldNotBeNull();
     }
 
     [Fact]
@@ -186,7 +179,7 @@ public class ExtractionCheckTests
 
         var spaced = Valid();
         Set(spaced, "decisions[0].evidence.quoted_text", JsonValue.Create("lanzar   el\nviernes."));
-        ExtractionCheck.Of(Utf8(spaced), prepared.Hash, prepared).IsAccepted.ShouldBeTrue();
+        ExtractionCheck.Of(Utf8(spaced), prepared.Hash, prepared).Accepted.ShouldNotBeNull();
 
         var wrongCase = Valid();
         Set(wrongCase, "decisions[0].evidence.quoted_text", JsonValue.Create("Lanzar El Viernes."));
@@ -201,7 +194,6 @@ public class ExtractionCheckTests
         var prepared = Prepared();
         var node = Valid();
 
-        // A second action, cited nowhere, added after the first so it sits at actions[1].
         node["actions"]!.AsArray().Add(JsonNode.Parse(
             """{ "statement": "Revisar el presupuesto.", "evidence": null }"""));
         Set(node, "participants", JsonNode.Parse("""["ch0:speaker_0", "ch0:speaker_1"]"""));
@@ -216,7 +208,6 @@ public class ExtractionCheckTests
         ]);
     }
 
-    /// <summary>An extraction this meeting supports word for word, ready to be broken one field at a time.</summary>
     private static JsonNode Valid() => JsonNode.Parse($$"""
         {
           "schema_version": "1",

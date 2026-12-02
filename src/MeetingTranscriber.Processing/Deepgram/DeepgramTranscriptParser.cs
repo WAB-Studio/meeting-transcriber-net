@@ -6,54 +6,23 @@ using MeetingTranscriber.Domain.Time;
 
 namespace MeetingTranscriber.Processing.Deepgram;
 
-/// <summary>
-/// Reads a <c>deepgram.json</c> into the speech the domain knows how to group.
-/// </summary>
-/// <remarks>
-/// <para>
-/// It only reads. The response is a paid artifact and is never rewritten, corrected or normalised
-/// in place, so every correction the system makes later lands on something derived from this and
-/// the file stays comparable to what was billed.
-/// </para>
-/// <para>
-/// It decides nothing either. A speaker number becomes a label by the rule in
-/// <see cref="SpeakerLabels"/>, a channel number becomes a position through
-/// <see cref="CapturedAudio"/>, and what counts as a turn is <see cref="Turns.Group"/>'s. What is
-/// left here is the reading itself and the refusals: a file that is cut short, one that is missing
-/// something the parser needs, one that says two things about itself that disagree, and one whose
-/// channel count is not the count its profile promises.
-/// </para>
-/// </remarks>
+// Reads a paid response from disk: everything in it is checked, since it came from outside.
 public static class DeepgramTranscriptParser
 {
-    /// <summary>Reads the response at <paramref name="path"/>, without opening it for writing.</summary>
     public static DeepgramTranscript ParseFile(string path, SourceProfile profile)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
         using var response = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         return Parse(response, profile);
     }
 
-    /// <summary>
-    /// Every word of the response as the provider wrote it, with how sure it was, in order — the
-    /// one thing the stored turns do not keep. Checks no profile and no channel count: those are
-    /// <see cref="Parse(Stream, SourceProfile)"/>'s, and the response was already parsed when it
-    /// was rendered.
-    /// </summary>
-    public static IReadOnlyList<WordAsHeard> WordsAsHeardInFile(string path)
+    public static IReadOnlyList<WordAsHeard> ParseWordsFile(string path)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
         using var response = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return WordsAsHeard(response);
+        return ParseWords(response);
     }
 
-    /// <inheritdoc cref="WordsAsHeardInFile"/>
-    public static IReadOnlyList<WordAsHeard> WordsAsHeard(Stream response)
+    public static IReadOnlyList<WordAsHeard> ParseWords(Stream response)
     {
-        ArgumentNullException.ThrowIfNull(response);
-
         using var document = Read(() => JsonDocument.Parse(response));
         var root = document.RootElement;
         if (root.ValueKind is not JsonValueKind.Object)
@@ -107,16 +76,6 @@ public static class DeepgramTranscriptParser
 
     public static DeepgramTranscript Parse(Stream response, SourceProfile profile)
     {
-        ArgumentNullException.ThrowIfNull(response);
-
-        using var document = Read(() => JsonDocument.Parse(response));
-        return Parse(document.RootElement, profile);
-    }
-
-    public static DeepgramTranscript Parse(string response, SourceProfile profile)
-    {
-        ArgumentNullException.ThrowIfNull(response);
-
         using var document = Read(() => JsonDocument.Parse(response));
         return Parse(document.RootElement, profile);
     }
@@ -131,10 +90,9 @@ public static class DeepgramTranscriptParser
         var metadata = Property(root, "metadata", JsonValueKind.Object);
         var results = Property(root, "results", JsonValueKind.Object);
 
-        // Checked against what the provider says it transcribed, not against what we believe we
-        // sent: a response for two channels read as a single track would put both sides of a call
-        // on one nameless speaker, and nothing downstream would notice.
         var channelCount = Integer(metadata, "channels");
+        // Checked against what Deepgram says it transcribed: two channels read as one track would
+        // put both sides of a call on one nameless speaker.
         profile.EnsureChannelCount(channelCount);
 
         var transcripts = TranscriptPerChannel(results, channelCount);
@@ -164,8 +122,7 @@ public static class DeepgramTranscriptParser
             var speaker = Integer(utterance, "speaker");
             var text = Text(utterance, "transcript");
 
-            // Saying nothing is not being heard. It matters here and not only when grouping,
-            // because a channel whose every utterance is blank is a channel nobody spoke on.
+            // A blank utterance is not being heard: a channel of only those carried nobody.
             if (!string.IsNullOrWhiteSpace(text))
             {
                 speakers[index].Add(speaker);
@@ -184,10 +141,9 @@ public static class DeepgramTranscriptParser
         var channels = new TranscribedChannel[channelCount];
         for (var index = 0; index < channelCount; index++)
         {
-            // The response says twice whether a channel carried anything — once as that channel's
-            // whole transcript and once as the utterances on it — and the two halves disagreeing
-            // means one of them is being read wrong.
             var silent = string.IsNullOrWhiteSpace(transcripts[index]);
+            // The response says twice whether a channel carried speech; the halves disagreeing means
+            // one of them is being read wrong.
             if (silent != (speakers[index].Count == 0))
             {
                 throw Malformed(silent
@@ -205,14 +161,9 @@ public static class DeepgramTranscriptParser
         return new DeepgramTranscript(profile, Seconds(metadata, "duration"), channels, segments);
     }
 
-    /// <summary>
-    /// The position a channel number names, or none at all: a single track has one channel because
-    /// it is one recording, and neither side of <see cref="AudioChannel"/> is true of it.
-    /// </summary>
     private static AudioChannel? ChannelAt(int index, int channelCount) =>
         channelCount > 1 ? CapturedAudio.ChannelAt(index) : null;
 
-    /// <summary>What each channel came back as, whole, in channel order.</summary>
     private static string[] TranscriptPerChannel(JsonElement results, int channelCount)
     {
         var channels = Property(results, "channels", JsonValueKind.Array);
@@ -279,17 +230,6 @@ public static class DeepgramTranscriptParser
     private static string Text(JsonElement owner, string name) =>
         Property(owner, name, JsonValueKind.String).GetString()!;
 
-    /// <summary>
-    /// Optional on purpose: it is the provider's own number about one stretch of speech, worth
-    /// carrying because it was paid for, and not worth refusing a whole meeting over.
-    /// </summary>
-    /// <remarks>
-    /// Unbounded here and bounded where it lands: <c>ck_utterances_confidence</c> holds the column
-    /// to zero through one, so a number outside that is refused by the corpus as the turns are
-    /// saved rather than by the parser as the response is read. That is the only number on this
-    /// path the two halves disagree about, and it is left alone deliberately — no provider sends
-    /// one, and a check here would be a refusal written for input nothing produces.
-    /// </remarks>
     private static double? Confidence(JsonElement utterance) =>
         utterance.TryGetProperty("confidence", out var confidence)
         && confidence.ValueKind is JsonValueKind.Number

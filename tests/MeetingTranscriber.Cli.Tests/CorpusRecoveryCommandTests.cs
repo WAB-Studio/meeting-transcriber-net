@@ -1,4 +1,8 @@
 ﻿using MeetingTranscriber.Audio;
+using MeetingTranscriber.Recording.Recorder;
+using MeetingTranscriber.Audio.Spool;
+using MeetingTranscriber.Audio.Files;
+using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
@@ -38,7 +42,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var run = CommandLine.Of("recovery", "--corpus", Root);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Value("meeting").ShouldBe(meeting.ToString());
         run.Value("started").ShouldBe("2026-08-18T09:41:07.250Z");
         run.Value("length").ShouldBe("0:00:00");
@@ -52,12 +56,6 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         run.Value("choices").ShouldBe("keep, export or discard");
     }
 
-    /// <summary>
-    /// ISC-126 at the surface a person reads it off. A meeting somebody is in the middle of is on
-    /// the list — it is the last thing to hide — and what is open about it is nothing: the three
-    /// all read or remove files the capture still holds, so a line naming one of them would be
-    /// this list saying a choice was there and the choice failing on a file handle.
-    /// </summary>
     [Fact]
     public void A_meeting_still_being_recorded_is_listed_with_none_of_the_three_offered()
     {
@@ -66,7 +64,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var run = CommandLine.Of("recovery", "--corpus", Root);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Value("meeting").ShouldBe(meeting.ToString());
         run.Value("length").ShouldBe("it is still being recorded, so its blocks cannot be read yet");
 
@@ -97,7 +95,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var run = CommandLine.Of(decision is "--export" ? [.. typed, into] : typed);
 
-        run.Code.ShouldBe(Cli.Refused, run.Output);
+        run.Code.ShouldBe(ExitCode.Refused, run.Output);
         run.Error.ShouldContain("still being recorded");
 
         // Not about a file that would not open, and not sending somebody off to one of the other
@@ -112,16 +110,6 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         new DirectoryInfo(into).Exists.ShouldBeFalse();
     }
 
-    /// <summary>
-    /// ISC-126.1 at the prompt. The window saving a meeting is not this process, and this list
-    /// still says what that meeting is — and offers nothing about it, because the blocks it would
-    /// read or remove are the ones the save is pouring.
-    /// </summary>
-    /// <remarks>
-    /// It does not read them either, which is the half a listing gets wrong quietly: the length
-    /// printed here comes off a pass over every byte, so a list that read through a save would be a
-    /// second pour of the same blocks reported as what somebody is deciding on.
-    /// </remarks>
     [Fact]
     public void A_meeting_whose_save_is_running_is_listed_with_none_of_the_three_offered()
     {
@@ -130,7 +118,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var run = CommandLine.Of("recovery", "--corpus", Root);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Value("meeting").ShouldBe(meeting.ToString());
         run.Value("length").ShouldBe("its save is running, so its blocks cannot be read yet");
 
@@ -160,7 +148,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var run = CommandLine.Of(decision is "--export" ? [.. typed, into] : typed);
 
-        run.Code.ShouldBe(Cli.Refused, run.Output);
+        run.Code.ShouldBe(ExitCode.Refused, run.Output);
         run.Error.ShouldContain("save");
         run.Error.ShouldNotContain(".blocks");
 
@@ -170,11 +158,6 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         new DirectoryInfo(into).Exists.ShouldBeFalse();
     }
 
-    /// <summary>
-    /// ISC-126.2 at the prompt. A save the process died in the middle of left its mark in the
-    /// folder, and every one of the three is open over that meeting again — the recording is not
-    /// held out of reach by a file nothing is holding.
-    /// </summary>
     [Fact]
     public void A_meeting_whose_save_died_is_offered_again_rather_than_held_by_what_it_left()
     {
@@ -185,13 +168,13 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var listed = CommandLine.Of("recovery", "--corpus", Root);
 
-        listed.Code.ShouldBe(Cli.Ok, listed.Error);
+        listed.Code.ShouldBe(ExitCode.Ok, listed.Error);
         listed.Value("choices").ShouldBe("keep, export or discard");
 
         var kept = CommandLine.Of(
             "recovery", "--corpus", Root, "--meeting", meeting.ToString(), "--keep");
 
-        kept.Code.ShouldBe(Cli.Ok, kept.Error);
+        kept.Code.ShouldBe(ExitCode.Ok, kept.Error);
 
         // The meeting having been made despite a mark nothing was holding, read off the corpus's
         // own copy — the spool's own `audio.wav` is gone with the rest of the folder once the
@@ -208,14 +191,10 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var run = CommandLine.Of("recovery", "--corpus", Root);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Value("waiting").ShouldBe("none");
     }
 
-    /// <summary>
-    /// ISC-79, at the surface a person meets it. Keeping the recording is the meeting: filed,
-    /// hashed and as long as it turned out to be, not a file left beside the blocks.
-    /// </summary>
     [Fact]
     public void Keeping_a_recording_leaves_a_meeting_with_its_audio_in_the_corpus()
     {
@@ -223,7 +202,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var run = CommandLine.Of("recovery", "--corpus", Root, "--meeting", meeting.ToString(), "--keep");
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Value("meeting").ShouldBe(meeting.ToString());
         run.Value("audio").ShouldBe($"meetings/{meeting}/{MeetingAudio.FileName}");
         run.Value("sha256").Length.ShouldBe(64);
@@ -232,8 +211,6 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         audio.Exists.ShouldBeTrue(audio.FullName);
         CorpusFiles.Sha256Of(audio).ShouldBe(run.Value("sha256"));
 
-        // ISC-185, at the surface a person meets it: the spool folder is gone once the corpus
-        // holds the audio, verified.
         CorpusFiles.SpoolFolderFor(corpus.Root, meeting).Exists.ShouldBeFalse();
 
         // And it is not waiting any more, which is the difference between a meeting made and a
@@ -271,8 +248,8 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var before = Contents(folder);
 
-        CommandLine.Of("recovery", "--corpus", Root).Code.ShouldBe(Cli.Ok);
-        CommandLine.Of("recovery", "--corpus", Root).Code.ShouldBe(Cli.Ok);
+        CommandLine.Of("recovery", "--corpus", Root).Code.ShouldBe(ExitCode.Ok);
+        CommandLine.Of("recovery", "--corpus", Root).Code.ShouldBe(ExitCode.Ok);
 
         Contents(folder).ShouldBe(before);
         ReadingMark.IsHeldIn(folder).ShouldBeFalse("the listing let the folder go");
@@ -303,7 +280,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         var run = CommandLine.Of(
             "recovery", "--corpus", Root, "--meeting", meeting.ToString(), "--export", into);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         new FileInfo(Path.Combine(into, "loopback.wav")).Exists.ShouldBeTrue();
         new FileInfo(Path.Combine(into, "microphone.wav")).Exists.ShouldBeTrue();
 
@@ -324,7 +301,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         var run = CommandLine.Of(
             "recovery", "--corpus", Root, "--meeting", meeting.ToString(), "--export", into);
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Value("others taken out").ShouldContain("loopback.wav");
         run.Value("me taken out").ShouldStartWith("not made: ");
         new FileInfo(Path.Combine(into, "loopback.wav")).Exists.ShouldBeTrue();
@@ -339,7 +316,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
     /// used to cost the meeting: a corrupt microphone header took the whole export back, including
     /// a <c>loopback.wav</c> that had poured completely and was the only copy of what was said. It
     /// gets a line of its own, in different words from a source that changed format, and an exit
-    /// code that is not <see cref="Cli.Ok"/> — a channel nobody could read is not something a
+    /// code that is not <see cref="ExitCode.Ok"/> — a channel nobody could read is not something a
     /// script should hear as success.
     /// </summary>
     [Fact]
@@ -352,7 +329,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         var run = CommandLine.Of(
             "recovery", "--corpus", Root, "--meeting", meeting.ToString(), "--export", into);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Value("others taken out").ShouldContain("loopback.wav");
         run.Value("me taken out").ShouldStartWith("not read: ");
 
@@ -374,7 +351,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
     /// <remarks>
     /// The exit code discriminates nothing here and is pinned only because pinning a command's exit
     /// code is the right thing to do at a prompt: <c>Cli.IsRefusal</c> already lists
-    /// <see cref="IOException"/>, so a raw one exits <c>Cli.Refused</c> too. The three assertions
+    /// <see cref="IOException"/>, so a raw one exits <c>ExitCode.Refused</c> too. The three assertions
     /// carrying the proof are the file set, <c>"Nothing was removed"</c> — the old path printed
     /// Windows' own <em>The process cannot access the file…</em> — and the absence of a file name in
     /// it, which Windows' message carries. Do not trim any of the three.
@@ -393,7 +370,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         var run = CommandLine.Of(
             "recovery", "--corpus", Root, "--meeting", meeting.ToString(), "--discard");
 
-        run.Code.ShouldBe(Cli.Refused, run.Output);
+        run.Code.ShouldBe(ExitCode.Refused, run.Output);
         run.Error.ShouldContain("Nothing was removed");
         run.Error.ShouldNotContain(".blocks");
 
@@ -417,7 +394,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         var run = CommandLine.Of(
             "recovery", "--corpus", Root, "--meeting", thrown.ToString(), "--discard");
 
-        run.Code.ShouldBe(Cli.Ok, run.Error);
+        run.Code.ShouldBe(ExitCode.Ok, run.Error);
         run.Value("thrown away").ShouldBe(CorpusFiles.SpoolFolderFor(corpus.Root, thrown).FullName);
         CorpusFiles.SpoolFolderFor(corpus.Root, thrown).Exists.ShouldBeFalse();
         CommandLine.Of("recovery", "--corpus", Root).Value("meeting").ShouldBe(kept.ToString());
@@ -434,7 +411,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var run = CommandLine.Of("recovery", "--corpus", Root, "--meeting", meeting.ToString());
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--discard");
         CorpusFiles.SpoolFolderFor(corpus.Root, meeting).Exists.ShouldBeTrue();
     }
@@ -447,7 +424,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         var run = CommandLine.Of(
             "recovery", "--corpus", Root, "--meeting", meeting.ToString(), "--keep", "--discard");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("only one");
         CorpusFiles.SpoolFolderFor(corpus.Root, meeting).Exists.ShouldBeTrue();
     }
@@ -463,7 +440,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var run = CommandLine.Of("recovery", "--corpus", Root, "--discard");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--meeting");
         CorpusFiles.SpoolFolderFor(corpus.Root, meeting).Exists.ShouldBeTrue();
     }
@@ -476,7 +453,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
         var run = CommandLine.Of(
             "recovery", "--corpus", Root, "--meeting", Guid.NewGuid().ToString(), "--keep");
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Error.ShouldContain("waiting");
     }
 
@@ -487,7 +464,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var run = CommandLine.Of("recovery", "--corpus", Root, "--meeting", "yesterday", "--keep");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("yesterday");
     }
 
@@ -498,7 +475,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
 
         var run = CommandLine.Of("recovery", "--corpus", Root, "--spool", Root);
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--spool");
     }
 
@@ -571,7 +548,7 @@ public sealed class CorpusRecoveryCommandTests : IDisposable
             writer.Write(new CapturePacket(
                 channel,
                 block * 480L,
-                MonotonicInstant.FromMilliseconds(block * 10d),
+                MonotonicInstant.FromTicks((long)Math.Round(10_000d * (block * 10d))),
                 new byte[480 * Spools.Format.BytesPerSample]));
         }
     }

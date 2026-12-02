@@ -1,15 +1,5 @@
 namespace MeetingTranscriber.Cli.Tests;
 
-/// <summary>
-/// What <c>capture</c> refuses before it opens anything. Nothing here records: a test that
-/// touched this machine's microphone would pass or fail on which hardware ran it, and the run
-/// that proves two streams open at once is a probe somebody watches, recorded in the ISA.
-/// </summary>
-/// <remarks>
-/// Which leaves the half that is worth a suite anyway. A recording that starts on a mistyped line
-/// is worse here than anywhere else in this program: it takes minutes or hours, and what comes
-/// back is a meeting somebody has to be told they have to hold again.
-/// </remarks>
 public class CaptureCommandTests
 {
     [Fact]
@@ -17,7 +7,7 @@ public class CaptureCommandTests
     {
         var run = CommandLine.Of("capture", "--out", "spike");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--seconds");
     }
 
@@ -26,7 +16,7 @@ public class CaptureCommandTests
     {
         var run = CommandLine.Of("capture", "--seconds", "30");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--out");
     }
 
@@ -35,7 +25,7 @@ public class CaptureCommandTests
     {
         var run = CommandLine.Of("capture", "--out", "spike", "--seconds", "a while");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("a while");
     }
 
@@ -48,7 +38,7 @@ public class CaptureCommandTests
     {
         var run = CommandLine.Of("capture", "--out", "spike", "--seconds", "30", "--mic", "fifine");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--mic");
     }
 
@@ -63,7 +53,7 @@ public class CaptureCommandTests
         var run = CommandLine.Of(
             "capture", "--out", "spike", "--seconds", "30", "--process", "teams", "--whole-machine-at", "3");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--whole-machine-at 3");
         run.Error.ShouldContain("cannot be taken");
     }
@@ -77,7 +67,7 @@ public class CaptureCommandTests
     {
         var run = CommandLine.Of("capture", "--out", "spike", "--seconds", "30", "--whole-machine-at", "12");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--process");
     }
 
@@ -90,7 +80,7 @@ public class CaptureCommandTests
     {
         var run = CommandLine.Of("capture", "--out", "spike", "--seconds", "30", "--then-process", "teams");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--then-process-at");
     }
 
@@ -100,7 +90,7 @@ public class CaptureCommandTests
         var run = CommandLine.Of(
             "capture", "--out", "spike", "--seconds", "30", "--then-process", "teams", "--then-process-at", "30");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--then-process-at 30");
     }
 
@@ -115,7 +105,7 @@ public class CaptureCommandTests
             "capture", "--out", "spike", "--seconds", "30", "--process", "explorer",
             "--whole-machine-at", "12", "--then-process", "teams", "--then-process-at", "12");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("second 12");
     }
 
@@ -124,7 +114,7 @@ public class CaptureCommandTests
     {
         var run = CommandLine.Of("devices", "--corpus", ".");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Error.ShouldContain("--corpus");
     }
 }

@@ -18,7 +18,7 @@ public class WordsCommandTests
 
         var found = CommandLine.Of("words", "--corpus", root, "--like", typed);
 
-        found.Code.ShouldBe(Cli.Ok, found.Error);
+        found.Code.ShouldBe(ExitCode.Ok, found.Error);
         found.Value(real).ShouldContain("time");
         found.Output.ShouldContain("it was written.");
     }
@@ -31,7 +31,7 @@ public class WordsCommandTests
 
         var found = CommandLine.Of("words", "--corpus", corpus.Root.FullName);
 
-        found.Code.ShouldBe(Cli.Ok, found.Error);
+        found.Code.ShouldBe(ExitCode.Ok, found.Error);
         found.Output.ShouldContain("it may keep getting wrong.");
     }
 
@@ -44,7 +44,7 @@ public class WordsCommandTests
         var found = CommandLine.Of(
             "words", "--corpus", corpus.Root.FullName, "--meeting", imported.Value("meeting"));
 
-        found.Code.ShouldBe(Cli.Ok, found.Error);
+        found.Code.ShouldBe(ExitCode.Ok, found.Error);
         found.Output.ShouldContain("it may keep getting wrong.");
     }
 
@@ -57,14 +57,14 @@ public class WordsCommandTests
         var refused = CommandLine.Of(
             "words", "--corpus", corpus.Root.FullName, "--like", "nubeko", "--meeting", imported.Value("meeting"));
 
-        refused.Code.ShouldBe(Cli.Misused);
+        refused.Code.ShouldBe(ExitCode.Misused);
         refused.Error.ShouldContain("--like and --meeting ask two different questions");
     }
 
     private static Run Filed(string root)
     {
         var made = CommandLine.Of("migrate", "--corpus", root);
-        made.Code.ShouldBe(Cli.Ok, made.Error);
+        made.Code.ShouldBe(ExitCode.Ok, made.Error);
 
         var imported = CommandLine.Of(
             "import-response",
@@ -75,7 +75,7 @@ public class WordsCommandTests
             "2026-03-04T14:00:00Z",
             "--profile",
             DeepgramFixtures.ProfileOf(Fixture).ToWireName());
-        imported.Code.ShouldBe(Cli.Ok, imported.Error);
+        imported.Code.ShouldBe(ExitCode.Ok, imported.Error);
         return imported;
     }
 }

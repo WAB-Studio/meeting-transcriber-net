@@ -1,11 +1,15 @@
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Files;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Recording.Import;
+using MeetingTranscriber.Recording.Recorder;
 
 namespace MeetingTranscriber.Recording.Tests;
 
@@ -39,10 +43,6 @@ public sealed class AudioIntakeTests : IDisposable
 
     public AudioIntakeTests() => elsewhere.Create();
 
-    /// <summary>
-    /// ISC-83. A file with one track becomes a meeting: a row, its audio filed as a source, and a
-    /// recovery card beside it — the same shape a recording that was stopped leaves.
-    /// </summary>
     [Fact]
     public void A_single_track_from_disk_becomes_a_meeting()
     {
@@ -76,19 +76,9 @@ public sealed class AudioIntakeTests : IDisposable
             .Select(row => row.Kind).ToList();
         kinds.ShouldContain(ArtifactKind.Audio);
         kinds.ShouldContain(ArtifactKind.Manifest);
-        MeetingStages.Of(kinds, Array.Empty<JobKind>()).ShouldBe(MeetingStage.Recorded);
+        MeetingStageExtensions.Of(kinds, Array.Empty<JobKind>()).ShouldBe(MeetingStage.Recorded);
     }
 
-    /// <summary>
-    /// ISC-83, and ISC-151's ordinary case. A stereo file this application did not record enters as
-    /// one track, and the audio the corpus ends up holding really has one channel in it.
-    /// </summary>
-    /// <remarks>
-    /// Both halves, because either alone would pass over the failure. A row saying <c>diarize</c>
-    /// over a two-channel file is a meeting nothing can transcribe, and a mixed down file under a
-    /// row saying <c>multichannel</c> is a meeting whose every turn is about to be attributed to a
-    /// device.
-    /// </remarks>
     [Fact]
     public void A_stereo_file_this_application_did_not_record_is_never_two_channels_of_one_meeting()
     {
@@ -108,17 +98,6 @@ public sealed class AudioIntakeTests : IDisposable
         Filed(brought).Channels.ShouldBe(AudioFiles.OneTrack);
     }
 
-    /// <summary>
-    /// ISC-83. How long the meeting is comes off the audio the corpus holds and never off the
-    /// length the file's header declares.
-    /// </summary>
-    /// <remarks>
-    /// A copy interrupted half way declares an hour and gives up a minute, because a WAV's length
-    /// is written before its audio and never corrected. The declared number is the one
-    /// <c>meetings.duration</c> would carry and the one every citation into this meeting is checked
-    /// against — and nothing downstream could ever notice, because the file hashes to exactly what
-    /// its row says it does.
-    /// </remarks>
     [Fact]
     public void How_long_the_meeting_is_comes_off_the_audio_and_never_off_a_header()
     {
@@ -136,11 +115,6 @@ public sealed class AudioIntakeTests : IDisposable
         reopened.Meetings.Single().Duration.ShouldBe(Duration.FromMilliseconds(13));
     }
 
-    /// <summary>
-    /// ISC-151. Nor is one carrying a card that says it is. A card is five keys of plain JSON that
-    /// anybody can write; the audio being the exact shape this application records is the half that
-    /// cannot be typed, and it is asked first.
-    /// </summary>
     [Fact]
     public void A_card_beside_audio_this_application_could_not_have_made_decides_nothing()
     {
@@ -157,11 +131,6 @@ public sealed class AudioIntakeTests : IDisposable
         Filed(brought).Channels.ShouldBe(AudioFiles.OneTrack);
     }
 
-    /// <summary>
-    /// ISC-151. And nor is one saved under a name the card is not about. A meeting's folder holds
-    /// one recording and one card describing it, so a file dropped in beside them is somebody
-    /// else's however the card reads.
-    /// </summary>
     [Fact]
     public void A_card_says_nothing_about_a_file_it_is_not_about()
     {
@@ -208,23 +177,14 @@ public sealed class AudioIntakeTests : IDisposable
         // what the audio is and what the meeting started, was spoken in and was called, and never for
         // its identity, so a folder handed over twice cannot land on top of a meeting already here.
         brought.MeetingId.ShouldNotBe(MeetingManifest.Read(
-            new FileInfo(Path.Combine(folder.FullName, MeetingManifest.FileName))).MeetingId);
+            new FileInfo(Path.Combine(folder.FullName, MeetingManifest.FileName)))!.MeetingId);
     }
 
-    /// <summary>
-    /// ISC-195.1. A folder this application recorded says when the meeting started, what it was
-    /// spoken in and what it was called, and nothing needs to be typed.
-    /// </summary>
-    /// <remarks>
-    /// The caller's default language is handed over and is still not applied: the card says
-    /// <c>en</c>, and a fallback applied ahead of it would have said <c>es</c> about a meeting that
-    /// was not in Spanish.
-    /// </remarks>
     [Fact]
     public void A_folder_this_application_recorded_says_when_it_started_what_it_was_in_and_what_it_was_called()
     {
         var folder = Recorded(language: "en", title: "Kickoff con el cliente");
-        var card = MeetingManifest.Read(new FileInfo(Path.Combine(folder.FullName, MeetingManifest.FileName)));
+        var card = MeetingManifest.Read(new FileInfo(Path.Combine(folder.FullName, MeetingManifest.FileName)))!;
 
         using var context = corpus.OpenMigrated();
         AudioIntake.Bring(
@@ -240,14 +200,6 @@ public sealed class AudioIntakeTests : IDisposable
         meeting.Title.ShouldBe("Kickoff con el cliente");
     }
 
-    /// <summary>
-    /// ISC-195.2. A typed start, language or name the folder contradicts is refused, saying what
-    /// each of the two says, and nothing is filed.
-    /// </summary>
-    /// <remarks>
-    /// Every row uses a titled folder: a card with no name contradicts no name, so a title row over
-    /// an untitled one would file rather than refuse.
-    /// </remarks>
     [Theory]
     [InlineData("2026-05-04T14:00:00.000Z", null, null, "It says the meeting started at 2026-08-20T11:00:00.000Z and 2026-05-04T14:00:00.000Z was given.")]
     [InlineData(null, "en", null, "It says it was spoken in 'es' and 'en' was given.")]
@@ -310,10 +262,6 @@ public sealed class AudioIntakeTests : IDisposable
         reopened.Meetings.Single().Title.ShouldBe("Semanal");
     }
 
-    /// <summary>
-    /// ISC-195.1, for the other shape a card can vouch for. The folder of a meeting this application
-    /// filed as one track carries a card written about that file, and it settles the meeting too.
-    /// </summary>
     [Fact]
     public void A_single_track_this_application_filed_vouches_for_itself_too()
     {
@@ -369,19 +317,6 @@ public sealed class AudioIntakeTests : IDisposable
         reopened.Meetings.Single().Language.ShouldBe("es");
     }
 
-    /// <summary>
-    /// ISC-151 and ISC-159. A file that is exactly what this application records, with nothing
-    /// beside it saying whether it is one, is a single track like every other file nothing vouches
-    /// for — and it enters saying the channels were averaged.
-    /// </summary>
-    /// <remarks>
-    /// There are two outcomes here and not three. Nothing in this build can tell this application's
-    /// own recording, dragged out of its folder, from somebody's 16 kHz stereo export, so a refusal
-    /// aimed at the first would land on the second and turn a meeting somebody has into one they
-    /// cannot import. The cost it takes instead is that a recording of this application arriving
-    /// without its folder loses the split between the two sources — which is why the losing is what
-    /// this asserts, and not just the profile.
-    /// </remarks>
     [Fact]
     public void Audio_shaped_like_this_applications_own_with_nothing_saying_so_is_one_track()
     {
@@ -405,23 +340,6 @@ public sealed class AudioIntakeTests : IDisposable
         reopened.Meetings.Single().SourceProfile.ShouldBe(SourceProfile.Diarize);
     }
 
-    /// <summary>
-    /// The corpus itself remembers that the channels were averaged, so the loss outlives the
-    /// console line that reported it. No claim requires this one: ISC-160 said it and was
-    /// tombstoned on 2026-08-20 because nobody had decided the corpus is obliged to disclose a mix
-    /// down — the claim was written and closed in the same pass as the code it described. The
-    /// behaviour and this probe stay because they are right, not because the ISA asks for them, so
-    /// whoever finds this test in the way answers that question on the board first rather than
-    /// deleting the only durable account a person gets of a meeting having lost the split between
-    /// what the machine played and what the microphone heard.
-    /// </summary>
-    /// <remarks>
-    /// The two meetings here are indistinguishable everywhere else the corpus looks — same profile,
-    /// same length, same card field for field — because a meeting that says one channel says
-    /// nothing about whether there were ever two. Somebody asking in six months why a meeting they
-    /// remember recording has one track has the audit trail and nothing else, which is why this is
-    /// probed by reading rows back rather than by reading a report.
-    /// </remarks>
     [Fact]
     public void What_became_of_the_channels_is_still_in_the_corpus_afterwards()
     {
@@ -442,10 +360,6 @@ public sealed class AudioIntakeTests : IDisposable
         Said(reopened, untouched.MeetingId).ShouldNotContain("averaged");
     }
 
-    /// <summary>
-    /// ISC-151. A folder saying two sources over a single track is still one track. The audio is
-    /// what is asked first, and a card cannot widen what is actually in the file.
-    /// </summary>
     [Fact]
     public void A_folder_saying_two_sources_over_a_single_track_is_still_one_track()
     {
@@ -464,17 +378,6 @@ public sealed class AudioIntakeTests : IDisposable
         Filed(brought).Channels.ShouldBe(AudioFiles.OneTrack);
     }
 
-    /// <summary>
-    /// ISC-159. A card that does not read as a meeting's vouches for nothing, and the file goes in
-    /// as the single track everything nothing vouches for goes in as.
-    /// </summary>
-    /// <remarks>
-    /// The file here is somebody else's, and <c>manifest.json</c> is not a name this product owns
-    /// — a browser extension, a package and a web app all write one. Refusing over it would mean
-    /// rejecting a stranger's audio for a JSON file they never thought about, and would leave the
-    /// rule "delete the file you did not know was there and the same import goes through". That is
-    /// the same shape as refusing over a missing card, which is why it gets the same answer.
-    /// </remarks>
     [Fact]
     public void A_card_that_does_not_read_as_a_meetings_vouches_for_nothing()
     {
@@ -524,10 +427,6 @@ public sealed class AudioIntakeTests : IDisposable
             .Message.ShouldContain("already a file of this corpus");
     }
 
-    /// <summary>
-    /// ISC-83, whatever its channel count. A room's microphone array hands over six, and six
-    /// average into one the same way two do.
-    /// </summary>
     [Fact]
     public void More_channels_than_a_pair_still_become_a_meeting()
     {
@@ -541,15 +440,6 @@ public sealed class AudioIntakeTests : IDisposable
         Filed(brought).Channels.ShouldBe(AudioFiles.OneTrack);
     }
 
-    /// <summary>
-    /// ISC-34. The same bytes handed over twice are the meeting that is already here, which is what
-    /// somebody re-running a command that half worked is doing.
-    /// </summary>
-    /// <remarks>
-    /// Both shapes, because they reach the answer differently: a single track is compared as it
-    /// arrived, and a stereo file is compared after the mix down — which only works because the mix
-    /// down is the same code over the same bytes every time.
-    /// </remarks>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -573,26 +463,6 @@ public sealed class AudioIntakeTests : IDisposable
         reopened.Artifacts.Count(row => row.Kind == ArtifactKind.Audio).ShouldBe(1);
     }
 
-    /// <summary>
-    /// ISC-34's third clause, <i>under whatever folder name</i>. The same audio in a folder called
-    /// something else, under a file name of its own, is the meeting that is already here.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// What it holds is that a meeting is identified by the bytes that would land and never by the
-    /// path they arrived on. Somebody restoring a backup into a folder named for the day they
-    /// restored it is handing this corpus a meeting it already has, and a door that read the path
-    /// would file it a second time — two meetings, two audio rows, and every citation somebody
-    /// writes afterwards hanging off whichever of them they happened to open.
-    /// </para>
-    /// <para>
-    /// The clause had no probe between 2026-08-26 and this one.
-    /// <c>CorpusImporterTests.A_meeting_whose_folder_was_renamed_is_still_the_same_meeting</c>
-    /// covered it and went with the Python importer, and every probe left hands the same path over
-    /// twice — which is why this changes the folder <b>and</b> the file name, so neither is what
-    /// the answer could have come from.
-    /// </para>
-    /// </remarks>
     [Fact]
     public void The_same_audio_under_another_folder_name_is_still_one_meeting()
     {

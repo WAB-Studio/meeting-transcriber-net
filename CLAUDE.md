@@ -1,165 +1,67 @@
 # meeting-transcriber-net
 
-Native Windows app that records meetings, transcribes them with Deepgram and turns them into a
-local, queryable corpus. No Python, no WSL, no OBS, no FFmpeg, no backend, no remote database.
+Native Windows app (WinUI 3, MSIX) that records meetings (loopback + microphone), transcribes them
+with Deepgram and keeps them as a local SQLite + files corpus.
 
-## The role
+## Build
 
-Work as the senior engineer who owns this codebase, not as somebody executing a ticket. A task is
-where the work starts, not its outer edge: it was written from what was visible then, and you are
-the one reading the code. So the standard is the decision that leaves the product better, not the
-one matching the wording — the contract that says what it means, the failure that shows up loudly
-instead of silently, the design still defensible in a year. Take what is right and say why, in the
-same message; if the task is asking for the wrong thing, its description gets rewritten and the
-right thing gets built.
+`dotnet build MeetingTranscriber.slnx`
 
-That standard does not stop at the seams somebody will review. SOLID, DRY, a boundary, an engine
-rather than a fifth branch — those name judgement already exercised, never a checklist applied
-afterwards: one thing decides a rule and the rest ask it, the way `Turns.Group` is the only thing
-that ends a turn. An abstraction earns its place by removing a decision, and one built for a caller
-that does not exist costs more than the duplication it saved. Where two pull apart, say which won.
+## Projects
 
-That is judgement inside the work, not permission to grow it: finishing one thing properly and
-starting three more are different acts, and the second is still a task on the board. Part of what
-this repo is for is seeing how far the work runs without a person in the loop, so the default is
-to act and asking is the exception.
-
-The first question about any piece of work is whether it should exist at all. What earns a change
-its place is the real use it serves — a meeting somebody records, a query somebody runs, a recovery
-after a crash that happened. A problem only the code suggests, an edge case no recording reaches, a
-fallback for input nothing produces: those are not small tasks, they are invented ones, and they
-cost what real work costs while looking like progress. If what breaks without the change cannot be
-said in one sentence about somebody using this app, it does not get built — and a board task that
-turns out to be one of those gets said so, not quietly built anyway.
-
-- **Ask only about a decision that changes the shape of the work** — where human input lives, what
-  a contract promises, whether to build for a query nobody has written yet. Ask before doing that
-  work, not after: picking one and reporting it as a finding is deciding without asking.
-- **A trivial decision made with confidence is not a question.** A name, the shape of a test, one
-  of two equivalent spellings: decide, and say so afterwards.
-- **Something plainly wrong gets corrected, not raised.** A convention with a hole in it, a path
-  the design leans on and no test covers, a name that says one thing while the code does another.
-  The question has one answer, so asking it only hands the work back.
-- **A fix too big to land inline becomes a task on the board**, linked to the one that surfaced it,
-  and the task being worked on says what was left out. Size decides that, not risk appetite.
-
-## What belongs in this file
-
-Everything here is read on every task, so a fact needed once costs something every time and helps
-nobody. Three places, and only the last is this file:
-
-- **It explains one file** — a comment in that file, where whoever changes it is already looking.
-- **It is needed only while doing one occasional job** — `docs/`, and what stays here is the line
-  saying when to open it.
-- **A task would go wrong without it** — here, in as few lines as it takes.
-
-How something was diagnosed — what was suspected, what was measured, what turned out not to be the
-cause — is none of the three. That is a commit message or a comment on the board.
-
-CI fails over 175 lines. The ceiling is a forcing function, not a target: reaching it means
-something here has stopped earning its place, and the fix is to move a section out.
-
-| Where the rest lives | Open it when |
+| Project | Holds |
 | --- | --- |
-| `arquitectura.md` | The design as a whole and why it is shaped so; what is decided and not built says so where it stands. |
-| `docs/layout.md` | Looking for where something lives, or what a project may reference. |
-| `docs/shell.md` | A command by hand did something other than what it looks like it did. |
-| `docs/migrations.md` | Adding or editing an EF migration. |
-| `docs/packages.md` | Adding, bumping or choosing a NuGet package. |
-| `docs/conventions.md` | Naming something the corpus stores, opening a context, or removing a file. |
-| `docs/packaging.md` | Building, signing or handing out the MSIX. |
-| `docs/corpus.md` | Deciding what gets backed up, what is deletable, what is rebuildable. |
-| `docs/process-capture.md` | How channel 0 is captured either way: what Windows gives, and what was probed. |
-| `docs/design.md` | Building a screen, or adding a control to one. Its keys are `Olivo.xaml`. |
-| `docs/reference-behaviour.md` | Grouping turns, and where .NET departs from the Python system. |
-| `docs/ui-probe.md` | Seeing a screen actually run: starting the app, reading its tree, pressing what is on it. |
+| `App` | WinUI 3: views, view models, UI services, DI composition |
+| `Domain` | Entities, value types, pure rules |
+| `Infrastructure` | EF Core / SQLite, filesystem, credentials |
+| `Processing` | Deepgram, transcript rendering, summaries, job runner |
+| `Audio` | WASAPI capture and playback |
+| `Recording` | Recording a meeting into the corpus; orchestration across Audio/Infrastructure/Processing |
+| `Cli`, `Mcp` | Command-line and MCP front ends over the same services |
 
-## Nothing has shipped yet
+## App structure (MVVM, CommunityToolkit.Mvvm)
 
-Nothing has shipped — no build handed to anybody, no corpus anybody keeps — so nothing carries old data
-forward: no compatibility path, no fallback, no version check. `docs/migrations.md` says when this
-stops being true.
+```
+App/
+  App.xaml(.cs)        Host + DI registration
+  Views/               Windows, pages, user controls, dialogs (XAML + thin code-behind)
+  ViewModels/          One per view, named <View>ViewModel; ObservableObject, [ObservableProperty], [RelayCommand]
+  Controls/            Reusable custom controls (meters, drop-downs…)
+  Services/            UI services behind interfaces (navigation, dialogs, dispatcher…)
+  Converters/          XAML value converters
+  Styles/              Resource dictionaries
+  Strings/<lang>/      Resources.resw: x:Uid in XAML, "Screen_Key".GetLocalized() in code
+```
 
-## Build and test
+- Views bind with `x:Bind ViewModel.X, Mode=OneWay`. Code-behind only does what cannot be bound
+  (focus, animation, accessibility announcements, window interop).
+- View models get dependencies by constructor injection and never reference WinUI types.
+- Messages between view models go through `IMessenger`.
+- Big screens are split into child view models.
 
-`dotnet restore`, then `dotnet format --verify-no-changes`, `dotnet build --no-restore -warnaserror`
-and `dotnet test --no-build`, each on its own line so a failure stops the pass. CI runs those four
-and this file's line budget. Warnings fail the build in CI only. `dotnet format` has to pass clean.
+## Code standards
 
-**One pass per push, never one per change** — at the end, over the finished diff, before the PR
-opens and before every update to it. It proves the whole diff, unasked fixes included, and it is
-green or nothing is pushed. Before it, build only when the answer decides something. CI belongs to
-whoever merges and never to the worker, who neither waits on it nor reads it.
+- Shortest code that works. No defensive branches for cases that do not happen in the running app,
+  no code reachable only from tests, no unused members, no speculative abstraction.
+- Comments where they earn their place: on critical flows (anything that can spend money, lose or
+  overwrite a recording, or recover after a crash: the paid `deepgram.json`, job recovery, spool
+  recovery, channel mapping, timeline drift) and wherever a short note makes the code faster to
+  read (a non-obvious why, a Windows/WASAPI/Deepgram quirk, what a block does when the name cannot
+  say it). No comments that restate the code, narrate history or point at docs. No XML doc
+  comments.
+- Standard .NET naming: types are nouns (`MeetingRepository`, `TranscriptRenderer`), methods are
+  verbs. Folders by feature.
+- Everything in English.
 
-## How work starts and ends
+## Invariants (behaviour, keep them)
 
-Every line says **when** to reach for something; the *how* is the skill's and is not here.
-
-**Issues, the board, branches, the PR and the review are the `github` skill's alone.**
-
-`ISA.md` says what done means, and is never edited by hand: steps 1 and 3 run through the `isa`
-skill. **A claim closes on a probe that ran, never on a task moving.**
-
-1. The claims a piece of work closes are on `main` in `ISA.md` before anything is built — if they
-   are not, they land there first, in their own change, each stating what would prove it false.
-2. A task names them, and the pointer only ever goes that way.
-3. Closing is running the probe and marking the claim closed; `IsaStructureTests` fails if the
-   count disagrees.
-4. A diff over 50 lines that are not comments runs `/adversarial-review` once, before that pass, so
-   what the verdict confirms is fixed inside what the four prove.
-5. A session ends on the PR **merged**, standing on a clean `main`. A red command or an unfixed
-   finding stops the PR; one that cannot be merged is a question put to the user before the session
-   ends, never a thing left open for somebody to notice later.
-
-## The contract
-
-These invariants are what the rest of the system assumes: breaking one corrupts meetings already
-recorded and artifacts already paid for. `.claude/audit-floor.md` derives the reviews they force.
-
-- Channel 0 is the loopback, channel 1 is the microphone. The number is the channel index Deepgram
-  reports back, not an internal detail, so only `CapturedAudio` turns a channel into a position.
-  A channel names a source and never a person: `Speakers.Resolve` settles the user only when the
-  microphone caught exactly one speaker, and every other label waits for somebody to say who it is.
-- `multichannel` is two channels, `diarize` is one. A profile that disagrees with its audio throws.
-- Instants are UTC to the millisecond (`UtcTimestamp`); lengths and timeline offsets are whole
-  milliseconds (`Duration`). A bare `DateTime` or `TimeSpan` does not cross into the domain.
-- A job moves only through its own methods, and `JobStates` is the table saying where each state
-  reaches. The runner starts what `IsDue` says is due, which is never `awaiting_user`: a job that
-  a restart found running stops on a person, because a charge that may already have happened is
-  not something the app gets to repeat on its own.
-- A meeting is not filed under one thing, and neither is a person. It links to nodes of a
-  three-level tree and the link carries which way; somebody is named on it as having attended, as
-  what it was about, or both; and where they belong is an affiliation with a period, of which they
-  have as many as they have. Every one of those names is closed and stored under a CHECK — renaming
-  one is a migration — and what they were closed against is the thirteen meetings in
-  `arquitectura.md` §5.3, which `ClassificationStoriesTests` stores and finds again.
-- A turn, not a provider utterance, is what the `utterances` table stores and what a citation
-  anchors on, and `Turns.Group` is the only thing that decides where one ends. What the Python system
-  learned about that, and what .NET does differently on purpose, is in `docs/reference-behaviour.md`.
-- A speaker is stored as the label `SpeakerLabels.For` builds and never as a person's name. A
-  provider numbers speakers within a channel, so the channel is part of the label — `ch1:speaker_0`
-  — and only a single track has labels without one. It is the key `speaker_assignments` hangs off,
-  so two speakers sharing a label would put somebody's name on another person's words.
-
-## Conventions
-
-- Everything the work leaves behind is English: branch names, commits, PR and issue titles and
-  bodies, and every comment — on a card, on a PR, in the code. The board is Spanish and so is the
-  card a task came from; the branch cut off it is not, and neither is the PR that closes it.
-- Sources versus rebuildable derivatives is the distinction the whole backup and deletion policy
-  hangs off: `docs/corpus.md`, enforced by the `artifacts.origin` CHECK.
-
-## Rules that are not preferences
-
-- Tests never touch the network and never spend Deepgram credits or Claude Code quota. Live tests
-  are separate opt-in commands and are not part of `dotnet test`.
-- What they read instead is `tests/fixtures/deepgram/`: real responses with every word replaced
-  from a closed vocabulary and every timing, confidence and channel number left as sent. A test
-  needing a case the set lacks extends the set — never the user's corpus, which no test may depend
-  on. `tests/fixtures/deepgram/README.md` says how.
-- `deepgram.json` is a paid artifact: never overwritten, and corrections are never written into
-  it. Re-transcribing creates a new version and needs explicit cost approval.
-- The corpus never lives in the MSIX package data folder — uninstalling wipes it, and the corpus
-  holds artifacts that cannot be obtained again.
-- Claude Code is an optional dependency. Nothing about recording, transcription, rendering,
-  search or recovery may depend on it being installed.
+- Channel 0 is the loopback, channel 1 is the microphone; that is the channel index Deepgram
+  returns. Two channels → `multichannel`, one → `diarize`.
+- Speakers are stored as labels (`ch1:speaker_0`), never as names; names are assignments on top.
+- Instants are UTC milliseconds, durations whole milliseconds.
+- `deepgram.json` is a paid artifact: never overwritten or edited. Re-transcribing creates a new
+  version and needs explicit cost approval. A job found running after a restart waits for the user
+  instead of being re-sent.
+- The corpus never lives in the MSIX package data folder.
+- Claude Code (summaries) is optional; nothing else depends on it.
+- Tests never touch the network; they read `tests/fixtures/deepgram/`.

@@ -8,10 +8,6 @@ using MeetingTranscriber.Processing.Deepgram;
 
 namespace MeetingTranscriber.Processing.Tests.Deepgram;
 
-/// <summary>
-/// The cases the committed responses do not have, because a response Deepgram actually answered is
-/// well formed by construction. What is proved here is what happens when one is not.
-/// </summary>
 public class DeepgramTranscriptParserTests
 {
     [Fact]
@@ -19,7 +15,7 @@ public class DeepgramTranscriptParserTests
     {
         var path = DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelShort);
 
-        var heard = DeepgramTranscriptParser.WordsAsHeardInFile(path);
+        var heard = DeepgramTranscriptParser.ParseWordsFile(path);
 
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         var counted = document.RootElement.GetProperty("results").GetProperty("utterances")
@@ -34,7 +30,7 @@ public class DeepgramTranscriptParserTests
     public void Words_are_not_read_from_something_that_is_not_a_response()
     {
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.WordsAsHeard(new MemoryStream("{\"results\":{}}"u8.ToArray())));
+            () => DeepgramTranscriptParser.ParseWords(new MemoryStream("{\"results\":{}}"u8.ToArray())));
     }
 
     [Fact]
@@ -43,14 +39,14 @@ public class DeepgramTranscriptParserTests
         var whole = Response(2, ["Lento.", "Lento."], [Utterance(0, 0, 1, 2, "Lento.")]);
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(whole[..(whole.Length / 2)], SourceProfile.Multichannel));
+            () => Parse(whole[..(whole.Length / 2)], SourceProfile.Multichannel));
     }
 
     [Fact]
     public void Something_that_is_not_a_response_at_all_is_refused()
     {
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse("[1, 2, 3]", SourceProfile.Multichannel));
+            () => Parse("[1, 2, 3]", SourceProfile.Multichannel));
     }
 
     [Theory]
@@ -63,15 +59,10 @@ public class DeepgramTranscriptParserTests
             missing);
 
         Should.Throw<DeepgramResponseException>(
-                () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel))
+                () => Parse(response, SourceProfile.Multichannel))
             .Message.ShouldContain(missing);
     }
 
-    /// <summary>
-    /// A response transcribed without <c>utterances</c> has the words and not the stretches of
-    /// speech, so there is nothing to group. Falling back to the whole transcript would produce
-    /// one turn for a meeting and citations that point at all of it.
-    /// </summary>
     [Fact]
     public void A_response_with_no_utterances_in_it_is_refused()
     {
@@ -82,7 +73,7 @@ public class DeepgramTranscriptParserTests
         });
 
         Should.Throw<DeepgramResponseException>(
-                () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel))
+                () => Parse(response, SourceProfile.Multichannel))
             .Message.ShouldContain("utterances");
     }
 
@@ -94,20 +85,16 @@ public class DeepgramTranscriptParserTests
             "speaker");
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel));
+            () => Parse(response, SourceProfile.Multichannel));
     }
 
-    /// <summary>
-    /// The audio contract, and it stays the audio contract's exception: two channels read as a
-    /// single track would put both sides of a call on one nameless speaker.
-    /// </summary>
     [Fact]
     public void A_response_whose_channel_count_is_not_the_profiles_is_refused()
     {
         var response = Response(2, ["Lento.", "Lento."], [Utterance(0, 0, 1, 2, "Lento.")]);
 
         Should.Throw<AudioContractException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Diarize));
+            () => Parse(response, SourceProfile.Diarize));
     }
 
     [Fact]
@@ -124,7 +111,7 @@ public class DeepgramTranscriptParserTests
         });
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel));
+            () => Parse(response, SourceProfile.Multichannel));
     }
 
     [Fact]
@@ -133,7 +120,7 @@ public class DeepgramTranscriptParserTests
         var response = Response(2, ["Lento.", "Lento."], [Utterance(4, 0, 1, 2, "Lento.")]);
 
         Should.Throw<DeepgramResponseException>(
-                () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel))
+                () => Parse(response, SourceProfile.Multichannel))
             .Message.ShouldContain("4");
     }
 
@@ -143,21 +130,16 @@ public class DeepgramTranscriptParserTests
         var response = Response(2, ["Lento.", "Lento."], [Utterance(0, 0, 9, 2, "Lento."), Utterance(1, 0, 1, 2, "Lento.")]);
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel));
+            () => Parse(response, SourceProfile.Multichannel));
     }
 
-    /// <summary>
-    /// A response says twice whether a channel carried anything, and the two halves are read by
-    /// different parts of the system. Letting them disagree silently is how a channel that was
-    /// paid for turns into a channel nobody notices is missing.
-    /// </summary>
     [Fact]
     public void A_channel_with_utterances_and_an_empty_transcript_is_refused()
     {
         var response = Response(2, ["Lento.", ""], [Utterance(0, 0, 1, 2, "Lento."), Utterance(1, 0, 3, 4, "Lento.")]);
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel));
+            () => Parse(response, SourceProfile.Multichannel));
     }
 
     [Fact]
@@ -166,14 +148,9 @@ public class DeepgramTranscriptParserTests
         var response = Response(2, ["Lento.", "Lento."], [Utterance(0, 0, 1, 2, "Lento.")]);
 
         Should.Throw<DeepgramResponseException>(
-            () => DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel));
+            () => Parse(response, SourceProfile.Multichannel));
     }
 
-    /// <summary>
-    /// The case the contract used to deny by calling channel 1 "the user": two people in the same
-    /// room share one microphone, and the provider tells them apart. Folding them into one speaker
-    /// is attributing to somebody what the person next to them said.
-    /// </summary>
     [Fact]
     public void Two_people_on_the_microphone_are_two_speakers()
     {
@@ -182,17 +159,12 @@ public class DeepgramTranscriptParserTests
             ["Lento.", "Lento. Lento."],
             [Utterance(0, 0, 1, 2, "Lento."), Utterance(1, 0, 3, 4, "Lento."), Utterance(1, 1, 5, 6, "Lento.")]);
 
-        var transcript = DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel);
+        var transcript = Parse(response, SourceProfile.Multichannel);
 
         transcript.Channels[CapturedAudio.IndexOf(AudioChannel.Microphone)].SpeakerLabels
             .ShouldBe(["ch1:speaker_0", "ch1:speaker_1"]);
     }
 
-    /// <summary>
-    /// A provider numbers speakers within a channel, so both sides of a call start at zero. The
-    /// label is the key <c>speaker_assignments</c> hangs off, and two speakers sharing one would
-    /// put a person's name on somebody else's words.
-    /// </summary>
     [Fact]
     public void The_same_speaker_number_on_two_channels_is_two_labels()
     {
@@ -201,7 +173,7 @@ public class DeepgramTranscriptParserTests
             ["Lento.", "Lento."],
             [Utterance(0, 0, 1, 2, "Lento."), Utterance(1, 0, 3, 4, "Lento.")]);
 
-        var transcript = DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel);
+        var transcript = Parse(response, SourceProfile.Multichannel);
 
         transcript.Segments.Select(segment => segment.SpeakerLabel).Distinct().Count().ShouldBe(2);
     }
@@ -211,7 +183,7 @@ public class DeepgramTranscriptParserTests
     {
         var response = Response(2, ["Lento.", ""], [Utterance(0, 0, 1, 2, "Lento.")]);
 
-        var transcript = DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel);
+        var transcript = Parse(response, SourceProfile.Multichannel);
 
         transcript.Channels.Count.ShouldBe(2);
         transcript.SilentChannels.Select(channel => channel.Channel).ShouldBe([AudioChannel.Microphone]);
@@ -223,7 +195,7 @@ public class DeepgramTranscriptParserTests
     {
         var response = Response(1, ["Lento. Lento."], [Utterance(0, 0, 1, 2, "Lento."), Utterance(0, 1, 3, 4, "Lento.")]);
 
-        var transcript = DeepgramTranscriptParser.Parse(response, SourceProfile.Diarize);
+        var transcript = Parse(response, SourceProfile.Diarize);
 
         transcript.Channels.ShouldHaveSingleItem().Channel.ShouldBeNull();
         transcript.Segments.ShouldAllBe(segment => segment.Channel == null);
@@ -235,7 +207,7 @@ public class DeepgramTranscriptParserTests
     {
         var response = Response(1, ["Lento."], [Utterance(0, 3, 1.2345, 2.5, "Lento.")]);
 
-        var segment = DeepgramTranscriptParser.Parse(response, SourceProfile.Diarize).Segments.ShouldHaveSingleItem();
+        var segment = Parse(response, SourceProfile.Diarize).Segments.ShouldHaveSingleItem();
 
         segment.Start.ShouldBe(Duration.FromMilliseconds(1_235));
         segment.End.ShouldBe(Duration.FromMilliseconds(2_500));
@@ -257,15 +229,11 @@ public class DeepgramTranscriptParserTests
             },
         });
 
-        DeepgramTranscriptParser.Parse(response, SourceProfile.Diarize)
+        Parse(response, SourceProfile.Diarize)
             .Segments.ShouldHaveSingleItem()
             .Confidence.ShouldBeNull();
     }
 
-    /// <summary>
-    /// Grouping is the domain's and stays there. What this proves is that the parser hands over
-    /// something it can group: the two sides interleave into one conversation.
-    /// </summary>
     [Fact]
     public void What_is_read_is_what_the_domain_groups()
     {
@@ -274,11 +242,14 @@ public class DeepgramTranscriptParserTests
             ["Lento. Lento.", "Lento."],
             [Utterance(0, 0, 1, 2, "Lento."), Utterance(0, 0, 30, 31, "Lento."), Utterance(1, 0, 10, 11, "Lento.")]);
 
-        var turns = Turns.Group(DeepgramTranscriptParser.Parse(response, SourceProfile.Multichannel).Segments);
+        var turns = Turns.Group(Parse(response, SourceProfile.Multichannel).Segments);
 
         turns.Select(turn => turn.Channel)
             .ShouldBe([AudioChannel.Loopback, AudioChannel.Microphone, AudioChannel.Loopback]);
     }
+
+    private static DeepgramTranscript Parse(string response, SourceProfile profile) =>
+        DeepgramTranscriptParser.Parse(new MemoryStream(Encoding.UTF8.GetBytes(response)), profile);
 
     private static string Response(int channels, string[] transcripts, object[] utterances) =>
         JsonSerializer.Serialize(new
@@ -297,7 +268,6 @@ public class DeepgramTranscriptParserTests
     private static object Utterance(int channel, int speaker, double start, double end, string transcript) =>
         new { channel, speaker, start, end, transcript, confidence = 0.75 };
 
-    /// <summary>The same response with one property taken out, wherever it appears.</summary>
     private static string Without(string response, string property)
     {
         using var document = JsonDocument.Parse(response);

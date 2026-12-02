@@ -2,21 +2,8 @@ using System.Security.Cryptography;
 
 namespace MeetingTranscriber.Processing.Tests.Deepgram;
 
-/// <summary>
-/// A FLAC decoder for what <c>FlacEncoder</c> writes and nothing wider: STREAMINFO, then frames of
-/// independently coded 16-bit channels whose subframes are constant, verbatim or fixed-predictor
-/// with Rice residuals.
-/// </summary>
-/// <remarks>
-/// It checks every CRC and the STREAMINFO MD5 rather than trusting them, so an encoder that wrote
-/// the right samples behind a wrong checksum still fails here — which is what a real decoder at the
-/// provider would do with it. It shares no code with the encoder. What it cannot catch is a
-/// misreading of the format the two would share; the 1h42m recording decoded with ffmpeg on
-/// 2026-10-20 is the evidence that reaches that.
-/// </remarks>
 internal static class FlacReader
 {
-    /// <summary>Every channel's samples, and what STREAMINFO said about them.</summary>
     internal sealed record Decoded(int SampleRate, int[][] Channels, long DeclaredSamples);
 
     public static Decoded Read(byte[] flac)

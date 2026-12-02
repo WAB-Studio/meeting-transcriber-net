@@ -15,7 +15,7 @@ public class ClaudeLiveCommandTests : IDisposable
     {
         var run = CommandLine.Of("claude-live");
 
-        run.Code.ShouldBe(Cli.Misused);
+        run.Code.ShouldBe(ExitCode.Misused);
         run.Output.ShouldBeEmpty();
     }
 
@@ -27,7 +27,7 @@ public class ClaudeLiveCommandTests : IDisposable
 
         var run = CommandLine.Of("claude-live", "--out", temporary.Folder.FullName);
 
-        run.Code.ShouldBe(Cli.Refused);
+        run.Code.ShouldBe(ExitCode.Refused);
         run.Output.ShouldBeEmpty();
         Directory.EnumerateFileSystemEntries(temporary.Folder.FullName).ShouldBe([mine]);
     }

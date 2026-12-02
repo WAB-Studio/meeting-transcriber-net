@@ -3,31 +3,14 @@ using System.Text.Json;
 
 namespace MeetingTranscriber.Processing.Summaries.ClaudeCode;
 
-/// <summary>
-/// What Claude Code's <c>--output-format json</c> wraps a run's answer in, and the one place that
-/// knows the wrapping — nothing past this file ever reads <c>"is_error"</c>, <c>"subtype"</c> or
-/// <c>"modelUsage"</c> again, and <c>ClaudeCodeEnvelopeTests.Only_the_adapter_knows_how_the_answer_is_wrapped</c>
-/// holds that.
-/// </summary>
-/// <remarks>
-/// <c>"session_id"</c> is not one of the guarded words: this batch's migration names a column
-/// <c>session_id</c>, and a column that shares a name with an envelope key is not knowledge of the
-/// envelope.
-/// </remarks>
+// Reads the JSON envelope `claude -p --output-format json` prints; the answer is its "result".
 public static class ClaudeCodeEnvelope
 {
     private static readonly UTF8Encoding NoBom = new(false);
 
-    /// <summary>
-    /// Reads one run's standard output as the envelope it has to be, or says what was missing and
-    /// quotes as much of <c>"result"</c> as there was to quote.
-    /// </summary>
     public static SummaryProviderAnswer Read(
         byte[] standardOutput, string providerVersion, string? modelAsked = null)
     {
-        ArgumentNullException.ThrowIfNull(standardOutput);
-        ArgumentNullException.ThrowIfNull(providerVersion);
-
         JsonDocument document;
         try
         {
@@ -73,14 +56,10 @@ public static class ClaudeCodeEnvelope
                 : null;
 
             return new SummaryProviderAnswer.Extracted(
-                NoBom.GetBytes(output), providerVersion, ChooseModel(root, modelAsked ?? ClaudeCodeSummaries.Model), sessionId);
+                NoBom.GetBytes(output), providerVersion, ChooseModel(root, modelAsked ?? ClaudeCodeSummaryProvider.Model), sessionId);
         }
     }
 
-    /// <summary>
-    /// Trims <paramref name="result"/> and, when it is one Markdown code fence and nothing else,
-    /// drops the fence's first and last lines and keeps what is between them.
-    /// </summary>
     private static string Unwrap(string result)
     {
         var trimmed = result.Trim();
@@ -95,21 +74,6 @@ public static class ClaudeCodeEnvelope
 
     private static bool IsFenceLine(string line) => line.Trim().StartsWith("```", StringComparison.Ordinal);
 
-    /// <summary>
-    /// The model that answered, chosen off <c>"modelUsage"</c>: the entry whose name contains
-    /// <paramref name="asked"/> (<see cref="ClaudeCodeSummaries.Model"/> when the run asked for no
-    /// other), otherwise the one with the most
-    /// <c>"outputTokens"</c>, otherwise — with no <c>"modelUsage"</c> at all —
-    /// <see cref="ClaudeCodeSummaries.Model"/> itself. The CLI bills housekeeping models in the same
-    /// run, so the first key is not necessarily the one that answered.
-    /// </summary>
-    /// <remarks>
-    /// An empty <c>"modelUsage"</c> object reads the same as none at all: the loop below has
-    /// nothing to choose among either way, so both fall through to the same constant. Two entries
-    /// tied on <c>"outputTokens"</c>, with neither name containing <see cref="ClaudeCodeSummaries.Model"/>,
-    /// keep whichever the object listed first — a rule this envelope has never seen exercised, and
-    /// names here so a tie reads as decided rather than as an accident of enumeration order.
-    /// </remarks>
     private static string ChooseModel(JsonElement root, string asked)
     {
         if (!root.TryGetProperty("modelUsage", out var modelUsage) || modelUsage.ValueKind != JsonValueKind.Object)
@@ -151,11 +115,6 @@ public static class ClaudeCodeEnvelope
         && value.ValueKind == JsonValueKind.String
         && value.GetString() == expected;
 
-    /// <summary>
-    /// <paramref name="missing"/> names what the envelope should have been and was not.
-    /// <paramref name="root"/> is asked, when there is one, for a <c>"result"/&gt; whose first 200
-    /// characters are quoted alongside it — the reason it did not answer, and what it said instead.
-    /// </summary>
     private static SummaryProviderAnswer DidNotAnswer(JsonElement? root, string missing)
     {
         if (root is { } element

@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    NavigationCacheMode="Required"
+    x:Class="MeetingTranscriber.App.Views.CorrectionsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:helpers="using:MeetingTranscriber.App.Helpers"
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels">
+
+    <Grid RowSpacing="18">
+        <Grid.Resources>
+            <Style x:Key="SuspectAnswer" TargetType="Button" BasedOn="{StaticResource RowButtonOnCard}">
+                <Setter Property="Padding" Value="10,0,10,0" />
+                <Setter Property="MinWidth" Value="0" />
+            </Style>
+
+            <Style x:Key="FixedForms" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+                <Setter Property="Foreground" Value="{ThemeResource SecondaryTextBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+
+            <Style x:Key="SayingNothing" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+                <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+        </Grid.Resources>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="1">
+            <TextBlock x:Uid="Corrections_WordsThatComeOutWrong" Style="{StaticResource SubScreenTitleText}" />
+            <TextBlock Style="{StaticResource DataText}" Text="{x:Bind ViewModel.WhichMeeting, Mode=OneWay}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnSpacing="18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Card}" Padding="{StaticResource LargeCardPadding}">
+                <ScrollViewer>
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBox x:Uid="Corrections_TheWordAsItShouldBe"
+                                Style="{StaticResource TypedField}"
+                                IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
+                                Text="{x:Bind ViewModel.Typed, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <ComboBox x:Uid="Corrections_InEveryMeetingComboBox"
+                                Grid.Column="1"
+                                VerticalAlignment="Bottom"
+                                MinWidth="180"
+                                IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
+                                ItemsSource="{x:Bind ViewModel.Scopes, Mode=OneWay}"
+                                SelectedIndex="{x:Bind ViewModel.ScopeIndex, Mode=TwoWay}" />
+                        </Grid>
+
+                        <TextBlock x:Uid="Corrections_HowItCameOutWritten" Style="{StaticResource DataText}" />
+
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.Forms}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WrittenFormItem">
+                                    <CheckBox Style="{StaticResource Tick}" IsChecked="{x:Bind IsTicked, Mode=TwoWay}">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <TextBlock Style="{StaticResource TranscriptText}" VerticalAlignment="Center" Text="{x:Bind Text}" />
+                                            <TextBlock Style="{StaticResource DataText}" VerticalAlignment="Center" Text="{x:Bind Count}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock
+                            Style="{StaticResource SayingNothing}"
+                            Text="{x:Bind ViewModel.NothingLikeIt, Mode=OneWay}"
+                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.NothingLikeIt), Mode=OneWay}" />
+
+                        <Button
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource PrincipalActButton}"
+                            Command="{x:Bind ViewModel.SaveCommand}"
+                            Content="{x:Bind ViewModel.SaveLabel, Mode=OneWay}" />
+
+                        <TextBlock
+                            Style="{StaticResource BodyText}"
+                            Foreground="{ThemeResource PeakBrush}"
+                            TextWrapping="Wrap"
+                            Text="{x:Bind ViewModel.Status, Mode=OneWay}"
+                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Status), Mode=OneWay}" />
+
+                        <Border
+                            Style="{StaticResource SomethingIsLostCard}"
+                            Padding="{StaticResource SmallCardPadding}"
+                            Visibility="{x:Bind ViewModel.HasSuspects, Mode=OneWay}">
+                            <StackPanel Spacing="10">
+                                <TextBlock x:Uid="Corrections_MaybeTheseCameOutWrong" Style="{StaticResource DataText}" />
+
+                                <ItemsControl ItemsSource="{x:Bind ViewModel.Suspects}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="10" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SuspectItem">
+                                            <Grid ColumnSpacing="10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Style="{StaticResource TranscriptText}" Text="{x:Bind Word}" />
+                                                    <TextBlock Style="{StaticResource DataText}" Text="{x:Bind Data}" />
+                                                </StackPanel>
+                                                <Button x:Uid="Corrections_ItIsNot"
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource SuspectAnswer}"
+                                                    Command="{x:Bind ItIsRight}" />
+                                                <Button x:Uid="Corrections_ItIsThatOne"
+                                                    Grid.Column="2"
+                                                    Style="{StaticResource SuspectAnswer}"
+                                                    Command="{x:Bind ItIsThatOne}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock
+                                    Style="{StaticResource DataText}"
+                                    Text="{x:Bind ViewModel.MoreSuspects, Mode=OneWay}"
+                                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.MoreSuspects), Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock
+                            Style="{StaticResource SayingNothing}"
+                            Text="{x:Bind ViewModel.NothingSeemsWrong, Mode=OneWay}"
+                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.NothingSeemsWrong), Mode=OneWay}" />
+
+                        <TextBlock
+                            Style="{StaticResource SayingNothing}"
+                            Text="{x:Bind ViewModel.SomeUnread, Mode=OneWay}"
+                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.SomeUnread), Mode=OneWay}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource LargeCardPadding}">
+                <ScrollViewer>
+                    <StackPanel Spacing="10">
+                        <TextBlock x:Uid="Corrections_AlreadyFixed" Style="{StaticResource DataText}" />
+
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.Fixed}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="12" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FixedItem">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Style="{StaticResource TranscriptText}" Text="{x:Bind Right}" />
+                                        <TextBlock Style="{StaticResource DataText}" Text="{x:Bind Scope}" />
+                                        <TextBlock Style="{StaticResource FixedForms}" Text="{x:Bind Forms}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock
+                            Style="{StaticResource DataText}"
+                            Text="{x:Bind ViewModel.MoreFixed, Mode=OneWay}"
+                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.MoreFixed), Mode=OneWay}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

@@ -1,43 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- The Windows SDK projections, for one namespace: Windows.Management.Deployment, which is
-         how Repository asks Windows what this checkout has registered instead of guessing from a
-         file's timestamp. The version is the one MeetingTranscriber.App and
-         MeetingTranscriber.Audio already declare, so CA1416 answers about this product's floor
-         rather than about a package's. -->
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <RootNamespace>MeetingTranscriber.UiProbe</RootNamespace>
-    <!-- Not because anything here is WPF. The Windows Desktop pack is where the three things this
-         tool cannot do without live: the managed UI Automation client `System.Windows.Automation`,
-         `PngBitmapEncoder`, and `Dispatcher`, which is the pump the server host serves every call
-         on. All three ship in the runtime, so reading a window, writing a picture of it and
-         pumping a thread cost this repository no package reference at all. -->
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol.Core" />
+    <PackageReference Include="System.CommandLine" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- For three types and nothing else: ApplicationHome, which is how the application is told
-         on its launch line where its home is, CorpusLocation, which that home holds the corpus
-         pointer of, and CorpusDatabase, which is what makes a corpus. The probe gives the
-         application a home of its own and never moves the person's, so it needs no new concept in
-         the product beyond the one switch and the owner's folder is never read or written.
-
-         MeetingTranscriber.App is still never referenced and never will be: touching a type from
-         that assembly fires the Windows App SDK module initializer in this process and throws
-         outside a packaged host. Infrastructure is plain net10.0 with no such initializer, so this
-         edge costs nothing and the probe still reaches the application only through the shell.
-         docs/layout.md carries the same sentence.
-
-         It is also why ProbeBuild follows ProjectReference rather than watching one folder: what
-         `bin/mcp` is made of now includes this project and everything behind it. -->
     <ProjectReference Include="..\..\src\MeetingTranscriber.Infrastructure\MeetingTranscriber.Infrastructure.csproj" />
   </ItemGroup>
 

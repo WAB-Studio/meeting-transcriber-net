@@ -3,13 +3,14 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-using ModelContextProtocol.Server;
 
 namespace MeetingTranscriber.Mcp.Tests;
 
@@ -30,15 +31,6 @@ namespace MeetingTranscriber.Mcp.Tests;
 /// </remarks>
 public class CorpusServerTests
 {
-    /// <summary>
-    /// The whole pattern arquitectura.md §8.2 describes, in one session: search, read a summary,
-    /// open only the turns needed, and quote one with something to check it against.
-    /// </summary>
-    /// <remarks>
-    /// Red when a transcript stops carrying the hash of the response it was produced from, and red
-    /// when a tool's name moves on one side only — which is the failure a server and its client
-    /// cannot see between them without a session like this one.
-    /// </remarks>
     [Fact]
     public async Task A_real_client_searches_reads_and_opens_only_the_turns_it_needs()
     {
@@ -168,7 +160,7 @@ public class CorpusServerTests
 
         using (var context = corpus.OpenMigrated())
         {
-            var human = new HumanLayer(context, AMeeting.StartedAt);
+            var human = new TestCorpusEditor(context, AMeeting.StartedAt);
             human.Assign(meeting, MeetingRows.SpeakerLabel, human.Add("Renata"));
         }
 
@@ -245,7 +237,7 @@ public class CorpusServerTests
     /// appears without anybody deciding it belongs on this surface.
     /// </remarks>
     [Fact]
-    public async Task Every_tool_arquitectura_names_is_on_the_server_under_the_parameters_it_names()
+    public async Task Every_tool_is_on_the_server_under_its_parameters()
     {
         using var corpus = new CorpusOutsideApplicationData("mcp");
         await using var talking = await Conversation.Over(corpus);
@@ -883,16 +875,14 @@ public class CorpusServerTests
     /// </summary>
     private sealed class Conversation : IAsyncDisposable
     {
-        private readonly McpServer server;
-        private readonly Task serving;
+        private readonly IHost server;
 
         private readonly TemporaryFolder recordFolder;
 
         private Conversation(
-            McpServer server, Task serving, McpClient client, TemporaryFolder recordFolder, FileInfo record)
+            IHost server, McpClient client, TemporaryFolder recordFolder, FileInfo record)
         {
             this.server = server;
-            this.serving = serving;
             this.recordFolder = recordFolder;
             Client = client;
             Record = record;
@@ -933,23 +923,18 @@ public class CorpusServerTests
             var toServer = new Pipe();
             var toClient = new Pipe();
 
-            var options = new CorpusServer(corpus.Location, recordFile).Options();
+            var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+            CorpusServer.Serve(builder.Services, corpus.Location, recordFile)
+                .WithStreamServerTransport(toServer.Reader.AsStream(), toClient.Writer.AsStream());
 
-            var server = McpServer.Create(
-                new StreamServerTransport(
-                    toServer.Reader.AsStream(),
-                    toClient.Writer.AsStream(),
-                    "meeting-transcriber",
-                    null),
-                options);
-
-            var serving = server.RunAsync();
+            var server = builder.Build();
+            await server.StartAsync(TestContext.Current.CancellationToken);
 
             var client = await McpClient.CreateAsync(
                 new StreamClientTransport(toServer.Writer.AsStream(), toClient.Reader.AsStream(), null),
                 cancellationToken: TestContext.Current.CancellationToken);
 
-            return new Conversation(server, serving, client, recordFolder, recordFile);
+            return new Conversation(server, client, recordFolder, recordFile);
         }
 
         internal ValueTask<CallToolResult> Call(string tool, Dictionary<string, object?> with) =>
@@ -958,17 +943,8 @@ public class CorpusServerTests
         public async ValueTask DisposeAsync()
         {
             await Client.DisposeAsync();
-            await server.DisposeAsync();
-
-            try
-            {
-                await serving;
-            }
-            catch (OperationCanceledException)
-            {
-                // Ending the session is how this server stops, so the cancellation its own run
-                // ends on is the ordinary path and not a failure.
-            }
+            await server.StopAsync();
+            server.Dispose();
 
             recordFolder.Dispose();
         }

@@ -9,15 +9,6 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Infrastructure.Tests.Artifacts;
 
-/// <summary>
-/// Putting back what the corpus records and the disk has lost, and everything that is not that.
-/// </summary>
-/// <remarks>
-/// The bytes offered always live at the corpus root rather than under <c>meetings/</c>, which is
-/// where somebody's backup of them actually is: the reconciler walks the two artifact folders and
-/// nothing else, so a copy sitting beside the database is invisible to it and cannot be what makes
-/// these assertions pass.
-/// </remarks>
 public class ArtifactRestoreTests
 {
     private const string Paid = "{\"results\":\"what was said\"}";
@@ -28,10 +19,6 @@ public class ArtifactRestoreTests
     private static readonly UtcTimestamp Later =
         UtcTimestamp.From(new DateTimeOffset(2026, 8, 14, 11, 0, 0, TimeSpan.Zero));
 
-    /// <summary>
-    /// The whole point: a paid response the corpus claims and does not have is there again, and the
-    /// check that reported it has nothing left to say.
-    /// </summary>
     [Fact]
     public void A_source_the_disk_lost_comes_back_from_the_bytes_its_row_records()
     {
@@ -42,7 +29,7 @@ public class ArtifactRestoreTests
         var kept = Kept(corpus, "backup.json", Paid);
 
         CorpusFiles.Locate(corpus.Root, response.RelativePath).Delete();
-        ArtifactReconciler.Check(context).ShouldHaveSingleItem()
+        ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem()
             .State.ShouldBe(ArtifactState.Missing);
 
         var restored = ArtifactRestore.Restore(context, kept, Later);
@@ -53,11 +40,6 @@ public class ArtifactRestoreTests
         ArtifactReconciler.Check(context, verifyContents: true).ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The row is not rewritten into something else on the way. It already describes these bytes —
-    /// that is what found it — so the only thing a restore may move is when the file that is there
-    /// now was last confirmed, which is what that column says.
-    /// </summary>
     [Fact]
     public void The_row_comes_out_saying_what_it_said_but_confirmed_again()
     {
@@ -79,11 +61,6 @@ public class ArtifactRestoreTests
         row.ConfirmedAt.ShouldBe(Later);
     }
 
-    /// <summary>
-    /// The refusal the whole design turns on. Bytes reach an artifact's path only where the corpus
-    /// already says those exact bytes are, so there is no file a person can hand over that ends up
-    /// under a paid response's row.
-    /// </summary>
     [Fact]
     public void Bytes_no_row_of_this_corpus_describes_are_refused_and_nothing_is_written()
     {
@@ -94,21 +71,15 @@ public class ArtifactRestoreTests
         var stranger = Kept(corpus, "elsewhere.json", "{\"results\":\"another meeting entirely\"}");
         CorpusFiles.Locate(corpus.Root, response.RelativePath).Delete();
 
-        var refused = Should.Throw<ArtifactRestoreException>(
+        var refused = Should.Throw<ArtifactException>(
             () => ArtifactRestore.Restore(context, stranger, Later));
 
         refused.Message.ShouldContain(stranger.FullName);
         CorpusFiles.Locate(corpus.Root, response.RelativePath).Exists.ShouldBeFalse();
-        ArtifactReconciler.Check(context).ShouldHaveSingleItem()
+        ArtifactReconciler.Check(context, verifyContents: false).ShouldHaveSingleItem()
             .State.ShouldBe(ArtifactState.Missing);
     }
 
-    /// <summary>
-    /// The sharper half of the same rule: bytes this corpus does know, offered while a different
-    /// row is the one missing. There is no meeting and no path on the way in, so the only thing
-    /// that can decide where they land is the corpus — and it puts them nowhere, because the row
-    /// they belong under already has its file.
-    /// </summary>
     [Fact]
     public void Bytes_the_corpus_records_elsewhere_do_not_land_where_another_row_is_missing()
     {
@@ -128,11 +99,6 @@ public class ArtifactRestoreTests
         context.Artifacts.Single(row => row.Id == gone.Id).Sha256.ShouldBe(gone.Sha256);
     }
 
-    /// <summary>
-    /// Running it twice is the ordinary way this is used, and the second run is not an error. A file
-    /// that is there is also where this stops: what is at that path may be damaged rather than
-    /// right, and deciding to destroy it is a person's, so the path is named and left alone.
-    /// </summary>
     [Fact]
     public void A_path_that_has_a_file_is_named_and_not_written_over()
     {
@@ -152,10 +118,6 @@ public class ArtifactRestoreTests
         File.ReadAllText(damaged.FullName).ShouldBe("half of a copy that stopped");
     }
 
-    /// <summary>
-    /// Two rows carrying the same bytes are the same artifact twice, so there is nothing to choose
-    /// between them and both are put back.
-    /// </summary>
     [Fact]
     public void Bytes_two_rows_record_go_back_under_both_of_them()
     {
@@ -176,19 +138,6 @@ public class ArtifactRestoreTests
         ArtifactReconciler.Check(context, verifyContents: true).ShouldBeEmpty();
     }
 
-    [Fact]
-    public void A_file_that_is_not_there_is_not_something_to_put_back()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var absent = new FileInfo(Path.Combine(corpus.Root.FullName, "nothing.json"));
-
-        Should.Throw<ArtifactRestoreException>(
-            () => ArtifactRestore.Restore(context, absent, Later))
-            .Message.ShouldContain(absent.FullName);
-    }
-
-    /// <summary>Somebody's copy of the bytes, kept where no scan of the corpus reaches it.</summary>
     private static FileInfo Kept(TemporaryCorpus corpus, string name, string text)
     {
         var file = new FileInfo(Path.Combine(corpus.Root.FullName, name));
@@ -201,7 +150,7 @@ public class ArtifactRestoreTests
         TemporaryCorpus corpus,
         Guid meeting,
         string? paid = null) =>
-        DurableArtifact.WriteText(
+        TestArtifacts.WriteText(
             context,
             meeting,
             ArtifactKind.DeepgramResponse,

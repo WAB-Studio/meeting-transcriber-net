@@ -1,10 +1,11 @@
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Jobs;
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Settings;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Processing.Intake;
 using MeetingTranscriber.Processing.Jobs;
+using MeetingTranscriber.Recording.Recorder;
 
 namespace MeetingTranscriber.Recording.Tests;
 
@@ -24,7 +25,7 @@ public sealed class AfterAStopTests : IDisposable
     [Fact]
     public async Task A_recording_stopped_with_transcription_asked_for_comes_back_transcribed_with_nothing_pressed()
     {
-        var meeting = Stopped(AfterARecording.Transcribe);
+        var meeting = Stopped(PostRecordingAction.Transcribe);
 
         var run = await RunOnePass();
 
@@ -42,7 +43,7 @@ public sealed class AfterAStopTests : IDisposable
     [Fact]
     public async Task A_recording_stopped_asking_for_a_summary_is_transcribed_and_the_summary_queued()
     {
-        var meeting = Stopped(AfterARecording.TranscribeAndSummarise);
+        var meeting = Stopped(PostRecordingAction.TranscribeAndSummarise);
 
         var run = await RunOnePass();
 
@@ -62,7 +63,7 @@ public sealed class AfterAStopTests : IDisposable
     [Fact]
     public async Task A_recording_stopped_with_nothing_asked_for_is_never_sent()
     {
-        Stopped(AfterARecording.DoNothing);
+        Stopped(PostRecordingAction.DoNothing);
 
         var run = await RunOnePass();
 
@@ -74,7 +75,7 @@ public sealed class AfterAStopTests : IDisposable
     /// Records, spools two seconds and stops a meeting under <paramref name="settled"/>, and
     /// answers the meeting id.
     /// </summary>
-    private Guid Stopped(AfterARecording settled)
+    private Guid Stopped(PostRecordingAction settled)
     {
         using var context = corpus.OpenMigrated();
         new CorpusSettings(context).WhenARecordingEnds(settled, now);
@@ -87,19 +88,19 @@ public sealed class AfterAStopTests : IDisposable
     }
 
     /// <summary>One pass over this test's corpus, sending with the fixture that files.</summary>
-    private async Task<JobsRun> RunOnePass()
+    private async Task<JobRunResult> RunOnePass()
     {
         using var lease = RunnerLease.TryTake(corpus.Root);
         lease.ShouldNotBeNull();
 
-        SendingToTheProvider send = async (_, _, response, stopping) =>
+        TranscriptionSender send = async (_, _, response, stopping) =>
         {
             await using var body = File.OpenRead(DeepgramFixtures.PathOf(DeepgramFixtures.TwoChannelOneVoiceMe));
             await body.CopyToAsync(response, stopping);
             return body.Length;
         };
 
-        return await JobRunner.RunWhatIsDueAsync(
+        return await JobRunner.RunDueAsync(
             lease, TimeProvider.System, send, TestContext.Current.CancellationToken);
     }
 }

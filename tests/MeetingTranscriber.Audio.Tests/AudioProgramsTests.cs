@@ -1,10 +1,7 @@
+using MeetingTranscriber.Audio.Capture;
+
 namespace MeetingTranscriber.Audio.Tests;
 
-/// <summary>
-/// Which programs a person is offered for channel 0. Nothing here asks the machine what is
-/// running, which windows are open or who plays: those are the machine's answers, and this is the
-/// rule applied to them.
-/// </summary>
 public class AudioProgramsTests
 {
     private const int Me = 10;
@@ -18,7 +15,7 @@ public class AudioProgramsTests
         IReadOnlyList<AudioProcess> running,
         IReadOnlyList<ProgramWindow> windows,
         params int[] playing) =>
-        AudioPrograms.OnePerProgram(running, windows, playing.ToHashSet(), Me, Shell);
+        AudioPrograms.Group(running, windows, playing.ToHashSet(), Me, Shell);
 
     [Fact]
     public void A_browser_of_twenty_processes_is_one_entry()
@@ -58,8 +55,6 @@ public class AudioProgramsTests
     {
         var tray = new AudioProcess(3000, "winamp", Shell);
 
-        // The shell owns visible windows and is the tray player's parent: it is never what the
-        // player folds into, or the player would be offered nowhere.
         Offered([TheShell, tray], [new ProgramWindow(Shell, "Program Manager")], 3000)
             .ShouldBe([new OfferedProgram(tray, string.Empty)]);
     }

@@ -6,19 +6,10 @@ using MeetingTranscriber.Processing.Deepgram;
 
 namespace MeetingTranscriber.Processing.Tests.Deepgram;
 
-/// <summary>
-/// The parser against real responses, which is where the cases nobody would think to write by hand
-/// are. Offline: it reads the committed fixtures and nothing else.
-/// </summary>
 public class FixtureParsingTests
 {
     public static TheoryData<string> Fixtures => new(DeepgramFixtures.All);
 
-    /// <summary>
-    /// Asked of the inventory rather than listed here: a fixture recorded on two channels that
-    /// nobody remembered to add would run every theory about all of them and skip the one about
-    /// what two channels come back as, which is the test it was added for.
-    /// </summary>
     public static TheoryData<string> Multichannel =>
         new(DeepgramFixtures.WithProfile(SourceProfile.Multichannel));
 
@@ -70,11 +61,6 @@ public class FixtureParsingTests
             .ShouldBe([CapturedAudio.IndexOf(AudioChannel.Loopback), CapturedAudio.IndexOf(AudioChannel.Microphone)]);
     }
 
-    /// <summary>
-    /// A channel that came back with nothing was transcribed and charged for. The meeting still
-    /// projects from the channel that did carry speech, and the empty one is a fact about the
-    /// recording rather than a failure to read it.
-    /// </summary>
     [Fact]
     public void A_microphone_that_caught_nothing_is_a_silent_channel_and_not_a_missing_one()
     {
@@ -86,11 +72,6 @@ public class FixtureParsingTests
         transcript.Segments.ShouldAllBe(segment => segment.Channel == AudioChannel.Loopback);
     }
 
-    /// <summary>
-    /// The contract used to say channel 1 was the user, and this is the response that disproves it:
-    /// two people shared the microphone and the provider told them apart. Reading only channel 0's
-    /// labels would have folded them into one speaker.
-    /// </summary>
     [Fact]
     public void Two_people_sharing_the_microphone_come_back_as_two_speakers()
     {
@@ -111,10 +92,6 @@ public class FixtureParsingTests
             ["speaker_0", "speaker_1", "speaker_2", "speaker_3", "speaker_4", "speaker_5"]);
     }
 
-    /// <summary>
-    /// Projecting the same response twice has to put the same turns back at the same numbers,
-    /// which starts here: reading it twice has to produce the same speech.
-    /// </summary>
     [Theory]
     [MemberData(nameof(Fixtures))]
     public void Reading_the_same_response_twice_reads_the_same_thing(string name)
@@ -122,10 +99,6 @@ public class FixtureParsingTests
         Parse(name).Segments.ShouldBe(Parse(name).Segments);
     }
 
-    /// <summary>
-    /// <c>deepgram.json</c> is a paid artifact and the parser is the piece most often pointed at
-    /// one. A file nothing can write to is the check that it stayed a reader.
-    /// </summary>
     [Theory]
     [MemberData(nameof(Fixtures))]
     public void Reading_a_response_does_not_touch_the_file(string name)

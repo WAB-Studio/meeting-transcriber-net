@@ -1,14 +1,9 @@
-using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Processing.Tests.Rendering;
 
-/// <summary>
-/// The two rules the Python renderer learned about applying corrections, and the reason they are
-/// rules: each one is a way of getting it wrong that looks fine until the corpus has the word that
-/// breaks it.
-/// </summary>
 public class TerminologyTests
 {
     [Fact]
@@ -18,11 +13,6 @@ public class TerminologyTests
             .ShouldBe("hablamos de Coati hoy");
     }
 
-    /// <summary>
-    /// Longest first. Correcting "Coati" before "Coati Cloud" would leave the second half of the
-    /// longer term stranded beside a corrected first half, and the order rows come back in is not
-    /// something a renderer gets to depend on.
-    /// </summary>
     [Fact]
     public void A_term_that_is_the_start_of_a_longer_one_does_not_eat_it()
     {
@@ -33,16 +23,9 @@ public class TerminologyTests
             .ShouldBe("migramos a Coati Cloud");
     }
 
-    /// <summary>
-    /// The first correction to replace a word leaves nothing for a later one of the same form, so
-    /// the narrower place has to go first or a correction made under a node loses to one made
-    /// everywhere, depending on which row the query returned first.
-    /// </summary>
     [Fact]
     public void The_narrower_place_wins_whichever_order_the_rows_came_in()
     {
-        // Fixed ids, the everywhere row the smaller: with the place rank gone the id decides, and the
-        // wrong row would win every time instead of half of them.
         var everywhere = Correct("quati", "Coati");
         everywhere.Id = new Guid("00000000-0000-0000-0000-000000000001");
         var underANode = Correct("quati", "Kwati");
@@ -53,11 +36,6 @@ public class TerminologyTests
         Terminology.Apply("hablamos de quati", [underANode, everywhere]).ShouldBe("hablamos de Kwati");
     }
 
-    /// <summary>
-    /// Of two node corrections of one word the deeper node is the more specific: a word somebody
-    /// fixed under a project beats the one fixed for its organization, inside that project. The
-    /// organization's row takes the smaller id, so without the depth the id would put it first.
-    /// </summary>
     [Fact]
     public void The_deeper_node_wins_whichever_order_the_rows_came_in()
     {
@@ -73,10 +51,6 @@ public class TerminologyTests
         Terminology.Apply("hablamos de quati", [project, organization], depths).ShouldBe("hablamos de Kwati");
     }
 
-    /// <summary>
-    /// Whole words only. Without it, correcting "ml" rewrites the middle of "html", and a corpus of
-    /// speech about software is full of short terms that live inside longer words.
-    /// </summary>
     [Fact]
     public void A_term_inside_a_longer_word_is_left_alone()
     {
@@ -90,10 +64,6 @@ public class TerminologyTests
             .ShouldBe("(Coati), Coati. Coati!");
     }
 
-    /// <summary>
-    /// A corpus of speech has the same word at the start of a sentence and in the middle of one, so
-    /// the mode that ignores case is the one the Python corpus's own corrections were written under.
-    /// </summary>
     [Fact]
     public void Case_is_the_correction_s_to_decide()
     {
@@ -102,11 +72,6 @@ public class TerminologyTests
         Terminology.Apply("Quati y quati", [Correct("quati", "Coati")]).ShouldBe("Quati y Coati");
     }
 
-    /// <summary>
-    /// A term whose edge is punctuation — <c>gh.</c>, <c>c++</c> — has no word boundary to check on
-    /// that side. Requiring one would make the correction never apply, which is worse than applying
-    /// it once too often.
-    /// </summary>
     [Fact]
     public void A_term_that_ends_in_punctuation_still_applies()
     {
@@ -136,10 +101,6 @@ public class TerminologyTests
         Terminology.Apply("sin nada que corregir", []).ShouldBe("sin nada que corregir");
     }
 
-    /// <summary>
-    /// Each mark is a span of the corrected text, so what it covers there is what the correction
-    /// wrote, and what it says was there before is what the stored turn held.
-    /// </summary>
     [Fact]
     public void Every_word_a_correction_changed_is_marked_where_it_stands()
     {
@@ -153,10 +114,6 @@ public class TerminologyTests
         read.Marks.Select(mark => mark.Before).ShouldBe(["quati", "ml"]);
     }
 
-    /// <summary>
-    /// Longest first, so "coati" is replaced before "ml" and it is the replacement earlier in the
-    /// line, changing the length, that has to carry the mark it did not make.
-    /// </summary>
     [Fact]
     public void A_mark_moves_when_an_earlier_replacement_changes_the_length()
     {

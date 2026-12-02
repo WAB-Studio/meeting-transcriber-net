@@ -7,15 +7,8 @@ using MeetingTranscriber.Processing.Rendering;
 
 namespace MeetingTranscriber.Recording.Tests;
 
-/// <summary>
-/// A meeting rendered once from <see cref="DeepgramFixtures.TwoChannelOneVoiceMe"/>, for
-/// <c>NamingTheVoicesTests</c> and <c>RenamingSomebodyTests</c>: both need a meeting whose voices
-/// are already there to name or to rename, and neither is the one that renders it for the first
-/// time.
-/// </summary>
 internal static class ARenderedVoiceMeeting
 {
-    /// <summary>The meeting, and the label its first turn carries.</summary>
     internal static Guid RenderedIn(TemporaryCorpus corpus, UtcTimestamp when, out string label)
     {
         Guid meeting;

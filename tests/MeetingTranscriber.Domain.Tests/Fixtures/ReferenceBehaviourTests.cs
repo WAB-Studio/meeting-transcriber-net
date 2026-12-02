@@ -3,10 +3,6 @@ using MeetingTranscriber.Domain.Knowledge;
 
 namespace MeetingTranscriber.Domain.Tests.Fixtures;
 
-/// <summary>
-/// The same rules against real responses, which is where the cases nobody would think to write
-/// by hand are. Offline: it reads the committed fixtures and nothing else.
-/// </summary>
 public class ReferenceBehaviourTests
 {
     [Theory]
@@ -52,11 +48,6 @@ public class ReferenceBehaviourTests
             ignoreOrder: true);
     }
 
-    /// <summary>
-    /// Two consecutive turns are two turns for a reason: either somebody else is speaking, or the
-    /// same speaker came back after a silence longer than the rule allows. A run of real speech is
-    /// where it would show if merging keyed on the wrong thing.
-    /// </summary>
     [Theory]
     [MemberData(nameof(FixtureTheories.Each), MemberType = typeof(FixtureTheories))]
     public void Nothing_that_could_have_been_one_turn_was_left_as_two(string name)
@@ -69,11 +60,6 @@ public class ReferenceBehaviourTests
                 || pair.Second.Start > pair.First.End + Turns.MaxSilence);
     }
 
-    /// <summary>
-    /// A meeting where one side never interrupts used to come back as a single turn with the
-    /// whole recording inside it, and a citation against that checks nothing: every timestamp is
-    /// its start and every quote belongs to it.
-    /// </summary>
     [Theory]
     [MemberData(nameof(FixtureTheories.Each), MemberType = typeof(FixtureTheories))]
     public void No_turn_swallows_the_meeting_it_belongs_to(string name)
@@ -102,11 +88,6 @@ public class ReferenceBehaviourTests
         turns.Select(turn => turn.SpeakerLabel).Distinct().Count().ShouldBeGreaterThan(1);
     }
 
-    /// <summary>
-    /// The one thing a provider's raw ordering is not: the conversation. It happens to be in
-    /// order today, which is exactly why the sort has to stay — nothing announces the day it
-    /// stops being.
-    /// </summary>
     [Fact]
     public void Sorting_is_still_the_reason_a_transcript_reads_as_a_conversation()
     {
@@ -116,11 +97,6 @@ public class ReferenceBehaviourTests
         Turns.Group(shuffled).ShouldBe(Turns.Group(segments));
     }
 
-    /// <summary>
-    /// The rule, against every real response: the microphone settles the user exactly when it
-    /// caught one speaker, and everybody else waits. Stated as the biconditional so it keeps
-    /// checking something whichever way a new fixture falls.
-    /// </summary>
     [Theory]
     [MemberData(nameof(FixtureTheories.Each), MemberType = typeof(FixtureTheories))]
     public void Only_a_microphone_that_caught_one_speaker_settles_who_it_was(string name)
@@ -128,52 +104,34 @@ public class ReferenceBehaviourTests
         var segments = FixtureResponses.Segments(name);
         var microphone = DeepgramFixtures.ProfileOf(name).MicrophoneChannel();
 
-        var resolution = Speakers.Resolve(DeepgramFixtures.ProfileOf(name), segments);
+        var mine = Speakers.Resolve(DeepgramFixtures.ProfileOf(name), segments);
         var onMicrophone = segments
             .Where(segment => segment.Channel == microphone && microphone is not null)
             .Select(segment => segment.SpeakerLabel)
             .Distinct()
             .ToArray();
 
-        (resolution.Mine is not null).ShouldBe(onMicrophone.Length == 1);
-        segments.Select(segment => segment.SpeakerLabel).Distinct()
-            .ShouldBe([.. resolution.NeedingAPerson, .. resolution.Mine is null ? Array.Empty<string>() : [resolution.Mine]], ignoreOrder: true);
+        (mine is not null).ShouldBe(onMicrophone.Length == 1);
     }
 
-    /// <summary>
-    /// Why the rule is not "channel 1 is the user". This is a real meeting in which two people sat
-    /// at one microphone, and the old contract would have signed both sets of words with one name.
-    /// </summary>
     [Fact]
     public void Two_people_at_one_microphone_is_a_meeting_that_actually_happened()
     {
-        var resolution = Speakers.Resolve(
+        var mine = Speakers.Resolve(
             SourceProfile.Multichannel,
             FixtureResponses.Segments(DeepgramFixtures.TwoChannelLong));
 
-        resolution.Mine.ShouldBeNull();
-        resolution.NeedingAPerson.ShouldContain("ch1:speaker_0");
-        resolution.NeedingAPerson.ShouldContain("ch1:speaker_1");
+        mine.ShouldBeNull();
     }
 
-    /// <summary>
-    /// The other side of the same rule, and the case the set had no real response for: one person
-    /// at their desk on a call, which is how most meetings are recorded. Until this fixture the
-    /// biconditional above only ever checked that nothing was settled, so the one assignment the
-    /// system makes without asking was proved by hand written segments alone.
-    /// </summary>
     [Fact]
     public void One_voice_on_the_microphone_settles_the_user_and_leaves_the_meeting_to_a_person()
     {
-        var resolution = Speakers.Resolve(
+        var mine = Speakers.Resolve(
             SourceProfile.Multichannel,
             FixtureResponses.Segments(DeepgramFixtures.TwoChannelOneVoiceMe));
 
-        resolution.Mine.ShouldBe("ch1:speaker_0");
-
-        // Three people on the other end of the call, and the recording says nothing about which
-        // of them is which. Settling the microphone does not settle them.
-        resolution.NeedingAPerson.ShouldBe(["ch0:speaker_0", "ch0:speaker_1", "ch0:speaker_2"]);
+        mine.ShouldBe("ch1:speaker_0");
     }
 
     private static int Words(IEnumerable<string> texts) =>

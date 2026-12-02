@@ -1,0 +1,213 @@
+using MeetingTranscriber.Domain.Artifacts;
+using MeetingTranscriber.Domain.Audio;
+using MeetingTranscriber.Domain.Knowledge;
+using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Voices;
+using MeetingTranscriber.Domain.Time;
+using MeetingTranscriber.Infrastructure.Artifacts;
+using MeetingTranscriber.Infrastructure.Meetings;
+using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Infrastructure.Tests.Storage;
+using MeetingTranscriber.Testing;
+
+namespace MeetingTranscriber.Infrastructure.Tests.Meetings;
+
+public class MeetingSpeakerRepositoryTests
+{
+    private static readonly UtcTimestamp When =
+        UtcTimestamp.From(new DateTimeOffset(2026, 9, 25, 9, 0, 0, TimeSpan.Zero));
+
+    [Fact]
+    public void Every_voice_the_turns_carry_is_offered_with_everybody_to_choose_from()
+    {
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var meeting = Meeting(
+            context, (AudioChannel.Microphone, 0, "hola"), (AudioChannel.Loopback, 0, "buenas"));
+        var somebody = new TestCorpusEditor(context, When).Add("Renata");
+
+        var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(meeting);
+
+        read.Voices.Voices.Select(voice => voice.Label).ShouldBe(["ch1:speaker_0", "ch0:speaker_0"]);
+        read.Everybody.Select(person => person.Id).ShouldContain(somebody.Id);
+    }
+
+    [Fact]
+    public void The_people_this_meeting_names_come_first()
+    {
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var human = new TestCorpusEditor(context, When);
+        var aaron = human.Add("Aaron");
+        var zoe = human.Add("Zoe");
+        var mia = human.Add("Mia");
+        var nora = human.Add("Nora");
+
+        var here = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
+        var before = Meeting(context, (AudioChannel.Loopback, 0, "hola"));
+        var earlier = Meeting(context, (AudioChannel.Loopback, 0, "chau"));
+
+        human.Name(here, nora, MeetingPersonRole.Attended);
+        human.Name(before, zoe, MeetingPersonRole.Attended);
+        human.Name(earlier, zoe, MeetingPersonRole.Attended);
+        human.Name(earlier, mia, MeetingPersonRole.Attended);
+
+        var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(here);
+
+        read.Everybody.Select(person => person.Id).ShouldBe([nora.Id, zoe.Id, mia.Id, aaron.Id]);
+    }
+
+    [Fact]
+    public void A_meeting_whose_audio_is_there_is_offered_its_file()
+    {
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
+        MeetingRows.Add(context, new Artifact
+        {
+            Id = Guid.NewGuid(),
+            MeetingId = meeting,
+            Kind = ArtifactKind.Audio,
+            Origin = ArtifactKind.Audio.OriginOf(),
+            RelativePath = CorpusFiles.PathFor(meeting, "audio.wav"),
+            ByteSize = 4,
+            Sha256 = new string('a', 64),
+            ConfirmedAt = When,
+        });
+        var audio = CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, "audio.wav"));
+        audio.Directory!.Create();
+        File.WriteAllBytes(audio.FullName, [0x52, 0x49, 0x46, 0x46]);
+
+        var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(meeting);
+
+        read.TheRecording.ShouldBe(AudioAvailability.Playable);
+        read.Audio.ShouldNotBeNull();
+        read.Audio!.Exists.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void A_meeting_that_came_in_as_a_paid_response_has_nothing_to_play()
+    {
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
+
+        var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(meeting);
+
+        read.TheRecording.ShouldBe(AudioAvailability.NoneYet);
+        read.Audio.ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_meeting_whose_recording_is_gone_says_so()
+    {
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
+        MeetingRows.Add(context, new Artifact
+        {
+            Id = Guid.NewGuid(),
+            MeetingId = meeting,
+            Kind = ArtifactKind.Audio,
+            Origin = ArtifactKind.Audio.OriginOf(),
+            RelativePath = CorpusFiles.PathFor(meeting, "audio.wav"),
+            ByteSize = 4,
+            Sha256 = new string('a', 64),
+            ConfirmedAt = When,
+        });
+
+        var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(meeting);
+
+        read.TheRecording.ShouldBe(AudioAvailability.NotWhereTheCorpusSaysItIs);
+        read.Audio.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Naming_a_voice_puts_the_person_on_its_label_and_leaves_the_turns_as_they_were()
+    {
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
+        var somebody = new TestCorpusEditor(context, When).Add("Renata");
+        var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
+
+        var changed = new MeetingSpeakerRepository(context, TimeProvider.System).Save(meeting, [new SpeakerChoice(label, somebody.Id)]);
+
+        changed.ShouldBe(1);
+        var assignment = context.SpeakerAssignments.Single();
+        assignment.PersonId.ShouldBe(somebody.Id);
+        assignment.AssignedBy.ShouldBe(SpeakerAssignmentSource.Person);
+        context.Utterances.Single().Text.ShouldBe("buenas");
+    }
+
+    [Fact]
+    public void Saving_what_is_already_there_writes_nothing()
+    {
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
+        var somebody = new TestCorpusEditor(context, When).Add("Renata");
+        var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
+        var clock = new SteppedClock(When.Value);
+        var voices = new MeetingSpeakerRepository(context, clock);
+
+        voices.Save(meeting, [new SpeakerChoice(label, somebody.Id)]);
+        var assignedAt = context.SpeakerAssignments.Single().AssignedAt;
+        clock.Advance(TimeSpan.FromMinutes(5));
+
+        var changed = voices.Save(meeting, [new SpeakerChoice(label, somebody.Id)]);
+
+        changed.ShouldBe(0);
+        context.SpeakerAssignments.Single().AssignedAt.ShouldBe(assignedAt);
+    }
+
+    [Fact]
+    public void Taking_a_name_off_leaves_the_voice_unnamed()
+    {
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var meeting = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
+        var somebody = new TestCorpusEditor(context, When).Add("Renata");
+        var label = SpeakerLabels.For(AudioChannel.Loopback, 0);
+        var voices = new MeetingSpeakerRepository(context, TimeProvider.System);
+        voices.Save(meeting, [new SpeakerChoice(label, somebody.Id)]);
+
+        var changed = voices.Save(meeting, [new SpeakerChoice(label, null)]);
+
+        changed.ShouldBe(1);
+        context.SpeakerAssignments.ShouldBeEmpty();
+    }
+
+    private static Guid Meeting(CorpusDbContext context, params (AudioChannel? Channel, int Speaker, string Text)[] said)
+    {
+        var meeting = Guid.NewGuid();
+        MeetingRows.Add(context, new Meeting
+        {
+            Id = meeting,
+            StartedAt = When,
+            SourceProfile = SourceProfile.Multichannel,
+            Language = "es",
+            CreatedAt = When,
+            UpdatedAt = When,
+        });
+
+        for (var ordinal = 0; ordinal < said.Length; ordinal++)
+        {
+            var (channel, speaker, text) = said[ordinal];
+            MeetingRows.Add(context, new Utterance
+            {
+                Id = Guid.NewGuid(),
+                MeetingId = meeting,
+                Ordinal = ordinal,
+                Start = MeetingRows.At(ordinal),
+                End = MeetingRows.At(ordinal) + Duration.FromMilliseconds(500),
+                Channel = channel,
+                SpeakerLabel = SpeakerLabels.For(channel, speaker),
+                Text = text,
+            });
+        }
+
+        return meeting;
+    }
+}

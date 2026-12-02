@@ -4,10 +4,6 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace MeetingTranscriber.Infrastructure.Storage;
 
-/// <summary>
-/// Applies the pragmas the design depends on to every connection, including the ones EF opens
-/// and closes on its own. Setting them once after opening a context would not survive that.
-/// </summary>
 internal sealed class CorpusPragmaInterceptor(bool readOnly) : DbConnectionInterceptor
 {
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
@@ -27,15 +23,13 @@ internal sealed class CorpusPragmaInterceptor(bool readOnly) : DbConnectionInter
 
     private void Apply(DbConnection connection)
     {
-        // SQLite has foreign keys off per connection by default. Every constraint the schema
-        // declares is worth nothing until this runs.
+        // SQLite leaves foreign keys off per connection; without this no FK in the schema holds.
         Execute(connection, "PRAGMA foreign_keys = ON;");
         Execute(connection, $"PRAGMA busy_timeout = {CorpusDatabase.BusyTimeoutMilliseconds};");
 
         if (!readOnly)
         {
-            // WAL lets the UI and the MCP server read while a job writes. It is a property of
-            // the file, so setting it again on a corpus that already has it costs nothing.
+            // WAL lets the UI and the MCP server read while a job writes.
             Execute(connection, "PRAGMA journal_mode = WAL;");
         }
     }

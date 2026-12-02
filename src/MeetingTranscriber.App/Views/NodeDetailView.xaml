@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    NavigationCacheMode="Required"
+    x:Class="MeetingTranscriber.App.Views.NodeDetailView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MeetingTranscriber.App.Controls"
+    xmlns:views="using:MeetingTranscriber.App.Views"
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels">
+
+    <Grid RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="10">
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Path}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <controls:WrappingRow HorizontalGap="6" VerticalGap="6" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:NodeStep">
+                        <Grid>
+                            <Border Style="{StaticResource Pill}" Visibility="{x:Bind IsLast}">
+                                <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Name}" />
+                            </Border>
+                            <Button
+                                Style="{StaticResource PillButton}"
+                                Visibility="{x:Bind IsLink}"
+                                Command="{x:Bind Open}">
+                                <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Name}" />
+                            </Button>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock x:Uid="Node_WhatWasSaidAboutThis" Style="{StaticResource DataText}" />
+                <TextBlock Style="{StaticResource DataText}" Text="{x:Bind ViewModel.Count, Mode=OneWay}" />
+            </StackPanel>
+
+            <TextBlock
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource SecondaryTextBrush}"
+                TextWrapping="Wrap"
+                Text="{x:Bind ViewModel.Status, Mode=OneWay}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Spacing="12">
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Meetings}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:NodeMeeting">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel Spacing="12">
+                                    <Button Style="{StaticResource TheRowItself}" Command="{x:Bind Open}">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Style="{StaticResource SectionText}" Text="{x:Bind Heading}" />
+                                            <TextBlock Style="{StaticResource DataText}" Text="{x:Bind StartedAt}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <ItemsControl ItemsSource="{x:Bind Statements}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="12" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:NodeStatement">
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Ellipse
+                                                        Width="6"
+                                                        Height="6"
+                                                        VerticalAlignment="Center"
+                                                        Fill="{x:Bind views:NodeDetailView.BulletFill(Kind)}" />
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        Style="{StaticResource BodyText}"
+                                                        TextWrapping="Wrap"
+                                                        Text="{x:Bind Says}" />
+                                                    <TextBlock Grid.Column="2" Style="{StaticResource DataText}" Text="{x:Bind At}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock x:Uid="Node_NothingHasBeenSaidAboutThisYet"
+                    Style="{StaticResource BodyText}"
+                    Foreground="{ThemeResource TertiaryTextBrush}"
+                    Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+                <TextBlock x:Uid="Node_ThereIsMoreThanThisScreenShows"
+                    Style="{StaticResource DataText}"
+                    Foreground="{ThemeResource TertiaryTextBrush}"
+                    Visibility="{x:Bind ViewModel.HasMore, Mode=OneWay}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

@@ -7,43 +7,6 @@ using System.Xml.Linq;
 
 namespace MeetingTranscriber.App.Tests;
 
-/// <summary>
-/// What the signed <c>.msix</c> a person is handed actually contains, read off the package itself
-/// rather than off the sources it was built from.
-/// </summary>
-/// <remarks>
-/// <para>
-/// This is the only check in this repository that looks at a built package. Everything else here
-/// reads <c>src/</c>, which answers what was written and not what the packaging build did with it
-/// — and the gap between those two is where a package that starts, shows its window and cannot
-/// record lives.
-/// </para>
-/// <para>
-/// <b>It skips when no package has been built, unless it is asked not to.</b> <c>dotnet build</c>
-/// over the solution produces no <c>.msix</c>: the package appears only from a Release publish with
-/// <c>GenerateAppxPackageOnBuild=true</c>, which is a person's command out of
-/// <c>docs/packaging.md</c> and takes a code-signing certificate this repository does not carry.
-/// CI never runs it, so on CI these skip. But a skipped test and a passing test read the same in a
-/// summary line, so a green run proves nothing on its own — which is why setting
-/// <see cref="Expected"/> turns the absence of a package from a skip into a failure. That is the
-/// form <c>docs/packaging.md</c> tells a person to run: build the package, then ask the suite to
-/// prove it, and be told when it could not rather than shown a green that meant nothing.
-/// </para>
-/// <para>
-/// The alternative — a test that built its own package — would put minutes and a certificate into
-/// every <c>dotnet test</c>, and would prove its own invocation rather than the command
-/// <c>docs/packaging.md</c> tells a person to type.
-/// </para>
-/// <para>
-/// <b>What none of these reaches.</b> They compare the package against the *manifest*, so a package
-/// built a week ago from entirely different C# passes every one of them as long as
-/// <c>Package.appxmanifest</c> has not moved — there is no staleness rule here, and the failure
-/// messages do not claim one. That is why the packaging build and this run are one act in
-/// <c>docs/packaging.md</c> and not two joined by memory. Nor does anything here start the package:
-/// whether Windows really hands the microphone over on a packaged build is ISC-56's, and installing
-/// it anywhere is #151.
-/// </para>
-/// </remarks>
 public class PackagedAppTests
 {
     /// <summary>
@@ -106,8 +69,8 @@ public class PackagedAppTests
         }
 
         const string Missing =
-            "No .msix under src/MeetingTranscriber.App/AppPackages. Build one - see "
-            + "docs/packaging.md - and run this again.";
+            "No .msix under src/MeetingTranscriber.App/AppPackages. Publish one with the win-x64 "
+            + "profile and run this again.";
 
         if (Environment.GetEnvironmentVariable(Expected) is { Length: > 0 })
         {
@@ -133,12 +96,12 @@ public class PackagedAppTests
         // means the same thing and the same fix. It does not say the package is *older* - nothing
         // here compares a timestamp to anything, and a message that named an ordering it had not
         // checked would be a diagnosis this cannot make. A suffixed Name is the one difference
-        // that names its own cause: PackageIdentity.props is imported only under
+        // that names its own cause: MeetingTranscriber.App.csproj adds .Dev only under
         // Configuration == Debug, so a suffix here means the publish was not a Release one.
         const string Differs =
             "the package in AppPackages was built from a different manifest than the one now in "
-            + "src/MeetingTranscriber.App/Package.appxmanifest. Build the package again - see "
-            + "docs/packaging.md - or find out which of the two moved.";
+            + "src/MeetingTranscriber.App/Package.appxmanifest. Build the package again "
+            + "or find out which of the two moved.";
 
         Value(carried, "Name").ShouldBe(Value(declared, "Name"), Differs);
         Value(carried, "Publisher").ShouldBe(Value(declared, "Publisher"), Differs);
@@ -163,7 +126,7 @@ public class PackagedAppTests
                 PackageManifest.Declared(),
                 "what an install prompt reads out to somebody is the package's list and not the "
                 + "source's. The two differing means the package was built from a different "
-                + "manifest; build it again - see docs/packaging.md.");
+                + "manifest; build it again.");
     }
 
     [Fact]
@@ -175,11 +138,11 @@ public class PackagedAppTests
             .ShouldBe(
                 ["Microsoft.WindowsAppRuntime.2 >= 2.3.1.0"],
                 "this list is what somebody on the receiving end has to have before the package "
-                + "will install at all, and docs/packaging.md is written off it: a dependency that "
+                + "will install at all: a dependency that "
                 + "arrives or leaves here changes what they are handed beside the .msix, and "
                 + "Add-AppxPackage answers a missing one with 0x80073CF3 and no name. If this is "
-                + "empty, WindowsAppSDKSelfContained was turned on and the document's hand-off "
-                + "section is now telling people to carry something that is already inside.");
+                + "empty, WindowsAppSDKSelfContained was turned on and whoever installs it "
+                + "no longer needs the runtime handed to them separately.");
     }
 
     /// <summary>
@@ -191,8 +154,7 @@ public class PackagedAppTests
     /// Windows refuses a package whose signer and <c>Publisher</c> differ, and says only that the
     /// publisher does not match — not which of the two is wrong, and not what either of them is. A
     /// package signed with the wrong certificate passes every other fact here, so this is the one
-    /// place the two are compared, and it is the hour <c>docs/packaging.md</c>'s first warning
-    /// exists to save.
+    /// place the two are compared.
     /// </para>
     /// <para>
     /// <b>The entry being there is still asserted first, and it is not a formality.</b> An unsigned
@@ -260,7 +222,7 @@ public class PackagedAppTests
         // would decode to that package's signer and satisfy every line below. This is what makes
         // the certificate below the one that really signed these bytes rather than the one the blob
         // claims. `verifySignatureOnly` because whether the certificate chains to something this
-        // machine trusts is §4 of docs/packaging.md and is a fact about a machine's stores, not
+        // machine trusts is a fact about a machine's stores, not
         // about the package.
         Should.NotThrow(
             () => signature.CheckSignature(verifySignatureOnly: true),
@@ -286,8 +248,7 @@ public class PackagedAppTests
             + $"'{signer.Subject}' and the manifest declares '{declared.Name}'. Windows refuses "
             + "such a package on the receiving end and names neither side, so neither is the wrong "
             + "one from here either: either the manifest declares a publisher this machine cannot "
-            + "sign as, or the packaging build was pointed at a different certificate - see "
-            + "docs/packaging.md.");
+            + "sign as, or the packaging build was pointed at a different certificate.");
     }
 
     /// <summary>One entry of the package, whole, because what is read off it is bytes at offsets.</summary>
@@ -324,7 +285,7 @@ public class PackagedAppTests
             + "is about: a trimmer sees nothing reach it, and what a trimmed package fails on is "
             + "somebody's first query against their own corpus.");
 
-        // Both fonts, one reason: docs/design.md sets every text in one and every compared number
+        // Both fonts, one reason: every text is set in one and every compared number
         // in the other, and a dropped CopyToOutputDirectory is a failure found by photographing a
         // window and by nothing else - the window renders whole, in Segoe UI.
         const string Fonts =
@@ -359,7 +320,7 @@ public class PackagedAppTests
                 + "is the short one, the appx tooling dropped an alias block instead of refusing "
                 + "it - uap5 is in IgnorableNamespaces, so a mis-namespaced or malformed extension "
                 + "leaves the build green. Otherwise the package was built from a different "
-                + "manifest; build it again - see docs/packaging.md.");
+                + "manifest; build it again.");
     }
 
     /// <summary>
@@ -403,7 +364,7 @@ public class PackagedAppTests
             "Package.appxmanifest declares an app execution alias over this face, so a package "
             + "without every one of its four files installs and then fails at the prompt. "
             + "MeetingTranscriber.App.csproj's PublishTheCommandLineFacesIntoThePackage is what "
-            + "puts them here - see docs/packaging.md §3.1.";
+            + "puts them here.";
 
         foreach (var face in PackageManifest.AliasedExecutablesIn(PackageManifest.Source()))
         {
@@ -452,7 +413,7 @@ public class PackagedAppTests
                 throw new InvalidOperationException(
                     $"{entry.FullName} declares no includedFrameworks, so it is not the runtime "
                     + "config of a self-contained build. Everything in this package is published "
-                    + "self-contained - see docs/packaging.md §3.1.");
+                    + "self-contained.");
             }
 
             foreach (var framework in frameworks.EnumerateArray())
