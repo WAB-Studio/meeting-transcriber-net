@@ -18,20 +18,11 @@
   <data name="AddPerson_NameOfAPerson.Header" xml:space="preserve">
     <value>Nombre</value>
   </data>
-  <data name="AddPerson_Organization.Text" xml:space="preserve">
-    <value>Organización</value>
-  </data>
   <data name="AddPerson_Dialog.CloseButtonText" xml:space="preserve">
     <value>Cancelar</value>
   </data>
   <data name="AddPerson_Dialog.PrimaryButtonText" xml:space="preserve">
     <value>Guardar</value>
-  </data>
-  <data name="AddPerson_SinceYear.Header" xml:space="preserve">
-    <value>Desde el año</value>
-  </data>
-  <data name="AddPerson_SinceYear.PlaceholderText" xml:space="preserve">
-    <value>Año</value>
   </data>
   <data name="Classify_ANameToUseItAgainBy.PlaceholderText" xml:space="preserve">
     <value>Recordar como…</value>
@@ -110,9 +101,6 @@
   </data>
   <data name="Classify_LeaveItUnclassified.Content" xml:space="preserve">
     <value>No clasificar</value>
-  </data>
-  <data name="Classify_NoOrganization" xml:space="preserve">
-    <value>Ninguna</value>
   </data>
   <data name="Classify_NothingElse.Text" xml:space="preserve">
     <value>Nada más</value>

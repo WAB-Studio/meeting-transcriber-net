@@ -1,4 +1,3 @@
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
@@ -29,21 +28,10 @@ public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
             .ToArray();
     }
 
-    public Guid Add(DirectoryInfo root, string name, Node? organization, UtcTimestamp? since)
+    public Guid Add(DirectoryInfo root, string name)
     {
         using var context = CorpusDatabase.Open(root);
-        using var writing = context.Database.BeginTransaction();
-
-        var people = new PersonRepository(context, clock);
-        var person = people.Add(name);
-
-        if (organization is not null)
-        {
-            people.Join(person, organization, since);
-        }
-
-        writing.Commit();
-        return person.Id;
+        return new PersonRepository(context, clock).Add(name).Id;
     }
 
     public Person? Rename(DirectoryInfo root, Person person, string displayName)

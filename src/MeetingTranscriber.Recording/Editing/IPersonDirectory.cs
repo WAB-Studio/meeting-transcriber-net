@@ -1,6 +1,4 @@
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.People;
-using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 
 namespace MeetingTranscriber.Recording.Editing;
@@ -13,7 +11,7 @@ public interface IPersonDirectory
 
     IReadOnlyList<ListedPerson> All(DirectoryInfo root);
 
-    Guid Add(DirectoryInfo root, string name, Node? organization, UtcTimestamp? since);
+    Guid Add(DirectoryInfo root, string name);
 
     Person? Rename(DirectoryInfo root, Person person, string displayName);
 

@@ -11,6 +11,7 @@
 
     <StackPanel Spacing="12" MinWidth="320">
         <TextBox x:Uid="AddPerson_NameOfAPerson"
+            AutomationProperties.AutomationId="AddPersonName"
             Style="{StaticResource TypedField}"
             Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
             KeyDown="OnNameKeyDown" />
@@ -30,20 +31,6 @@
                 </ListView.ItemTemplate>
             </ListView>
         </StackPanel>
-
-        <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.IsNewPerson, Mode=OneWay}">
-            <TextBlock x:Uid="AddPerson_Organization"
-                Style="{StaticResource BodyText}" />
-            <ComboBox
-                ItemsSource="{x:Bind ViewModel.OrganizationNames, Mode=OneWay}"
-                SelectedIndex="{x:Bind ViewModel.OrganizationIndex, Mode=TwoWay}" />
-        </StackPanel>
-
-        <TextBox x:Uid="AddPerson_SinceYear"
-            Style="{StaticResource TypedField}"
-            Visibility="{x:Bind ViewModel.IsNewPerson, Mode=OneWay}"
-            Text="{x:Bind ViewModel.Year, Mode=TwoWay}"
-            MaxLength="4" />
 
         <TextBlock
             Style="{StaticResource BodyText}"
