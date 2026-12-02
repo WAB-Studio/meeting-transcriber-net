@@ -93,6 +93,10 @@ public partial class App : Application
         services.AddTransient<SpeakerNamesViewModel>();
         services.AddTransient<CorrectionsViewModel>();
         services.AddTransient<SettingsViewModel>();
+        services.AddTransient<GeneralSettingsViewModel>();
+        services.AddTransient<DeepgramSettingsViewModel>();
+        services.AddTransient<SummarySettingsViewModel>();
+        services.AddTransient<StorageSettingsViewModel>();
         services.AddTransient<PeopleViewModel>();
 
         return builder.Build();

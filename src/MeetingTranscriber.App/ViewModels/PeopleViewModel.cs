@@ -17,7 +17,7 @@ public sealed record PersonRow(string Name, bool IsMe, string Meetings, IAsyncRe
 
 public sealed partial class PeopleViewModel(
     AppSession session, IPersonDirectory people, IDialogService dialogs, INotificationService notifications, CommandGuard guard)
-    : ObservableObject, INavigationAware
+    : ObservableObject
 {
     private static readonly PersonLookupContext Nowhere = new(Guid.Empty, [], [], new HashSet<Guid>());
 
@@ -29,9 +29,7 @@ public sealed partial class PeopleViewModel(
     [ObservableProperty]
     public partial bool IsEmpty { get; private set; }
 
-    public void OnNavigatedTo(object? parameter) => Refresh();
-
-    private void Refresh()
+    public void Refresh()
     {
         People.Clear();
         Unreadable = null;

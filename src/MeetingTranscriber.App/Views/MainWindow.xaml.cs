@@ -47,7 +47,8 @@ public sealed partial class MainWindow : Window
     public static InfoBarSeverity Severity(NotificationSeverity severity) => (InfoBarSeverity)severity;
 
     // The app's bar is the title bar: the window is dragged by the whole strip down to the bar's bottom,
-    // except the back button and the caption buttons, whose width is reserved in the last column.
+    // except the back button, the settings button and the caption buttons, whose width is reserved in
+    // the last column.
     private void ExtendTheBarIntoTheTitleBar()
     {
         ExtendsContentIntoTitleBar = true;
@@ -89,7 +90,9 @@ public sealed partial class MainWindow : Window
             back = (at.X, at.X + BackButton.ActualWidth);
         }
 
-        var rects = CaptionStrip.For(scale, root.ActualWidth, bar.Y + TheApplication.ActualHeight, back, inset);
+        // The strip ends where the settings button starts, which is left of the caption buttons.
+        var settings = SettingsButton.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
+        var rects = CaptionStrip.For(scale, root.ActualWidth, bar.Y + TheApplication.ActualHeight, back, root.ActualWidth - settings.X);
 
         if (rects.SequenceEqual(_caption))
         {

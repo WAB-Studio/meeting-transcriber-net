@@ -15,7 +15,6 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Grid x:Name="TheApplication" Grid.Row="0" ColumnSpacing="11" Margin="6,0,6,0">
@@ -23,13 +22,14 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition x:Name="CaptionSpace" Width="0" />
             </Grid.ColumnDefinitions>
 
             <Button x:Uid="Shell_Back"
                 x:Name="BackButton"
                 Grid.Column="0"
-                Style="{StaticResource BackButtonStyle}"
+                Style="{StaticResource TitleBarButton}"
                 Visibility="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
                 Command="{x:Bind ViewModel.GoBackCommand}"
                 KeyboardAcceleratorPlacementMode="Hidden">
@@ -61,6 +61,15 @@
                 Grid.Column="2"
                 VerticalAlignment="Center"
                 Style="{StaticResource SectionText}" />
+
+            <Button x:Uid="Shell_Settings"
+                x:Name="SettingsButton"
+                Grid.Column="3"
+                AutomationProperties.AutomationId="ShellSettings"
+                Style="{StaticResource TitleBarButton}"
+                Command="{x:Bind ViewModel.OpenSettingsCommand}">
+                <FontIcon Glyph="&#xE713;" FontSize="{StaticResource BodySize}" />
+            </Button>
         </Grid>
 
         <views:RecorderView x:Name="Recorder" Grid.Row="1" />
@@ -71,29 +80,9 @@
             Grid.RowSpan="{x:Bind views:MainWindow.FrameRowSpan(ViewModel.IsOnTheList, Recorder.ViewModel.IsStripShown), Mode=OneWay}"
             Margin="6,0,6,0" />
 
-        <Grid Grid.Row="3" ColumnSpacing="8" Margin="6,0,6,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <Button x:Uid="Shell_Settings"
-                Grid.Column="0"
-                AutomationProperties.AutomationId="ShellSettings"
-                Style="{StaticResource ButtonAtTheMargin}"
-                Visibility="{x:Bind ViewModel.IsOnTheList, Mode=OneWay}"
-                Command="{x:Bind ViewModel.OpenSettingsCommand}" />
-            <Button x:Uid="Shell_People"
-                Grid.Column="1"
-                AutomationProperties.AutomationId="ShellPeople"
-                Style="{StaticResource ButtonAtTheMargin}"
-                Visibility="{x:Bind ViewModel.IsOnTheList, Mode=OneWay}"
-                Command="{x:Bind ViewModel.OpenPeopleCommand}" />
-        </Grid>
-
         <ItemsControl
             Grid.Row="1"
-            Grid.RowSpan="3"
+            Grid.RowSpan="2"
             Width="400"
             HorizontalAlignment="Right"
             VerticalAlignment="Top"

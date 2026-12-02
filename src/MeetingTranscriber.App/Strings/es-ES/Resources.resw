@@ -273,9 +273,6 @@
   <data name="Common_Play" xml:space="preserve">
     <value>Reproducir</value>
   </data>
-  <data name="Common_Settings" xml:space="preserve">
-    <value>Configuración</value>
-  </data>
   <data name="Common_SomethingUnexpectedWentWrong" xml:space="preserve">
     <value>Algo inesperado falló. Quedó escrito en el registro de fallos y la aplicación sigue.</value>
   </data>
@@ -735,9 +732,6 @@
   <data name="People_NobodyYet.Text" xml:space="preserve">
     <value>Aún no se ha nombrado a nadie. Las personas se añaden desde los nombres de los hablantes de una reunión.</value>
   </data>
-  <data name="People_People.Text" xml:space="preserve">
-    <value>Personas</value>
-  </data>
   <data name="People_Rename.Content" xml:space="preserve">
     <value>Renombrar</value>
   </data>
@@ -942,6 +936,9 @@
   <data name="Settings_ChangeWhereTheCorpusIsKept.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Cambiar la carpeta de reuniones</value>
   </data>
+  <data name="Settings_ClaudeCode.Text" xml:space="preserve">
+    <value>Claude Code</value>
+  </data>
   <data name="Settings_ClaudeCodeAnswers" xml:space="preserve">
     <value>Funciona</value>
   </data>
@@ -1011,8 +1008,38 @@
   <data name="Settings_Folder.Text" xml:space="preserve">
     <value>Carpeta</value>
   </data>
-  <data name="Settings_GetStarted" xml:space="preserve">
+  <data name="Settings_GetStarted.Text" xml:space="preserve">
     <value>Primeros pasos</value>
+  </data>
+  <data name="Settings_General.Content" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Settings_GeneralHeading.Text" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Settings_Deepgram.Content" xml:space="preserve">
+    <value>Deepgram</value>
+  </data>
+  <data name="Settings_DeepgramHeading.Text" xml:space="preserve">
+    <value>Deepgram</value>
+  </data>
+  <data name="Settings_Summaries.Content" xml:space="preserve">
+    <value>Resúmenes</value>
+  </data>
+  <data name="Settings_SummariesHeading.Text" xml:space="preserve">
+    <value>Resúmenes</value>
+  </data>
+  <data name="Settings_Storage.Content" xml:space="preserve">
+    <value>Almacenamiento</value>
+  </data>
+  <data name="Settings_StorageHeading.Text" xml:space="preserve">
+    <value>Almacenamiento</value>
+  </data>
+  <data name="Settings_People.Content" xml:space="preserve">
+    <value>Personas</value>
+  </data>
+  <data name="Settings_PeopleHeading.Text" xml:space="preserve">
+    <value>Personas</value>
   </data>
   <data name="Settings_Language.Text" xml:space="preserve">
     <value>Idioma</value>
@@ -1188,10 +1215,10 @@
   <data name="Shell_Back.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Volver</value>
   </data>
-  <data name="Shell_People.Content" xml:space="preserve">
-    <value>Personas</value>
+  <data name="Shell_Settings.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Configuración</value>
   </data>
-  <data name="Shell_Settings.Content" xml:space="preserve">
+  <data name="Shell_Settings.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Configuración</value>
   </data>
   <data name="SpeakerNames_Cancel.Content" xml:space="preserve">

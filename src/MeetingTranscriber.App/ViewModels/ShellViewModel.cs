@@ -12,6 +12,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     private readonly ISettingsService _settings;
     private readonly IMessenger _messenger;
     private bool _listExpanded;
+    private Type? _on;
 
     public ShellViewModel(AppSession session, INavigationService navigation, IDialogService dialogs, ISettingsService settings, IMessenger messenger)
     {
@@ -61,13 +62,17 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void OpenSettings() => _navigation.NavigateTo<SettingsViewModel>();
-
-    [RelayCommand]
-    private void OpenPeople() => _navigation.NavigateTo<PeopleViewModel>();
+    private void OpenSettings()
+    {
+        if (_on != typeof(SettingsViewModel))
+        {
+            _navigation.NavigateTo<SettingsViewModel>();
+        }
+    }
 
     private void OnNavigated(object? sender, Type current)
     {
+        _on = current;
         IsOnTheList = current == typeof(MeetingListViewModel);
         CanGoBack = _navigation.CanGoBack;
         PlaceTheRecorder(travel: false);
