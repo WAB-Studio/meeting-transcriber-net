@@ -49,6 +49,7 @@ public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
             }
 
             ordered = NamedOn(context, person.Id);
+            NodexOutbox.Requeue(context, ordered, renamed.UpdatedAt);
             renaming.Commit();
         }
 
@@ -85,6 +86,7 @@ public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
             }
 
             ordered = NamedOn(context, person.Id);
+            NodexOutbox.Requeue(context, ordered, UtcTimestamp.From(clock.GetUtcNow()));
             context.People.Remove(stored);
             context.SaveChanges();
             deleting.Commit();

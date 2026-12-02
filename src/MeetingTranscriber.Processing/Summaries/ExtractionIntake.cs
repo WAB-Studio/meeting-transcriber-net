@@ -3,6 +3,7 @@ using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
+using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 
 using Microsoft.EntityFrameworkCore;
@@ -103,6 +104,7 @@ public static class ExtractionIntake
             AddDecisions(context, meetingId, run.Id, accepted, prepared, now);
             AddActions(context, meetingId, run.Id, accepted, prepared, now);
             AddQuestions(context, meetingId, run.Id, accepted, prepared, now);
+            NodexOutbox.Queue(context, meetingId, now);
 
             job.Succeed(now);
 

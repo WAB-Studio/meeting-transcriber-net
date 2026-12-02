@@ -31,7 +31,9 @@ public sealed class SpeakerNamingService(TimeProvider clock) : ISpeakerNamingSer
 
         if (changed > 0)
         {
-            Rerenderer.RenderMeeting(context, meetingId, UtcTimestamp.From(clock.GetUtcNow()));
+            var now = UtcTimestamp.From(clock.GetUtcNow());
+            Rerenderer.RenderMeeting(context, meetingId, now);
+            NodexOutbox.Requeue(context, [meetingId], now);
         }
 
         saving.Commit();

@@ -245,9 +245,10 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
 
     public void ShowSummary(Guid meetingId, Guid extractionRunId)
     {
-        context.ExtractionRuns.Single(run => run.Id == extractionRunId && run.MeetingId == meetingId).ChosenAt =
-            UtcTimestamp.From(clock.GetUtcNow());
+        var now = UtcTimestamp.From(clock.GetUtcNow());
+        context.ExtractionRuns.Single(run => run.Id == extractionRunId && run.MeetingId == meetingId).ChosenAt = now;
         context.SaveChanges();
+        NodexOutbox.Requeue(context, [meetingId], now);
     }
 
     public Guid? SummaryShown(Guid meetingId) => TheRunThatCounts(meetingId);

@@ -21,6 +21,10 @@ public sealed class PersonRepository(CorpusDbContext context, TimeProvider clock
             me.DisplayName = name;
             me.UpdatedAt = now;
             context.SaveChanges();
+            NodexOutbox.Requeue(
+                context,
+                context.SpeakerAssignments.Where(row => row.PersonId == me.Id).Select(row => row.MeetingId).Distinct().ToArray(),
+                now);
             return me;
         }
 

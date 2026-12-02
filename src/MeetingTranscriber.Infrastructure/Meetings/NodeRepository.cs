@@ -40,6 +40,18 @@ public sealed class NodeRepository(CorpusDbContext context, TimeProvider clock)
         stored.Name = name;
         stored.UpdatedAt = Now;
         context.SaveChanges();
+
+        // A node names every path under it, so a meeting filed below it is filed differently too.
+        var under = new HashSet<Guid> { stored.Id };
+        for (var depth = stored.Depth; depth < Node.MaxDepth; depth++)
+        {
+            under.UnionWith(context.Nodes.Where(node => node.ParentId != null && under.Contains(node.ParentId.Value)).Select(node => node.Id).ToArray());
+        }
+
+        NodexOutbox.Requeue(
+            context,
+            context.MeetingNodes.Where(link => under.Contains(link.NodeId)).Select(link => link.MeetingId).Distinct().ToArray(),
+            stored.UpdatedAt);
         return stored;
     }
 

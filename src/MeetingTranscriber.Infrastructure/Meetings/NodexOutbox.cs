@@ -1,0 +1,47 @@
+using MeetingTranscriber.Domain.Meetings.Nodex;
+using MeetingTranscriber.Domain.Time;
+using MeetingTranscriber.Infrastructure.Storage;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace MeetingTranscriber.Infrastructure.Meetings;
+
+public sealed record NodexStanding(int Pending, UtcTimestamp? LastSynced, string? LastError);
+
+// What marks a meeting's Nodex note as owed. Marking is all a trigger does; the sync writes it later.
+public static class NodexOutbox
+{
+    // A filed summary: the one trigger that brings a meeting into Nodex. Saved by the caller.
+    public static void Queue(CorpusDbContext context, Guid meetingId, UtcTimestamp now)
+    {
+        var note = context.NodexNotes.Find(meetingId);
+        if (note is null)
+        {
+            context.NodexNotes.Add(note = new NodexNote { MeetingId = meetingId });
+        }
+
+        note.PendingSince = now;
+        note.NextTryAt = null;
+        note.Tries = 0;
+    }
+
+    // Who is who or the filing changed: only meetings already bound for Nodex follow.
+    public static void Requeue(CorpusDbContext context, IReadOnlyCollection<Guid> meetings, UtcTimestamp now) =>
+        context.NodexNotes
+            .Where(note => meetings.Contains(note.MeetingId))
+            .ExecuteUpdate(set => set
+                .SetProperty(note => note.PendingSince, (UtcTimestamp?)now)
+                .SetProperty(note => note.NextTryAt, (UtcTimestamp?)null)
+                .SetProperty(note => note.Tries, 0));
+
+    public static NodexStanding Standing(CorpusDbContext context)
+    {
+        var notes = context.NodexNotes.AsNoTracking().ToArray();
+        var pending = notes.Where(note => note.PendingSince is not null).ToArray();
+
+        return new NodexStanding(
+            pending.Length,
+            notes.Max(note => note.SyncedAt),
+            pending.Where(note => note.LastError is not null).MaxBy(note => note.PendingSince)?.LastError);
+    }
+}
