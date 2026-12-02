@@ -4,7 +4,8 @@
     x:Class="MeetingTranscriber.App.Views.SettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:helpers="using:MeetingTranscriber.App.Helpers">
+    xmlns:helpers="using:MeetingTranscriber.App.Helpers"
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels">
 
     <Page.Resources>
         <Style x:Key="ButtonBesideAField" TargetType="Button" BasedOn="{StaticResource NormalButtonOnCard}">
@@ -17,339 +18,466 @@
             <Setter Property="BorderBrush" Value="{ThemeResource EmptyControlRingBrush}" />
         </Style>
 
+        <Style x:Key="CardHeading" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+            <Setter Property="Foreground" Value="{ThemeResource SecondaryTextBrush}" />
+        </Style>
+
+        <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource SubScreenTitleText}">
+            <Setter Property="Margin" Value="0,0,0,2" />
+        </Style>
     </Page.Resources>
 
     <Grid RowSpacing="18">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <!-- The index of Settings: a section is one item here and one panel below. -->
+        <NavigationView
+            x:Name="Sections"
+            PaneDisplayMode="Left"
+            OpenPaneLength="220"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            IsPaneToggleButtonVisible="False"
+            IsTitleBarAutoPaddingEnabled="False"
+            IsPaneVisible="{x:Bind ViewModel.IsWhole, Mode=OneWay}"
+            SelectionChanged="OnSectionChosen">
+            <!-- The sections sit on the window's paper like every other screen, so their cards read as cards. -->
+            <NavigationView.Resources>
+                <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+            </NavigationView.Resources>
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Uid="Settings_General" Tag="General" AutomationProperties.AutomationId="SettingsGeneral">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE771;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Uid="Settings_Deepgram" Tag="Deepgram" AutomationProperties.AutomationId="SettingsDeepgram">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE720;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Uid="Settings_Summaries" Tag="Summaries" AutomationProperties.AutomationId="SettingsSummaries">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE8BD;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Uid="Settings_Storage" Tag="Storage" AutomationProperties.AutomationId="SettingsStorage">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE8B7;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Uid="Settings_People" Tag="People" AutomationProperties.AutomationId="SettingsPeople">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE716;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
 
-            <TextBlock
-                Grid.Column="1"
-                VerticalAlignment="Center"
-                Text="{x:Bind ViewModel.Title, Mode=OneWay}"
-                Style="{StaticResource SubScreenTitleText}" />
-        </Grid>
-
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
-            <StackPanel Spacing="18" MaxWidth="1040" HorizontalAlignment="Left">
-                <Border Style="{StaticResource Card}" Padding="{StaticResource LargeCardPadding}">
-                    <RadioButtons x:Uid="Settings_WhenARecordingEnds"
-                        IsEnabled="{x:Bind ViewModel.PreferencesAreLive, Mode=OneWay}"
-                        SelectedIndex="{x:Bind ViewModel.AfterIndex, Mode=TwoWay}">
-                        <RadioButton x:Uid="Settings_TranscribeItAndSummariseIt"
-                            Style="{StaticResource Option}" />
-                        <RadioButton x:Uid="Settings_OnlyTranscribeIt"
-                            Style="{StaticResource Option}" />
-                        <RadioButton x:Uid="Settings_DoNothingWhenItEnds"
-                            Style="{StaticResource Option}" />
-                    </RadioButtons>
-                </Border>
-
-                <Grid ColumnSpacing="18">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" IsEnabled="{x:Bind ViewModel.Storage.IsIdle, Mode=OneWay}">
+                <!-- A capped column rather than a capped StackPanel: the section sits beside the index, as in Windows Settings, at the same width whatever it holds. -->
+                <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" MaxWidth="760" />
                     </Grid.ColumnDefinitions>
+                    <StackPanel Padding="28,4,28,28" Spacing="18">
+                        <TextBlock x:Uid="Settings_GetStarted"
+                            Style="{StaticResource SectionHeading}"
+                            Visibility="{x:Bind ViewModel.IsFirstStep, Mode=OneWay}" />
 
-                    <Border Grid.Column="0" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
-                        <StackPanel Spacing="8">
-                            <TextBlock x:Uid="Settings_TranscribeWith"
-                                Style="{StaticResource BodyText}"
-                                Foreground="{ThemeResource SecondaryTextBrush}" />
-                            <TextBlock x:Uid="Settings_TheEngineThatTranscribes"
-                                Style="{StaticResource BodyText}" />
+                        <!-- General -->
+                        <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.ShowsGeneral, Mode=OneWay}">
+                            <TextBlock x:Uid="Settings_GeneralHeading"
+                                Style="{StaticResource SectionHeading}"
+                                Visibility="{x:Bind ViewModel.IsWhole, Mode=OneWay}" />
+
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock x:Uid="Settings_You" Style="{StaticResource CardHeading}" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBox x:Uid="Settings_WhoIsUsingTheApplication"
+                                            MinWidth="240"
+                                            AutomationProperties.AutomationId="SettingsMe"
+                                            IsEnabled="{x:Bind ViewModel.General.HasFolder, Mode=OneWay}"
+                                            Text="{x:Bind ViewModel.General.Me, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                            Style="{StaticResource TypedField}" />
+                                        <Button x:Uid="Settings_Save"
+                                            VerticalAlignment="Bottom"
+                                            AutomationProperties.AutomationId="SettingsSaveMe"
+                                            Style="{StaticResource ButtonBesideAField}"
+                                            Command="{x:Bind ViewModel.General.KeepMeCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                                <RadioButtons x:Uid="Settings_WhenARecordingEnds"
+                                    IsEnabled="{x:Bind ViewModel.General.PreferencesAreLive, Mode=OneWay}"
+                                    SelectedIndex="{x:Bind ViewModel.General.AfterIndex, Mode=TwoWay}">
+                                    <RadioButton x:Uid="Settings_TranscribeItAndSummariseIt"
+                                        Style="{StaticResource Option}" />
+                                    <RadioButton x:Uid="Settings_OnlyTranscribeIt"
+                                        Style="{StaticResource Option}" />
+                                    <RadioButton x:Uid="Settings_DoNothingWhenItEnds"
+                                        Style="{StaticResource Option}" />
+                                </RadioButtons>
+                            </Border>
+
+                            <Border Visibility="{x:Bind ViewModel.IsWhole, Mode=OneWay}" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock x:Uid="Settings_App" Style="{StaticResource CardHeading}" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock x:Uid="Settings_Language"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource CardHeading}" />
+                                        <ComboBox x:Uid="Settings_LanguageComboBox"
+                                            AutomationProperties.AutomationId="SettingsLanguage"
+                                            ItemsSource="{x:Bind ViewModel.General.LanguageOptions, Mode=OneWay}"
+                                            SelectedIndex="{x:Bind ViewModel.General.LanguageIndex, Mode=TwoWay}"
+                                            MinWidth="150" />
+
+                                        <TextBlock x:Uid="Settings_Theme"
+                                            Margin="12,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource CardHeading}" />
+                                        <ComboBox x:Uid="Settings_ThemeComboBox"
+                                            AutomationProperties.AutomationId="SettingsTheme"
+                                            ItemsSource="{x:Bind ViewModel.General.ThemeOptions, Mode=OneWay}"
+                                            SelectedIndex="{x:Bind ViewModel.General.ThemeIndex, Mode=TwoWay}"
+                                            MinWidth="150" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
-                    </Border>
 
-                    <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
-                        <StackPanel Spacing="8">
-                            <TextBlock x:Uid="Settings_SummariseWith"
-                                Style="{StaticResource BodyText}"
-                                Foreground="{ThemeResource SecondaryTextBrush}" />
-                            <TextBlock x:Uid="Settings_TheEngineThatSummarises"
-                                Style="{StaticResource BodyText}" />
+                        <!-- Deepgram -->
+                        <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.ShowsDeepgram, Mode=OneWay}">
+                            <TextBlock x:Uid="Settings_DeepgramHeading"
+                                Style="{StaticResource SectionHeading}"
+                                Visibility="{x:Bind ViewModel.IsWhole, Mode=OneWay}" />
 
-                            <TextBlock x:Uid="Settings_OnYourClaudePlan"
-                                Style="{StaticResource BodyText}"
-                                Foreground="{ThemeResource SecondaryTextBrush}" />
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock x:Uid="Settings_TranscribeWith" Style="{StaticResource CardHeading}" />
+                                    <TextBlock x:Uid="Settings_TheEngineThatTranscribes" Style="{StaticResource BodyText}" />
+                                </StackPanel>
+                            </Border>
 
-                            <ComboBox x:Uid="Settings_SummariseWithComboBox"
-                                HorizontalAlignment="Left"
-                                IsEnabled="{x:Bind ViewModel.PreferencesAreLive, Mode=OneWay}"
-                                ItemsSource="{x:Bind ViewModel.ModelOptions, Mode=OneWay}"
-                                SelectedIndex="{x:Bind ViewModel.ModelIndex, Mode=TwoWay}"
-                                MinWidth="180" />
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock x:Uid="Settings_DeepgramKeyHeader" Style="{StaticResource CardHeading}" />
 
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock x:Uid="Settings_Effort"
-                                    VerticalAlignment="Center"
-                                    Style="{StaticResource BodyText}"
-                                    Foreground="{ThemeResource SecondaryTextBrush}" />
-                                <ComboBox x:Uid="Settings_EffortComboBox"
-                                    IsEnabled="{x:Bind ViewModel.PreferencesAreLive, Mode=OneWay}"
-                                    ItemsSource="{x:Bind ViewModel.EffortOptions, Mode=OneWay}"
-                                    SelectedIndex="{x:Bind ViewModel.EffortIndex, Mode=TwoWay}"
-                                    MinWidth="120" />
-                            </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PasswordBox x:Uid="Settings_DeepgramKeyHeaderPasswordBox"
+                                            MinWidth="320"
+                                            AutomationProperties.AutomationId="SettingsDeepgramKey"
+                                            Password="{x:Bind ViewModel.Deepgram.Key, Mode=TwoWay}"
+                                            Style="{StaticResource TypedSecret}" />
+                                        <Button x:Uid="Settings_SaveTheDeepgramKey"
+                                            VerticalAlignment="Bottom"
+                                            AutomationProperties.AutomationId="SettingsSaveDeepgramKey"
+                                            Style="{StaticResource ButtonBesideAField}"
+                                            Command="{x:Bind ViewModel.Deepgram.KeepKeyCommand}" />
+                                    </StackPanel>
+
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            Text="{x:Bind ViewModel.Deepgram.KeyState, Mode=OneWay}"
+                                            Style="{StaticResource CardHeading}" />
+                                        <Button x:Uid="Settings_RemoveTheDeepgramKey"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.AutomationId="SettingsRemoveDeepgramKey"
+                                            Style="{StaticResource TheKeysRemovePress}"
+                                            Command="{x:Bind ViewModel.Deepgram.RemoveKeyCommand}"
+                                            Visibility="{x:Bind ViewModel.Deepgram.KeyMayBeRemoved, Mode=OneWay}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
-                    </Border>
+
+                        <!-- Summaries -->
+                        <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.ShowsSummaries, Mode=OneWay}">
+                            <TextBlock x:Uid="Settings_SummariesHeading" Style="{StaticResource SectionHeading}" />
+
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock x:Uid="Settings_SummariseWith" Style="{StaticResource CardHeading}" />
+                                    <TextBlock x:Uid="Settings_TheEngineThatSummarises" Style="{StaticResource BodyText}" />
+                                    <TextBlock x:Uid="Settings_OnYourClaudePlan" Style="{StaticResource CardHeading}" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <ComboBox x:Uid="Settings_SummariseWithComboBox"
+                                            AutomationProperties.AutomationId="SettingsSummaryModel"
+                                            IsEnabled="{x:Bind ViewModel.Summaries.PreferencesAreLive, Mode=OneWay}"
+                                            ItemsSource="{x:Bind ViewModel.Summaries.ModelOptions, Mode=OneWay}"
+                                            SelectedIndex="{x:Bind ViewModel.Summaries.ModelIndex, Mode=TwoWay}"
+                                            MinWidth="180" />
+
+                                        <TextBlock x:Uid="Settings_Effort"
+                                            Margin="12,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource CardHeading}" />
+                                        <ComboBox x:Uid="Settings_EffortComboBox"
+                                            AutomationProperties.AutomationId="SettingsSummaryEffort"
+                                            IsEnabled="{x:Bind ViewModel.Summaries.PreferencesAreLive, Mode=OneWay}"
+                                            ItemsSource="{x:Bind ViewModel.Summaries.EffortOptions, Mode=OneWay}"
+                                            SelectedIndex="{x:Bind ViewModel.Summaries.EffortIndex, Mode=TwoWay}"
+                                            MinWidth="120" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Spacing="8">
+                                        <TextBlock x:Uid="Settings_ClaudeCode" Style="{StaticResource CardHeading}" />
+                                        <TextBlock
+                                            Text="{x:Bind ViewModel.Summaries.ClaudeCodePath, Mode=OneWay}"
+                                            Style="{StaticResource BodyText}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Text="{x:Bind ViewModel.Summaries.ClaudeCodeStatus, Mode=OneWay}"
+                                            Style="{StaticResource CardHeading}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Summaries.ClaudeCodeStatus), Mode=OneWay}" />
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Top">
+                                        <Button x:Uid="Settings_Test"
+                                            AutomationProperties.AutomationId="SettingsTestClaudeCode"
+                                            Style="{StaticResource PillButton}"
+                                            Command="{x:Bind ViewModel.Summaries.TestClaudeCodeCommand}" />
+                                        <Button x:Uid="Settings_ChangeWhereClaudeCodeIs"
+                                            AutomationProperties.AutomationId="SettingsChangeClaudeCode"
+                                            Style="{StaticResource PillButton}"
+                                            Command="{x:Bind ViewModel.Summaries.ChangeClaudeCodeCommand}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Storage -->
+                        <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.ShowsStorage, Mode=OneWay}">
+                            <TextBlock x:Uid="Settings_StorageHeading" Style="{StaticResource SectionHeading}" />
+
+                            <Border x:Uid="Settings_WhatTheFolderKeeps"
+                                Style="{StaticResource Card}"
+                                Padding="{StaticResource SmallCardPadding}">
+                                <Grid ColumnSpacing="12" RowSpacing="12">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="8">
+                                        <TextBlock x:Uid="Settings_Folder" Style="{StaticResource CardHeading}" />
+                                        <TextBlock
+                                            Text="{x:Bind ViewModel.Storage.CorpusPath, Mode=OneWay}"
+                                            Style="{StaticResource BodyText}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <Button x:Uid="Settings_ChangeWhereTheCorpusIsKept"
+                                        Grid.Row="0"
+                                        Grid.Column="1"
+                                        VerticalAlignment="Bottom"
+                                        AutomationProperties.AutomationId="SettingsChangeFolder"
+                                        Style="{StaticResource PillButton}"
+                                        Command="{x:Bind ViewModel.Storage.ChangeFolderCommand}" />
+
+                                    <StackPanel
+                                        Grid.Row="1"
+                                        Grid.Column="0"
+                                        Grid.ColumnSpan="2"
+                                        Spacing="8"
+                                        Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Storage.MoveText), Mode=OneWay}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.Storage.IsMoving, Mode=OneWay}">
+                                            <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.Storage.IsMoving, Mode=OneWay}" />
+                                            <TextBlock x:Uid="Settings_Moving" Style="{StaticResource BodyText}" AutomationProperties.LiveSetting="Polite" />
+                                        </StackPanel>
+                                        <TextBlock
+                                            Text="{x:Bind ViewModel.Storage.MoveText, Mode=OneWay}"
+                                            Style="{StaticResource BodyText}"
+                                            TextWrapping="Wrap" />
+                                        <CheckBox x:Uid="Settings_RemoveTheOldCopy"
+                                            AutomationProperties.AutomationId="SettingsRemoveTheOldCopy"
+                                            Style="{StaticResource Tick}"
+                                            IsChecked="{x:Bind ViewModel.Storage.RemoveTheOldCopy, Mode=TwoWay}" />
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            Spacing="8"
+                                            HorizontalAlignment="Right">
+                                            <Button x:Uid="Settings_Cancel"
+                                                AutomationProperties.AutomationId="SettingsCancelMove"
+                                                Style="{StaticResource ButtonAtTheMargin}"
+                                                Command="{x:Bind ViewModel.Storage.CancelMoveCommand}" />
+                                            <Button x:Uid="Settings_Move"
+                                                AutomationProperties.AutomationId="SettingsMove"
+                                                Style="{StaticResource PillButton}"
+                                                Command="{x:Bind ViewModel.Storage.MoveCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock x:Uid="Settings_Export" Style="{StaticResource CardHeading}" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <CheckBox x:Uid="Settings_ExportsAudioCheckBox"
+                                            AutomationProperties.AutomationId="SettingsExportAudio"
+                                            Style="{StaticResource Tick}"
+                                            IsChecked="{x:Bind ViewModel.Storage.ExportAudio, Mode=TwoWay}" />
+                                        <CheckBox x:Uid="Settings_ExportsTranscriptsCheckBox"
+                                            AutomationProperties.AutomationId="SettingsExportTranscripts"
+                                            Style="{StaticResource Tick}"
+                                            IsChecked="{x:Bind ViewModel.Storage.ExportTranscripts, Mode=TwoWay}" />
+                                        <CheckBox x:Uid="Settings_ExportsSummariesCheckBox"
+                                            AutomationProperties.AutomationId="SettingsExportSummaries"
+                                            Style="{StaticResource Tick}"
+                                            IsChecked="{x:Bind ViewModel.Storage.ExportSummaries, Mode=TwoWay}" />
+                                        <CheckBox x:Uid="Settings_ExportsHandCorrectionsCheckBox"
+                                            AutomationProperties.AutomationId="SettingsExportHandCorrections"
+                                            Style="{StaticResource Tick}"
+                                            IsChecked="{x:Bind ViewModel.Storage.ExportHandCorrections, Mode=TwoWay}" />
+                                    </StackPanel>
+
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock
+                                            Grid.Column="0"
+                                            Text="{x:Bind ViewModel.Storage.LastExport, Mode=OneWay}"
+                                            Style="{StaticResource CardHeading}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Storage.LastExport), Mode=OneWay}" />
+
+                                        <Button x:Uid="Settings_ExportTheCorpusToAFolder"
+                                            Grid.Column="1"
+                                            VerticalAlignment="Top"
+                                            AutomationProperties.AutomationId="SettingsExport"
+                                            Style="{StaticResource IconButton}"
+                                            Command="{x:Bind ViewModel.Storage.ExportCommand}">
+                                            <FontIcon Glyph="&#xE896;" FontSize="{StaticResource BodySize}" />
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- People -->
+                        <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.ShowsPeople, Mode=OneWay}">
+                            <TextBlock x:Uid="Settings_PeopleHeading" Style="{StaticResource SectionHeading}" />
+
+                            <TextBlock
+                                Style="{StaticResource CardHeading}"
+                                TextWrapping="Wrap"
+                                Text="{x:Bind ViewModel.People.Unreadable, Mode=OneWay}"
+                                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.People.Unreadable), Mode=OneWay}" />
+
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.People.People}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <!-- Name and its marks, then the meetings, then the actions: fixed columns, so nothing
+                                         moves from one row to the next. A person's tags go under the name. -->
+                                    <DataTemplate x:DataType="vm:PersonRow">
+                                        <Border Style="{StaticResource Card}" Padding="{StaticResource RowPadding}">
+                                            <Grid ColumnSpacing="16">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="120" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource BodyText}" FontWeight="SemiBold" Text="{x:Bind Name}" VerticalAlignment="Center" />
+                                                    <TextBlock x:Uid="People_Me"
+                                                        Style="{StaticResource BodyText}"
+                                                        Foreground="{ThemeResource OliveBrush}"
+                                                        VerticalAlignment="Center"
+                                                        Visibility="{x:Bind IsMe}" />
+                                                </StackPanel>
+
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource DataText}"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Center"
+                                                    Text="{x:Bind Meetings}" />
+
+                                                <Button
+                                                    Grid.Column="2"
+                                                    Style="{StaticResource IconButton}"
+                                                    BorderThickness="0"
+                                                    AutomationProperties.Name="{x:Bind Actions}"
+                                                    AutomationProperties.AutomationId="{x:Bind ActionsId}"
+                                                    ToolTipService.ToolTip="{x:Bind Actions}">
+                                                    <FontIcon Glyph="&#xE712;" FontSize="{StaticResource BodySize}" />
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                            <MenuFlyoutItem x:Uid="People_Rename" Command="{x:Bind Rename}">
+                                                                <MenuFlyoutItem.Icon>
+                                                                    <FontIcon Glyph="&#xE8AC;" />
+                                                                </MenuFlyoutItem.Icon>
+                                                            </MenuFlyoutItem>
+                                                            <MenuFlyoutItem x:Uid="People_Delete" Command="{x:Bind Delete}">
+                                                                <MenuFlyoutItem.Icon>
+                                                                    <FontIcon Glyph="&#xE74D;" />
+                                                                </MenuFlyoutItem.Icon>
+                                                            </MenuFlyoutItem>
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock x:Uid="People_NobodyYet"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource TertiaryTextBrush}"
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind ViewModel.People.IsEmpty, Mode=OneWay}" />
+                        </StackPanel>
+                    </StackPanel>
                 </Grid>
+            </ScrollViewer>
+        </NavigationView>
 
-                <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
-                    <StackPanel Spacing="8">
-                        <TextBlock x:Uid="Settings_DeepgramKeyHeader"
-                            Style="{StaticResource BodyText}"
-                            Foreground="{ThemeResource SecondaryTextBrush}" />
-
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <PasswordBox x:Uid="Settings_DeepgramKeyHeaderPasswordBox"
-                                MinWidth="320"
-                                Password="{x:Bind ViewModel.Key, Mode=TwoWay}"
-                                Style="{StaticResource TypedSecret}" />
-                            <Button x:Uid="Settings_SaveTheDeepgramKey"
-                                VerticalAlignment="Bottom"
-                                Style="{StaticResource ButtonBesideAField}"
-                                Command="{x:Bind ViewModel.KeepKeyCommand}" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Text="{x:Bind ViewModel.KeyState, Mode=OneWay}"
-                                Style="{StaticResource BodyText}"
-                                Foreground="{ThemeResource SecondaryTextBrush}" />
-                            <Button x:Uid="Settings_RemoveTheDeepgramKey"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource TheKeysRemovePress}"
-                                Command="{x:Bind ViewModel.RemoveKeyCommand}"
-                                Visibility="{x:Bind ViewModel.KeyMayBeRemoved, Mode=OneWay}" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
-                    <StackPanel Spacing="8">
-                        <TextBlock x:Uid="Settings_You"
-                            Style="{StaticResource BodyText}"
-                            Foreground="{ThemeResource SecondaryTextBrush}" />
-
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBox x:Uid="Settings_WhoIsUsingTheApplication"
-                                MinWidth="240"
-                                IsEnabled="{x:Bind ViewModel.HasFolder, Mode=OneWay}"
-                                Text="{x:Bind ViewModel.Me, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                Style="{StaticResource TypedField}" />
-                            <Button x:Uid="Settings_Save"
-                                VerticalAlignment="Bottom"
-                                Style="{StaticResource ButtonBesideAField}"
-                                Command="{x:Bind ViewModel.KeepMeCommand}" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-
-                <Border Visibility="{x:Bind ViewModel.IsWhole, Mode=OneWay}" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
-                    <StackPanel Spacing="8">
-                        <TextBlock x:Uid="Settings_App"
-                            Style="{StaticResource BodyText}"
-                            Foreground="{ThemeResource SecondaryTextBrush}" />
-
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock x:Uid="Settings_Language"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource BodyText}"
-                                Foreground="{ThemeResource SecondaryTextBrush}" />
-                            <ComboBox x:Uid="Settings_LanguageComboBox"
-                                ItemsSource="{x:Bind ViewModel.LanguageOptions, Mode=OneWay}"
-                                SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}"
-                                MinWidth="150" />
-
-                            <TextBlock x:Uid="Settings_Theme"
-                                Margin="12,0,0,0"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource BodyText}"
-                                Foreground="{ThemeResource SecondaryTextBrush}" />
-                            <ComboBox x:Uid="Settings_ThemeComboBox"
-                                ItemsSource="{x:Bind ViewModel.ThemeOptions, Mode=OneWay}"
-                                SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}"
-                                MinWidth="150" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-
-                <Border x:Uid="Settings_WhatTheFolderKeeps"
-                    Visibility="{x:Bind ViewModel.IsWhole, Mode=OneWay}"
-                    Style="{StaticResource Card}"
-                    Padding="{StaticResource SmallCardPadding}">
-                    <Grid ColumnSpacing="12" RowSpacing="12">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="8">
-                            <TextBlock x:Uid="Settings_Folder"
-                                Style="{StaticResource BodyText}"
-                                Foreground="{ThemeResource SecondaryTextBrush}" />
-                            <TextBlock
-                                Text="{x:Bind ViewModel.CorpusPath, Mode=OneWay}"
-                                Style="{StaticResource BodyText}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-
-                        <Button x:Uid="Settings_ChangeWhereTheCorpusIsKept"
-                            Grid.Row="0"
-                            Grid.Column="1"
-                            VerticalAlignment="Bottom"
-                            Style="{StaticResource PillButton}"
-                            Command="{x:Bind ViewModel.ChangeFolderCommand}" />
-
-                        <StackPanel
-                            Grid.Row="1"
-                            Grid.Column="0"
-                            Grid.ColumnSpan="2"
-                            Spacing="8"
-                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.MoveText), Mode=OneWay}">
-                            <TextBlock
-                                Text="{x:Bind ViewModel.MoveText, Mode=OneWay}"
-                                Style="{StaticResource BodyText}"
-                                TextWrapping="Wrap" />
-                            <CheckBox x:Uid="Settings_RemoveTheOldCopy"
-                                Style="{StaticResource Tick}"
-                                IsChecked="{x:Bind ViewModel.RemoveTheOldCopy, Mode=TwoWay}" />
-                            <StackPanel
-                                Orientation="Horizontal"
-                                Spacing="8"
-                                HorizontalAlignment="Right">
-                                <Button x:Uid="Settings_Cancel"
-                                    Style="{StaticResource ButtonAtTheMargin}"
-                                    Command="{x:Bind ViewModel.CancelMoveCommand}" />
-                                <Button x:Uid="Settings_Move"
-                                    Style="{StaticResource PillButton}"
-                                    Command="{x:Bind ViewModel.MoveCommand}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-
-                <Border Visibility="{x:Bind ViewModel.IsWhole, Mode=OneWay}" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
-                    <StackPanel Spacing="8">
-                        <TextBlock x:Uid="Settings_Export"
-                            Style="{StaticResource BodyText}"
-                            Foreground="{ThemeResource SecondaryTextBrush}" />
-
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <CheckBox x:Uid="Settings_ExportsAudioCheckBox"
-                                Style="{StaticResource Tick}"
-                                IsChecked="{x:Bind ViewModel.ExportAudio, Mode=TwoWay}" />
-                            <CheckBox x:Uid="Settings_ExportsTranscriptsCheckBox"
-                                Style="{StaticResource Tick}"
-                                IsChecked="{x:Bind ViewModel.ExportTranscripts, Mode=TwoWay}" />
-                            <CheckBox x:Uid="Settings_ExportsSummariesCheckBox"
-                                Style="{StaticResource Tick}"
-                                IsChecked="{x:Bind ViewModel.ExportSummaries, Mode=TwoWay}" />
-                            <CheckBox x:Uid="Settings_ExportsHandCorrectionsCheckBox"
-                                Style="{StaticResource Tick}"
-                                IsChecked="{x:Bind ViewModel.ExportHandCorrections, Mode=TwoWay}" />
-                        </StackPanel>
-
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock
-                                Grid.Column="0"
-                                Text="{x:Bind ViewModel.LastExport, Mode=OneWay}"
-                                Style="{StaticResource BodyText}"
-                                Foreground="{ThemeResource SecondaryTextBrush}"
-                                TextWrapping="Wrap"
-                                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.LastExport), Mode=OneWay}" />
-
-                            <Button x:Uid="Settings_ExportTheCorpusToAFolder"
-                                Grid.Column="1"
-                                VerticalAlignment="Top"
-                                Style="{StaticResource IconButton}"
-                                Command="{x:Bind ViewModel.ExportCommand}">
-                                <FontIcon Glyph="&#xE896;" FontSize="{StaticResource BodySize}" />
-                            </Button>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <Border Visibility="{x:Bind ViewModel.IsWhole, Mode=OneWay}" Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
-                    <Grid ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0" Spacing="8">
-                            <TextBlock x:Uid="Settings_TheEngineThatSummarises"
-                                Style="{StaticResource BodyText}"
-                                Foreground="{ThemeResource SecondaryTextBrush}" />
-                            <TextBlock
-                                Text="{x:Bind ViewModel.ClaudeCodePath, Mode=OneWay}"
-                                Style="{StaticResource BodyText}"
-                                TextWrapping="Wrap" />
-                            <TextBlock
-                                Text="{x:Bind ViewModel.ClaudeCodeStatus, Mode=OneWay}"
-                                Style="{StaticResource BodyText}"
-                                Foreground="{ThemeResource SecondaryTextBrush}"
-                                TextWrapping="Wrap"
-                                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.ClaudeCodeStatus), Mode=OneWay}" />
-                        </StackPanel>
-
-                        <StackPanel
-                            Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="8"
-                            VerticalAlignment="Top">
-                            <Button x:Uid="Settings_Test"
-                                Style="{StaticResource PillButton}"
-                                Command="{x:Bind ViewModel.TestClaudeCodeCommand}" />
-                            <Button x:Uid="Settings_ChangeWhereClaudeCodeIs"
-                                Style="{StaticResource PillButton}"
-                                Command="{x:Bind ViewModel.ChangeClaudeCodeCommand}" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
-
-        <Grid Grid.Row="2" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <TextBlock
-                Grid.Column="0"
-                Text="{x:Bind ViewModel.Status, Mode=OneWay}"
-                VerticalAlignment="Center"
-                Style="{StaticResource BodyText}"
-                Foreground="{ThemeResource PeakBrush}"
-                TextWrapping="Wrap"
-                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Status), Mode=OneWay}" />
-
-            <Button x:Uid="Settings_Start"
-                Grid.Column="1"
-                Style="{StaticResource PrincipalActButton}"
-                Command="{x:Bind ViewModel.GoBackCommand}"
-                Visibility="{x:Bind ViewModel.IsFirstStep, Mode=OneWay}" />
-        </Grid>
+        <Button x:Uid="Settings_Start"
+            Grid.Row="1"
+            HorizontalAlignment="Right"
+            AutomationProperties.AutomationId="SettingsStart"
+            Style="{StaticResource PrincipalActButton}"
+            Command="{x:Bind ViewModel.GoBackCommand}"
+            Visibility="{x:Bind ViewModel.IsFirstStep, Mode=OneWay}" />
     </Grid>
 </Page>

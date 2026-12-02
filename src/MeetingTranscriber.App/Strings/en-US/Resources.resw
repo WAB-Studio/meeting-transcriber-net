@@ -18,20 +18,11 @@
   <data name="AddPerson_NameOfAPerson.Header" xml:space="preserve">
     <value>Name</value>
   </data>
-  <data name="AddPerson_Organization.Text" xml:space="preserve">
-    <value>Organization</value>
-  </data>
   <data name="AddPerson_Dialog.CloseButtonText" xml:space="preserve">
     <value>Cancel</value>
   </data>
   <data name="AddPerson_Dialog.PrimaryButtonText" xml:space="preserve">
     <value>Save</value>
-  </data>
-  <data name="AddPerson_SinceYear.Header" xml:space="preserve">
-    <value>Since year</value>
-  </data>
-  <data name="AddPerson_SinceYear.PlaceholderText" xml:space="preserve">
-    <value>Year</value>
   </data>
   <data name="Classify_ANameToUseItAgainBy.PlaceholderText" xml:space="preserve">
     <value>Remember as…</value>
@@ -110,9 +101,6 @@
   </data>
   <data name="Classify_LeaveItUnclassified.Content" xml:space="preserve">
     <value>Do not classify</value>
-  </data>
-  <data name="Classify_NoOrganization" xml:space="preserve">
-    <value>None</value>
   </data>
   <data name="Classify_NothingElse.Text" xml:space="preserve">
     <value>Nothing else</value>
@@ -255,17 +243,11 @@
   <data name="Common_EnglishName" xml:space="preserve">
     <value>English</value>
   </data>
-  <data name="Common_Failed" xml:space="preserve">
-    <value>FAILED:</value>
-  </data>
   <data name="Common_MeetingsCounted" xml:space="preserve">
     <value>{0} meetings</value>
   </data>
   <data name="Common_NameANewOne" xml:space="preserve">
     <value>New…</value>
-  </data>
-  <data name="Common_No" xml:space="preserve">
-    <value>no</value>
   </data>
   <data name="Common_NoneOfThese" xml:space="preserve">
     <value>Clear</value>
@@ -273,14 +255,14 @@
   <data name="Common_OneMeeting" xml:space="preserve">
     <value>1 meeting</value>
   </data>
+  <data name="Common_PersonIsMe" xml:space="preserve">
+    <value>{0} (me)</value>
+  </data>
   <data name="Common_Pause" xml:space="preserve">
     <value>Pause</value>
   </data>
   <data name="Common_Play" xml:space="preserve">
     <value>Play</value>
-  </data>
-  <data name="Common_Settings" xml:space="preserve">
-    <value>Settings</value>
   </data>
   <data name="Common_SomethingUnexpectedWentWrong" xml:space="preserve">
     <value>Something unexpected went wrong. It was written to the crash record and the app carries on.</value>
@@ -305,9 +287,6 @@
   </data>
   <data name="Common_TryAgain" xml:space="preserve">
     <value>Try again</value>
-  </data>
-  <data name="Common_Yes" xml:space="preserve">
-    <value>yes</value>
   </data>
   <data name="Corrections_AlreadyCorrected" xml:space="preserve">
     <value>Already corrected</value>
@@ -598,19 +577,19 @@
     <value>Ignored</value>
   </data>
   <data name="Meetings_ItIsAMeetingNow" xml:space="preserve">
-    <value>Done: it is a meeting now.</value>
+    <value>It is a meeting now.</value>
   </data>
   <data name="Meetings_ItIsBeingRecordedRightNow" xml:space="preserve">
     <value>Recording…</value>
   </data>
   <data name="Meetings_ItIsIgnoredForNow" xml:space="preserve">
-    <value>Done: ignored for now.</value>
+    <value>Ignored for now.</value>
   </data>
   <data name="Meetings_ItIsInAnotherMeetingsFolder" xml:space="preserve">
     <value>it is in another meeting's folder</value>
   </data>
   <data name="Meetings_ItIsInTheQueueNow" xml:space="preserve">
-    <value>Done: it is in the queue.</value>
+    <value>It is in the queue.</value>
   </data>
   <data name="Meetings_Keep.Content" xml:space="preserve">
     <value>Keep</value>
@@ -691,7 +670,7 @@
     <value>Keeping… it can take a few minutes.</value>
   </data>
   <data name="Meetings_TheRecordingIsGone" xml:space="preserve">
-    <value>Done: the recording is gone.</value>
+    <value>The recording is gone.</value>
   </data>
   <data name="Meetings_TheSummariserDidNotAnswer" xml:space="preserve">
     <value>Claude Code returned no summary. Another can be asked for.</value>
@@ -726,128 +705,29 @@
   <data name="Node_WhatWasSaidAboutThis.Text" xml:space="preserve">
     <value>what was said about this</value>
   </data>
-  <data name="PackagingChecks_CheckTheWritePathByHand" xml:space="preserve">
-    <value>BY HAND: open {0} in Explorer and confirm {1} is really there and not only from inside the app.</value>
+  <data name="People_Delete.Text" xml:space="preserve">
+    <value>Delete</value>
   </data>
-  <data name="PackagingChecks_ChildEnvironmentCheck.Content" xml:space="preserve">
-    <value>1 · Child process environment</value>
+  <data name="People_DeleteThisPerson" xml:space="preserve">
+    <value>Delete {0}?</value>
   </data>
-  <data name="PackagingChecks_ChildEnvironmentCheckDone" xml:space="preserve">
-    <value>Check 1 done.</value>
+  <data name="People_DeletedButStillNamedIn" xml:space="preserve">
+    <value>{0} was deleted, but the transcripts of {1} could not be written again and still show the name.</value>
   </data>
-  <data name="PackagingChecks_ChildEnvironmentCheckFailed" xml:space="preserve">
-    <value>Check 1 failed.</value>
+  <data name="People_DeletingRewrites" xml:space="preserve">
+    <value>The transcripts of {0} are written again without this name, and those voices go back to unnamed. This cannot be undone.</value>
   </data>
-  <data name="PackagingChecks_ChildEnvironmentHeading" xml:space="preserve">
-    <value>1 · CHILD PROCESS ENVIRONMENT</value>
+  <data name="People_Me.Text" xml:space="preserve">
+    <value>me</value>
   </data>
-  <data name="PackagingChecks_ChildInheritsTheRedirection" xml:space="preserve">
-    <value>  =&gt; the child INHERITS the redirection: its %LOCALAPPDATA% is not the user's.</value>
+  <data name="People_NobodyYet.Text" xml:space="preserve">
+    <value>Nobody has been named yet. People are added from a meeting's speaker names.</value>
   </data>
-  <data name="PackagingChecks_ChildWriteToLocalAppData" xml:space="preserve">
-    <value>The child's write to %LOCALAPPDATA%:</value>
+  <data name="People_Rename.Text" xml:space="preserve">
+    <value>Rename</value>
   </data>
-  <data name="PackagingChecks_ChildWritesOutsideTheContainer" xml:space="preserve">
-    <value>  =&gt; the child writes OUTSIDE the container. Confirm by hand at {0}</value>
-  </data>
-  <data name="PackagingChecks_ChosenPath" xml:space="preserve">
-    <value>Chosen path: {0}</value>
-  </data>
-  <data name="PackagingChecks_CompareTheEnvironmentByHand" xml:space="preserve">
-    <value>BY HAND: run `cmd /c set` from Explorer and compare it against the block above. The difference is what the container injects or hides.</value>
-  </data>
-  <data name="PackagingChecks_ContentsMatch" xml:space="preserve">
-    <value>Matches: {0}</value>
-  </data>
-  <data name="PackagingChecks_ContentsReadBack" xml:space="preserve">
-    <value>Contents read back: {0}</value>
-  </data>
-  <data name="PackagingChecks_ExistsThere" xml:space="preserve">
-    <value>Exists there: {0}</value>
-  </data>
-  <data name="PackagingChecks_InTheContainer" xml:space="preserve">
-    <value>  in the container: {0}  {1}</value>
-  </data>
-  <data name="PackagingChecks_InstalledAt" xml:space="preserve">
-    <value>Installed at: {0}</value>
-  </data>
-  <data name="PackagingChecks_Language.Text" xml:space="preserve">
-    <value>Language</value>
-  </data>
-  <data name="PackagingChecks_LanguageComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Language</value>
-  </data>
-  <data name="PackagingChecks_LocalAppDataResolvedTo" xml:space="preserve">
-    <value>LOCALAPPDATA resolved to: {0}</value>
-  </data>
-  <data name="PackagingChecks_NoFolderWasChosen" xml:space="preserve">
-    <value>Cancelled: no folder was chosen.</value>
-  </data>
-  <data name="PackagingChecks_OnlyInTheApp" xml:space="preserve">
-    <value>Only in the app ({0}):</value>
-  </data>
-  <data name="PackagingChecks_OnlyInTheChild" xml:space="preserve">
-    <value>Only in the child ({0}):</value>
-  </data>
-  <data name="PackagingChecks_Package" xml:space="preserve">
-    <value>Package: {0}</value>
-  </data>
-  <data name="PackagingChecks_PackageRoot" xml:space="preserve">
-    <value>Package root: {0}</value>
-  </data>
-  <data name="PackagingChecks_PackageRootExists" xml:space="preserve">
-    <value>The root exists: {0}</value>
-  </data>
-  <data name="PackagingChecks_PackagingChecks.Text" xml:space="preserve">
-    <value>Packaging checks</value>
-  </data>
-  <data name="PackagingChecks_PackagingChecksAreScaffolding.Text" xml:space="preserve">
-    <value>Temporary scaffold: it goes when these two checks stop being needed.</value>
-  </data>
-  <data name="PackagingChecks_Process" xml:space="preserve">
-    <value>Process: {0}</value>
-  </data>
-  <data name="PackagingChecks_RedirectedCopy" xml:space="preserve">
-    <value>  redirected copy: {0}</value>
-  </data>
-  <data name="PackagingChecks_ReportNotSaved" xml:space="preserve">
-    <value>Could not save: {0}</value>
-  </data>
-  <data name="PackagingChecks_ReportSavedAt" xml:space="preserve">
-    <value>Report at {0}</value>
-  </data>
-  <data name="PackagingChecks_SaveReport.Content" xml:space="preserve">
-    <value>Save report</value>
-  </data>
-  <data name="PackagingChecks_StampWritten" xml:space="preserve">
-    <value>  stamp written: {0}</value>
-  </data>
-  <data name="PackagingChecks_TheChildEnvironmentInFull" xml:space="preserve">
-    <value>The child's environment in full:</value>
-  </data>
-  <data name="PackagingChecks_VariablesInTheApp" xml:space="preserve">
-    <value>Variables in the app: {0}</value>
-  </data>
-  <data name="PackagingChecks_VariablesInTheChild" xml:space="preserve">
-    <value>Variables in the child: {0}</value>
-  </data>
-  <data name="PackagingChecks_WritePathCheck.Content" xml:space="preserve">
-    <value>2 · Write path</value>
-  </data>
-  <data name="PackagingChecks_WritePathCheckCancelled" xml:space="preserve">
-    <value>Check 2 cancelled.</value>
-  </data>
-  <data name="PackagingChecks_WritePathCheckDone" xml:space="preserve">
-    <value>Check 2 done.</value>
-  </data>
-  <data name="PackagingChecks_WritePathCheckFailed" xml:space="preserve">
-    <value>Check 2 failed.</value>
-  </data>
-  <data name="PackagingChecks_WritePathHeading" xml:space="preserve">
-    <value>2 · WRITE PATH</value>
-  </data>
-  <data name="PackagingChecks_WrittenAt" xml:space="preserve">
-    <value>Written at: {0}</value>
+  <data name="People_WhatToDoWith" xml:space="preserve">
+    <value>What to do with {0}</value>
   </data>
   <data name="Recorder_AnotherProgramCouldNotBeFollowed" xml:space="preserve">
     <value>{0} could not be followed; nothing changed.</value>
@@ -899,9 +779,6 @@
   </data>
   <data name="Recorder_NothingIsArriving" xml:space="preserve">
     <value>nothing</value>
-  </data>
-  <data name="Recorder_PackagingChecks" xml:space="preserve">
-    <value>Packaging checks</value>
   </data>
   <data name="Recorder_PickTheSpokenLanguage" xml:space="preserve">
     <value>Choose the language spoken in the meeting to start.</value>
@@ -1053,6 +930,9 @@
   <data name="Settings_ChangeWhereTheCorpusIsKept.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Change the meetings folder</value>
   </data>
+  <data name="Settings_ClaudeCode.Text" xml:space="preserve">
+    <value>Claude Code</value>
+  </data>
   <data name="Settings_ClaudeCodeAnswers" xml:space="preserve">
     <value>Works</value>
   </data>
@@ -1122,8 +1002,38 @@
   <data name="Settings_Folder.Text" xml:space="preserve">
     <value>Folder</value>
   </data>
-  <data name="Settings_GetStarted" xml:space="preserve">
+  <data name="Settings_GetStarted.Text" xml:space="preserve">
     <value>Get started</value>
+  </data>
+  <data name="Settings_General.Content" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Settings_GeneralHeading.Text" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Settings_Deepgram.Content" xml:space="preserve">
+    <value>Deepgram</value>
+  </data>
+  <data name="Settings_DeepgramHeading.Text" xml:space="preserve">
+    <value>Deepgram</value>
+  </data>
+  <data name="Settings_Summaries.Content" xml:space="preserve">
+    <value>Summaries</value>
+  </data>
+  <data name="Settings_SummariesHeading.Text" xml:space="preserve">
+    <value>Summaries</value>
+  </data>
+  <data name="Settings_Storage.Content" xml:space="preserve">
+    <value>Storage</value>
+  </data>
+  <data name="Settings_StorageHeading.Text" xml:space="preserve">
+    <value>Storage</value>
+  </data>
+  <data name="Settings_People.Content" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="Settings_PeopleHeading.Text" xml:space="preserve">
+    <value>People</value>
   </data>
   <data name="Settings_Language.Text" xml:space="preserve">
     <value>Language</value>
@@ -1137,7 +1047,7 @@
   <data name="Settings_Move.Content" xml:space="preserve">
     <value>Move</value>
   </data>
-  <data name="Settings_Moving" xml:space="preserve">
+  <data name="Settings_Moving.Text" xml:space="preserve">
     <value>Moving…</value>
   </data>
   <data name="Settings_NoDeepgramKeyIsKept" xml:space="preserve">
@@ -1285,7 +1195,7 @@
     <value>Your name</value>
   </data>
   <data name="Settings_WhoIsUsingThisIsKept" xml:space="preserve">
-    <value>Done: your voice on the microphone reads ‘{0}’.</value>
+    <value>Your voice on the microphone reads ‘{0}’.</value>
   </data>
   <data name="Settings_WhoIsUsingThisWasNotKept" xml:space="preserve">
     <value>Your name could not be saved.</value>
@@ -1299,10 +1209,10 @@
   <data name="Shell_Back.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Back</value>
   </data>
-  <data name="Shell_PackagingChecks.Content" xml:space="preserve">
-    <value>Packaging checks</value>
+  <data name="Shell_Settings.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Settings</value>
   </data>
-  <data name="Shell_Settings.Content" xml:space="preserve">
+  <data name="Shell_Settings.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Settings</value>
   </data>
   <data name="SpeakerNames_Cancel.Content" xml:space="preserve">

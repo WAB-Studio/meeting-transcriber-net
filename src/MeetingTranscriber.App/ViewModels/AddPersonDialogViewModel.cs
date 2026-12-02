@@ -1,11 +1,9 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
 using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.People;
-using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Processing.Rendering;
 using MeetingTranscriber.Recording;
@@ -34,18 +32,6 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
     public partial string? Name { get; set; }
 
     [ObservableProperty]
-    public partial string? Year { get; set; }
-
-    [ObservableProperty]
-    public partial IReadOnlyList<string>? OrganizationNames { get; private set; }
-
-    [ObservableProperty]
-    public partial int OrganizationIndex { get; set; }
-
-    [ObservableProperty]
-    public partial bool IsNewPerson { get; private set; }
-
-    [ObservableProperty]
     public partial bool HasSuggestions { get; private set; }
 
     [ObservableProperty]
@@ -66,10 +52,6 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
         _around = correcting is null ? ReadWhoIsAround(openedOver) : new([], []);
 
         Title = correcting is null ? "Classify_AddSomebody".GetLocalized() : "Classify_AboutThisPerson".GetLocalized();
-        IsNewPerson = correcting is null;
-        Year = null;
-        OrganizationNames = ["Classify_NoOrganization".GetLocalized(), .. organizations.Select(node => node.Name)];
-        OrganizationIndex = 0;
         Name = correcting?.DisplayName;
         Offer();
     }
@@ -87,7 +69,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
 
         try
         {
-            Made = _correcting is { } correcting ? Rename(folder, correcting, name) : people.Add(folder, name, ChosenOrganization(), StartOfTheYear());
+            Made = _correcting is { } correcting ? Rename(folder, correcting, name) : people.Add(folder, name);
             return Made is not null;
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
@@ -98,8 +80,6 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
     }
 
     partial void OnNameChanged(string? value) => Offer();
-
-    partial void OnOrganizationIndexChanged(int value) => Offer();
 
     private PeopleAround ReadWhoIsAround(PersonLookupContext openedOver)
     {
@@ -125,9 +105,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
 
         if (_correcting is null)
         {
-            IReadOnlyCollection<Guid> organizations = ChosenOrganization() is { } chosen
-                ? [.. _around.Organizations, chosen.Id]
-                : _around.Organizations;
+            var organizations = _around.Organizations;
 
             foreach (var possible in PersonMatcher.Match(Name ?? string.Empty, _around.Known, organizations, _notOffered))
             {
@@ -139,16 +117,13 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
                 Suggestions.Add(new PersonSuggestion(
                     possible.Person.Id,
                     organization is null
-                        ? possible.Person.DisplayName
-                        : "Classify_SomebodyAndWhereTheyBelong".GetLocalized(possible.Person.DisplayName, organization.Name)));
+                        ? DisplayFormatter.Offered(possible.Person)
+                        : "Classify_SomebodyAndWhereTheyBelong".GetLocalized(DisplayFormatter.Offered(possible.Person), organization.Name)));
             }
         }
 
         HasSuggestions = Suggestions.Count > 0;
     }
-
-    private Node? ChosenOrganization() =>
-        OrganizationIndex > 0 && OrganizationIndex <= _organizations.Count ? _organizations[OrganizationIndex - 1] : null;
 
     private Guid? Rename(DirectoryInfo folder, Person correcting, string name)
     {
@@ -168,9 +143,4 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
         Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(correcting.DisplayName);
         return null;
     }
-
-    private UtcTimestamp? StartOfTheYear() =>
-        int.TryParse(Year?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var year) && year is >= 1 and <= 9999
-            ? UtcTimestamp.From(new DateTimeOffset(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Local)))
-            : null;
 }

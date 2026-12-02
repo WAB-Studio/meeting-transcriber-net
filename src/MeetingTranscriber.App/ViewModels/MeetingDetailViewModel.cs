@@ -52,19 +52,29 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     private readonly IMeetingDetailService _meetings;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
+    private readonly INotificationService _notifications;
     private readonly CommandGuard _guard;
     private readonly DispatcherQueueTimer _workWatch;
     private Guid? _meeting;
     private MeetingDetail? _detail;
     private string _name = string.Empty;
+    private string? _unreadable;
     private bool _askingTheWork;
 
-    public MeetingDetailViewModel(AppSession session, IMeetingDetailService meetings, INavigationService navigation, IDialogService dialogs, PlayerViewModel player, CommandGuard guard)
+    public MeetingDetailViewModel(
+        AppSession session,
+        IMeetingDetailService meetings,
+        INavigationService navigation,
+        IDialogService dialogs,
+        INotificationService notifications,
+        PlayerViewModel player,
+        CommandGuard guard)
     {
         _session = session;
         _meetings = meetings;
         _navigation = navigation;
         _dialogs = dialogs;
+        _notifications = notifications;
         _guard = guard;
         Player = player;
         _workWatch = DispatcherQueue.GetForCurrentThread().CreateTimer();
@@ -73,10 +83,6 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     }
 
     public PlayerViewModel Player { get; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DataLine))]
-    public partial string? Status { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsTheName), nameof(ShowsTheNameNobodyGave), nameof(IsNotRenaming))]
@@ -107,7 +113,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         get
         {
             var when = _detail is { } detail ? DisplayFormatter.When(detail.Read.Meeting) : string.Empty;
-            var status = Status ?? (_detail is { } read ? MeetingStatusFormatter.Status(read.Read.Progress.Status) : string.Empty);
+            var status = _unreadable ?? (_detail is { } read ? MeetingStatusFormatter.Status(read.Read.Progress.Status) : string.Empty);
             return when.Length == 0 ? status : status.Length == 0 ? when : DisplayFormatter.Beside(when, status);
         }
     }
@@ -355,23 +361,26 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             var refused = await Task.Run(() => _meetings.Remove(folder, meeting, part));
             gone = refused is null && part is MeetingPart.Whole;
 
-            if (refused is { } because)
+            switch (refused)
             {
-                Status = because switch
-                {
-                    RemovalRefusal.WorkIsUnderWay => "Meeting_NotWhileWorkIsUnderWay".GetLocalized(),
-                    RemovalRefusal.ARecordingOfItIsWaiting => "Meeting_NotWhileItsRecordingWaits".GetLocalized(),
-                    _ => "Common_ThatIsNoLongerHowItWas".GetLocalized(),
-                };
+                case RemovalRefusal.WorkIsUnderWay:
+                    _notifications.Error("Meeting_NotWhileWorkIsUnderWay".GetLocalized());
+                    break;
+                case RemovalRefusal.ARecordingOfItIsWaiting:
+                    _notifications.Error("Meeting_NotWhileItsRecordingWaits".GetLocalized());
+                    break;
+                case not null:
+                    _notifications.Info("Common_ThatIsNoLongerHowItWas".GetLocalized());
+                    break;
             }
         }
-        catch (MeetingStageException stale)
+        catch (MeetingStageException)
         {
-            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(stale.Message);
+            _notifications.Info("Common_ThatIsNoLongerHowItWas".GetLocalized());
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException || ScreenFailures.Reportable(failed))
         {
-            Status = "Meeting_ItCouldNotBeDeleted".GetLocalized();
+            _notifications.Error("Meeting_ItCouldNotBeDeleted".GetLocalized());
         }
 
         if (_meeting != meeting)
@@ -385,7 +394,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             return;
         }
 
-        Draw(theRecordingToo: !keepsTheAudio, keepTheStatus: true);
+        Draw(theRecordingToo: !keepsTheAudio);
     }
 
     private void Leave()
@@ -416,18 +425,18 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             write(folder, meeting);
             done = true;
         }
-        catch (MeetingStageException stale)
+        catch (MeetingStageException)
         {
-            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(stale.Message);
+            _notifications.Info("Common_ThatIsNoLongerHowItWas".GetLocalized());
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            _notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
         }
 
         if (redraw || !done)
         {
-            Draw(theRecordingToo: false, keepTheStatus: true);
+            Draw(theRecordingToo: false);
         }
 
         return done;
@@ -452,13 +461,13 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             ShowTheName();
             return true;
         }
-        catch (MeetingStageException gone)
+        catch (MeetingStageException)
         {
-            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(gone.Message);
+            _notifications.Info("Common_ThatIsNoLongerHowItWas".GetLocalized());
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            _notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
         }
 
         return false;
@@ -483,15 +492,15 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
                 Refresh();
             }
         }
-        catch (MeetingStageException gone)
+        catch (MeetingStageException)
         {
             _workWatch.Stop();
-            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(gone.Message);
+            _notifications.Info("Common_ThatIsNoLongerHowItWas".GetLocalized());
         }
         catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
         {
             _workWatch.Stop();
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
+            _notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message));
         }
         finally
         {
@@ -499,17 +508,16 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         }
     }
 
-    private void Draw(bool theRecordingToo, bool keepTheStatus = false)
+    private void Draw(bool theRecordingToo)
     {
-        var said = keepTheStatus ? Status : null;
         _detail = null;
-        Status = null;
+        _unreadable = null;
 
         if (_meeting is { } meeting)
         {
             if (_session.Corpus?.Folder is not { } folder)
             {
-                Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(_session.Corpus?.Path);
+                _unreadable = "Common_TheCorpusCouldNotBeOpened".GetLocalized(_session.Corpus?.Path);
             }
             else
             {
@@ -517,18 +525,17 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
                 {
                     _detail = _meetings.Read(folder, meeting);
                 }
-                catch (MeetingStageException gone)
+                catch (MeetingStageException)
                 {
-                    Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(gone.Message);
+                    _unreadable = "Common_ThatIsNoLongerHowItWas".GetLocalized();
                 }
                 catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
                 {
-                    Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
+                    _unreadable = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
                 }
             }
         }
 
-        Status = said ?? Status;
         Render(theRecordingToo);
         OnPropertyChanged(nameof(DataLine));
     }

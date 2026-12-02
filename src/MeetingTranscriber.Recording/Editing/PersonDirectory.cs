@@ -1,4 +1,3 @@
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
@@ -15,21 +14,24 @@ public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
         return KnownPeople.Around(context, openedOver);
     }
 
-    public Guid Add(DirectoryInfo root, string name, Node? organization, UtcTimestamp? since)
+    public IReadOnlyList<ListedPerson> All(DirectoryInfo root)
+    {
+        using var context = CorpusDatabase.OpenReadOnly(root);
+
+        return context.People
+            .Select(person => new ListedPerson(
+                person,
+                context.SpeakerAssignments.Where(row => row.PersonId == person.Id).Select(row => row.MeetingId).Distinct().Count()))
+            .AsEnumerable()
+            .OrderByDescending(listed => listed.Person.IsMe)
+            .ThenBy(listed => listed.Person.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
+    }
+
+    public Guid Add(DirectoryInfo root, string name)
     {
         using var context = CorpusDatabase.Open(root);
-        using var writing = context.Database.BeginTransaction();
-
-        var people = new PersonRepository(context, clock);
-        var person = people.Add(name);
-
-        if (organization is not null)
-        {
-            people.Join(person, organization, since);
-        }
-
-        writing.Commit();
-        return person.Id;
+        return new PersonRepository(context, clock).Add(name).Id;
     }
 
     public Person? Rename(DirectoryInfo root, Person person, string displayName)
@@ -46,29 +48,12 @@ public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
                 return null;
             }
 
-            var namedOn = context.SpeakerAssignments
-                .Where(row => row.PersonId == person.Id)
-                .Select(row => row.MeetingId)
-                .Distinct()
-                .ToArray();
-
-            ordered = context.Meetings
-                .Where(meeting => namedOn.Contains(meeting.Id)
-                    && context.Utterances.Any(turn => turn.MeetingId == meeting.Id))
-                .OrderBy(meeting => meeting.StartedAt)
-                .ThenBy(meeting => meeting.Id)
-                .Select(meeting => meeting.Id)
-                .ToArray();
-
+            ordered = NamedOn(context, person.Id);
             renaming.Commit();
         }
 
-        var again = Rerenderer.Each(root, ordered, UtcTimestamp.From(clock.GetUtcNow()));
-
-        if (again.NotRendered.Count > 0)
+        if (RenderAgain(root, ordered) is [_, ..] stillTheOldName)
         {
-            var stillTheOldName = again.NotRendered.Select(refused => refused.Meeting).ToArray();
-
             throw new RenderException(
                 $"{person.Id} was renamed to \"{displayName}\", but could not be rendered again for "
                 + $"{stillTheOldName.Length} meeting(s): {string.Join(", ", stillTheOldName)}. "
@@ -78,4 +63,61 @@ public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
 
         return renamed;
     }
+
+    // A name lives on in every transcript.md it was rendered into, and the launch catch-up only notices
+    // a name newer than the file, never a name that is gone: so the meetings are rendered again here.
+    // Deleting the database row cascades to the person's voices, attendances, affiliations and templates.
+    public bool Delete(DirectoryInfo root, Person person)
+    {
+        Guid[] ordered;
+
+        using (var context = CorpusDatabase.Open(root))
+        using (var deleting = context.Database.BeginTransaction())
+        {
+            if (context.People.Find(person.Id) is not { } stored)
+            {
+                return false;
+            }
+
+            if (stored.IsMe)
+            {
+                throw new InvalidOperationException("The microphone's voice is named after me: rename me in Settings instead.");
+            }
+
+            ordered = NamedOn(context, person.Id);
+            context.People.Remove(stored);
+            context.SaveChanges();
+            deleting.Commit();
+        }
+
+        if (RenderAgain(root, ordered) is [_, ..] stillTheName)
+        {
+            throw new RenderException(
+                $"{person.Id} was deleted, but {stillTheName.Length} meeting(s) still show the name until rendered again: "
+                + string.Join(", ", stillTheName),
+                stillTheName);
+        }
+
+        return true;
+    }
+
+    private static Guid[] NamedOn(CorpusDbContext context, Guid person)
+    {
+        var namedOn = context.SpeakerAssignments
+            .Where(row => row.PersonId == person)
+            .Select(row => row.MeetingId)
+            .Distinct()
+            .ToArray();
+
+        return context.Meetings
+            .Where(meeting => namedOn.Contains(meeting.Id)
+                && context.Utterances.Any(turn => turn.MeetingId == meeting.Id))
+            .OrderBy(meeting => meeting.StartedAt)
+            .ThenBy(meeting => meeting.Id)
+            .Select(meeting => meeting.Id)
+            .ToArray();
+    }
+
+    private Guid[] RenderAgain(DirectoryInfo root, Guid[] meetings) =>
+        [.. Rerenderer.Each(root, meetings, UtcTimestamp.From(clock.GetUtcNow())).NotRendered.Select(refused => refused.Meeting)];
 }

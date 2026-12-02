@@ -39,6 +39,15 @@ App/
 - Messages between view models go through `IMessenger`.
 - Big screens are split into child view models.
 
+## UI conventions
+
+- Management screens are sections of Settings (`SettingsSection`, one item in its left index and one
+  panel), opened from the gear in the title bar. Nothing else is added to the shell.
+- A transient outcome (done, refused, failed) goes through `INotificationService` and shows in the
+  top-right stack; never as a status line on a screen. A screen that could not be read says so where
+  its content would be; inside a dialog, the dialog says it.
+- A list row keeps its actions in one overflow menu in a fixed right-hand column, so rows line up.
+
 ## Code standards
 
 - Shortest code that works. No defensive branches for cases that do not happen in the running app,

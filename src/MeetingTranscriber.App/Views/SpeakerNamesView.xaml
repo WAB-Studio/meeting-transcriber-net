@@ -65,17 +65,24 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <TextBlock
-                    Style="{StaticResource BodyText}"
-                    Foreground="{ThemeResource TertiaryTextBrush}"
-                    TextWrapping="Wrap"
-                    Text="{x:Bind ViewModel.NoAudio, Mode=OneWay}"
-                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.NoAudio), Mode=OneWay}" />
+                <StackPanel Spacing="6">
+                    <TextBlock
+                        Style="{StaticResource BodyText}"
+                        Foreground="{ThemeResource SecondaryTextBrush}"
+                        TextWrapping="Wrap"
+                        Text="{x:Bind ViewModel.Unreadable, Mode=OneWay}"
+                        Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Unreadable), Mode=OneWay}" />
+                    <TextBlock
+                        Style="{StaticResource BodyText}"
+                        Foreground="{ThemeResource TertiaryTextBrush}"
+                        TextWrapping="Wrap"
+                        Text="{x:Bind ViewModel.NoAudio, Mode=OneWay}"
+                        Visibility="{x:Bind helpers:Ui.Shown(ViewModel.NoAudio), Mode=OneWay}" />
+                </StackPanel>
 
-                <ScrollViewer Grid.Row="1">
+                <ScrollViewer Grid.Row="1" ViewChanged="OnScrolled">
                     <ItemsControl ItemsSource="{x:Bind ViewModel.Voices}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -144,6 +151,7 @@
                                                 Style="{StaticResource Picker}"
                                                 VerticalAlignment="Top"
                                                 AutomationProperties.Name="{x:Bind Handle}"
+                                                AutomationProperties.AutomationId="{x:Bind PickerId}"
                                                 ItemsSource="{x:Bind Choices}"
                                                 SelectedIndex="{x:Bind Chosen, Mode=TwoWay}" />
                                             <Button x:Uid="SpeakerNames_CorrectThisName"
@@ -159,15 +167,7 @@
                     </ItemsControl>
                 </ScrollViewer>
 
-                <TextBlock
-                    Grid.Row="2"
-                    Style="{StaticResource BodyText}"
-                    Foreground="{ThemeResource PeakBrush}"
-                    TextWrapping="Wrap"
-                    Text="{x:Bind ViewModel.Status, Mode=OneWay}"
-                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Status), Mode=OneWay}" />
-
-                <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
                     <Button x:Uid="SpeakerNames_Cancel"
                         Style="{StaticResource ButtonAtTheMargin}"
                         Command="{x:Bind ViewModel.LeaveCommand}" />

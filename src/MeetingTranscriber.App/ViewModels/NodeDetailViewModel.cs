@@ -35,7 +35,7 @@ public sealed partial class NodeDetailViewModel(AppSession session, INodeDetailS
     public partial string? Count { get; private set; }
 
     [ObservableProperty]
-    public partial string? Status { get; private set; }
+    public partial string? Unreadable { get; private set; }
 
     [ObservableProperty]
     public partial bool IsEmpty { get; private set; }
@@ -66,7 +66,7 @@ public sealed partial class NodeDetailViewModel(AppSession session, INodeDetailS
 
         if (session.Corpus?.Folder is not { } folder)
         {
-            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
+            Unreadable = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
             return;
         }
 
@@ -102,13 +102,13 @@ public sealed partial class NodeDetailViewModel(AppSession session, INodeDetailS
             Count = meetings.Count.ToString(CultureInfo.CurrentCulture);
             IsEmpty = meetings.Count == 0 && !HasMore;
         }
-        catch (ClassificationException gone)
+        catch (ClassificationException)
         {
-            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(gone.Message);
+            Unreadable = "Common_ThatIsNoLongerHowItWas".GetLocalized();
         }
         catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
         {
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
+            Unreadable = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
         }
     }
 
@@ -127,7 +127,7 @@ public sealed partial class NodeDetailViewModel(AppSession session, INodeDetailS
     {
         Path.Clear();
         Meetings.Clear();
-        Status = null;
+        Unreadable = null;
         Count = null;
         IsEmpty = false;
         HasMore = false;

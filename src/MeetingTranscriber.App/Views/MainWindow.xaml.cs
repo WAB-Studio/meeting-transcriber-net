@@ -1,6 +1,7 @@
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 namespace MeetingTranscriber.App.Views;
 
@@ -14,7 +15,6 @@ public sealed partial class MainWindow : Window
 
     private readonly INavigationService _navigation = App.GetService<INavigationService>();
     private IReadOnlyList<PixelRect> _caption = [];
-    private PackagingChecksWindow? _checks;
     private bool _closed;
 
     public MainWindow()
@@ -38,12 +38,17 @@ public sealed partial class MainWindow : Window
 
     public ShellViewModel ViewModel { get; }
 
-    public static int FrameRow(bool onTheList, bool stripShown, bool hasReport) => onTheList || stripShown || hasReport ? 3 : 1;
+    public INotificationService Notifications { get; } = App.GetService<INotificationService>();
 
-    public static int FrameRowSpan(bool onTheList, bool stripShown, bool hasReport) => onTheList || stripShown || hasReport ? 1 : 3;
+    public static int FrameRow(bool onTheList, bool stripShown) => onTheList || stripShown ? 2 : 1;
+
+    public static int FrameRowSpan(bool onTheList, bool stripShown) => onTheList || stripShown ? 1 : 2;
+
+    public static InfoBarSeverity Severity(NotificationSeverity severity) => (InfoBarSeverity)severity;
 
     // The app's bar is the title bar: the window is dragged by the whole strip down to the bar's bottom,
-    // except the back button and the caption buttons, whose width is reserved in the last column.
+    // except the back button, the settings button and the caption buttons, whose width is reserved in
+    // the last column.
     private void ExtendTheBarIntoTheTitleBar()
     {
         ExtendsContentIntoTitleBar = true;
@@ -85,7 +90,9 @@ public sealed partial class MainWindow : Window
             back = (at.X, at.X + BackButton.ActualWidth);
         }
 
-        var rects = CaptionStrip.For(scale, root.ActualWidth, bar.Y + TheApplication.ActualHeight, back, inset);
+        // The strip ends where the settings button starts, which is left of the caption buttons.
+        var settings = SettingsButton.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
+        var rects = CaptionStrip.For(scale, root.ActualWidth, bar.Y + TheApplication.ActualHeight, back, root.ActualWidth - settings.X);
 
         if (rects.SequenceEqual(_caption))
         {
@@ -98,16 +105,7 @@ public sealed partial class MainWindow : Window
             [.. rects.Select(r => new Windows.Graphics.RectInt32(r.X, r.Y, r.Width, r.Height))]);
     });
 
-    private void OnOpenPackagingChecks(object sender, RoutedEventArgs e)
-    {
-        if (_checks is null)
-        {
-            _checks = new PackagingChecksWindow();
-            _checks.Closed += (_, _) => _checks = null;
-        }
-
-        _checks.Activate();
-    }
+    private void OnNotificationClosed(InfoBar sender, object args) => Notifications.Dismiss((Notification)sender.DataContext);
 
     private void OnActivated(object sender, WindowActivatedEventArgs args) =>
         Recorder.ViewModel.IsWindowActive = args.WindowActivationState != WindowActivationState.Deactivated;

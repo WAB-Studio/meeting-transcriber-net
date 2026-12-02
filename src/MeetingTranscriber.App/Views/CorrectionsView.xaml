@@ -96,11 +96,9 @@
                             Content="{x:Bind ViewModel.SaveLabel, Mode=OneWay}" />
 
                         <TextBlock
-                            Style="{StaticResource BodyText}"
-                            Foreground="{ThemeResource PeakBrush}"
-                            TextWrapping="Wrap"
-                            Text="{x:Bind ViewModel.Status, Mode=OneWay}"
-                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Status), Mode=OneWay}" />
+                            Style="{StaticResource SayingNothing}"
+                            Text="{x:Bind ViewModel.Unreadable, Mode=OneWay}"
+                            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Unreadable), Mode=OneWay}" />
 
                         <Border
                             Style="{StaticResource SomethingIsLostCard}"

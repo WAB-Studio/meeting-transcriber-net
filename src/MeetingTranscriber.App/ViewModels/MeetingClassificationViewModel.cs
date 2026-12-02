@@ -104,7 +104,11 @@ public sealed partial class NameField(
 }
 
 public sealed partial class MeetingClassificationViewModel(
-    AppSession session, IMeetingClassificationService classification, INavigationService navigation, IDialogService dialogs) : ObservableObject, INavigationAware
+    AppSession session,
+    IMeetingClassificationService classification,
+    INavigationService navigation,
+    IDialogService dialogs,
+    INotificationService notifications) : ObservableObject, INavigationAware
 {
     private readonly HashSet<(MeetingNodeRole Role, int Row)> _deeper = [];
     private Guid? _meeting;
@@ -121,7 +125,7 @@ public sealed partial class MeetingClassificationViewModel(
     public partial string? ShapeDescription { get; private set; }
 
     [ObservableProperty]
-    public partial string? Status { get; private set; }
+    public partial string? Unreadable { get; private set; }
 
     [ObservableProperty]
     public partial bool IsLoaded { get; private set; }
@@ -170,7 +174,7 @@ public sealed partial class MeetingClassificationViewModel(
     {
         _meeting = null;
         _read = null;
-        Status = null;
+        Unreadable = null;
         ResetTheDraft();
         Refresh();
     }
@@ -308,7 +312,7 @@ public sealed partial class MeetingClassificationViewModel(
         Unlit();
         _deeper.Clear();
         _naming = null;
-        Changed();
+        Refresh();
     }
 
     [RelayCommand]
@@ -344,7 +348,7 @@ public sealed partial class MeetingClassificationViewModel(
     private void AddSomebody()
     {
         _chosen = _chosen with { Somebody = [.. _chosen.Somebody, ChosenPerson.Empty] };
-        Changed();
+        Refresh();
     }
 
     private void RenameKept()
@@ -358,7 +362,7 @@ public sealed partial class MeetingClassificationViewModel(
             return;
         }
 
-        if (Try(root => classification.RenameKept(root, lit.Template, name), lit.Template.Name))
+        if (Try(root => classification.RenameKept(root, lit.Template, name)))
         {
             KeptWasWritten();
         }
@@ -393,7 +397,7 @@ public sealed partial class MeetingClassificationViewModel(
         KeptName = kept.Template.Name;
         _deeper.Clear();
         _naming = null;
-        Changed();
+        Refresh();
     }
 
     private void ChooseTheShape(MeetingShape shape)
@@ -402,7 +406,7 @@ public sealed partial class MeetingClassificationViewModel(
         Unlit();
         _deeper.Clear();
         _naming = null;
-        Changed();
+        Refresh();
     }
 
     private void Unlit()
@@ -425,51 +429,49 @@ public sealed partial class MeetingClassificationViewModel(
     private void Load()
     {
         _read = null;
-        Status = null;
-
-        if (_meeting is { } meeting)
-        {
-            Try(root =>
+        Unreadable = _meeting is { } meeting
+            ? Refused(root =>
             {
                 _read = classification.Read(root, meeting);
                 return true;
-            });
-        }
+            })?.Text
+            : null;
     }
 
-    private void Changed()
+    private bool Try(Func<DirectoryInfo, bool> write)
     {
-        Status = null;
-        Refresh();
+        if (Refused(write) is not { } refused)
+        {
+            return true;
+        }
+
+        notifications.Notify(refused.Severity, refused.Text);
+        return false;
     }
 
-    private bool Try(Func<DirectoryInfo, bool> write, object? gone = null)
+    private Notification? Refused(Func<DirectoryInfo, bool> write)
     {
         if (session.Corpus?.Folder is not { } root)
         {
-            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
-            return false;
+            return new(NotificationSeverity.Error, "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path));
         }
 
         try
         {
             if (write(root))
             {
-                return true;
+                return null;
             }
-
-            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(gone);
         }
-        catch (MeetingStageException stale)
+        catch (MeetingStageException)
         {
-            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(stale.Message);
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            return new(NotificationSeverity.Error, "Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
         }
 
-        return false;
+        return new(NotificationSeverity.Informational, "Common_ThatIsNoLongerHowItWas".GetLocalized());
     }
 
     private IReadOnlyList<ClassificationColumn> TheColumns(MeetingClassification read)
@@ -515,7 +517,7 @@ public sealed partial class MeetingClassificationViewModel(
             new RelayCommand(() =>
             {
                 _deeper.Add((role, row));
-                Changed();
+                Refresh();
             }));
     }
 
@@ -618,7 +620,7 @@ public sealed partial class MeetingClassificationViewModel(
     {
         _naming = new NameField(
             role, row, level, placed, correcting, correcting is null ? "Common_NameANewOne".GetLocalized() : "Common_CorrectThisName".GetLocalized(), SaveTheName, NeverMind);
-        Changed();
+        Refresh();
     }
 
     private void NeverMind(NameField field)
@@ -626,7 +628,7 @@ public sealed partial class MeetingClassificationViewModel(
         if (_naming == field)
         {
             _naming = null;
-            Changed();
+            Refresh();
         }
     }
 
@@ -642,13 +644,13 @@ public sealed partial class MeetingClassificationViewModel(
 
         if (name.Length == 0 || (field.Correcting is null && field.Placed is null))
         {
-            Changed();
+            Refresh();
             return;
         }
 
         if (field.Correcting is { } wrong)
         {
-            if (Try(root => classification.RenameNode(root, wrong, name), wrong.Name))
+            if (Try(root => classification.RenameNode(root, wrong, name)))
             {
                 Load();
             }
@@ -678,7 +680,7 @@ public sealed partial class MeetingClassificationViewModel(
     private void AddAPath(MeetingNodeRole role)
     {
         _chosen = _chosen.With(role, [.. _chosen.Column(role), ChosenPath.Empty]);
-        Changed();
+        Refresh();
     }
 
     private void PutAt(MeetingNodeRole role, int row, int level, Guid? node)
@@ -695,7 +697,7 @@ public sealed partial class MeetingClassificationViewModel(
         _deeper.Remove((role, row));
         _naming = null;
         _chosen = _chosen.With(role, paths);
-        Changed();
+        Refresh();
     }
 
     private PersonPlace APlaceForSomebody(MeetingClassification read, int slot, ChosenPerson person)
@@ -744,7 +746,7 @@ public sealed partial class MeetingClassificationViewModel(
         var slots = _chosen.Somebody.ToList();
         slots[slot] = slots[slot] with { PersonId = person };
         _chosen = _chosen with { Somebody = slots };
-        Changed();
+        Refresh();
     }
 
     private void Flip(int slot, MeetingPersonRole role)
@@ -752,7 +754,7 @@ public sealed partial class MeetingClassificationViewModel(
         var slots = _chosen.Somebody.ToList();
         slots[slot] = slots[slot].Flipped(role);
         _chosen = _chosen with { Somebody = slots };
-        Changed();
+        Refresh();
     }
 
     private async Task AskWhoTheyAreAsync(MeetingClassification read, int slot, Person? correcting)

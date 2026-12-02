@@ -322,7 +322,7 @@
         <Setter Property="controls:HandCursor.IsShown" Value="True" />
     </Style>
 
-    <Style x:Key="BackButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}">
+    <Style x:Key="TitleBarButton" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}">
         <Setter Property="Width" Value="34" />
         <Setter Property="MinWidth" Value="34" />
         <Setter Property="Height" Value="34" />
