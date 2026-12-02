@@ -163,9 +163,10 @@ public sealed record UnfinishedRecording(
 
 public static class UnfinishedRecordings
 {
-    // Past a quarter of a second the holder is likelier somebody (another window, a prompt) than a
-    // scanner that opened a file the instant it was closed, and saying so beats a longer wait.
-    internal const int RemovalPatienceMilliseconds = 250;
+    // Defender or the indexer can hold a just-closed file for longer than a quarter of a second on a
+    // busy machine. Past a second the holder is likelier somebody (another window, a prompt), and the
+    // app waits on the screen's thread, so saying so beats a longer wait.
+    internal const int RemovalPatienceMilliseconds = 1000;
 
     private const int AccessDenied = unchecked((int)0x80070005);
     private const int SharingViolation = unchecked((int)0x80070020);
