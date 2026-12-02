@@ -9,12 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Nodex;
 
-// What a meeting's note says: the summary shown for it, never the transcript. Text is everything
-// between the title line and "## Anexos", the section other tools append to and the sync never rewrites.
+// What a meeting's note says: the summary shown for it, never the transcript, and nothing that came later.
 public sealed partial record NodexNoteContent(string BaseTitle, DateTime LocalStart, string? Folder, string Text)
 {
-    public const string AnnexesHeading = "## Anexos";
-
     public const int LongestBody = 100_000;
 
     private sealed record Words(
@@ -36,16 +33,11 @@ public sealed partial record NodexNoteContent(string BaseTitle, DateTime LocalSt
         }
     }
 
-    public string Body(string title, string annexes)
+    public string Body(string title)
     {
-        var ours = $"# {title}\n\n{Text}";
-        var room = LongestBody - annexes.Length - 2;
-        return $"{(ours.Length > room && room > 0 ? ours[..room] : ours).TrimEnd()}\n\n{annexes}";
+        var body = $"# {title}\n\n{Text}";
+        return body.Length > LongestBody ? body[..LongestBody].TrimEnd() : body;
     }
-
-    // Everything from the "## Anexos" heading to the end, exactly as it stands.
-    public static string AnnexesOf(string body) =>
-        AnnexesLine().Match(body) is { Success: true } heading ? body[heading.Index..] : $"{AnnexesHeading}\n";
 
     public static NodexNoteContent? Of(CorpusDbContext context, Guid meetingId, TimeZoneInfo zone, TimeProvider clock)
     {
@@ -133,7 +125,4 @@ public sealed partial record NodexNoteContent(string BaseTitle, DateTime LocalSt
 
     [GeneratedRegex(@"\b(?:ch\d+:)?speaker_\d+\b")]
     private static partial Regex SpeakerLabel();
-
-    [GeneratedRegex(@"(?m)^## Anexos[ \t]*\r?$")]
-    private static partial Regex AnnexesLine();
 }

@@ -20,7 +20,7 @@ public static class NodexSync
 
     private const int MostConflicts = 3;
 
-    private sealed record Wrote(string Title, string NoteId, JsonElement Version, string Annexes);
+    private sealed record Wrote(string Title, string NoteId, JsonElement Version);
 
     public static async Task RunAsync(
         DirectoryInfo root,
@@ -125,14 +125,12 @@ public static class NodexSync
 
     private static async Task<Wrote> CreateAsync(INodexNotes notes, NodexNoteContent content, CancellationToken stopping)
     {
-        var annexes = $"{NodexNoteContent.AnnexesHeading}\n";
-
         foreach (var title in content.Titles())
         {
-            var written = await notes.WriteAsync(title, content.Body(title, annexes), content.Folder, null, stopping).ConfigureAwait(false);
+            var written = await notes.WriteAsync(title, content.Body(title), content.Folder, null, stopping).ConfigureAwait(false);
             if (written is NoteWritten.Saved saved)
             {
-                return new Wrote(title, saved.NoteId, saved.Version, annexes);
+                return new Wrote(title, saved.NoteId, saved.Version);
             }
 
             if (written is not NoteWritten.TitleTaken)
@@ -144,24 +142,21 @@ public static class NodexSync
         throw new InvalidOperationException("Every title offered for the note is already taken in Nodex.");
     }
 
-    // Nodex merges nothing and refuses a write over a version somebody else saved since. Then the note
-    // is read whole, everything from "## Anexos" to the end is kept exactly as Nodex holds it, only the
-    // part above is rebuilt, and the write is offered again over the version Nodex returned. It is never
-    // resent without that, so whatever an assistant appended under Anexos survives every sync.
     private static async Task<Wrote> ReplaceAsync(INodexNotes notes, NodexNote note, NodexNoteContent content, CancellationToken stopping)
     {
         var title = note.Title!;
-        var annexes = note.Annexes!;
+        var body = content.Body(title);
         var version = JsonDocument.Parse(note.Version!).RootElement.Clone();
 
         for (var conflicts = 0; conflicts <= MostConflicts; conflicts++)
         {
-            switch (await notes.WriteAsync(title, content.Body(title, annexes), content.Folder, version, stopping).ConfigureAwait(false))
+            switch (await notes.WriteAsync(title, body, content.Folder, version, stopping).ConfigureAwait(false))
             {
                 case NoteWritten.Saved saved:
-                    return new Wrote(title, saved.NoteId, saved.Version, annexes);
+                    return new Wrote(title, saved.NoteId, saved.Version);
                 case NoteWritten.Conflict conflict:
-                    annexes = NodexNoteContent.AnnexesOf(conflict.Body ?? await notes.ReadBodyAsync(conflict.NoteId, stopping).ConfigureAwait(false));
+                    // The app owns its meeting notes: a change made in Nodex is written over. Nodex keeps
+                    // every replaced version, so that edit can still be recovered from the note's web history.
                     version = conflict.Version;
                     break;
                 case NoteWritten.NotFound:
@@ -188,7 +183,6 @@ public static class NodexSync
             note.Title = wrote.Title;
             note.NoteId = wrote.NoteId;
             note.Version = wrote.Version.GetRawText();
-            note.Annexes = wrote.Annexes;
             note.SyncedAt = Now(clock);
         }
 

@@ -1130,10 +1130,6 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("meeting_id");
 
-                    b.Property<string>("Annexes")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("annexes");
-
                     b.Property<string>("LastError")
                         .HasColumnType("TEXT")
                         .HasColumnName("last_error");

@@ -15,9 +15,6 @@ public class NodexNote
     // The version as Nodex wrote it (JSON), handed back as the next write's baseVersion.
     public string? Version { get; set; }
 
-    // Everything from the "## Anexos" heading to the end as last written, so a write nobody raced keeps it.
-    public string? Annexes { get; set; }
-
     public UtcTimestamp? PendingSince { get; set; }
 
     public UtcTimestamp? NextTryAt { get; set; }

@@ -19,7 +19,6 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                     title = table.Column<string>(type: "TEXT", nullable: true),
                     note_id = table.Column<string>(type: "TEXT", nullable: true),
                     version = table.Column<string>(type: "TEXT", nullable: true),
-                    annexes = table.Column<string>(type: "TEXT", nullable: true),
                     pending_since = table.Column<string>(type: "TEXT", nullable: true),
                     next_try_at = table.Column<string>(type: "TEXT", nullable: true),
                     tries = table.Column<int>(type: "INTEGER", nullable: false),
