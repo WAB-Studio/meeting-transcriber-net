@@ -9,3 +9,6 @@ tests/fixtures/deepgram/*.json -text
 *.wav binary
 *.snk binary
 *.pfx binary
+
+# EF writes a full model copy beside every migration; nobody reviews it by hand.
+src/MeetingTranscriber.Infrastructure/Migrations/*.Designer.cs linguist-generated=true
