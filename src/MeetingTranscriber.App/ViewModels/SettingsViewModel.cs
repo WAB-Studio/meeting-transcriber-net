@@ -22,6 +22,7 @@ public sealed partial class SettingsViewModel(
     INavigationService navigation,
     ILanguageService languages,
     IMessenger messenger,
+    INotificationService notifications,
     CommandGuard guard) : ObservableObject, INavigationAware
 {
     private static readonly AppTheme[] Themes = Enum.GetValues<AppTheme>();
@@ -54,9 +55,6 @@ public sealed partial class SettingsViewModel(
 
     [ObservableProperty]
     public partial string? Title { get; private set; }
-
-    [ObservableProperty]
-    public partial string? Status { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PreferencesAreLive))]
@@ -142,7 +140,6 @@ public sealed partial class SettingsViewModel(
     {
         _isOpen = true;
         IsFirstStep = parameter is true;
-        Status = null;
         _claudeCode = null;
         _claudeCodeTested = false;
         Load();
@@ -156,7 +153,6 @@ public sealed partial class SettingsViewModel(
     {
         _isOpen = false;
         IsFirstStep = false;
-        Status = null;
         CancelMove();
         Key = string.Empty;
     }
@@ -203,11 +199,10 @@ public sealed partial class SettingsViewModel(
         try
         {
             themes.Choose(Themes[value]);
-            Status = null;
         }
         catch (Exception unwritable) when (ScreenFailures.Reportable(unwritable))
         {
-            Status = "Settings_TheThemeWasNotRemembered".GetLocalized();
+            notifications.Error("Settings_TheThemeWasNotRemembered".GetLocalized());
         }
     }
 
@@ -225,7 +220,7 @@ public sealed partial class SettingsViewModel(
         catch (Exception unread) when (ScreenFailures.Reportable(unread))
         {
             _saved = null;
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(unread.Message);
+            notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(unread.Message));
         }
 
         OnPropertyChanged(nameof(PreferencesAreLive));
@@ -296,13 +291,12 @@ public sealed partial class SettingsViewModel(
         try
         {
             await settings.SaveAsync(folder, write);
-            Status = null;
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
             Load();
             Render();
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
         }
     }
 
@@ -317,13 +311,13 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = "Settings_WhoIsUsingThisWasNotKept".GetLocalized();
+            notifications.Error("Settings_WhoIsUsingThisWasNotKept".GetLocalized());
             return;
         }
 
         _saved = (_saved ?? CorpusPreferences.Default) with { Me = name };
         Me = name;
-        Status = "Settings_WhoIsUsingThisIsKept".GetLocalized(name);
+        notifications.Success("Settings_WhoIsUsingThisIsKept".GetLocalized(name));
     });
 
     private bool CanKeepMe() => HasFolder && Me.Trim().Length > 0;
@@ -334,13 +328,12 @@ public sealed partial class SettingsViewModel(
         try
         {
             deepgramKey.Keep(Key);
-            Status = null;
         }
         catch (DeepgramKeyException refused)
         {
-            Status = refused.Refusal == DeepgramKeyRefusal.NothingInIt
+            notifications.Error(refused.Refusal == DeepgramKeyRefusal.NothingInIt
                 ? "Settings_ThatIsNotADeepgramKey".GetLocalized()
-                : "Settings_ThisMachineWouldNotKeepTheKey".GetLocalized();
+                : "Settings_ThisMachineWouldNotKeepTheKey".GetLocalized());
         }
         finally
         {
@@ -366,7 +359,11 @@ public sealed partial class SettingsViewModel(
 
         ReadTheKey();
         Render();
-        Status = _keyIsKept is false ? null : "Settings_TheDeepgramKeyWasNotRemoved".GetLocalized();
+
+        if (_keyIsKept is not false)
+        {
+            notifications.Error("Settings_TheDeepgramKeyWasNotRemoved".GetLocalized());
+        }
     }
 
     private void ReadTheKey()
@@ -398,12 +395,11 @@ public sealed partial class SettingsViewModel(
             {
                 _moveTo = folder;
                 RemoveTheOldCopy = false;
-                Status = null;
                 Render();
             }
             else
             {
-                Status = Refused(refusal).GetLocalized(inspected.Path);
+                notifications.Error(Refused(refusal).GetLocalized(inspected.Path));
             }
 
             return;
@@ -415,7 +411,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
             return;
         }
 
@@ -460,12 +456,11 @@ public sealed partial class SettingsViewModel(
 
         if (session.IsRecording)
         {
-            Status = "Settings_AMeetingIsBeingRecorded".GetLocalized();
+            notifications.Error("Settings_AMeetingIsBeingRecorded".GetLocalized());
             return;
         }
 
         IsMoving = true;
-        Status = "Settings_Moving".GetLocalized();
         var moved = false;
 
         // Whatever fails, unexpected included, the screen is usable again and the runner restarts over the old corpus.
@@ -477,9 +472,9 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception failed) when (failed is CorpusMoveException || ScreenFailures.Reportable(failed))
         {
-            Status = failed is CorpusMoveException refused
+            notifications.Error(failed is CorpusMoveException refused
                 ? Refused(refused.Refusal)
-                : "Settings_TheMeetingsCouldNotBeMoved".GetLocalized(failed.Message);
+                : "Settings_TheMeetingsCouldNotBeMoved".GetLocalized(failed.Message));
         }
         finally
         {
@@ -496,7 +491,6 @@ public sealed partial class SettingsViewModel(
             return;
         }
 
-        Status = null;
         CancelMove();
         messenger.Send(new CorpusChanged(RemoveTheOldCopy ? (from, to) : null));
     });
@@ -519,7 +513,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
             return;
         }
 
@@ -527,17 +521,16 @@ public sealed partial class SettingsViewModel(
         {
             LastExport = new LastExport(at, [.. kinds.Order()], exported.Meetings, exported.Folder.FullName),
         };
-        Status = null;
         Render();
 
         var index = Path.Combine(exported.Folder.FullName, CorpusExport.IndexName);
         if (exported.LeftOut.Count == 1)
         {
-            Status = "Settings_OneFileWasNotThere".GetLocalized(index);
+            notifications.Warning("Settings_OneFileWasNotThere".GetLocalized(index));
         }
         else if (exported.LeftOut.Count > 1)
         {
-            Status = "Settings_SomeFilesWereNotThere".GetLocalized(exported.LeftOut.Count, index);
+            notifications.Warning("Settings_SomeFilesWereNotThere".GetLocalized(exported.LeftOut.Count, index));
         }
     });
 
@@ -587,7 +580,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {
-            Status = "Settings_TheFilePickerDidNotOpen".GetLocalized();
+            notifications.Error("Settings_TheFilePickerDidNotOpen".GetLocalized());
             return;
         }
 
@@ -602,11 +595,10 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
             return;
         }
 
-        Status = null;
         _claudeCode = null;
         _claudeCodeTested = false;
         RenderClaudeCode();
@@ -633,7 +625,7 @@ public sealed partial class SettingsViewModel(
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
         {
-            Status = "Settings_TheFolderPickerDidNotOpen".GetLocalized();
+            notifications.Error("Settings_TheFolderPickerDidNotOpen".GetLocalized());
             return null;
         }
     }

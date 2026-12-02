@@ -31,7 +31,8 @@ public sealed record FixedItem(string Right, string Scope, string Forms);
 
 public sealed record CorrectionTarget(Guid Meeting, string? AsWritten);
 
-public sealed partial class CorrectionsViewModel(AppSession session, ICorrectionService words, CommandGuard guard) : ObservableObject, INavigationAware
+public sealed partial class CorrectionsViewModel(AppSession session, ICorrectionService words, INotificationService notifications, CommandGuard guard)
+    : ObservableObject, INavigationAware
 {
     private const double TickedAtFirst = 0.8;
     private const int SuspectsShown = 3;
@@ -70,7 +71,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
     public partial string? WhichMeeting { get; private set; }
 
     [ObservableProperty]
-    public partial string? Status { get; private set; }
+    public partial string? Unreadable { get; private set; }
 
     [ObservableProperty]
     public partial string? NothingLikeIt { get; private set; }
@@ -150,7 +151,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         _ticked.Clear();
         _pinned = null;
         _tickThePinned = false;
-        Status = null;
+        Unreadable = null;
         IsSaving = false;
         SetTyped(string.Empty);
     }
@@ -166,7 +167,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
     {
         if (_meeting is not { } meeting || session.Corpus?.Folder is not { } folder)
         {
-            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
+            Unreadable = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
             return;
         }
 
@@ -187,7 +188,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
             {
                 if (held.AlreadyWrittenByACorrection.Contains(asked))
                 {
-                    Status = "Corrections_AlreadyCorrected".GetLocalized();
+                    notifications.Info("Corrections_AlreadyCorrected".GetLocalized());
                 }
                 else
                 {
@@ -202,8 +203,8 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         catch (Exception unreadable) when (generation == _generation
             && (unreadable is MeetingStageException || ScreenFailures.Reportable(unreadable)))
         {
-            Status = unreadable is MeetingStageException
-                ? "Common_ThatIsNoLongerHowItWas".GetLocalized(unreadable.Message)
+            Unreadable = unreadable is MeetingStageException
+                ? "Common_ThatIsNoLongerHowItWas".GetLocalized()
                 : "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
         }
 
@@ -257,7 +258,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         {
             if (mine == _search && generation == _generation)
             {
-                Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
+                notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message));
             }
 
             return;
@@ -268,7 +269,6 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
             return;
         }
 
-        Status = null;
         _searched = typed;
         _forms = WithThePinned(found);
         _ticked.Clear();
@@ -384,7 +384,6 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         var scope = ChosenScope();
 
         IsSaving = true;
-        Status = null;
         UpdateSave();
 
         var saved = true;
@@ -395,17 +394,17 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         catch (RenderException late)
         {
             var unshown = late.Meetings.Count;
-            Status = "Corrections_SavedButNotYetShownIn".GetLocalized(unshown == 1 ? "Common_OneMeeting".GetLocalized() : "Common_MeetingsCounted".GetLocalized(unshown));
+            notifications.Warning("Corrections_SavedButNotYetShownIn".GetLocalized(unshown == 1 ? "Common_OneMeeting".GetLocalized() : "Common_MeetingsCounted".GetLocalized(unshown)));
         }
-        catch (ArgumentException stale)
+        catch (ArgumentException)
         {
             saved = false;
-            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(stale.Message);
+            notifications.Info("Common_ThatIsNoLongerHowItWas".GetLocalized());
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
             saved = false;
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
         }
         finally
         {
@@ -456,7 +455,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         {
             if (generation == _generation)
             {
-                Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+                notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
             }
 
             return;
@@ -487,7 +486,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         {
             if (generation == _generation)
             {
-                Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+                notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
             }
 
             return;

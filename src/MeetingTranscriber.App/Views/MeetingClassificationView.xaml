@@ -311,10 +311,10 @@
                 <TextBlock
                     Grid.Row="1"
                     Style="{StaticResource BodyText}"
-                    Foreground="{ThemeResource PeakBrush}"
+                    Foreground="{ThemeResource SecondaryTextBrush}"
                     TextWrapping="Wrap"
-                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Status), Mode=OneWay}"
-                    Text="{x:Bind ViewModel.Status, Mode=OneWay}" />
+                    Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Unreadable), Mode=OneWay}"
+                    Text="{x:Bind ViewModel.Unreadable, Mode=OneWay}" />
 
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
                     <Button x:Uid="Classify_LeaveItUnclassified"

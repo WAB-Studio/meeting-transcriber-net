@@ -222,6 +222,10 @@
                             Grid.ColumnSpan="2"
                             Spacing="8"
                             Visibility="{x:Bind helpers:Ui.Shown(ViewModel.MoveText), Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.IsMoving, Mode=OneWay}">
+                                <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsMoving, Mode=OneWay}" />
+                                <TextBlock x:Uid="Settings_Moving" Style="{StaticResource BodyText}" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
                             <TextBlock
                                 Text="{x:Bind ViewModel.MoveText, Mode=OneWay}"
                                 Style="{StaticResource BodyText}"
@@ -335,15 +339,6 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-
-            <TextBlock
-                Grid.Column="0"
-                Text="{x:Bind ViewModel.Status, Mode=OneWay}"
-                VerticalAlignment="Center"
-                Style="{StaticResource BodyText}"
-                Foreground="{ThemeResource PeakBrush}"
-                TextWrapping="Wrap"
-                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Status), Mode=OneWay}" />
 
             <Button x:Uid="Settings_Start"
                 Grid.Column="1"

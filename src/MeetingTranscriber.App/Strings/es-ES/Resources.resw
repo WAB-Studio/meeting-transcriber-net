@@ -589,19 +589,19 @@
     <value>Ignorada</value>
   </data>
   <data name="Meetings_ItIsAMeetingNow" xml:space="preserve">
-    <value>Listo: quedó como reunión.</value>
+    <value>Quedó como reunión.</value>
   </data>
   <data name="Meetings_ItIsBeingRecordedRightNow" xml:space="preserve">
     <value>Grabando…</value>
   </data>
   <data name="Meetings_ItIsIgnoredForNow" xml:space="preserve">
-    <value>Listo: ignorada por ahora.</value>
+    <value>Ignorada por ahora.</value>
   </data>
   <data name="Meetings_ItIsInAnotherMeetingsFolder" xml:space="preserve">
     <value>está en la carpeta de otra reunión</value>
   </data>
   <data name="Meetings_ItIsInTheQueueNow" xml:space="preserve">
-    <value>Listo: quedó en cola.</value>
+    <value>Quedó en cola.</value>
   </data>
   <data name="Meetings_Keep.Content" xml:space="preserve">
     <value>Conservar</value>
@@ -682,7 +682,7 @@
     <value>Conservando… puede tardar unos minutos.</value>
   </data>
   <data name="Meetings_TheRecordingIsGone" xml:space="preserve">
-    <value>Listo: la grabación se borró.</value>
+    <value>La grabación se borró.</value>
   </data>
   <data name="Meetings_TheSummariserDidNotAnswer" xml:space="preserve">
     <value>Claude Code no devolvió un resumen. Se puede pedir otro.</value>
@@ -1026,7 +1026,7 @@
   <data name="Settings_Move.Content" xml:space="preserve">
     <value>Mover</value>
   </data>
-  <data name="Settings_Moving" xml:space="preserve">
+  <data name="Settings_Moving.Text" xml:space="preserve">
     <value>Moviendo…</value>
   </data>
   <data name="Settings_NoDeepgramKeyIsKept" xml:space="preserve">
@@ -1174,7 +1174,7 @@
     <value>Tu nombre</value>
   </data>
   <data name="Settings_WhoIsUsingThisIsKept" xml:space="preserve">
-    <value>Listo: tu voz en el micrófono se lee «{0}».</value>
+    <value>Tu voz en el micrófono se lee «{0}».</value>
   </data>
   <data name="Settings_WhoIsUsingThisWasNotKept" xml:space="preserve">
     <value>No se pudo guardar tu nombre.</value>

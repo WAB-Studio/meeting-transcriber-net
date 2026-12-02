@@ -3,6 +3,7 @@
     x:Class="MeetingTranscriber.App.Views.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:MeetingTranscriber.App.Services"
     xmlns:views="using:MeetingTranscriber.App.Views">
 
     <Grid
@@ -11,7 +12,6 @@
         RowSpacing="20">
 
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -65,25 +65,16 @@
 
         <views:RecorderView x:Name="Recorder" Grid.Row="1" />
 
-        <ScrollViewer Grid.Row="2" Margin="6,0,6,0" MaxHeight="180" Visibility="{x:Bind ViewModel.HasReport, Mode=OneWay}">
-            <TextBlock
-                Text="{x:Bind ViewModel.Report, Mode=OneWay}"
-                Style="{StaticResource BodyText}"
-                Foreground="{ThemeResource SecondaryTextBrush}"
-                TextWrapping="Wrap" />
-        </ScrollViewer>
-
         <Frame
             x:Name="ContentFrame"
-            Grid.Row="{x:Bind views:MainWindow.FrameRow(ViewModel.IsOnTheList, Recorder.ViewModel.IsStripShown, ViewModel.HasReport), Mode=OneWay}"
-            Grid.RowSpan="{x:Bind views:MainWindow.FrameRowSpan(ViewModel.IsOnTheList, Recorder.ViewModel.IsStripShown, ViewModel.HasReport), Mode=OneWay}"
+            Grid.Row="{x:Bind views:MainWindow.FrameRow(ViewModel.IsOnTheList, Recorder.ViewModel.IsStripShown), Mode=OneWay}"
+            Grid.RowSpan="{x:Bind views:MainWindow.FrameRowSpan(ViewModel.IsOnTheList, Recorder.ViewModel.IsStripShown), Mode=OneWay}"
             Margin="6,0,6,0" />
 
-        <Grid Grid.Row="4" ColumnSpacing="8" Margin="6,0,6,0">
+        <Grid Grid.Row="3" ColumnSpacing="8" Margin="6,0,6,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <Button x:Uid="Shell_Settings"
@@ -98,13 +89,31 @@
                 Style="{StaticResource ButtonAtTheMargin}"
                 Visibility="{x:Bind ViewModel.IsOnTheList, Mode=OneWay}"
                 Command="{x:Bind ViewModel.OpenPeopleCommand}" />
-            <TextBlock
-                Grid.Column="2"
-                Text="{x:Bind ViewModel.Status, Mode=OneWay}"
-                VerticalAlignment="Center"
-                Style="{StaticResource BodyText}"
-                Foreground="{ThemeResource SecondaryTextBrush}"
-                TextWrapping="Wrap" />
         </Grid>
+
+        <ItemsControl
+            Grid.Row="1"
+            Grid.RowSpan="3"
+            Width="400"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            ItemsSource="{x:Bind Notifications.Shown}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="8" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="services:Notification">
+                    <Border Background="{ThemeResource PaperBrush}" CornerRadius="{StaticResource CardCorner}">
+                        <InfoBar
+                            IsOpen="True"
+                            Severity="{x:Bind views:MainWindow.Severity(Severity)}"
+                            Message="{x:Bind Text}"
+                            CloseButtonClick="OnNotificationClosed" />
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </Grid>
 </Window>

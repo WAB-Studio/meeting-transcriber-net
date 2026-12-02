@@ -11,7 +11,6 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     private readonly IDialogService _dialogs;
     private readonly ISettingsService _settings;
     private readonly IMessenger _messenger;
-    private readonly List<string> _report = [];
     private bool _listExpanded;
 
     public ShellViewModel(AppSession session, INavigationService navigation, IDialogService dialogs, ISettingsService settings, IMessenger messenger)
@@ -23,8 +22,6 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         _messenger = messenger;
 
         navigation.Navigated += OnNavigated;
-        messenger.Register<ShellViewModel, ReportRequest>(this, (shell, asked) => shell.AddToReport(asked.Line));
-        messenger.Register<ShellViewModel, ReportCleared>(this, (shell, _) => shell.ClearTheReport());
         messenger.Register<ShellViewModel, MeetingListExpanded>(this, (shell, expanded) =>
         {
             shell._listExpanded = expanded.IsExpanded;
@@ -38,15 +35,6 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool CanGoBack { get; private set; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasReport))]
-    public partial string Report { get; private set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string Status { get; private set; } = string.Empty;
-
-    public bool HasReport => Report.Length > 0;
-
     public void Start()
     {
         _navigation.NavigateTo<MeetingListViewModel>();
@@ -55,8 +43,6 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         {
             _navigation.NavigateTo<SettingsViewModel>(true);
         }
-
-        Render();
     }
 
     public void Dispose()
@@ -89,22 +75,4 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
 
     private void PlaceTheRecorder(bool travel) =>
         _messenger.Send(new RecorderRoomChanged(IsOnTheList && !_listExpanded, travel));
-
-    private void AddToReport(string line)
-    {
-        _report.Add(line);
-        Render();
-    }
-
-    private void ClearTheReport()
-    {
-        _report.Clear();
-        Render();
-    }
-
-    private void Render()
-    {
-        Report = string.Join(Environment.NewLine, _report);
-        Status = _session.Corpus?.Refusal is null ? string.Empty : "Recorder_ChangeWhereTheCorpusIsFromSettings".GetLocalized();
-    }
 }

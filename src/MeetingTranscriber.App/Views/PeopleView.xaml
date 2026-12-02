@@ -18,7 +18,7 @@
                 Style="{StaticResource BodyText}"
                 Foreground="{ThemeResource SecondaryTextBrush}"
                 TextWrapping="Wrap"
-                Text="{x:Bind ViewModel.Status, Mode=OneWay}" />
+                Text="{x:Bind ViewModel.Unreadable, Mode=OneWay}" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="1">

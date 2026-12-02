@@ -589,19 +589,19 @@
     <value>Ignored</value>
   </data>
   <data name="Meetings_ItIsAMeetingNow" xml:space="preserve">
-    <value>Done: it is a meeting now.</value>
+    <value>It is a meeting now.</value>
   </data>
   <data name="Meetings_ItIsBeingRecordedRightNow" xml:space="preserve">
     <value>Recording…</value>
   </data>
   <data name="Meetings_ItIsIgnoredForNow" xml:space="preserve">
-    <value>Done: ignored for now.</value>
+    <value>Ignored for now.</value>
   </data>
   <data name="Meetings_ItIsInAnotherMeetingsFolder" xml:space="preserve">
     <value>it is in another meeting's folder</value>
   </data>
   <data name="Meetings_ItIsInTheQueueNow" xml:space="preserve">
-    <value>Done: it is in the queue.</value>
+    <value>It is in the queue.</value>
   </data>
   <data name="Meetings_Keep.Content" xml:space="preserve">
     <value>Keep</value>
@@ -682,7 +682,7 @@
     <value>Keeping… it can take a few minutes.</value>
   </data>
   <data name="Meetings_TheRecordingIsGone" xml:space="preserve">
-    <value>Done: the recording is gone.</value>
+    <value>The recording is gone.</value>
   </data>
   <data name="Meetings_TheSummariserDidNotAnswer" xml:space="preserve">
     <value>Claude Code returned no summary. Another can be asked for.</value>
@@ -1026,7 +1026,7 @@
   <data name="Settings_Move.Content" xml:space="preserve">
     <value>Move</value>
   </data>
-  <data name="Settings_Moving" xml:space="preserve">
+  <data name="Settings_Moving.Text" xml:space="preserve">
     <value>Moving…</value>
   </data>
   <data name="Settings_NoDeepgramKeyIsKept" xml:space="preserve">
@@ -1174,7 +1174,7 @@
     <value>Your name</value>
   </data>
   <data name="Settings_WhoIsUsingThisIsKept" xml:space="preserve">
-    <value>Done: your voice on the microphone reads ‘{0}’.</value>
+    <value>Your voice on the microphone reads ‘{0}’.</value>
   </data>
   <data name="Settings_WhoIsUsingThisWasNotKept" xml:space="preserve">
     <value>Your name could not be saved.</value>

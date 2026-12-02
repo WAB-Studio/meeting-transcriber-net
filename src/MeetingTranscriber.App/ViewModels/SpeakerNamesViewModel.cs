@@ -133,7 +133,13 @@ public sealed partial class VoiceCard : ObservableObject
     private Task CorrectName() => _ask(this, Standing);
 }
 
-public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNamingService naming, INavigationService navigation, IDialogService dialogs, CommandGuard guard) : ObservableObject, INavigationAware
+public sealed partial class SpeakerNamesViewModel(
+    AppSession session,
+    ISpeakerNamingService naming,
+    INavigationService navigation,
+    IDialogService dialogs,
+    INotificationService notifications,
+    CommandGuard guard) : ObservableObject, INavigationAware
 {
     private static readonly TimeSpan HowOftenAClipIsChecked = TimeSpan.FromMilliseconds(100);
 
@@ -150,7 +156,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNa
     public partial string? WhichMeeting { get; private set; }
 
     [ObservableProperty]
-    public partial string? Status { get; private set; }
+    public partial string? Unreadable { get; private set; }
 
     [ObservableProperty]
     public partial string? NoAudio { get; private set; }
@@ -165,7 +171,6 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNa
         {
             _meeting = meeting;
             _draft.Clear();
-            Status = null;
         }
 
         Refresh();
@@ -184,7 +189,6 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNa
         _draft.Clear();
         StopClip();
         Voices.Clear();
-        Status = null;
         NoAudio = null;
         WhichMeeting = null;
         HasVoices = false;
@@ -194,6 +198,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNa
     {
         StopClip();
         Voices.Clear();
+        Unreadable = null;
         NoAudio = null;
         HasVoices = false;
 
@@ -204,7 +209,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNa
 
         if (session.Corpus?.Folder is not { } folder)
         {
-            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
+            Unreadable = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
             return;
         }
 
@@ -215,8 +220,8 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNa
         }
         catch (Exception unreadable) when (unreadable is MeetingStageException || ScreenFailures.Reportable(unreadable))
         {
-            Status = unreadable is MeetingStageException
-                ? "Common_ThatIsNoLongerHowItWas".GetLocalized(unreadable.Message)
+            Unreadable = unreadable is MeetingStageException
+                ? "Common_ThatIsNoLongerHowItWas".GetLocalized()
                 : "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
             return;
         }
@@ -282,11 +287,7 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNa
         }
     }
 
-    private void Chose(VoiceCard card, Guid? person)
-    {
-        _draft[card.Label] = person;
-        Status = null;
-    }
+    private void Chose(VoiceCard card, Guid? person) => _draft[card.Label] = person;
 
     private async Task AskAsync(VoiceCard card, Person? correcting)
     {
@@ -383,12 +384,12 @@ public sealed partial class SpeakerNamesViewModel(AppSession session, ISpeakerNa
         }
         catch (Exception refused) when (refused is MeetingStageException or ArgumentException)
         {
-            Status = "Common_ThatIsNoLongerHowItWas".GetLocalized(refused.Message);
+            notifications.Info("Common_ThatIsNoLongerHowItWas".GetLocalized());
             return;
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
             return;
         }
 

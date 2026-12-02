@@ -86,6 +86,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     private readonly IClaudeCodeService _claude;
     private readonly INavigationService _navigation;
     private readonly IMessenger _messenger;
+    private readonly INotificationService _notifications;
     private readonly CommandGuard _guard;
     private readonly Dictionary<string, SurvivingRecording> _survived = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _asked = new(StringComparer.OrdinalIgnoreCase);
@@ -94,19 +95,28 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     private IReadOnlyList<MeetingFound>? _found;
     private MeetingsWatch? _watch;
     private string? _keeping;
+    private string? _whyNotRead;
     private bool _read = true;
     private bool _hadCorpus;
     private bool _expandedBeforeSearch;
     private int _search;
     private Guid? _savingMeeting;
 
-    public MeetingListViewModel(AppSession session, IMeetingListService meetings, IClaudeCodeService claude, INavigationService navigation, IMessenger messenger, CommandGuard guard)
+    public MeetingListViewModel(
+        AppSession session,
+        IMeetingListService meetings,
+        IClaudeCodeService claude,
+        INavigationService navigation,
+        IMessenger messenger,
+        INotificationService notifications,
+        CommandGuard guard)
     {
         _session = session;
         _meetings = meetings;
         _claude = claude;
         _navigation = navigation;
         _messenger = messenger;
+        _notifications = notifications;
         _guard = guard;
         _hadCorpus = session.Corpus?.HoldsACorpus ?? false;
 
@@ -145,9 +155,6 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     public partial string SearchText { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string? Status { get; private set; }
-
-    [ObservableProperty]
     public partial string? Empty { get; private set; }
 
     public void OnNavigatedTo(object? parameter)
@@ -156,12 +163,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
         {
             var ui = DispatcherQueue.GetForCurrentThread();
             _watch = _meetings.Watch(folder);
-            _watch.Changed += (_, _) => ui.TryEnqueue(() =>
-            {
-                var said = _read ? Status : null;
-                Reload();
-                Status ??= said;
-            });
+            _watch.Changed += (_, _) => ui.TryEnqueue(Reload);
             _watch.Start();
         }
 
@@ -176,13 +178,13 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
 
     private void Reload()
     {
-        Status = null;
+        _whyNotRead = null;
         _list = MeetingList.Empty;
         _read = true;
 
         if (_session.Corpus?.Folder is not { } folder)
         {
-            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(_session.Corpus?.Path);
+            _whyNotRead = "Recorder_ChangeWhereTheCorpusIsFromSettings".GetLocalized();
         }
         else
         {
@@ -195,12 +197,12 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
                 }
                 else if (_hadCorpus)
                 {
-                    Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(folder.FullName);
+                    _whyNotRead = "Common_TheCorpusCouldNotBeOpened".GetLocalized(folder.FullName);
                 }
             }
             catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
             {
-                Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
+                _whyNotRead = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
                 _read = false;
             }
         }
@@ -300,7 +302,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
         {
             if (asked == _search)
             {
-                Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
+                _notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message));
             }
         }
     }
@@ -335,9 +337,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
 
         Meetings.Sync([.. _list.Meetings.Where(entry => !drawn.Contains(entry.Meeting.Id)).Select(MeetingRowFor)], row => row.Id);
 
-        Empty = _list.Meetings.Count == 0 && _list.Waiting.Count == 0 && Status is null
-            ? "Meetings_NoMeetingsHereYet".GetLocalized()
-            : null;
+        Empty = _whyNotRead ?? (_list.Meetings.Count == 0 && _list.Waiting.Count == 0 ? "Meetings_NoMeetingsHereYet".GetLocalized() : null);
     }
 
     private MeetingRow MeetingRowFor(MeetingWithProgress entry)
@@ -514,37 +514,33 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     private RelayCommand Act(Action<DirectoryInfo> act, string done) => new(() => Answer(root =>
     {
         act(root);
-        return done;
-    }));
+        return true;
+    }, done));
 
     // Deletes what was recorded of a meeting the app closed in the middle of; it cannot be recorded again.
-    private void Discard(string folder) => Answer(root =>
-        _meetings.Discard(root, folder) ? "Meetings_TheRecordingIsGone".GetLocalized() : "Common_ThatIsNoLongerHowItWas".GetLocalized());
+    private void Discard(string folder) => Answer(root => _meetings.Discard(root, folder), "Meetings_TheRecordingIsGone".GetLocalized());
 
-    private void Answer(Func<DirectoryInfo, string> act)
+    private void Answer(Func<DirectoryInfo, bool> act, string done)
     {
         if (Root() is not { } root)
         {
             return;
         }
 
-        string said;
-
         try
         {
-            said = act(root);
+            Said(act(root), done);
         }
         catch (MeetingStageException)
         {
-            said = "Common_ThatIsNoLongerHowItWas".GetLocalized();
+            Said(false, done);
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            said = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            _notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
         }
 
         Reload();
-        Status ??= _keeping is null ? said : "Meetings_TheRecordingIsBeingKept".GetLocalized();
     }
 
     private async Task KeepAsync(string folder)
@@ -555,18 +551,16 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
         }
 
         _keeping = folder;
-        Status = "Meetings_TheRecordingIsBeingKept".GetLocalized();
+        _notifications.Info("Meetings_TheRecordingIsBeingKept".GetLocalized());
         Render();
-
-        string said;
 
         try
         {
-            said = await Task.Run(() => _meetings.Keep(root, folder)) ? "Meetings_ItIsAMeetingNow".GetLocalized() : "Common_ThatIsNoLongerHowItWas".GetLocalized();
+            Said(await Task.Run(() => _meetings.Keep(root, folder)), "Meetings_ItIsAMeetingNow".GetLocalized());
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            said = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            _notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
         }
         finally
         {
@@ -574,7 +568,18 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
         }
 
         Reload();
-        Status ??= said;
+    }
+
+    private void Said(bool done, string success)
+    {
+        if (done)
+        {
+            _notifications.Success(success);
+        }
+        else
+        {
+            _notifications.Info("Common_ThatIsNoLongerHowItWas".GetLocalized());
+        }
     }
 
     private DirectoryInfo? Root()
@@ -584,7 +589,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
             return folder;
         }
 
-        Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(_session.Corpus?.Path);
+        _notifications.Error("Common_TheCorpusCouldNotBeOpened".GetLocalized(_session.Corpus?.Path));
         return null;
     }
 }

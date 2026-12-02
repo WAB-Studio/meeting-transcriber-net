@@ -15,7 +15,8 @@ public sealed record PersonRow(string Name, bool IsMe, string Meetings, IAsyncRe
     public bool CanBeDeleted => !IsMe;
 }
 
-public sealed partial class PeopleViewModel(AppSession session, IPersonDirectory people, IDialogService dialogs, CommandGuard guard)
+public sealed partial class PeopleViewModel(
+    AppSession session, IPersonDirectory people, IDialogService dialogs, INotificationService notifications, CommandGuard guard)
     : ObservableObject, INavigationAware
 {
     private static readonly PersonLookupContext Nowhere = new(Guid.Empty, [], [], new HashSet<Guid>());
@@ -23,24 +24,21 @@ public sealed partial class PeopleViewModel(AppSession session, IPersonDirectory
     public ObservableCollection<PersonRow> People { get; } = [];
 
     [ObservableProperty]
-    public partial string? Status { get; private set; }
+    public partial string? Unreadable { get; private set; }
 
     [ObservableProperty]
     public partial bool IsEmpty { get; private set; }
 
-    public void OnNavigatedTo(object? parameter)
-    {
-        Status = null;
-        Refresh();
-    }
+    public void OnNavigatedTo(object? parameter) => Refresh();
 
     private void Refresh()
     {
         People.Clear();
+        Unreadable = null;
 
         if (session.Corpus?.Folder is not { } folder)
         {
-            Status = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
+            Unreadable = "Common_TheCorpusCouldNotBeOpened".GetLocalized(session.Corpus?.Path);
             return;
         }
 
@@ -58,7 +56,7 @@ public sealed partial class PeopleViewModel(AppSession session, IPersonDirectory
         }
         catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
         {
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
+            Unreadable = "Common_ThatDidNotGoThrough".GetLocalized(unreadable.Message);
         }
 
         IsEmpty = People.Count == 0;
@@ -85,15 +83,18 @@ public sealed partial class PeopleViewModel(AppSession session, IPersonDirectory
 
         try
         {
-            Status = await Task.Run(() => people.Delete(folder, listed.Person)) ? null : "Common_ThatIsNoLongerHowItWas".GetLocalized(name);
+            if (!await Task.Run(() => people.Delete(folder, listed.Person)))
+            {
+                notifications.Info("Common_ThatIsNoLongerHowItWas".GetLocalized());
+            }
         }
         catch (RenderException unrendered)
         {
-            Status = "People_DeletedButStillNamedIn".GetLocalized(name, Meetings(unrendered.Meetings.Count));
+            notifications.Warning("People_DeletedButStillNamedIn".GetLocalized(name, Meetings(unrendered.Meetings.Count)));
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
-            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
         }
 
         Refresh();

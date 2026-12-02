@@ -68,6 +68,7 @@ public partial class App : Application
 
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<INotificationService, NotificationService>();
         services.AddSingleton<ILanguageService, LanguageService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<IPickerService, PickerService>();
@@ -133,7 +134,7 @@ public partial class App : Application
 
         if (refused is not null)
         {
-            Report("Common_ThatDidNotGoThrough".GetLocalized(refused));
+            GetService<INotificationService>().Error("Common_ThatDidNotGoThrough".GetLocalized(refused));
         }
 
         GetService<IJobRunnerService>().Restart();
@@ -155,7 +156,7 @@ public partial class App : Application
         }
         catch (Exception stuck) when (ScreenFailures.Reportable(stuck))
         {
-            Report("Settings_TheOldCopyWasNotRemoved".GetLocalized());
+            GetService<INotificationService>().Error("Settings_TheOldCopyWasNotRemoved".GetLocalized());
         }
     }
 
@@ -188,6 +189,4 @@ public partial class App : Application
 
         GetService<INavigationService>().NavigateTo<SettingsViewModel>();
     }
-
-    private static void Report(string line) => GetService<IMessenger>().Send(new ReportRequest(line));
 }

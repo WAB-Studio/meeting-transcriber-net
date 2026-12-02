@@ -131,7 +131,6 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Grid ColumnSpacing="8">
@@ -183,12 +182,5 @@
                     Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Empty), Mode=OneWay}" />
             </StackPanel>
         </ScrollViewer>
-
-        <TextBlock
-            Grid.Row="2"
-            Text="{x:Bind ViewModel.Status, Mode=OneWay}"
-            Style="{StaticResource BodyText}"
-            Foreground="{ThemeResource SecondaryTextBrush}"
-            TextWrapping="Wrap" />
     </Grid>
 </Page>
