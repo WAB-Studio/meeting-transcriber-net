@@ -1,7 +1,7 @@
-using MeetingTranscriber.Recording.Recorder;
 using MeetingTranscriber.Audio;
 using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Audio.Devices;
+using MeetingTranscriber.Recording.Recorder;
 
 namespace MeetingTranscriber.Recording.Tests;
 

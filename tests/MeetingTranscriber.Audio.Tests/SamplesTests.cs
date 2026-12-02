@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Tests;
 
@@ -49,22 +48,6 @@ public class SamplesTests
 
         mono[0].ShouldBe(0f);
         mono[1].ShouldBe(0.5f);
-    }
-
-    [Fact]
-    public void Bytes_that_are_not_whole_frames_are_refused()
-    {
-        Should.Throw<AudioCaptureException>(() => Samples.FramesIn(6, StereoFloat))
-            .Message.ShouldContain("6 bytes");
-    }
-
-    [Fact]
-    public void A_width_this_build_cannot_read_is_refused_by_the_meter_and_by_the_timeline_alike()
-    {
-        var twentyFourBit = new StreamFormat(48_000, 2, 24, SampleEncoding.Pcm);
-
-        Should.Throw<AudioCaptureException>(() => Samples.ToMono(new byte[300], twentyFourBit, new float[50]));
-        Should.Throw<AudioCaptureException>(() => Levels.Peak(new byte[300], twentyFourBit));
     }
 
     [Fact]

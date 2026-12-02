@@ -61,6 +61,7 @@ public class CorpusExportTests
         human.Assign(meeting, MeetingRows.SpeakerLabel, zenobia);
         var correction = human.Correct("quati", "Coati");
         human.Rename(context.Meetings.First(row => row.Id == meeting), "Zoológico");
+        Note(context, meeting, "nota privada");
 
         var row = context.Meetings.AsNoTracking().First(candidate => candidate.Id == meeting);
         var own = TranscriptRenderer.Render(
@@ -203,6 +204,7 @@ public class CorpusExportTests
         var node = human.Root(NodeKind.Organization, "Acme");
         human.Link(meeting, node, MeetingNodeRole.Counterpart);
         human.Rename(context.Meetings.First(row => row.Id == meeting), "Con manos");
+        Note(context, meeting, "la nota");
         human.Assign(meeting, MeetingRows.SpeakerLabel, human.Add("Zenobia"));
         human.Correct("quati", "Coati", under: node);
 
@@ -341,19 +343,10 @@ public class CorpusExportTests
         using var destination = new TemporaryFolder();
         using var context = corpus.OpenMigrated();
         var meeting = Recorded(context, corpus.Root, "uno");
-        MeetingRows.Add(context, new Artifact
-        {
-            Id = Guid.NewGuid(),
-            MeetingId = meeting,
-            Kind = ArtifactKind.DeepgramResponse,
-            Origin = ArtifactKind.DeepgramResponse.OriginOf(),
-            RelativePath = "elsewhere/deepgram.v2.json",
-            ByteSize = 1,
-            Sha256 = new string('f', 64),
-            ConfirmedAt = Then,
-        });
+        var audio = CorpusFiles.Locate(corpus.Root, CorpusFiles.PathFor(meeting, "audio.wav"));
+        using var held = audio.Open(FileMode.Open, FileAccess.Read, FileShare.None);
 
-        Should.Throw<InvalidOperationException>(() =>
+        Should.Throw<IOException>(() =>
             CorpusExport.Into(context, destination.Folder.FullName, Everything, TimeZoneInfo.Utc, Now));
 
         new CorpusSettings(context).GetLastExport().ShouldBeNull();
@@ -385,6 +378,13 @@ public class CorpusExportTests
             context, meeting, ArtifactKind.DeepgramResponse, CorpusFiles.PathFor(meeting, "deepgram.json"), Then, "{\"paid\":true}");
 
         return meeting;
+    }
+
+    // The note a meeting is filed with (import's --context); nothing in src edits it afterwards.
+    private static void Note(CorpusDbContext context, Guid meeting, string note)
+    {
+        context.Meetings.First(row => row.Id == meeting).Context = note;
+        context.SaveChanges();
     }
 
     private static void Extraction(CorpusDbContext context, Guid meeting, string json) =>

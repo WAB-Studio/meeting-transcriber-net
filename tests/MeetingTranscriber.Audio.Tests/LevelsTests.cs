@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+
 using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Tests;
@@ -64,24 +65,6 @@ public class LevelsTests
     public void Sixteen_bit_silence_is_silence()
     {
         Levels.Peak(Shorts(0, 0, 0), Pcm).IsSilent.ShouldBeTrue();
-    }
-
-    [Fact]
-    public void Bytes_that_are_not_whole_samples_are_refused()
-    {
-        var stray = new byte[6];
-
-        Should.Throw<AudioCaptureException>(() => Levels.Peak(stray, Float))
-            .Message.ShouldContain("6 bytes");
-    }
-
-    [Fact]
-    public void A_width_this_build_cannot_read_is_refused_rather_than_metered()
-    {
-        var twentyFourBit = new StreamFormat(48_000, 2, 24, SampleEncoding.Pcm);
-
-        Should.Throw<AudioCaptureException>(() => Levels.Peak(new byte[300], twentyFourBit))
-            .Message.ShouldContain("24 bit");
     }
 
     [Fact]

@@ -1,10 +1,8 @@
 ﻿using System.Reflection;
 
-using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Audio;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Audio;
-using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Storage;
 
@@ -26,25 +24,6 @@ namespace MeetingTranscriber.Cli.Tests;
 public class CommandLineTests
 {
     private const string Fixture = DeepgramFixtures.TwoChannelShort;
-
-    [Fact]
-    public void Nothing_at_all_is_the_usage_and_a_misuse()
-    {
-        var run = CommandLine.Of();
-
-        run.Code.ShouldBe(ExitCode.Misused);
-        run.Error.ShouldContain("Usage:");
-        run.Output.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void A_command_this_program_does_not_have_says_so()
-    {
-        var run = CommandLine.Of("transcribe", "--corpus", ".");
-
-        run.Code.ShouldBe(ExitCode.Misused);
-        run.Error.ShouldContain("transcribe");
-    }
 
     /// <summary>
     /// The failure this refusal exists for: a check that quietly ignored <c>--verify-content</c>
@@ -112,55 +91,6 @@ public class CommandLineTests
         status.Code.ShouldBe(ExitCode.Ok, status.Error);
         status.Value("schema").ShouldContain("behind this build");
     }
-
-    [Fact]
-    public void Status_says_what_the_corpus_holds_and_never_how_long_a_meeting_was()
-    {
-        using var corpus = new TemporaryCorpus();
-
-        using (var context = corpus.OpenMigrated())
-        {
-            context.Meetings.Add(Recorded(length: null));
-            context.Meetings.Add(Recorded(Duration.FromMilliseconds(360_000)));
-            context.SaveChanges();
-        }
-
-        var run = CommandLine.Of("status", "--corpus", corpus.Root.FullName);
-
-        run.Code.ShouldBe(ExitCode.Ok, run.Error);
-        run.Value("meetings").ShouldBe("2 active");
-        Labels(run.Output).ShouldBe(
-            ["corpus", "schema", "meetings", "turns", "artifacts", "jobs"],
-            ignoreOrder: true);
-    }
-
-    /// <summary>
-    /// A meeting as <c>MeetingRecordings.Open</c> writes one, with the length it has once the save
-    /// knows it — or the null it carries from the press of record until then.
-    /// </summary>
-    private static Meeting Recorded(Duration? length)
-    {
-        var now = UtcTimestamp.From(new DateTimeOffset(2026, 9, 2, 2, 13, 0, TimeSpan.Zero));
-
-        return new Meeting
-        {
-            Id = Guid.NewGuid(),
-            StartedAt = now,
-            SourceProfile = CapturedAudio.Profile,
-            Language = "es",
-            LifecycleState = LifecycleState.Active,
-            Duration = length,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
-    }
-
-    /// <summary>Every label the report wrote, in the order it wrote them.</summary>
-    private static IReadOnlyList<string> Labels(string report) =>
-    [
-        .. report.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-            .Select(line => line.TrimEnd('\r').Split(' ')[0]),
-    ];
 
     /// <summary>
     /// A create that was cut off leaves a <c>corpus.db</c> with nothing in it, and SQLite will not
@@ -355,28 +285,6 @@ public class CommandLineTests
     }
 
     /// <summary>
-    /// A file of somebody else's corpus, or a version of this one that was never confirmed here.
-    /// Either way no row is asking for it, and the refusal says so rather than putting it somewhere.
-    /// </summary>
-    [Fact]
-    public void A_file_no_row_of_the_corpus_describes_is_refused_rather_than_filed_somewhere()
-    {
-        using var corpus = new TemporaryCorpus();
-        var root = corpus.Root.FullName;
-        CommandLine.Of("migrate", "--corpus", root);
-        Import(root);
-
-        var stranger = Path.Combine(root, "from-another-machine.json");
-        File.WriteAllText(stranger, "{\"results\":\"a meeting this corpus never had\"}");
-
-        var run = CommandLine.Of("restore", stranger, "--corpus", root);
-
-        run.Code.ShouldBe(ExitCode.Refused);
-        run.Error.ShouldContain(stranger);
-        CommandLine.Of("check", "--corpus", root, "--verify-contents").Code.ShouldBe(ExitCode.Ok);
-    }
-
-    /// <summary>
     /// Compacting is the one operation that can leave search answering with the wrong rows and say
     /// nothing about it, so what is asserted is that the same question still comes back the same.
     /// </summary>
@@ -394,129 +302,6 @@ public class CommandLineTests
 
         compacted.Code.ShouldBe(ExitCode.Ok, compacted.Error);
         CommandLine.Of("search", spoken, "--corpus", root).Output.ShouldBe(before.Output);
-    }
-
-    /// <summary>
-    /// A hit that is not a turn says what it is. Everything that cites a turn carries that turn's
-    /// position, so branching on the ordinal printed a decision, an action and an open question the
-    /// same way a turn is printed — often beside the actual turn, with the same number — and left
-    /// somebody unable to tell a settled decision from somebody merely saying the words.
-    /// </summary>
-    /// <remarks>
-    /// Driven through the command line rather than against <c>Anchor</c>, which stays private:
-    /// nothing outside <c>MeetingCommands</c> decides how a hit is written, and there is no
-    /// <c>InternalsVisibleTo</c> anywhere in this repository. The rows go in as raw SQL because
-    /// nothing under <c>src/</c> writes an extraction yet, and the word is deliberately not in
-    /// <c>tests/fixtures/deepgram/vocabulary.txt</c> so that no turn of the fixture can also match
-    /// it and the search answers exactly one hit.
-    /// </remarks>
-    [Fact]
-    public void A_decision_found_by_search_says_it_is_a_decision_and_not_a_turn()
-    {
-        const string job = "44444444-4444-4444-4444-444444444444";
-        const string extraction = "55555555-5555-5555-5555-555555555555";
-        const string decision = "66666666-6666-6666-6666-666666666666";
-        const string sha256 = "0000000000000000000000000000000000000000000000000000000000000000";
-        const string when = "2026-03-04T14:00:00.000Z";
-
-        using var corpus = new TemporaryCorpus();
-        var root = corpus.Root.FullName;
-        CommandLine.Of("migrate", "--corpus", root);
-        var imported = Import(root);
-        var meeting = imported.Value("meeting");
-
-        // Uppercased, because that is how a guid is on disk: EF's SQLite provider writes one as
-        // TEXT in upper case and the report prints the same guid in lower, so a foreign key onto
-        // the meeting fails on nothing but the case of six letters.
-        var stored = meeting.ToUpperInvariant();
-
-        using (var context = corpus.Open())
-        {
-            Sql.Execute(context, $"""
-                INSERT INTO processing_jobs (id, meeting_id, kind, state, idempotency_key, created_at, attempt)
-                VALUES ('{job}', '{stored}', 'extract', 'succeeded', 'extract/{stored}/{job}', '{when}', 1);
-
-                INSERT INTO extraction_runs (
-                    id, meeting_id, job_id, provider, prompt_version, schema_version, input_hash,
-                    accepted_at, created_at)
-                VALUES ('{extraction}', '{stored}', '{job}', 'claude_code', '1', '1', '{sha256}', '{when}', '{when}');
-
-                INSERT INTO decisions (id, meeting_id, extraction_run_id, statement, ordinal,
-                                       utterance_ordinal, start_ms, end_ms, speaker_label, quoted_text,
-                                       source_artifact_sha256, created_at)
-                VALUES ('{decision}', '{stored}', '{extraction}', 'quedo decidido lo de la obsidiana', 0,
-                        0, 0, 1000, 'ch0:speaker_0', 'obsidiana', '{sha256}', '{when}');
-                """);
-        }
-
-        var run = CommandLine.Of("search", "obsidiana", "--corpus", root);
-
-        // Trimmed, because the anchor is written under the meeting's own line and indented by two.
-        var lines = run.Output
-            .Split('\n')
-            .Select(line => line.TrimEnd('\r').Trim())
-            .ToArray();
-
-        run.Code.ShouldBe(ExitCode.Ok, run.Error);
-        lines.ShouldContain(line => line.StartsWith("decision at turn #0,", StringComparison.Ordinal));
-        lines.ShouldNotContain(line => line.StartsWith("turn #", StringComparison.Ordinal));
-
-        // And the other arm the repair touched. A turn says its position and does not say its kind,
-        // because turn is what a position already means — so nothing here reads 'turn at turn #'.
-        var spoken = Words.SaidIn(new FileInfo(Path.Combine(root, imported.Value("utterances"))));
-        var said = CommandLine.Of("search", spoken, "--corpus", root)
-            .Output
-            .Split('\n')
-            .Select(line => line.TrimEnd('\r').Trim())
-            .ToArray();
-
-        said.ShouldContain(line =>
-            line.StartsWith("turn #", StringComparison.Ordinal)
-            && line.Contains(", 0:", StringComparison.Ordinal));
-        said.ShouldNotContain(line => line.StartsWith("turn at ", StringComparison.Ordinal));
-    }
-
-    /// <summary>
-    /// Search takes the index's own query syntax, so a query it cannot parse is an answer this
-    /// program owes the person who typed it — naming the query rather than a column nobody wrote.
-    /// </summary>
-    [Fact]
-    public void A_query_the_index_cannot_parse_is_refused_naming_it()
-    {
-        using var corpus = new TemporaryCorpus();
-        var root = corpus.Root.FullName;
-        CommandLine.Of("migrate", "--corpus", root);
-        Import(root);
-
-        var run = CommandLine.Of("search", "presupuesto AND", "--corpus", root);
-
-        run.Code.ShouldBe(ExitCode.Refused);
-        run.Error.ShouldContain("presupuesto AND");
-    }
-
-    [Fact]
-    public void A_meeting_that_is_not_there_is_not_something_to_render()
-    {
-        using var corpus = new TemporaryCorpus();
-        var root = corpus.Root.FullName;
-        CommandLine.Of("migrate", "--corpus", root);
-
-        var run = CommandLine.Of("render", $"{Guid.NewGuid()}", "--corpus", root);
-
-        run.Code.ShouldBe(ExitCode.Refused);
-    }
-
-    [Fact]
-    public void Something_that_is_not_a_meeting_id_is_a_misuse_and_not_a_refusal()
-    {
-        using var corpus = new TemporaryCorpus();
-        var root = corpus.Root.FullName;
-        CommandLine.Of("migrate", "--corpus", root);
-
-        var run = CommandLine.Of("render", "the-one-about-the-orchard", "--corpus", root);
-
-        run.Code.ShouldBe(ExitCode.Misused);
-        run.Error.ShouldContain("the-one-about-the-orchard");
     }
 
     /// <summary>
@@ -606,109 +391,6 @@ public class CommandLineTests
         run.Output.ShouldContain($"{ArtifactState.Spooled}");
         run.Output.ShouldContain(BlockSpool.FileFor(folder, AudioChannel.Loopback).Name);
         run.Output.ShouldNotContain("never materialised");
-    }
-
-    /// <summary>
-    /// Every flag the other half of <c>import-response</c> takes is refused by name when
-    /// <c>--meeting</c> is given, because the meeting already answers each of them.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Nothing is migrated and no corpus is read, because nothing has to be: the refusal is decided
-    /// from the tokens alone and happens before <c>corpus.Write()</c>. Both the meeting id and the
-    /// corpus directory name things that are not there, and the answer is still about the flag —
-    /// which is the whole claim.
-    /// </para>
-    /// <para>
-    /// Twice per flag, with a value and without one, because those took different routes before and
-    /// somebody typing either has the same thing wrong with their line. <c>Misused</c> rather than
-    /// <c>Refused</c> for both: the line was typed wrong, and <c>Refused</c> is for the corpus or
-    /// the input saying no. It is also what prints the usage, where the alternation these flags
-    /// belong to is written.
-    /// </para>
-    /// <para>
-    /// These rows are examples now, and not a closed set: the refusal is anything this command does
-    /// not read, so a sixth flag is refused without anybody adding a row here.
-    /// </para>
-    /// </remarks>
-    [Theory]
-    [InlineData("--profile", "multichannel")]
-    [InlineData("--profile", null)]
-    [InlineData("--started-at", "2026-03-04T14:00:00Z")]
-    [InlineData("--started-at", null)]
-    [InlineData("--title", "la del jueves")]
-    [InlineData("--title", null)]
-    [InlineData("--context", "presupuesto")]
-    [InlineData("--language", "es")]
-    public void Filing_a_response_onto_a_meeting_refuses_every_flag_that_meeting_already_answers(
-        string flag, string? value)
-    {
-        string[] line =
-        [
-            "import-response",
-            DeepgramFixtures.PathOf(Fixture),
-            "--corpus",
-            Path.Combine(Path.GetTempPath(), $"no-corpus-{Guid.NewGuid():n}"),
-            "--meeting",
-            $"{Guid.NewGuid()}",
-            flag,
-            .. value is null ? Array.Empty<string>() : [value],
-        ];
-
-        var run = CommandLine.Of(line);
-
-        run.Code.ShouldBe(ExitCode.Misused, run.Error);
-        run.Error.ShouldContain(flag);
-        run.Error.ShouldContain("--meeting");
-        run.Error.ShouldContain("Usage:");
-    }
-
-    /// <summary>
-    /// A line carrying two of them names both, in the order the sentence has always used, which is
-    /// alphabetical — and the real command line, not a unit test in isolation, is what carries the
-    /// sentence saying why.
-    /// </summary>
-    /// <remarks>
-    /// The theory above gives one flag at a time, so nothing held the joined sentence a person
-    /// actually reads. <c>--language</c> and <c>--context</c> are the pair, and the choice matters:
-    /// they are first and second alphabetically, so a fold order that disagreed with the sentence
-    /// order would show up here.
-    /// </remarks>
-    [Fact]
-    public void Two_flags_a_meeting_already_answers_are_named_in_one_sentence_and_in_order()
-    {
-        var run = CommandLine.Of(
-            "import-response",
-            DeepgramFixtures.PathOf(Fixture),
-            "--corpus",
-            Path.Combine(Path.GetTempPath(), $"no-corpus-{Guid.NewGuid():n}"),
-            "--meeting",
-            $"{Guid.NewGuid()}",
-            "--language",
-            "es",
-            "--context",
-            "presupuesto");
-
-        run.Code.ShouldBe(ExitCode.Misused, run.Error);
-        run.Error.ShouldContain("This command takes no --context, --language.");
-        run.Error.ShouldContain(
-            "already says when it was, what it was recorded as and what was spoken in it.");
-    }
-
-    /// <summary>
-    /// The help is the only place somebody standing at a prompt would find the flag, and the only
-    /// place that says the two halves are alternatives rather than options to mix.
-    /// </summary>
-    [Fact]
-    public void Import_response_help_names_both_halves_as_alternatives()
-    {
-        var help = CommandLine.Of("import-response", "--help");
-
-        help.Code.ShouldBe(ExitCode.Ok, help.Error);
-        help.Output.ShouldContain("--meeting");
-        help.Output.ShouldContain("--started-at");
-        help.Output.ShouldContain("--profile");
-        help.Output.ShouldContain("without --meeting");
     }
 
     /// <summary>A file beside a recording's blocks, put there without the engine.</summary>

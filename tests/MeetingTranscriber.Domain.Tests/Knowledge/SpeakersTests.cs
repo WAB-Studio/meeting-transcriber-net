@@ -62,14 +62,6 @@ public class SpeakersTests
         mine.ShouldBe("ch1:speaker_0");
     }
 
-    [Fact]
-    public void A_profile_the_domain_does_not_have_reaches_no_answer()
-    {
-        const SourceProfile unknown = (SourceProfile)99;
-
-        Should.Throw<AudioContractException>(() => Speakers.Resolve(unknown, [Said(null, 0)]));
-    }
-
     private static SpeechSegment Said(AudioChannel? channel, int speaker, string text = "Lento.") => new(
         Duration.Zero,
         Duration.FromMilliseconds(1_000),

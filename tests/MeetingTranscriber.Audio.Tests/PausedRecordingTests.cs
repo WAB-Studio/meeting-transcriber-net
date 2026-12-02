@@ -1,12 +1,12 @@
 using System.Runtime.InteropServices;
 
-using MeetingTranscriber.Audio.Spool;
+using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Audio.Files;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 
 using NAudio.Wave;
-using MeetingTranscriber.Audio.Capture;
 
 namespace MeetingTranscriber.Audio.Tests;
 

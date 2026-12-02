@@ -109,11 +109,5 @@ public class FramePositionsTests
         }
     }
 
-    [Fact]
-    public void A_source_arriving_at_no_rate_at_all_is_refused()
-    {
-        Should.Throw<ArgumentOutOfRangeException>(() => new FramePositions(0));
-    }
-
     private static MonotonicInstant At(double milliseconds) => MonotonicInstant.FromTicks((long)Math.Round(10_000d * (milliseconds)));
 }

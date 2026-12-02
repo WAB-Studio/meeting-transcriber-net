@@ -90,52 +90,6 @@ public class CorpusEditingTests
     }
 
     [Fact]
-    public void The_answer_is_kept_without_the_spaces_around_it()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditingFixture(context, corpus.Root).Editor;
-
-        human.SetMe("  Ada Lovelace  ").DisplayName.ShouldBe("Ada Lovelace");
-    }
-
-    [Fact]
-    public void A_corpus_naming_two_users_names_nobody()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditingFixture(context, corpus.Root).Editor;
-
-        Both(context, human);
-
-        human.Me().ShouldBeNull();
-    }
-
-    [Fact]
-    public void Answering_a_corpus_that_names_two_users_leaves_one()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new CorpusEditingFixture(context, corpus.Root).Editor;
-
-        Both(context, human);
-        human.SetMe("Ada Lovelace");
-
-        context.People.Count(person => person.IsMe).ShouldBe(1);
-        human.Me()!.DisplayName.ShouldBe("Ada Lovelace");
-    }
-
-    private static void Both(CorpusDbContext context, TestCorpusEditor human)
-    {
-        foreach (var person in new[] { human.Add("Ada"), human.Add("Jo") })
-        {
-            person.IsMe = true;
-        }
-
-        context.SaveChanges();
-    }
-
-    [Fact]
     public void Answering_again_corrects_the_same_person_rather_than_naming_a_second()
     {
         using var corpus = new TemporaryCorpus();

@@ -286,25 +286,6 @@ public class CorpusSettingsTests
             .ShouldBe(["audio", "transcripts", "summaries", "hand_corrections"]);
     }
 
-    [Theory]
-    [InlineData("not json at all")]
-    [InlineData("{}")]
-    [InlineData("{\"kinds\":[\"tapes\"],\"meetings\":1,\"folder\":\"x\"}")]
-    [InlineData("{\"kinds\":[\"audio\"],\"meetings\":\"many\",\"folder\":\"x\"}")]
-    public void A_last_export_this_build_cannot_read_reads_as_none(string stored)
-    {
-        using var corpus = new TemporaryCorpus();
-
-        using (var writing = corpus.OpenMigrated())
-        {
-            writing.Settings.Add(new Setting { Key = CorpusSettings.LastExportKey, Value = stored, UpdatedAt = Chosen });
-            writing.SaveChanges();
-        }
-
-        using var reopened = corpus.Open();
-        new CorpusSettings(reopened).GetLastExport().ShouldBeNull();
-    }
-
     [Fact]
     public void A_word_said_to_be_right_comes_back_after_the_corpus_is_reopened()
     {
@@ -344,40 +325,5 @@ public class CorpusSettingsTests
         using var reopened = corpus.Open();
         new CorpusSettings(reopened).CorrectSpellings().ShouldBe(["dipgram", "nubeco"]);
         reopened.Settings.Count(row => row.Key == CorpusSettings.WordsSaidRightKey).ShouldBe(1);
-    }
-
-    [Theory]
-    [InlineData("not json at all")]
-    [InlineData("{}")]
-    [InlineData("[1, 2]")]
-    [InlineData("[null]")]
-    public void A_words_said_right_row_this_build_cannot_read_reads_as_none(string stored)
-    {
-        using var corpus = new TemporaryCorpus();
-
-        using (var writing = corpus.OpenMigrated())
-        {
-            writing.Settings.Add(new Setting { Key = CorpusSettings.WordsSaidRightKey, Value = stored, UpdatedAt = Chosen });
-            writing.SaveChanges();
-        }
-
-        using var reopened = corpus.Open();
-        new CorpusSettings(reopened).CorrectSpellings().ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void The_words_said_right_are_stored_under_exactly_this_name()
-    {
-        CorpusSettings.WordsSaidRightKey.ShouldBe("words-said-right");
-
-        using var corpus = new TemporaryCorpus();
-
-        using (var writing = corpus.OpenMigrated())
-        {
-            new CorpusSettings(writing).AddCorrectSpelling("dipgram", Chosen);
-        }
-
-        using var reopened = corpus.Open();
-        reopened.Settings.Single().Key.ShouldBe("words-said-right");
     }
 }

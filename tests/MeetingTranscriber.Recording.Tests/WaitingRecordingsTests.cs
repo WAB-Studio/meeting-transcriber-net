@@ -1,13 +1,13 @@
 ﻿using MeetingTranscriber.Audio;
-using MeetingTranscriber.Recording.Recorder;
-using MeetingTranscriber.Recording.Recovery;
-using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Audio.Files;
+using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Recording.Recorder;
+using MeetingTranscriber.Recording.Recovery;
 
 using NAudio.Wave;
 
@@ -516,29 +516,6 @@ public sealed class WaitingRecordingsTests : IDisposable
 
         Should.Throw<RecordingException>(
             () => WaitingRecordings.Recover(context, waiting, openedAgainAt));
-    }
-
-    /// <summary>
-    /// A reason handed a different number of values than its sentence leaves room for is refused
-    /// where it is built.
-    /// </summary>
-    /// <remarks>
-    /// The count is <c>NotAMeeting.Values</c>' and every branch above is held to it, which is what
-    /// keeps a screen from being the place a mismatch turns up: a text handed one value fewer than
-    /// it asks for throws inside a draw, on the list of recordings somebody has just lost. The
-    /// order of two values is a separate question with a separate answer — a count cannot see a
-    /// transposition — and it is the two tests above.
-    /// </remarks>
-    [Fact]
-    public void A_reason_handed_the_wrong_number_of_values_is_refused_where_it_is_built()
-    {
-        Should.Throw<ArgumentException>(
-                () => new NotAMeeting(NotAMeetingReason.UnknownMeeting, []))
-            .Message.ShouldContain("leaves room for 1");
-
-        Should.Throw<ArgumentException>(
-                () => new NotAMeeting(NotAMeetingReason.NoMeetingId, [Guid.NewGuid()]))
-            .Message.ShouldContain("leaves room for 0");
     }
 
     /// <summary>

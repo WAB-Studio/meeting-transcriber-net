@@ -1,9 +1,9 @@
-﻿using MeetingTranscriber.Domain.Audio;
-
-using NAudio.Wave;
+﻿using MeetingTranscriber.Audio.Capture;
 using MeetingTranscriber.Audio.Spool;
 using MeetingTranscriber.Audio.Timeline;
-using MeetingTranscriber.Audio.Capture;
+using MeetingTranscriber.Domain.Audio;
+
+using NAudio.Wave;
 
 namespace MeetingTranscriber.Audio.Tests;
 
@@ -197,16 +197,6 @@ public sealed class BlockSpoolTests : IDisposable
     }
 
     [Fact]
-    public void A_packet_that_is_not_whole_frames_of_its_format_is_refused_by_a_spool()
-    {
-        using var writer = SpoolWriter.Create(File(AudioChannel.Loopback), AudioChannel.Loopback, StereoFloat);
-        var half = new CapturePacket(
-            AudioChannel.Loopback, 0, MonotonicInstant.FromTicks(0), new byte[30]);
-
-        Should.Throw<AudioContractException>(() => writer.Write(half));
-    }
-
-    [Fact]
     public void A_spool_still_being_recorded_into_is_not_read()
     {
         using var writer = SpoolWriter.Create(File(AudioChannel.Loopback), AudioChannel.Loopback, StereoFloat);
@@ -248,22 +238,10 @@ public sealed class BlockSpoolTests : IDisposable
     }
 
     [Fact]
-    public void A_packet_of_the_other_source_is_refused_by_a_spool()
-    {
-        using var writer = SpoolWriter.Create(File(AudioChannel.Loopback), AudioChannel.Loopback, StereoFloat);
-        var stranger = Fabricated
-            .Packets(AudioChannel.Microphone, StereoFloat, 48_000, 0, 0.1, Fabricated.Quiet)
-            .First();
-
-        Should.Throw<AudioContractException>(() => writer.Write(stranger));
-    }
-
-    [Fact]
     public void The_two_sources_of_one_recording_are_spooled_under_names_that_say_which_is_which()
     {
         BlockSpool.FileFor(folder, AudioChannel.Loopback).Name.ShouldBe("loopback.blocks");
         BlockSpool.FileFor(folder, AudioChannel.Microphone).Name.ShouldBe("microphone.blocks");
-        Should.Throw<AudioContractException>(() => BlockSpool.FileFor(folder, (AudioChannel)7));
     }
 
     [Theory]

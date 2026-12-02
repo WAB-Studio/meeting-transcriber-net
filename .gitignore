@@ -23,6 +23,7 @@ mono_crash.*
 [Dd]ebug/
 [Dd]ebugPublic/
 [Rr]elease/
+!.claude/skills/release/
 [Rr]eleases/
 x64/
 x86/
@@ -506,3 +507,6 @@ $RECYCLE.BIN/
 # of that plan, the record the work returned, the verdict on its PR. It is scratch between stages
 # and never part of a diff — what survives a day is on the board, in git and on the PR.
 /private/
+
+# Claude Code agent worktrees
+.claude/worktrees/

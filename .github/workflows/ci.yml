@@ -2,8 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [develop]
   pull_request:
+    branches: [develop, main]
 
 jobs:
   build:
@@ -15,11 +16,8 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          global-json-file: global.json
 
-      # Restoring is most of what a cold runner spends before the first test, and none of it changes
-      # until a package or a project does. The key is every file that can change what restore
-      # fetches, so a bump is a miss and everything else is a hit.
       - uses: actions/cache@v4
         with:
           path: ~\.nuget\packages
@@ -27,24 +25,20 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Restore
-        run: dotnet restore
+        run: dotnet restore MeetingTranscriber.slnx
 
       - name: Format
-        run: dotnet format --verify-no-changes
+        run: dotnet format MeetingTranscriber.slnx --verify-no-changes --no-restore
 
       - name: Build
-        run: dotnet build --no-restore -warnaserror
+        run: dotnet build MeetingTranscriber.slnx --no-restore -warnaserror
 
-      # Defender scanning every file a test creates and deletes is what makes a suite that makes
-      # thousands of small databases slow on a runner. The folder to leave alone is the one the tests
-      # write under, which is `Path.GetTempPath()` (`$env:TEMP`) — `TemporaryCorpus` makes its
-      # folders there — and not `$env:RUNNER_TEMP`, which holds nothing a test writes.
+      # Defender scanning the thousands of small databases the tests create under %TEMP% is what
+      # makes the suite slow on a runner. Needs elevation, so a refusal only costs time.
       - name: Leave the tests' temporary folder out of Defender
         shell: pwsh
-        # Best effort: an exclusion needs an elevated session, and a runner that refuses it is a
-        # slower run and not a failed one.
         continue-on-error: true
         run: Add-MpPreference -ExclusionPath ([IO.Path]::GetTempPath())
 
       - name: Test
-        run: dotnet test --no-build
+        run: dotnet test MeetingTranscriber.slnx --no-build

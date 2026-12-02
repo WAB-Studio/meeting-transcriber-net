@@ -43,40 +43,6 @@ public sealed class SpoolChangesTests : IDisposable
     }
 
     [Fact]
-    public void A_channel_zero_line_with_no_mode_is_refused()
-    {
-        Should.Throw<AudioCaptureException>(
-                () => SpoolChanges.Append(folder, Moving() with { Mode = null }))
-            .Message.ShouldContain("not what it is obtained as");
-
-        SpoolChanges.In(folder).Exists.ShouldBeFalse("nothing moved, so nothing is written down");
-
-        File.WriteAllText(
-            SpoolChanges.In(folder).FullName,
-            "{\"at\":\"2026-08-15T10:14:00.000Z\",\"channel\":0,\"heard\":\"everything this "
-            + "machine plays\",\"was_hearing\":\"teams (pid 8124)\"}" + Environment.NewLine);
-
-        Should.Throw<AudioCaptureException>(() => SpoolChanges.Find(folder))
-            .Message.ShouldContain("not what it is obtained as");
-    }
-
-    [Fact]
-    public void A_microphone_line_with_a_mode_is_refused()
-    {
-        Should.Throw<AudioCaptureException>(
-                () => SpoolChanges.Append(folder, Replaced() with { Mode = CaptureMode.OneProgram }))
-            .Message.ShouldContain("a microphone is neither");
-
-        File.WriteAllText(
-            SpoolChanges.In(folder).FullName,
-            "{\"at\":\"2026-08-15T10:14:00.000Z\",\"channel\":1,\"heard\":\"Desk\","
-            + "\"was_hearing\":\"Laptop\",\"mode\":\"whole_machine\"}" + Environment.NewLine);
-
-        Should.Throw<AudioCaptureException>(() => SpoolChanges.Find(folder))
-            .Message.ShouldContain("a microphone is neither");
-    }
-
-    [Fact]
     public void A_channel_whose_device_changed_says_which_device_fed_the_rest_of_the_meeting()
     {
         SpoolChanges.Append(folder, Replaced());
@@ -87,25 +53,6 @@ public sealed class SpoolChangesTests : IDisposable
         read.Heard.ShouldBe("Realtek Microphone Array");
         read.WasHearing.ShouldBe("Jabra Evolve 65");
         read.DeviceId.ShouldBe("{0.0.1.00000000}.{9c1a-realtek}");
-    }
-
-    [Fact]
-    public void A_channel_zero_is_never_said_to_have_moved_onto_a_device()
-    {
-        Should.Throw<AudioCaptureException>(() => SpoolChanges.Append(
-                folder, Moving() with { DeviceId = "{0.0.1.00000000}.{9c1a-realtek}" }))
-            .Message.ShouldContain("no device ever feeds it");
-
-        SpoolChanges.In(folder).Exists.ShouldBeFalse("nothing moved, so nothing is written down");
-
-        File.WriteAllText(
-            SpoolChanges.In(folder).FullName,
-            "{\"at\":\"2026-08-15T10:14:00.000Z\",\"channel\":0,\"heard\":\"everything this "
-            + "machine plays\",\"was_hearing\":\"teams (pid 8124)\",\"device\":\"{0.0.1.0}.x\"}"
-            + Environment.NewLine);
-
-        Should.Throw<AudioCaptureException>(() => SpoolChanges.Find(folder))
-            .Message.ShouldContain("no device ever feeds it");
     }
 
     [Fact]

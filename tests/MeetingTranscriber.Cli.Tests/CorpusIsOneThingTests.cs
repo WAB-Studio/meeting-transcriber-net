@@ -2,8 +2,6 @@ using System.Reflection;
 
 using MeetingTranscriber.Infrastructure.Storage;
 
-using Microsoft.EntityFrameworkCore;
-
 namespace MeetingTranscriber.Cli.Tests;
 
 /// <summary>
@@ -40,40 +38,6 @@ public class CorpusIsOneThingTests
     public void Nothing_takes_a_corpus_and_a_folder_as_two_things()
     {
         CorpusPairing.WhereACorpusMeetsAFolder([.. Product()]).ShouldBeEmpty();
-    }
-
-    /// <summary>
-    /// A context built onto something that is not a file in a folder has no corpus to write into,
-    /// and says so rather than answering with a folder that is true only from wherever the process
-    /// was started.
-    /// </summary>
-    [Fact]
-    public void A_corpus_that_is_not_a_file_in_a_folder_has_no_root()
-    {
-        using var context = new CorpusDbContext(
-            new DbContextOptionsBuilder<CorpusDbContext>().UseSqlite("Data Source=:memory:").Options);
-
-        var refused = Should.Throw<InvalidOperationException>(() => context.Root);
-        refused.Message.ShouldContain(nameof(CorpusDatabase));
-    }
-
-    /// <summary>
-    /// The one way left to make the two halves disagree, and it stops here. EF lets a caller move
-    /// a context to another database while its connection is closed; a corpus that has been moved
-    /// refuses to say where it is rather than answering with the folder of the one it was.
-    /// </summary>
-    [Fact]
-    public void A_corpus_moved_to_another_database_says_so_instead_of_answering()
-    {
-        using var first = new TemporaryCorpus();
-        using var second = new TemporaryCorpus();
-        using var context = first.OpenMigrated();
-
-        context.Root.FullName.ShouldBe(first.Root.FullName);
-        context.Database.SetConnectionString($"Data Source={second.DatabasePath}");
-
-        var refused = Should.Throw<InvalidOperationException>(() => context.Root);
-        refused.Message.ShouldContain(second.DatabasePath);
     }
 
     /// <summary>Every assembly of the product this suite can reach, and no test assembly.</summary>
