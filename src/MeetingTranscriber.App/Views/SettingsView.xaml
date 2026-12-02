@@ -78,9 +78,12 @@
             </NavigationView.MenuItems>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" IsEnabled="{x:Bind ViewModel.Storage.IsIdle, Mode=OneWay}">
-                <!-- A Grid, not the StackPanel itself, under the ScrollViewer: it keeps the column centred whatever a section holds. -->
+                <!-- A capped column rather than a capped StackPanel: the section sits beside the index, as in Windows Settings, at the same width whatever it holds. -->
                 <Grid>
-                    <StackPanel MaxWidth="760" Padding="28,4,28,28" Spacing="18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="760" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Padding="28,4,28,28" Spacing="18">
                         <TextBlock x:Uid="Settings_GetStarted"
                             Style="{StaticResource SectionHeading}"
                             Visibility="{x:Bind ViewModel.IsFirstStep, Mode=OneWay}" />
