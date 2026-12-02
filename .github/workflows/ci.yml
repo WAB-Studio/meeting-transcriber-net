@@ -3,8 +3,15 @@ name: CI
 on:
   push:
     branches: [develop]
+    paths-ignore: ['**/*.md', '.claude/**']
   pull_request:
     branches: [develop, main]
+    paths-ignore: ['**/*.md', '.claude/**']
+
+# A new push to a pull request supersedes the run still going on its previous one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
