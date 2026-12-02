@@ -151,6 +151,9 @@ csharp_using_directive_placement = outside_namespace:silent
 
 #### C# Formatting Rules ####
 
+# Fails the CI build (-warnaserror) on any formatting the rules below would change.
+dotnet_diagnostic.IDE0055.severity = warning
+
 # New line preferences
 csharp_new_line_before_catch = true
 csharp_new_line_before_else = true

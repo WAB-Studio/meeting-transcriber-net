@@ -27,8 +27,10 @@ jobs:
       - name: Restore
         run: dotnet restore MeetingTranscriber.slnx
 
-      - name: Format
-        run: dotnet format MeetingTranscriber.slnx --verify-no-changes --no-restore
+      # Code style is enforced by the build (EnforceCodeStyleInBuild); this only covers what the
+      # compiler cannot see, such as a missing final newline, and needs no project loaded.
+      - name: Whitespace
+        run: dotnet format whitespace --folder --verify-no-changes
 
       - name: Build
         run: dotnet build MeetingTranscriber.slnx --no-restore -warnaserror
