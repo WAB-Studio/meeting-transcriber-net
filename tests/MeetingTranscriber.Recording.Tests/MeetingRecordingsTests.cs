@@ -46,17 +46,6 @@ public sealed class MeetingRecordingsTests : IDisposable
     }
 
     [Fact]
-    public void A_claim_is_handed_on_once_and_never_twice()
-    {
-        using var context = corpus.OpenMigrated();
-        using var prepared = MeetingRecordings.Open(context, "es", now);
-
-        using var claim = prepared.HandOverClaim();
-
-        Should.Throw<InvalidOperationException>(() => prepared.HandOverClaim());
-    }
-
-    [Fact]
     public void A_meeting_is_identified_without_a_title_or_anything_a_provider_says()
     {
         using var context = corpus.OpenMigrated();

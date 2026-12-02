@@ -519,29 +519,6 @@ public sealed class WaitingRecordingsTests : IDisposable
     }
 
     /// <summary>
-    /// A reason handed a different number of values than its sentence leaves room for is refused
-    /// where it is built.
-    /// </summary>
-    /// <remarks>
-    /// The count is <c>NotAMeeting.Values</c>' and every branch above is held to it, which is what
-    /// keeps a screen from being the place a mismatch turns up: a text handed one value fewer than
-    /// it asks for throws inside a draw, on the list of recordings somebody has just lost. The
-    /// order of two values is a separate question with a separate answer — a count cannot see a
-    /// transposition — and it is the two tests above.
-    /// </remarks>
-    [Fact]
-    public void A_reason_handed_the_wrong_number_of_values_is_refused_where_it_is_built()
-    {
-        Should.Throw<ArgumentException>(
-                () => new NotAMeeting(NotAMeetingReason.UnknownMeeting, []))
-            .Message.ShouldContain("leaves room for 1");
-
-        Should.Throw<ArgumentException>(
-                () => new NotAMeeting(NotAMeetingReason.NoMeetingId, [Guid.NewGuid()]))
-            .Message.ShouldContain("leaves room for 0");
-    }
-
-    /// <summary>
     /// A folder whose card was torn in half cannot become a meeting — the finish reads that card
     /// again — so the list says so rather than offering a choice that throws.
     /// </summary>

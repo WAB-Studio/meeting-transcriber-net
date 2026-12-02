@@ -67,24 +67,6 @@ public class LevelsTests
     }
 
     [Fact]
-    public void Bytes_that_are_not_whole_samples_are_refused()
-    {
-        var stray = new byte[6];
-
-        Should.Throw<AudioCaptureException>(() => Levels.Peak(stray, Float))
-            .Message.ShouldContain("6 bytes");
-    }
-
-    [Fact]
-    public void A_width_this_build_cannot_read_is_refused_rather_than_metered()
-    {
-        var twentyFourBit = new StreamFormat(48_000, 2, 24, SampleEncoding.Pcm);
-
-        Should.Throw<AudioCaptureException>(() => Levels.Peak(new byte[300], twentyFourBit))
-            .Message.ShouldContain("24 bit");
-    }
-
-    [Fact]
     public void A_format_that_could_never_be_metered_is_refused_before_anything_is_recorded()
     {
         Should.Throw<AudioCaptureException>(

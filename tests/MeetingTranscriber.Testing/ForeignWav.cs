@@ -32,9 +32,6 @@ public static class ForeignWav
         FileInfo file, int rate, int channels, int declared, int present) =>
         Write(file, rate, channels, BitsPerSample, declared, Quiet(present));
 
-    public static FileInfo AtNoRate(FileInfo file, int channels, int bytes) =>
-        Write(file, 0, channels, BitsPerSample, bytes, Quiet(bytes));
-
     public static FileInfo Wide(FileInfo file, int rate, int channels, int frames)
     {
         const int wide = 24;

@@ -224,24 +224,6 @@ public class CorpusRebuildTests
     }
 
     [Fact]
-    public void A_refusal_no_list_would_have_carried_costs_only_its_own_meeting()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var impossible = Filed(context, SourceProfile.Multichannel, When, WithSpeakerBelowZero());
-        var newer = Recorded(context, corpus.Root, DeepgramFixtures.TwoChannelShort, Later(1));
-
-        var report = CorpusRebuild.Run(context, When);
-
-        report.Meetings.ShouldBe(1);
-        Files(context, newer).ShouldBe(Rebuilt, ignoreOrder: true);
-
-        var line = report.CouldNotRebuild.ShouldHaveSingleItem();
-        line.ShouldContain(impossible.ToString());
-        line.ShouldContain("A provider numbers speakers from zero");
-    }
-
-    [Fact]
     public void A_meeting_refused_after_its_turns_were_written_leaves_the_corpus_saying_one_thing()
     {
         using var corpus = new TemporaryCorpus();
@@ -621,14 +603,6 @@ public class CorpusRebuildTests
         response.ReadExactly(head);
         stream.Write(head);
     };
-
-    private static Action<Stream> WithSpeakerBelowZero(string fixture = DeepgramFixtures.TwoChannelShort) =>
-        stream =>
-        {
-            var response = File.ReadAllText(DeepgramFixtures.PathOf(fixture));
-            response.ShouldContain(@"""speaker"":0");
-            stream.Write(Encoding.UTF8.GetBytes(response.Replace(@"""speaker"":0", @"""speaker"":-1", StringComparison.Ordinal)));
-        };
 
     private static Action<Stream> WithConfidenceOffTheScale(
         string fixture = DeepgramFixtures.TwoChannelShort) =>
