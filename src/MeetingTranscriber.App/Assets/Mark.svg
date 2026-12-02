@@ -1,12 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
-  <!-- The application's mark: the two arcs MainWindow.xaml draws in its app bar, and the one
-       drawing every logo, taskbar icon and the program's .ico are rendered from. Redrawing the mark
-       is editing this file and running tools/MeetingTranscriber.Icons; ApplicationIconTests fails
-       while the app bar and this file disagree.
-
-       The colours are the light theme's, so the file reads right when opened on its own. The
-       renderer recolours #ink and #olive per variant from Styles/Theme.xaml's InkBrush and OliveBrush, so
-       a stroke colour here is never what decides an asset. -->
-  <path id="ink" d="M8 7a7 7 0 0 0 0 10" fill="none" stroke="#1C1B19" stroke-width="2.2" stroke-linecap="round" />
-  <path id="olive" d="M14.5 5a9.5 9.5 0 0 1 0 14" fill="none" stroke="#4F7561" stroke-width="2.2" stroke-linecap="round" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- The single source of every icon: the title bar shows this file, and tools/MeetingTranscriber.Icons
+       renders every logo, taskbar icon and the program's .ico from it. -->
+  <defs>
+    <clipPath id="tile">
+      <rect x="2" y="2" width="44" height="44" rx="11" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="2" y="2" width="44" height="44" rx="11" fill="#4E9670" />
+    <path d="M11 48V11a6 6 0 0 1 6-6h14a6 6 0 0 1 6 6v37z" fill="#2A2826" />
+    <rect x="16" y="9.5" width="16" height="1.6" rx="0.8" fill="#F1E9D8" />
+    <rect x="16" y="12.8" width="16" height="1.6" rx="0.8" fill="#F1E9D8" />
+    <rect x="15" y="17" width="18" height="10" rx="1.5" fill="#F1E9D8" />
+    <circle cx="24" cy="35.5" r="4" fill="#E0612B" />
+  </g>
 </svg>
