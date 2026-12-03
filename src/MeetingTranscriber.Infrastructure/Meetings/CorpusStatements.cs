@@ -63,7 +63,7 @@ public static class CorpusStatements
         // The label id comes from an agent over MCP, so one this corpus lacks is a refusal, not empty.
         if (!context.Labels.Any(row => row.Id == label))
         {
-            throw new LabelException($"This corpus holds no label {label}.");
+            throw new LabelException(LabelRefusal.NoSuchLabel, $"This corpus holds no label {label}.");
         }
 
         return RawSql.Rows(context, UnderSql(), ReadUnder, command =>

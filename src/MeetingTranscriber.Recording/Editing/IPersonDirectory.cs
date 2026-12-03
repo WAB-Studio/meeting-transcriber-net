@@ -1,8 +1,9 @@
 using MeetingTranscriber.Domain.Meetings.People;
+using MeetingTranscriber.Infrastructure.Meetings;
 
 namespace MeetingTranscriber.Recording.Editing;
 
-public sealed record ListedPerson(Person Person, int Meetings);
+public sealed record ListedPerson(Person Person, int Meetings, IReadOnlyList<LabelPath> Learned, IReadOnlyList<LabelPath> Manual);
 
 public interface IPersonDirectory
 {

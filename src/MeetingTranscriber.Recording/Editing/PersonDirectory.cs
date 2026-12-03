@@ -17,12 +17,22 @@ public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
     public IReadOnlyList<ListedPerson> All(DirectoryInfo root)
     {
         using var context = CorpusDatabase.OpenReadOnly(root);
+        var tree = LabelTree.Read(context);
+        var manual = PeopleLabels.Manual(context);
+        var learned = PeopleLabels.Learned(context);
 
         return context.People
-            .Select(person => new ListedPerson(
-                person,
-                context.SpeakerAssignments.Where(row => row.PersonId == person.Id).Select(row => row.MeetingId).Distinct().Count()))
+            .Select(person => new
+            {
+                Person = person,
+                Meetings = context.SpeakerAssignments.Where(row => row.PersonId == person.Id).Select(row => row.MeetingId).Distinct().Count(),
+            })
             .AsEnumerable()
+            .Select(listed => new ListedPerson(
+                listed.Person,
+                listed.Meetings,
+                tree.Paths(tree.Deepest(learned[listed.Person.Id]).Except(manual[listed.Person.Id])),
+                tree.Paths(manual[listed.Person.Id])))
             .OrderByDescending(listed => listed.Person.IsMe)
             .ThenBy(listed => listed.Person.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();

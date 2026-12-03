@@ -16,7 +16,7 @@ public class ScreenFailuresTests
     [Fact]
     public void A_label_refusal_is_something_to_say()
     {
-        ScreenFailures.Reportable(new LabelException("This corpus holds no such label.")).ShouldBeTrue();
+        ScreenFailures.Reportable(new LabelException(LabelRefusal.NoSuchLabel, "This corpus holds no such label.")).ShouldBeTrue();
     }
 
     /// <summary>

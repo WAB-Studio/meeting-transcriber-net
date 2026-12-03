@@ -1,3 +1,13 @@
 namespace MeetingTranscriber.Domain.Meetings.Labels;
 
-public sealed class LabelException(string message) : InvalidOperationException(message);
+public enum LabelRefusal
+{
+    NoSuchLabel,
+    NameTaken,
+    TooDeep,
+}
+
+public sealed class LabelException(LabelRefusal refusal, string message) : InvalidOperationException(message)
+{
+    public LabelRefusal Refusal { get; } = refusal;
+}

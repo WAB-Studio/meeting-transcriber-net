@@ -31,10 +31,19 @@ public sealed class MeetingSpeakerRepository(CorpusDbContext context, TimeProvid
             .Select(person => new { person.Key, Meetings = person.Select(row => row.MeetingId).Distinct().Count() })
             .ToDictionary(person => person.Key, person => person.Meetings);
 
+        // Who carries this meeting's labels, or labels inside them, is offered first.
+        var tree = LabelTree.Read(context);
+        var here = context.MeetingLabels.Where(link => link.MeetingId == meetingId).Select(link => link.LabelId).ToArray()
+            .SelectMany(tree.Under)
+            .ToHashSet();
+        var manual = PeopleLabels.Manual(context);
+        var learned = PeopleLabels.Learned(context);
+
         var everybody = context.People
             .AsNoTracking()
             .ToArray()
-            .OrderByDescending(person => timesHeard.GetValueOrDefault(person.Id))
+            .OrderByDescending(person => manual[person.Id].Concat(learned[person.Id]).Any(here.Contains))
+            .ThenByDescending(person => timesHeard.GetValueOrDefault(person.Id))
             .ThenBy(person => person.DisplayName, StringComparer.Ordinal)
             .ThenBy(person => person.Id)
             .ToArray();
