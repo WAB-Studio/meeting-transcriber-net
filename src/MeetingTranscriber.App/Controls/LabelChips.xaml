@@ -7,25 +7,14 @@
     xmlns:vm="using:MeetingTranscriber.App.ViewModels">
 
     <UserControl.Resources>
-        <ItemsPanelTemplate x:Key="ChipRow">
-            <controls:WrappingRow HorizontalGap="6" VerticalGap="6" />
-        </ItemsPanelTemplate>
-
-        <!-- A type is filled and borderless beside the outlined projects: the same weight, told apart at a glance. -->
-        <Style x:Key="TypeChip" TargetType="Button" BasedOn="{StaticResource PillButton}">
-            <Setter Property="Background" Value="{ThemeResource LineBrush}" />
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-    </UserControl.Resources>
-
-    <!-- The projects, then the types, and last the chip that adds either: labelling is done where the labels show. -->
-    <controls:WrappingRow HorizontalGap="6" VerticalGap="6">
-        <ItemsControl ItemsSource="{x:Bind Picker.Chips, Mode=OneWay}" ItemsPanel="{StaticResource ChipRow}">
-            <ItemsControl.ItemTemplate>
+        <controls:ChipTemplates x:Key="Chips">
+            <controls:ChipTemplates.Label>
+                <!-- The × sits inside the chip, over the padding kept free for it at the right. -->
                 <DataTemplate x:DataType="vm:LabelChip">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Grid>
                         <Button
                             Style="{StaticResource PillButton}"
+                            Padding="12,0,34,0"
                             Command="{x:Bind Open}"
                             AutomationProperties.AutomationId="{x:Bind OpenId}"
                             AutomationProperties.Name="{x:Bind Path}">
@@ -33,55 +22,39 @@
                         </Button>
                         <Button
                             Style="{StaticResource IconButton}"
+                            Width="28"
+                            MinWidth="28"
+                            Margin="0,0,4,0"
+                            HorizontalAlignment="Right"
                             BorderThickness="0"
                             Command="{x:Bind Remove}"
-                            Visibility="{x:Bind IsRemovable}"
                             AutomationProperties.Name="{x:Bind RemoveName}"
                             ToolTipService.ToolTip="{x:Bind RemoveName}">
                             <FontIcon Glyph="&#xE711;" FontSize="{StaticResource DataSize}" />
                         </Button>
-                    </StackPanel>
+                    </Grid>
                 </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
-        <ItemsControl ItemsSource="{x:Bind Picker.TypeChips, Mode=OneWay}" ItemsPanel="{StaticResource ChipRow}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:LabelChip">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <Button
-                            Style="{StaticResource TypeChip}"
-                            Command="{x:Bind Open}"
-                            AutomationProperties.AutomationId="{x:Bind OpenId}"
-                            AutomationProperties.Name="{x:Bind Path}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE8EC;" FontSize="{StaticResource DataSize}" Foreground="{ThemeResource SecondaryTextBrush}" />
-                                <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Path}" />
-                            </StackPanel>
-                        </Button>
-                        <Button
-                            Style="{StaticResource IconButton}"
-                            BorderThickness="0"
-                            Command="{x:Bind Remove}"
-                            Visibility="{x:Bind IsRemovable}"
-                            AutomationProperties.Name="{x:Bind RemoveName}"
-                            ToolTipService.ToolTip="{x:Bind RemoveName}">
-                            <FontIcon Glyph="&#xE711;" FontSize="{StaticResource DataSize}" />
-                        </Button>
-                    </StackPanel>
+            </controls:ChipTemplates.Label>
+            <controls:ChipTemplates.Add>
+                <DataTemplate x:DataType="vm:AddChip">
+                    <Button x:Uid="Labels_AddLabelButton"
+                        Style="{StaticResource PillButton}"
+                        Padding="11,0,11,0"
+                        Command="{x:Bind Add}"
+                        AutomationProperties.AutomationId="{x:Bind Id}">
+                        <FontIcon Glyph="&#xE710;" FontSize="{StaticResource DataSize}" />
+                    </Button>
                 </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+            </controls:ChipTemplates.Add>
+        </controls:ChipTemplates>
+    </UserControl.Resources>
 
-        <Button x:Uid="Labels_AddLabelButton"
-            Style="{StaticResource PillButton}"
-            BorderBrush="{ThemeResource OliveBrush}"
-            Command="{x:Bind Picker.AddCommand, Mode=OneWay}"
-            AutomationProperties.AutomationId="{x:Bind Picker.AddId, Mode=OneWay}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <FontIcon Glyph="&#xE710;" FontSize="{StaticResource DataSize}" Foreground="{ThemeResource OliveBrush}" />
-                <TextBlock x:Uid="Labels_AddLabel" Style="{StaticResource BodyText}" Foreground="{ThemeResource OliveBrush}" />
-            </StackPanel>
-        </Button>
-    </controls:WrappingRow>
+    <!-- Labelling is done where the labels show: the chip after them opens the picker. -->
+    <ItemsControl ItemsSource="{x:Bind Picker.Chips, Mode=OneWay}" ItemTemplateSelector="{StaticResource Chips}">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <controls:WrappingRow HorizontalGap="6" VerticalGap="6" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+    </ItemsControl>
 </UserControl>

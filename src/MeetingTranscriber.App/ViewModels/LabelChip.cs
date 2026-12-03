@@ -7,7 +7,5 @@ public sealed record LabelChip(Guid Label, string Path, IRelayCommand Open, IRel
 {
     public string OpenId => $"label-chip-{Label}";
 
-    public bool IsRemovable => Remove is not null;
-
     public string RemoveName => "Labels_TakeOff".GetLocalized(Path);
 }

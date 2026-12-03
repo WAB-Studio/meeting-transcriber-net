@@ -1236,7 +1236,7 @@
   <data name="Label_Meetings.Text" xml:space="preserve">
     <value>Meetings</value>
   </data>
-  <data name="Labels_AddLabel.Text" xml:space="preserve">
+  <data name="Labels_AddLabelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Add label</value>
   </data>
   <data name="Labels_AddLabelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
@@ -1319,8 +1319,5 @@
   </data>
   <data name="Types_WillMerge" xml:space="preserve">
     <value>{0} of {1} will move to {2}.</value>
-  </data>
-  <data name="Label_AType.Text" xml:space="preserve">
-    <value>Type</value>
   </data>
 </root>

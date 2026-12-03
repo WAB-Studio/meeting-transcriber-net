@@ -857,7 +857,7 @@
                                                 <TextBlock
                                                     Style="{StaticResource BodyText}"
                                                     VerticalAlignment="Center"
-                                                    Text="{x:Bind Name}"
+                                                    Text="{x:Bind Tag}"
                                                     Visibility="{x:Bind IsShown, Mode=OneWay}" />
 
                                                 <TextBox x:Name="TypeNaming" x:Uid="Types_NameOfAType"

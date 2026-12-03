@@ -19,7 +19,9 @@ public sealed partial class MeetingTypeRow(MeetingTypesViewModel screen, Guid? i
 
     public int Count { get; } = meetings;
 
-    public string Meetings => Count == 0 ? string.Empty : MeetingTypesViewModel.MeetingsText(Count);
+    public string Tag => DisplayFormatter.Tagged(Name);
+
+    public string Meetings => MeetingTypesViewModel.MeetingsText(Count);
 
     public bool IsSaved => Id is not null;
 

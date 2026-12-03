@@ -27,7 +27,8 @@
                 </DataTemplate>
     </ContentDialog.Resources>
 
-    <Grid Width="440" RowSpacing="12">
+    <!-- Sized by what it holds; the list scrolls only once the window cannot fit it. -->
+    <Grid Width="440">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -41,7 +42,7 @@
             KeyDown="OnTypedKeyDown" />
 
         <!-- One search over both sections: browsing shows everything, searching what matches in each. -->
-        <ScrollViewer Grid.Row="1" MaxHeight="440">
+        <ScrollViewer Grid.Row="1" Margin="0,12,0,0">
             <StackPanel Spacing="18" Padding="0,0,12,0">
                 <StackPanel Spacing="6">
                     <TextBlock x:Uid="Labels_Projects" Style="{StaticResource DataText}" />
@@ -96,22 +97,29 @@
                 <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.IsForAMeeting, Mode=OneWay}">
                     <TextBlock x:Uid="Labels_Types" Style="{StaticResource DataText}" />
 
-                    <!-- A flat list, so a grid of ticks: every type is one click away without scrolling. -->
-                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.Types}" Visibility="{x:Bind ViewModel.IsBrowsingTypes, Mode=OneWay}">
-                        <ItemsRepeater.Layout>
-                            <UniformGridLayout MinItemWidth="136" MinColumnSpacing="8" ItemsStretch="Fill" />
-                        </ItemsRepeater.Layout>
-                        <ItemsRepeater.ItemTemplate>
+                    <!-- The same rows as the projects, with the counts in the same column. -->
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Types}" Visibility="{x:Bind ViewModel.IsBrowsingTypes, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:TypeNode">
-                                <CheckBox
-                                    MinWidth="0"
-                                    Content="{x:Bind Name}"
-                                    AutomationProperties.AutomationId="{x:Bind ChooseId}"
-                                    IsChecked="{x:Bind IsChosen, Mode=OneWay}"
-                                    Command="{x:Bind ToggleCommand}" />
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="96" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox
+                                        Content="{x:Bind Name}"
+                                        AutomationProperties.AutomationId="{x:Bind ChooseId}"
+                                        IsChecked="{x:Bind IsChosen, Mode=OneWay}"
+                                        Command="{x:Bind ToggleCommand}" />
+                                    <TextBlock Grid.Column="1"
+                                        Style="{StaticResource DataText}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Text="{x:Bind Meetings, Mode=OneWay}" />
+                                </Grid>
                             </DataTemplate>
-                        </ItemsRepeater.ItemTemplate>
-                    </ItemsRepeater>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
                     <TextBlock x:Uid="Labels_NoTypesYet"
                         Style="{StaticResource BodyText}"
@@ -129,6 +137,7 @@
         </ScrollViewer>
 
         <TextBlock Grid.Row="2"
+            Margin="0,12,0,0"
             Style="{StaticResource BodyText}"
             Foreground="{ThemeResource PeakBrush}"
             TextWrapping="Wrap"

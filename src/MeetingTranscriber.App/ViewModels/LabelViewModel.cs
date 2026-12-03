@@ -33,8 +33,6 @@ public sealed partial class LabelViewModel(AppSession session, ILabelService lab
     [ObservableProperty]
     public partial string? Count { get; private set; }
 
-    [ObservableProperty]
-    public partial bool IsAType { get; private set; }
 
     [ObservableProperty]
     public partial string Unreadable { get; private set; } = string.Empty;
@@ -73,12 +71,11 @@ public sealed partial class LabelViewModel(AppSession session, ILabelService lab
             return;
         }
 
-        IsAType = page.IsAType;
         var steps = page.Path;
         for (var index = 0; index < steps.Count; index++)
         {
             var step = steps[index].Id;
-            Path.Add(new LabelStep(steps[index].Name, index == steps.Count - 1, new RelayCommand(() =>
+            Path.Add(new LabelStep(page.IsAType ? DisplayFormatter.Tagged(steps[index].Name) : steps[index].Name, index == steps.Count - 1, new RelayCommand(() =>
             {
                 _label = step;
                 Refresh();
@@ -92,7 +89,7 @@ public sealed partial class LabelViewModel(AppSession session, ILabelService lab
                 string.IsNullOrWhiteSpace(meeting.Title) ? "Common_AMeetingNobodyHasNamed".GetLocalized() : meeting.Title,
                 !string.IsNullOrWhiteSpace(meeting.Title),
                 DisplayFormatter.When(meeting),
-                string.Join("   ", under.Select(path => DisplayFormatter.Inside([.. path.Names])).Concat(types)),
+                string.Join("   ", under.Select(path => DisplayFormatter.Inside([.. path.Names])).Concat(types.Select(DisplayFormatter.Tagged))),
                 new RelayCommand(() => navigation.NavigateTo<MeetingDetailViewModel>(id))));
         }
 

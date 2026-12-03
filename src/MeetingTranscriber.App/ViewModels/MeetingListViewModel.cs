@@ -315,7 +315,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
                     .Select(use => (use.Path.Deepest.Id, DisplayFormatter.Inside([.. use.Path.Names]), use.Meetings))
                     .Concat(types
                         .Where(use => use.Matches(typed))
-                        .Select(use => (use.Id, use.Name, use.Meetings)))
+                        .Select(use => (use.Id, DisplayFormatter.Tagged(use.Name), use.Meetings)))
                     .OrderByDescending(use => use.Item3)];
                 Render();
             }

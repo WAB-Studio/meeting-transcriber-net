@@ -36,7 +36,6 @@
             </ItemsControl>
 
             <StackPanel Orientation="Horizontal" Spacing="10">
-                <TextBlock x:Uid="Label_AType" Style="{StaticResource DataText}" Visibility="{x:Bind ViewModel.IsAType, Mode=OneWay}" />
                 <TextBlock x:Uid="Label_Meetings" Style="{StaticResource DataText}" />
                 <TextBlock Style="{StaticResource DataText}" Text="{x:Bind ViewModel.Count, Mode=OneWay}" />
             </StackPanel>

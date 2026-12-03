@@ -42,7 +42,10 @@ public sealed partial class TypeNode(Guid id, string name, Action<TypeNode> togg
 {
     public Guid Id { get; } = id;
 
-    public string Name { get; } = name;
+    public string Name { get; } = DisplayFormatter.Tagged(name);
+
+    [ObservableProperty]
+    public partial string? Meetings { get; set; }
 
     public string ChooseId => $"type-{Id}";
 
@@ -54,6 +57,9 @@ public sealed partial class TypeNode(Guid id, string name, Action<TypeNode> togg
 }
 
 public sealed record LabelOption(string Id, string Says, string? Uses, IRelayCommand Choose);
+
+// The chip after the labels that opens the picker.
+public sealed record AddChip(string Id, IRelayCommand Add);
 
 // What a meeting or a person is labelled with, as chips, and the picker behind the chip that adds one:
 // the project tree with each project one tick away, for a meeting the types beside it, and one box that
@@ -79,9 +85,8 @@ public sealed partial class LabelPickerViewModel(
     private IReadOnlyList<Guid> _typed = [];
     private bool _wrote;
 
-    public ObservableCollection<LabelChip> Chips { get; } = [];
-
-    public ObservableCollection<LabelChip> TypeChips { get; } = [];
+    // The projects, then the types, then the chip that adds either.
+    public ObservableCollection<object> Chips { get; } = [];
 
     public ObservableCollection<TypeNode> Types { get; } = [];
 
@@ -91,9 +96,6 @@ public sealed partial class LabelPickerViewModel(
     public ObservableCollection<LabelNode> Rows { get; } = [];
 
     public ObservableCollection<LabelOption> Options { get; } = [];
-
-    [ObservableProperty]
-    public partial string AddId { get; private set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSearching), nameof(IsBrowsing), nameof(IsBrowsingTypes), nameof(HasNoTree), nameof(HasNoTypes))]
@@ -129,10 +131,8 @@ public sealed partial class LabelPickerViewModel(
         _learned = learned;
         _chosen = [.. chosen.Select(path => path.Deepest.Id)];
         _typed = [.. types.Select(type => type.Id)];
-        AddId = $"label-add-{holder.Id}";
         OnPropertyChanged(nameof(IsForAMeeting));
-        ShowChips(chosen);
-        ShowTypeChips([.. types.Select(type => (type.Id, type.Name))]);
+        ShowChips(chosen, [.. types.Select(type => (type.Id, type.Name))]);
     }
 
     [RelayCommand]
@@ -205,9 +205,10 @@ public sealed partial class LabelPickerViewModel(
             }
         }
 
-        foreach (var node in Types)
+        foreach (var (node, use) in Types.Zip(_types))
         {
             node.IsChosen = _typed.Contains(node.Id);
+            node.Meetings = use.Meetings == 0 ? null : Meetings(use.Meetings);
         }
 
         OnPropertyChanged(nameof(IsBrowsing));
@@ -215,8 +216,9 @@ public sealed partial class LabelPickerViewModel(
         OnPropertyChanged(nameof(HasNoTree));
         OnPropertyChanged(nameof(HasNoTypes));
         Tick();
-        ShowChips([.. _all.Select(use => use.Path).Where(path => _chosen.Contains(path.Deepest.Id))]);
-        ShowTypeChips([.. _types.Where(use => _typed.Contains(use.Id)).Select(use => (use.Id, use.Name))]);
+        ShowChips(
+            [.. _all.Select(use => use.Path).Where(path => _chosen.Contains(path.Deepest.Id))],
+            [.. _types.Where(use => _typed.Contains(use.Id)).Select(use => (use.Id, use.Name))]);
         Offer();
     }
 
@@ -232,7 +234,7 @@ public sealed partial class LabelPickerViewModel(
         }
     }
 
-    private void ShowChips(IReadOnlyList<LabelPath> chosen)
+    private void ShowChips(IReadOnlyList<LabelPath> chosen, IReadOnlyList<(Guid Id, string Name)> types)
     {
         Chips.Clear();
 
@@ -245,20 +247,17 @@ public sealed partial class LabelPickerViewModel(
                 Close();
             })));
         }
-    }
 
-    private void ShowTypeChips(IReadOnlyList<(Guid Id, string Name)> chosen)
-    {
-        TypeChips.Clear();
-
-        foreach (var (type, name) in chosen)
+        foreach (var (type, name) in types)
         {
-            TypeChips.Add(new LabelChip(type, name, Opening(type), new RelayCommand(() =>
+            Chips.Add(new LabelChip(type, DisplayFormatter.Tagged(name), Opening(type), new RelayCommand(() =>
             {
                 WriteTypes([.. _typed.Where(other => other != type)]);
                 Close();
             })));
         }
+
+        Chips.Add(new AddChip($"label-add-{_holder.Id}", AddCommand));
     }
 
     private RelayCommand Opening(Guid label) => new(() => navigation.NavigateTo<LabelViewModel>(label));
@@ -415,7 +414,7 @@ public sealed partial class LabelPickerViewModel(
         {
             TypeOptions.Add(new LabelOption(
                 $"type-pick-{use.Id}",
-                use.Name,
+                DisplayFormatter.Tagged(use.Name),
                 use.Meetings == 0 ? null : Meetings(use.Meetings),
                 new RelayCommand(() => ChooseType(use.Id))));
         }
