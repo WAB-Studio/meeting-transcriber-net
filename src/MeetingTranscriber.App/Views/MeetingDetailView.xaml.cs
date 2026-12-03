@@ -38,7 +38,7 @@ public sealed partial class MeetingDetailView : Page
 
     protected override void OnNavigatedFrom(NavigationEventArgs e) => CorrectionPill.Dismiss();
 
-    private void OnTranscriptScrolled(ScrollView sender, object args) => CorrectionPill.Dismiss();
+    private void OnTranscriptScrolled(object sender, ScrollViewerViewChangedEventArgs e) => CorrectionPill.Dismiss();
 
     private void OnRename(object sender, RoutedEventArgs e)
     {
