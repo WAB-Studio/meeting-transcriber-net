@@ -11,7 +11,7 @@ public sealed partial class RecorderView : UserControl
         ViewModel = App.GetService<RecorderViewModel>();
         InitializeComponent();
 
-        foreach (var notice in new[] { OthersStopped, OthersMoved, MineStopped, MineMoved, OthersSentNothing })
+        foreach (var notice in new[] { OthersStopped, MineStopped, OthersSentNothing })
         {
             notice.RegisterPropertyChangedCallback(TextBlock.TextProperty, (line, _) =>
                 FrameworkElementAutomationPeer.FromElement((UIElement)line)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged));

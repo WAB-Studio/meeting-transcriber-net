@@ -823,7 +823,7 @@
     <value>{0} se cerró y desde entonces no llega nada de los demás.</value>
   </data>
   <data name="Recorder_TheChannelMovedToAnotherDevice" xml:space="preserve">
-    <value>Ahora graba «{1}» en lugar de «{0}»; lo del medio queda como hueco.</value>
+    <value>Ahora graba «{1}» en lugar de «{0}».</value>
   </data>
   <data name="Recorder_TheDevicesAreOpening" xml:space="preserve">
     <value>Abriendo</value>

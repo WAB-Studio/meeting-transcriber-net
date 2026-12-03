@@ -193,11 +193,6 @@
                 Text="{x:Bind ViewModel.OthersStopped, Mode=OneWay}"
                 Visibility="{x:Bind helpers:Ui.Shown(ViewModel.OthersStopped), Mode=OneWay}" />
             <TextBlock
-                x:Name="OthersMoved"
-                Style="{StaticResource Notice}"
-                Text="{x:Bind ViewModel.OthersMoved, Mode=OneWay}"
-                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.OthersMoved), Mode=OneWay}" />
-            <TextBlock
                 x:Name="MineStopped"
                 Style="{StaticResource Notice}"
                 Text="{x:Bind ViewModel.MineStopped, Mode=OneWay}"
@@ -208,11 +203,6 @@
                 Style="{StaticResource NormalButtonOnPaper}"
                 Visibility="{x:Bind ViewModel.ShowsTryAgain, Mode=OneWay}"
                 Command="{x:Bind ViewModel.TryTheMicrophoneAgainCommand}" />
-            <TextBlock
-                x:Name="MineMoved"
-                Style="{StaticResource Notice}"
-                Text="{x:Bind ViewModel.MineMoved, Mode=OneWay}"
-                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.MineMoved), Mode=OneWay}" />
             <TextBlock
                 x:Name="OthersSentNothing"
                 Style="{StaticResource BodyText}"
