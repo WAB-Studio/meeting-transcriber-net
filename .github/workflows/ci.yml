@@ -1,9 +1,6 @@
 name: CI
 
 on:
-  push:
-    branches: [develop]
-    paths-ignore: ['**/*.md', '.claude/**']
   pull_request:
     branches: [develop, main]
     paths-ignore: ['**/*.md', '.claude/**']

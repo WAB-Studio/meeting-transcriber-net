@@ -40,8 +40,6 @@ public sealed partial class LeftItem(string says, string at, IReadOnlyList<Spoke
 public sealed record TranscriptLine(
     string Who, string At, string Text, IReadOnlyList<CorrectionMark> Marks, IRelayCommand GoTo, IRelayCommand<string?> Correct);
 
-public sealed record SummaryChoice(string Label, bool IsShown, IRelayCommand Choose);
-
 public sealed record FiledPlace(string Name, IRelayCommand Open);
 
 public sealed record CorrectionRow(string Before, string After, string? Times);
@@ -134,7 +132,10 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     public partial string? SummaryFailed { get; private set; }
 
     [ObservableProperty]
-    public partial IReadOnlyList<SummaryChoice> Summaries { get; private set; } = [];
+    public partial IReadOnlyList<string> Summaries { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial int ShownSummary { get; set; }
 
     [ObservableProperty]
     public partial string? Abstract { get; private set; }
@@ -578,7 +579,8 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
 
         var read = detail.Read;
         var owed = read.Progress;
-        var left = read.Insights;
+        var left = read.Insights.Rewritten(text => SpeakerLabels.Replace(
+            text, label => detail.Voices.ForLabel(label) is { } voice ? VoiceFormatter.ReadsAs(voice) : label));
         var written = owed.Stage is not MeetingStage.Recording;
         var underWay = owed.Standing is StageStanding.Running or StageStanding.Underway;
 
@@ -619,12 +621,13 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             _ => null,
         };
 
+        // Newest first, so the first is the latest.
         Summaries = read.Summaries.Count > 1
-            ? [.. read.Summaries.Select(given => new SummaryChoice(
-                DisplayFormatter.Beside(given.WrittenBy, DisplayFormatter.At(given.AcceptedAt)),
-                given.IsShown,
-                new RelayCommand(() => ShowSummary(given))))]
+            ? [.. read.Summaries.Select((given, at) =>
+                DisplayFormatter.Beside(DisplayFormatter.At(given.AcceptedAt), given.WrittenBy)
+                + (at == 0 ? " " + "Meeting_LatestSummary".GetLocalized() : string.Empty))]
             : [];
+        ShownSummary = read.Summaries.ToList().FindIndex(given => given.IsShown);
 
         Abstract = left.Abstract;
         Body = left.Body;
@@ -664,8 +667,11 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
                 new RelayCommand(() => _navigation.NavigateTo<NodeDetailViewModel>(path.Nodes[^1].Id))))];
         IsFiledUnderNothing = Filed.Count == 0;
 
-        Voices = [.. detail.Voices.Voices.Select(voice => DisplayFormatter.Beside(
-            VoiceFormatter.ReadsAs(voice), VoiceFormatter.TurnsSaid(voice.TurnsSaid)))];
+        // Voices put on the same person are one row: Deepgram may split one speaker into several.
+        Voices = [.. detail.Voices.Voices
+            .GroupBy(voice => (object?)voice.PersonId ?? voice.Label)
+            .Select(person => DisplayFormatter.Beside(
+                VoiceFormatter.ReadsAs(person.First()), VoiceFormatter.TurnsSaid(person.Sum(voice => voice.TurnsSaid))))];
 
         Corrections = [.. CorrectionMarks.Seen(detail.Turns)
             .Select(seen => new CorrectionRow(seen.Before, seen.After, seen.Times > 1 ? "×" + seen.Times : null))];
@@ -692,9 +698,10 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         Title = IsNamed ? _name : "Common_AMeetingNobodyHasNamed".GetLocalized();
     }
 
-    private void ShowSummary(SummaryVersion given)
+    // The ComboBox sets -1 while its items are replaced; only a real pick of another summary is written.
+    partial void OnShownSummaryChanged(int value)
     {
-        if (!given.IsShown)
+        if (_detail?.Read.Summaries.ElementAtOrDefault(value) is { IsShown: false } given)
         {
             Write((root, meeting) => _meetings.ShowSummary(root, meeting, given.RunId));
         }

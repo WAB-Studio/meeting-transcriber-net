@@ -76,6 +76,13 @@ public static class MeetingRenderer
         ];
     }
 
+    // A summary is kept as it was written; corrections made since are applied when it is read, like the turns.
+    public static Func<string, string> Correcting(CorpusDbContext context, Guid meetingId)
+    {
+        var header = Header(context, context.Meetings.AsNoTracking().First(row => row.Id == meetingId));
+        return text => Terminology.Apply(text, header.Corrections, header.NodeDepths);
+    }
+
     private static Artifact Of(IReadOnlyList<Artifact> written, ArtifactKind kind) =>
         written.Single(artifact => artifact.Kind == kind);
 

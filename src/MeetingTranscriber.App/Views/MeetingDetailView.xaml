@@ -288,24 +288,10 @@
                             <StackPanel Spacing="6" Visibility="{x:Bind helpers:Ui.Any(ViewModel.Summaries), Mode=OneWay}">
                                 <TextBlock x:Uid="Meeting_ThisMeetingsSummaries" Style="{StaticResource DataText}" />
 
-                                <ItemsControl x:Uid="Meeting_ThisMeetingsSummariesItemsControl"
-                                    ItemsSource="{x:Bind ViewModel.Summaries, Mode=OneWay}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Spacing="2" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:SummaryChoice">
-                                            <RadioButton
-                                                Style="{StaticResource Option}"
-                                                GroupName="TheSummaries"
-                                                Content="{x:Bind Label}"
-                                                IsChecked="{x:Bind IsShown}"
-                                                Command="{x:Bind Choose}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <ComboBox x:Uid="Meeting_ThisMeetingsSummariesComboBox"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{x:Bind ViewModel.Summaries, Mode=OneWay}"
+                                    SelectedIndex="{x:Bind ViewModel.ShownSummary, Mode=TwoWay}" />
                             </StackPanel>
 
                             <StackPanel Orientation="Horizontal" Spacing="8">

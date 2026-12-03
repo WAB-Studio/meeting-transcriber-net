@@ -240,7 +240,7 @@ public sealed class MeetingRepository(CorpusDbContext context, TimeProvider cloc
             .ToList()
             .Select(row => new SummaryVersion(
                 row.Id,
-                Named(row.Provider, row.Model),
+                row.Model ?? row.Provider,
                 row.AcceptedAt!.Value,
                 row.Id == shown))];
 
