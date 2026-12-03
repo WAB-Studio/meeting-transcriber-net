@@ -126,7 +126,8 @@ public partial class App : Application
             return;
         }
 
-        instance.Activated += (_, _) => MainWindow.DispatcherQueue.TryEnqueue(BringForward);
+        // No window yet while an update is being looked for: that launch opens one anyway.
+        instance.Activated += (_, _) => MainWindow?.DispatcherQueue.TryEnqueue(BringForward);
 
         if (await PackageUpdate.InstallingAsync())
         {
