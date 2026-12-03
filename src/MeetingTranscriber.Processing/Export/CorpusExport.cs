@@ -319,7 +319,7 @@ public static class CorpusExport
 
         var summaryShown = new MeetingRepository(context, TimeProvider.System).SummaryShown(meeting.Id);
 
-        return new MeetingCorrections(meeting.Id, meeting.Context, voices, labelled, progress, corrections, summaryShown);
+        return new MeetingCorrections(meeting.Id, meeting.Context, voices, labelled, MeetingTypeRepository.OfMeeting(context, meeting.Id), progress, corrections, summaryShown);
     }
 
     private static RootCorrections AtTheRoot(CorpusDbContext context, LabelTree labels)
@@ -369,6 +369,7 @@ public static class CorpusExport
         string? Context,
         IReadOnlyList<Voice> Voices,
         IReadOnlyList<string> Labels,
+        IReadOnlyList<string> Types,
         IReadOnlyList<Progress> ActionProgress,
         IReadOnlyList<Correction> Corrections,
         Guid? SummaryShown);

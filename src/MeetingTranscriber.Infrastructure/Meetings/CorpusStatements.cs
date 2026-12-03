@@ -60,8 +60,8 @@ public static class CorpusStatements
 
     public static IReadOnlyList<Statement> Under(CorpusDbContext context, Guid label, int limit)
     {
-        // The label id comes from an agent over MCP, so one this corpus lacks is a refusal, not empty.
-        if (!context.Labels.Any(row => row.Id == label))
+        // The id comes from an agent over MCP, so one this corpus lacks is a refusal, not empty.
+        if (!context.Labels.Any(row => row.Id == label) && !context.MeetingTypes.Any(row => row.Id == label))
         {
             throw new LabelException(LabelRefusal.NoSuchLabel, $"This corpus holds no label {label}.");
         }
@@ -132,11 +132,14 @@ public static class CorpusStatements
     {
         var exists = $"""
 
-              AND EXISTS (SELECT 1
-                            FROM labels AS under
-                            JOIN meeting_labels AS labelled ON labelled.label_id = under.id
-                           WHERE labelled.meeting_id = meeting.id
-                             AND ({CorpusSearch.Underneath("@label")}))
+              AND (EXISTS (SELECT 1
+                             FROM labels AS under
+                             JOIN meeting_labels AS labelled ON labelled.label_id = under.id
+                            WHERE labelled.meeting_id = meeting.id
+                              AND ({CorpusSearch.Underneath("@label")}))
+                   OR EXISTS (SELECT 1
+                                FROM meeting_type_links AS typed
+                               WHERE typed.meeting_id = meeting.id AND typed.meeting_type_id = @label))
             """;
 
         var arms = Enum.GetValues<InsightKind>().Select(kind =>

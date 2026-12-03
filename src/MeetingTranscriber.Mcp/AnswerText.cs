@@ -2,6 +2,7 @@ using System.Text;
 
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
@@ -93,9 +94,26 @@ internal static class AnswerText
         $"""
         node_id: {path.Deepest.Id}
         name: {OneLine(path.Deepest.Name)}
-        path: {OneLine(string.Join(" › ", path.Names))}
+        kind: project
+        path: {Path(path)}
         inside: {path.Deepest.ParentId?.ToString() ?? Nothing}
         """;
+
+    internal static string Type(MeetingType type) =>
+        $"""
+        node_id: {type.Id}
+        name: {OneLine(type.Name)}
+        kind: type
+        """;
+
+    // What a meeting is filed under: its projects as paths, then its types.
+    internal static string Filing(IReadOnlyList<LabelPath> projects, IReadOnlyList<string> types) =>
+        $"""
+        projects: {(projects.Count == 0 ? Nothing : string.Join("; ", projects.Select(Path)))}
+        types: {(types.Count == 0 ? Nothing : OneLine(string.Join(", ", types)))}
+        """;
+
+    private static string Path(LabelPath path) => OneLine(string.Join(" › ", path.Names));
 
     // Header, a count line, then as many rows as were asked for and fit in MostBytes. `rows` holds
     // one past the page when there is more (the limit is in SQL), so the total is never known.

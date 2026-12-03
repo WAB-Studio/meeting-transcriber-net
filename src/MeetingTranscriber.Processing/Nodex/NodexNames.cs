@@ -35,11 +35,12 @@ public static class NodexNames
             ? folder
             : null;
 
-    // Each label path as a nested tag: #techsed/corresur.
-    public static IReadOnlyList<string> Tags(IReadOnlyList<IReadOnlyList<string>> labels) =>
+    // Each project path as a nested tag, #techsed/corresur, then each type as a tag of its own, #demo.
+    public static IReadOnlyList<string> Tags(IReadOnlyList<IReadOnlyList<string>> labels, IReadOnlyList<string> types) =>
     [
         .. labels
             .Select(path => string.Join('/', path.Select(Tag).Where(tag => tag.Length > 0)))
+            .Concat(types.Select(Tag))
             .Where(tag => tag.Length > 0)
             .Distinct()
             .Select(tag => $"#{tag}"),

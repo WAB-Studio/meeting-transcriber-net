@@ -126,6 +126,20 @@ public class MeetingSearchTests
     }
 
     [Fact]
+    public void A_type_and_a_project_typed_together_find_the_meetings_of_that_type_in_that_project()
+    {
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var written = Corpus.Write(context);
+
+        // Both meetings are under Orchard; only the daily is a demo.
+        var found = MeetingSearch.Find(context, "demo orchard").ShouldHaveSingleItem();
+
+        found.Meeting.Id.ShouldBe(written.Daily);
+        found.Band.ShouldBe(SearchBand.Filing);
+    }
+
+    [Fact]
     public void A_meeting_on_its_way_out_is_not_found()
     {
         using var corpus = new TemporaryCorpus();

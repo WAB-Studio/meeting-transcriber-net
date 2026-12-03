@@ -18,6 +18,8 @@ public enum SearchSource
 
     Label = 4,
 
+    Type = 5,
+
     Decision = 6,
 
     Action = 7,
@@ -197,6 +199,23 @@ public static class CorpusSearch
             JOIN meeting_labels AS labelled ON labelled.label_id = under.id
             JOIN meetings AS meeting ON meeting.id = labelled.meeting_id
             WHERE labels_fts MATCH @query AND meeting.lifecycle_state = @active
+
+            UNION ALL
+
+            SELECT meeting.id,
+                   meeting.started_at,
+                   meeting.title,
+                   '{Wire(SearchSource.Type)}',
+                   {Snippet(snippets, "meeting_types_fts", 0)},
+                   NULL,
+                   NULL,
+                   NULL,
+                   bm25(meeting_types_fts)
+            FROM meeting_types_fts
+            JOIN meeting_types AS kind ON kind.rowid = meeting_types_fts.rowid
+            JOIN meeting_type_links AS typed ON typed.meeting_type_id = kind.id
+            JOIN meetings AS meeting ON meeting.id = typed.meeting_id
+            WHERE meeting_types_fts MATCH @query AND meeting.lifecycle_state = @active
 
             UNION ALL
 

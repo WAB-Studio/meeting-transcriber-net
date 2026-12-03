@@ -285,6 +285,19 @@ public class CorpusSearchTests
     }
 
     [Fact]
+    public void A_meeting_is_found_by_its_type()
+    {
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var written = Corpus.Write(context);
+
+        var hit = CorpusSearch.Find(context, "demo", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
+
+        hit.Source.ShouldBe(SearchSource.Type);
+        hit.MeetingId.ShouldBe(written.Daily);
+    }
+
+    [Fact]
     public void The_label_branch_reaches_the_whole_tree_and_says_so_when_the_tree_grows()
     {
         Label.MaxDepth.ShouldBe(
@@ -554,7 +567,7 @@ internal sealed class Corpus
     [
         "presupuesto", "coati", "aguja", "ranking", "cierre", "comun", "turno7",
         "trimestral", "margen", "orchard", "soporte", "ticket",
-        "pizarron", "formulario", "cronograma", "ines", "bruno",
+        "pizarron", "formulario", "cronograma", "ines", "bruno", "demo",
     ];
 
     private const string BudgetId = "11111111-1111-1111-1111-111111111111";
@@ -568,6 +581,7 @@ internal sealed class Corpus
     private const string OrchardId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     private const string SoporteId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private const string TicketId = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+    private const string DemoId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
     private const string RenataId = "dddddddd-dddd-dddd-dddd-dddddddddddd";
     private const string InesId = "ffffffff-ffff-ffff-ffff-ffffffffffff";
     private const string BrunoId = "ffffffff-ffff-ffff-ffff-fffffffffffe";
@@ -606,6 +620,10 @@ internal sealed class Corpus
         Label(context, TicketId, "ticket 4312", parent: SoporteId);
         Labelled(context, BudgetId, TicketId);
         Labelled(context, DailyId, SoporteId);
+        Sql.Execute(context, $"""
+            INSERT INTO meeting_types (id, name, created_at, updated_at) VALUES ('{DemoId}', 'Demo', '{When}', '{When}');
+            INSERT INTO meeting_type_links (meeting_id, meeting_type_id, created_at) VALUES ('{DailyId}', '{DemoId}', '{When}');
+            """);
 
         Person(context, RenataId, "Renata");
 

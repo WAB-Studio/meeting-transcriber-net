@@ -14,6 +14,7 @@ public sealed class LabelSuggestionTests : IDisposable
     private readonly Guid _meeting;
     private readonly Guid _corresur;
     private readonly Guid _sistemas;
+    private readonly Guid _demo;
 
     public LabelSuggestionTests()
     {
@@ -23,6 +24,7 @@ public sealed class LabelSuggestionTests : IDisposable
         var labels = new LabelRepository(context, TimeProvider.System);
         _corresur = labels.Create(labels.Create(null, "TechSed").Id, "Corresur").Id;
         _sistemas = labels.Create(labels.Create(null, "UNAL").Id, "Sistemas").Id;
+        _demo = new MeetingTypeRepository(context, TimeProvider.System).Create("Demo").Id;
     }
 
     public void Dispose() => _corpus.Dispose();
@@ -81,17 +83,36 @@ public sealed class LabelSuggestionTests : IDisposable
     }
 
     [Fact]
-    public async Task Only_labels_already_in_the_tree_are_applied()
+    public async Task A_meeting_the_owner_gave_a_type_is_not_asked_about_and_keeps_it()
+    {
+        using (var context = _corpus.Open())
+        {
+            new MeetingTypeRepository(context, TimeProvider.System).TypeMeeting(_meeting, [_demo]);
+        }
+
+        var provider = new FakeSummaries();
+
+        await SuggestAsync(provider);
+
+        provider.Questions.ShouldBeEmpty();
+        LabelsOfTheMeeting().ShouldBeEmpty();
+        TypesOfTheMeeting().ShouldBe([_demo]);
+    }
+
+    [Fact]
+    public async Task Only_projects_and_types_already_there_are_applied()
     {
         var provider = new FakeSummaries().Suggesting(
-            $$"""{"labels": ["{{_corresur}}", "{{Guid.NewGuid()}}", "UNAL › Sistemas", "UNAL › Exámenes", "Acme"]}""");
+            $$"""{"labels": ["{{_corresur}}", "{{Guid.NewGuid()}}", "UNAL › Sistemas", "UNAL › Exámenes", "Acme"], "types": ["demo", "{{Guid.NewGuid()}}", "Daily"]}""");
 
         await SuggestAsync(provider);
 
         LabelsOfTheMeeting().ShouldBe([_corresur, _sistemas], ignoreOrder: true);
+        TypesOfTheMeeting().ShouldBe([_demo]);
 
         using var context = _corpus.Open();
         context.Labels.Count().ShouldBe(4);
+        context.MeetingTypes.Count().ShouldBe(1);
     }
 
     private Task SuggestAsync(ISummaryProvider provider) => LabelSuggestion.SuggestAsync(
@@ -101,6 +122,12 @@ public sealed class LabelSuggestionTests : IDisposable
         provider,
         TimeProvider.System,
         TestContext.Current.CancellationToken);
+
+    private Guid[] TypesOfTheMeeting()
+    {
+        using var context = _corpus.Open();
+        return [.. context.MeetingTypeLinks.Where(link => link.MeetingId == _meeting).Select(link => link.MeetingTypeId)];
+    }
 
     private Guid[] LabelsOfTheMeeting()
     {

@@ -55,12 +55,14 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
         `listar_decisiones` and `listar_acciones` go the other way — across the corpus rather than
         into one meeting — for what was settled or left to do over a stretch of time.
 
-        `listar_nodos` and `leer_nodo` go the third way: into a label — an organization, a project, a
-        subject — rather than into a meeting. Labels nest, three levels at most, as
-        `TechSed › Corresur › topic`. `listar_nodos` is the whole tree and it is how a label gets an
-        id. `leer_nodo` reads one label's history: everything the meetings labelled with it settled,
-        left to do and left open, in the order it was said, oldest first, and it includes every label
-        under it — so asking a top label reads the whole of it.
+        `listar_nodos` and `leer_nodo` go the third way: into a label rather than into a meeting. A
+        label is either a project — who or what the meeting belongs to, nested three levels at most,
+        as `TechSed › Isolario` — or a type — what kind of meeting it was, as `Demo` or `Daily`, the
+        same in every project. A meeting carries any number of each, and `leer_resumen` names them.
+        `listar_nodos` is every project, then every type, and it is how a label gets an id.
+        `leer_nodo` reads one label's history: everything the meetings carrying it settled, left to
+        do and left open, in the order it was said, oldest first. A project includes every project
+        under it, so asking a top one reads the whole of it.
 
         It orders and it shows where each thing came from. It does not say what still stands: every
         statement comes back with its meeting and its date, and judging them against each other is
@@ -164,6 +166,7 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
                     string.Join(
                         Environment.NewLine,
                         AnswerText.Meeting(read.Meeting, reading.TranscribedFrom(meeting)),
+                        AnswerText.Filing(LabelTree.OfMeeting(corpus, meeting), MeetingTypeRepository.OfMeeting(corpus, meeting)),
                         $"transcribed_by: {left.Wrote.Transcriber ?? AnswerText.Nothing}",
                         $"summarised_by: {left.Wrote.Summariser ?? AnswerText.Nothing}",
                         $"abstract: {left.Abstract ?? AnswerText.Nothing}"),
@@ -280,9 +283,9 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
 
     [McpServerTool(Name = ListarNodos)]
     [Description(
-        "Every label a meeting can carry, each with its path, a label right after the one it is "
-        + "inside. This is how a label gets an id — nothing else answers with one. Small: the "
-        + "tree stops at three levels and belongs to one person.")]
+        "Every label a meeting can carry: the projects, each with its path and right after the one "
+        + "it is inside, then the types. This is how a label gets an id — nothing else answers with "
+        + "one. Small: the projects stop at three levels and it all belongs to one person.")]
     public CallToolResult ListarNodosDe(
         [Description(LimitDescription)] int limite = CorpusSearch.DefaultLimit,
         [Description(Saltar)] int saltar = 0) =>
@@ -293,17 +296,19 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
             {
                 var wanted = AnswerText.ClampLimit(limite);
                 var skipped = AnswerText.CheckSkip(saltar);
-                var tree = LabelTree.Read(corpus).All;
+                var rows = LabelTree.Read(corpus).All.Select(AnswerText.Label)
+                    .Concat(corpus.MeetingTypes.AsEnumerable().OrderBy(type => type.Name, StringComparer.OrdinalIgnoreCase).Select(AnswerText.Type));
 
                 return AnswerText.Paginate(
-                    null, "labels", [.. tree.Skip(skipped).Take(wanted + 1).Select(AnswerText.Label)], skipped, wanted);
+                    null, "labels", [.. rows.Skip(skipped).Take(wanted + 1)], skipped, wanted);
             });
 
     [McpServerTool(Name = LeerNodo)]
     [Description(
-        "One label's history: everything the meetings labelled with it settled, left to do and "
-        + "left open, oldest first, each carrying the meeting it was said in and when that "
-        + "meeting was. It includes every label under it, so a top label reads the whole of it. "
+        "One label's history, a project or a type: everything the meetings carrying it settled, "
+        + "left to do and left open, oldest first, each carrying the meeting it was said in and when "
+        + "that meeting was. A project includes every project under it, so a top one reads the "
+        + "whole of it. "
         + "It orders and shows where each thing came from, and says nothing about what still "
         + "stands.")]
     public CallToolResult LeerNodoDe(
