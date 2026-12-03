@@ -823,7 +823,7 @@
     <value>{0} closed, and nothing from the other side has arrived since.</value>
   </data>
   <data name="Recorder_TheChannelMovedToAnotherDevice" xml:space="preserve">
-    <value>Now recording ‘{1}’ instead of ‘{0}’; what happened between is a gap.</value>
+    <value>Now recording ‘{1}’ instead of ‘{0}’.</value>
   </data>
   <data name="Recorder_TheDevicesAreOpening" xml:space="preserve">
     <value>Opening</value>

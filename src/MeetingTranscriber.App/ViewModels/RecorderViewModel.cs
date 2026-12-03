@@ -54,6 +54,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     private bool _closed;
     private bool _nothingCame;
     private bool _wentAway;
+    private string? _othersCapturing;
+    private string? _mineCapturing;
     private bool _taken;
     private bool _openingAnotherProgram;
     private bool _changingTheMicrophone;
@@ -165,13 +167,7 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
     public partial string OthersStopped { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string OthersMoved { get; private set; } = string.Empty;
-
-    [ObservableProperty]
     public partial string MineStopped { get; private set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string MineMoved { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool ShowsTryAgain { get; private set; }
@@ -365,8 +361,8 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
             : string.Empty;
         OthersStopped = Stopped(others, "Recorder_TheOthersChannelStoppedOnItsOwn");
         MineStopped = Stopped(mine, "Recorder_TheMicrophoneChannelStoppedOnItsOwn");
-        OthersMoved = Moved(others);
-        MineMoved = Moved(mine);
+        SayIfMoved(others, ref _othersCapturing);
+        SayIfMoved(mine, ref _mineCapturing);
         ShowsTryAgain = CanTryTheMicrophoneAgain;
     }
 
@@ -374,9 +370,16 @@ public sealed partial class RecorderViewModel : ObservableObject, IDisposable
         ? key.GetLocalized(Capturing(reading.Capturing), DisplayFormatter.TimeOfDay(cut))
         : string.Empty;
 
-    private string Moved(ChannelReading? reading) => reading is { Moved: true }
-        ? "Recorder_TheChannelMovedToAnotherDevice".GetLocalized(Capturing(reading.WasCapturing), Capturing(reading.Capturing))
-        : string.Empty;
+    // Said once, when the channel lands on another source; the meters keep reading it as moved after that.
+    private void SayIfMoved(ChannelReading? reading, ref string? capturing)
+    {
+        if (reading is { Moved: true } && reading.Capturing != capturing)
+        {
+            _notifications.Info("Recorder_TheChannelMovedToAnotherDevice".GetLocalized(Capturing(reading.WasCapturing), Capturing(reading.Capturing)));
+        }
+
+        capturing = reading?.Capturing;
+    }
 
     private string Capturing(string? capturing) => capturing ?? "Recorder_EverythingThisMachinePlays".GetLocalized();
 
