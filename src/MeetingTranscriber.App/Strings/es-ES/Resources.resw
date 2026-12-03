@@ -498,10 +498,13 @@
   <data name="Meeting_ThisMeetingWillNotPlay" xml:space="preserve">
     <value>No se pudo reproducir: {0}</value>
   </data>
+  <data name="Meeting_LatestSummary" xml:space="preserve">
+    <value>(más reciente)</value>
+  </data>
   <data name="Meeting_ThisMeetingsSummaries.Text" xml:space="preserve">
     <value>resúmenes de esta reunión</value>
   </data>
-  <data name="Meeting_ThisMeetingsSummariesItemsControl.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+  <data name="Meeting_ThisMeetingsSummariesComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>resúmenes de esta reunión</value>
   </data>
   <data name="Meeting_Transcribed.Text" xml:space="preserve">

@@ -120,6 +120,7 @@ public sealed class CorrectionService(TimeProvider clock) : ICorrectionService
 
             writing.Commit();
             touched = PendingRenders.AffectedBy(context, saved);
+            NodexOutbox.Requeue(context, touched, UtcTimestamp.From(clock.GetUtcNow()));
         }
 
         var again = Rerenderer.Each(root, touched, UtcTimestamp.From(clock.GetUtcNow()));

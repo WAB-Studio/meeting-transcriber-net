@@ -20,6 +20,7 @@ public sealed class MeetingDetailService(TimeProvider clock) : IMeetingDetailSer
     public MeetingDetail Read(DirectoryInfo root, Guid meeting) => Open(root, context =>
     {
         var read = new MeetingRepository(context, clock).Of(meeting);
+        read = read with { Insights = read.Insights.Rewritten(MeetingRenderer.Correcting(context, meeting)) };
         var removal = new MeetingRemoval(context, Now());
 
         return new MeetingDetail(

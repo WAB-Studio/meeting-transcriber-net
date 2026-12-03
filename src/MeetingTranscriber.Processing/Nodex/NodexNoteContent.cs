@@ -1,16 +1,17 @@
 using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 
+using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
+using MeetingTranscriber.Processing.Rendering;
 
 using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Processing.Nodex;
 
 // What a meeting's note says: the summary shown for it, never the transcript, and nothing that came later.
-public sealed partial record NodexNoteContent(string BaseTitle, DateTime LocalStart, string? Folder, string Text)
+public sealed record NodexNoteContent(string BaseTitle, DateTime LocalStart, string? Folder, string Text)
 {
     public const int LongestBody = 100_000;
 
@@ -64,7 +65,8 @@ public sealed partial record NodexNoteContent(string BaseTitle, DateTime LocalSt
             .OrderBy(voice => voice.SpeakerLabel, StringComparer.Ordinal)
             .ToArray();
         var links = named.ToDictionary(voice => voice.SpeakerLabel, voice => NodexNames.Link(voice.DisplayName), StringComparer.Ordinal);
-        string Named(string text) => SpeakerLabel().Replace(text, label => links.GetValueOrDefault(label.Value, label.Value));
+        var corrected = MeetingRenderer.Correcting(context, meetingId);
+        string Named(string text) => SpeakerLabels.Replace(corrected(text), label => links.GetValueOrDefault(label, label));
 
         IReadOnlyList<IReadOnlyList<string>> filed =
         [
@@ -122,7 +124,4 @@ public sealed partial record NodexNoteContent(string BaseTitle, DateTime LocalSt
             text.Append("- ").Append(item).Append('\n');
         }
     }
-
-    [GeneratedRegex(@"\b(?:ch\d+:)?speaker_\d+\b")]
-    private static partial Regex SpeakerLabel();
 }
