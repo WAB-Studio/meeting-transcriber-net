@@ -6,11 +6,15 @@ public sealed class FakeSummaries : ISummaryProvider
 {
     private readonly Queue<SummaryProviderAnswer> _answers = new();
     private readonly List<ExtractionRequest> _requests = [];
+    private readonly Queue<SummaryProviderAnswer> _suggestions = new();
+    private readonly List<Question> _questions = [];
     private bool _neverAnswers;
 
     public string Name => "fake";
 
     public IReadOnlyList<ExtractionRequest> Requests => _requests;
+
+    public IReadOnlyList<Question> Questions => _questions;
 
     public FakeSummaries Answering(params SummaryProviderAnswer[] answers)
     {
@@ -21,6 +25,12 @@ public sealed class FakeSummaries : ISummaryProvider
             _answers.Enqueue(answer);
         }
 
+        return this;
+    }
+
+    public FakeSummaries Suggesting(string output)
+    {
+        _suggestions.Enqueue(new SummaryProviderAnswer.Extracted(System.Text.Encoding.UTF8.GetBytes(output), "fake 1", "haiku", null));
         return this;
     }
 
@@ -51,5 +61,13 @@ public sealed class FakeSummaries : ISummaryProvider
         }
 
         return _answers.Dequeue();
+    }
+
+    public Task<SummaryProviderAnswer> AskAsync(Question question, CancellationToken stopping)
+    {
+        _questions.Add(question);
+        return Task.FromResult(_suggestions.Count == 0
+            ? throw new InvalidOperationException("FakeSummaries was asked a question it was given no answer for.")
+            : _suggestions.Dequeue());
     }
 }

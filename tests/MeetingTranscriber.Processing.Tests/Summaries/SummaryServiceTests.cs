@@ -585,6 +585,9 @@ public class SummaryServiceTests
 
             return Task.FromResult<SummaryProviderAnswer>(new SummaryProviderAnswer.Extracted(output, "1.0", "opus", null));
         }
+
+        public Task<SummaryProviderAnswer> AskAsync(Question question, CancellationToken stopping) =>
+            throw new InvalidOperationException("No label suggestion is expected here.");
     }
 
     private sealed class ProviderThatCancelsTheJobMidCall(DirectoryInfo root, Guid jobId, byte[] output)
@@ -606,5 +609,8 @@ public class SummaryServiceTests
 
             return Task.FromResult<SummaryProviderAnswer>(new SummaryProviderAnswer.Extracted(output, "1.0", "opus", null));
         }
+
+        public Task<SummaryProviderAnswer> AskAsync(Question question, CancellationToken stopping) =>
+            throw new InvalidOperationException("No label suggestion is expected here.");
     }
 }
