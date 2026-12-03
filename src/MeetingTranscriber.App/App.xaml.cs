@@ -7,7 +7,9 @@ using MeetingTranscriber.Recording.Recorder;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
 
 namespace MeetingTranscriber.App;
 
@@ -106,14 +108,32 @@ public partial class App : Application
     }
 
     private static string? LaunchLine() =>
-        Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().GetActivatedEventArgs().Data
+        AppInstance.GetCurrent().GetActivatedEventArgs().Data
             is Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs launch
             ? launch.Arguments
             : null;
 
-    protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+    protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
-        GetService<ApplicationHome>().ReportIfAsked();
+        var home = GetService<ApplicationHome>();
+
+        // One window per home: launching again brings the open one forward instead of opening a second.
+        var instance = AppInstance.FindOrRegisterForKey(home.Folder.FullName);
+        if (!instance.IsCurrent)
+        {
+            await instance.RedirectActivationToAsync(AppInstance.GetCurrent().GetActivatedEventArgs());
+            Exit();
+            return;
+        }
+
+        instance.Activated += (_, _) => MainWindow.DispatcherQueue.TryEnqueue(BringForward);
+
+        if (await PackageUpdate.InstallingAsync())
+        {
+            return;
+        }
+
+        home.ReportIfAsked();
         LanguageService.Apply();
         OpenTheCorpus();
         _host.Start();
@@ -174,6 +194,16 @@ public partial class App : Application
         MainWindow.Closed += OnWindowClosed;
         MainWindow.Activate();
         closing?.Close();
+    }
+
+    private static void BringForward()
+    {
+        if (MainWindow.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+        {
+            presenter.Restore();
+        }
+
+        MainWindow.Activate();
     }
 
     // The window in use closing is the application ending, so the job runner lets go of its lease first.
