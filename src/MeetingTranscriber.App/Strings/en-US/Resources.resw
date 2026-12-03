@@ -151,13 +151,13 @@
     <value>Add a label inside {0}</value>
   </data>
   <data name="Labels_AddOne.Content" xml:space="preserve">
-    <value>Add a label</value>
+    <value>Add a project</value>
   </data>
   <data name="Labels_AtTheTop" xml:space="preserve">
     <value>At the top</value>
   </data>
   <data name="Labels_CreateAtTheTop" xml:space="preserve">
-    <value>Create “{0}”</value>
+    <value>Create «{0}» as a project</value>
   </data>
   <data name="Labels_CreateInside" xml:space="preserve">
     <value>Create “{0}” inside {1}</value>
@@ -169,7 +169,7 @@
     <value>Delete {0}?</value>
   </data>
   <data name="Labels_FindOrCreate.PlaceholderText" xml:space="preserve">
-    <value>Find a label, or type a new one</value>
+    <value>Find a project or a type, or name a new one</value>
   </data>
   <data name="Labels_Merge" xml:space="preserve">
     <value>Merge</value>
@@ -181,7 +181,7 @@
     <value>Move {0}</value>
   </data>
   <data name="Labels_NoLabelsYet.Text" xml:space="preserve">
-    <value>No labels yet. Add one here, or while labelling a meeting.</value>
+    <value>No projects yet. Add one here, or while labelling a meeting.</value>
   </data>
   <data name="Labels_RenameItem.Text" xml:space="preserve">
     <value>Rename</value>
@@ -191,9 +191,6 @@
   </data>
   <data name="Labels_ThatNameIsTaken" xml:space="preserve">
     <value>There is already a label called {0} there.</value>
-  </data>
-  <data name="Labels_TypeToMakeTheFirst.Text" xml:space="preserve">
-    <value>There are no labels yet: type a name above to make the first.</value>
   </data>
   <data name="Labels_WhatToDoWith" xml:space="preserve">
     <value>What to do with {0}</value>
@@ -955,7 +952,7 @@
     <value>Suggest labels</value>
   </data>
   <data name="Settings_SuggestLabelsAfterEachSummary.Text" xml:space="preserve">
-    <value>After each summary, a quick Haiku run on your Claude plan proposes labels from your tree. You can change them on the meeting.</value>
+    <value>After each summary, a quick Haiku run on your Claude plan proposes projects and types from your lists. You can change them on the meeting.</value>
   </data>
   <data name="Settings_Test.Content" xml:space="preserve">
     <value>Test</value>
@@ -1286,5 +1283,44 @@
   </data>
   <data name="Labels_TooDeep" xml:space="preserve">
     <value>Labels go three levels deep at most.</value>
+  </data>
+  <data name="Labels_Projects.Text" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="Labels_Types.Text" xml:space="preserve">
+    <value>Types</value>
+  </data>
+  <data name="Labels_NoProjectsYet.Text" xml:space="preserve">
+    <value>No projects yet: type a name above to make the first.</value>
+  </data>
+  <data name="Labels_NoTypesYet.Text" xml:space="preserve">
+    <value>No types yet: type a name above to make the first.</value>
+  </data>
+  <data name="Labels_CreateAsAType" xml:space="preserve">
+    <value>Create «{0}» as a type</value>
+  </data>
+  <data name="Types_AddOne.Content" xml:space="preserve">
+    <value>Add a type</value>
+  </data>
+  <data name="Types_NameOfAType.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Type name</value>
+  </data>
+  <data name="Types_NoTypesYet.Text" xml:space="preserve">
+    <value>No types yet. Add one here, or while labelling a meeting.</value>
+  </data>
+  <data name="Types_RemovedFrom" xml:space="preserve">
+    <value>It is removed from {0}.</value>
+  </data>
+  <data name="Types_ThatNameIsTaken" xml:space="preserve">
+    <value>There is already a type called {0}.</value>
+  </data>
+  <data name="Types_AlreadyExists" xml:space="preserve">
+    <value>{0} already exists. Merge them?</value>
+  </data>
+  <data name="Types_WillMerge" xml:space="preserve">
+    <value>{0} of {1} will move to {2}.</value>
+  </data>
+  <data name="Label_AType.Text" xml:space="preserve">
+    <value>Type</value>
   </data>
 </root>

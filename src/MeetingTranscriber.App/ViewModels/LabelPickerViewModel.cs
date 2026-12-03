@@ -38,11 +38,27 @@ public sealed partial class LabelNode(Guid id, string name, int depth, Action<La
     private void Toggle() => toggle(this);
 }
 
+public sealed partial class TypeNode(Guid id, string name, Action<TypeNode> toggle) : ObservableObject
+{
+    public Guid Id { get; } = id;
+
+    public string Name { get; } = name;
+
+    public string ChooseId => $"type-{Id}";
+
+    [ObservableProperty]
+    public partial bool IsChosen { get; set; }
+
+    [RelayCommand]
+    private void Toggle() => toggle(this);
+}
+
 public sealed record LabelOption(string Id, string Says, string? Uses, IRelayCommand Choose);
 
 // What a meeting or a person is labelled with, as chips, and the picker behind the chip that adds one:
-// the whole tree with each label one tick away, and one box that finds a label by any part of its path
-// or makes it. Each choice is written as it is made; whoever shows the chips hears once the picker closes.
+// the project tree with each project one tick away, for a meeting the types beside it, and one box that
+// finds a project by any part of its path or a type by its name, or makes either. Each choice is written
+// as it is made; whoever shows the chips hears once the picker closes. People carry projects only.
 public sealed partial class LabelPickerViewModel(
     AppSession session,
     ILabelService labels,
@@ -59,9 +75,17 @@ public sealed partial class LabelPickerViewModel(
     private IReadOnlyList<LabelPath> _learned = [];
     private IReadOnlyList<LabelUse> _all = [];
     private IReadOnlyList<Guid> _chosen = [];
+    private IReadOnlyList<TypeUse> _types = [];
+    private IReadOnlyList<Guid> _typed = [];
     private bool _wrote;
 
     public ObservableCollection<LabelChip> Chips { get; } = [];
+
+    public ObservableCollection<LabelChip> TypeChips { get; } = [];
+
+    public ObservableCollection<TypeNode> Types { get; } = [];
+
+    public ObservableCollection<LabelOption> TypeOptions { get; } = [];
 
     // The tree as rows, each label right after the one it is inside.
     public ObservableCollection<LabelNode> Rows { get; } = [];
@@ -72,27 +96,43 @@ public sealed partial class LabelPickerViewModel(
     public partial string AddId { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSearching), nameof(IsBrowsing))]
+    [NotifyPropertyChangedFor(nameof(IsSearching), nameof(IsBrowsing), nameof(IsBrowsingTypes), nameof(HasNoTree), nameof(HasNoTypes))]
     public partial string Typed { get; set; } = string.Empty;
 
     public bool IsSearching => Typed.Trim().Length > 0;
 
     public bool IsBrowsing => !IsSearching && Rows.Count > 0;
 
+    public bool IsBrowsingTypes => !IsSearching && Types.Count > 0;
+
+    public bool IsForAMeeting => !_holder.IsAPerson;
+
+    // Said only while browsing: searching offers to make the first one instead.
+    public bool HasNoTree => !IsSearching && Rows.Count == 0;
+
+    public bool HasNoTypes => !IsSearching && Types.Count == 0;
+
     [ObservableProperty]
-    public partial bool HasNoTree { get; private set; }
+    public partial bool HasProjectOptions { get; private set; }
+
+    [ObservableProperty]
+    public partial bool HasTypeOptions { get; private set; }
 
     [ObservableProperty]
     public partial string Status { get; private set; } = string.Empty;
 
-    public void For(Labelled holder, IReadOnlyList<LabelPath> chosen, IReadOnlyList<LabelPath> learned, Action changed)
+    public void For(
+        Labelled holder, IReadOnlyList<LabelPath> chosen, IReadOnlyList<MeetingType> types, IReadOnlyList<LabelPath> learned, Action changed)
     {
         _holder = holder;
         _changed = changed;
         _learned = learned;
         _chosen = [.. chosen.Select(path => path.Deepest.Id)];
+        _typed = [.. types.Select(type => type.Id)];
         AddId = $"label-add-{holder.Id}";
+        OnPropertyChanged(nameof(IsForAMeeting));
         ShowChips(chosen);
+        ShowTypeChips([.. types.Select(type => (type.Id, type.Name))]);
     }
 
     [RelayCommand]
@@ -115,7 +155,7 @@ public sealed partial class LabelPickerViewModel(
     }
 
     // Enter takes the first thing offered.
-    public void ChooseFirst() => Options.FirstOrDefault()?.Choose.Execute(null);
+    public void ChooseFirst() => Options.Concat(TypeOptions).FirstOrDefault()?.Choose.Execute(null);
 
     partial void OnTypedChanged(string value) => Offer();
 
@@ -130,6 +170,8 @@ public sealed partial class LabelPickerViewModel(
         {
             _all = labels.All(folder);
             _chosen = labels.Of(folder, _holder);
+            _types = IsForAMeeting ? labels.Types(folder) : [];
+            _typed = IsForAMeeting ? labels.TypesOf(folder, _holder.Id) : [];
         }
         catch (Exception unreadable) when (ScreenFailures.Reportable(unreadable))
         {
@@ -154,10 +196,27 @@ public sealed partial class LabelPickerViewModel(
             _nodes[use.Path.Deepest.Id].Meetings = use.Meetings == 0 ? null : Meetings(use.Meetings);
         }
 
-        HasNoTree = Rows.Count == 0;
+        if (!_types.Select(use => use.Id).SequenceEqual(Types.Select(node => node.Id)))
+        {
+            Types.Clear();
+            foreach (var use in _types)
+            {
+                Types.Add(new TypeNode(use.Id, use.Name, ToggleType));
+            }
+        }
+
+        foreach (var node in Types)
+        {
+            node.IsChosen = _typed.Contains(node.Id);
+        }
+
         OnPropertyChanged(nameof(IsBrowsing));
+        OnPropertyChanged(nameof(IsBrowsingTypes));
+        OnPropertyChanged(nameof(HasNoTree));
+        OnPropertyChanged(nameof(HasNoTypes));
         Tick();
         ShowChips([.. _all.Select(use => use.Path).Where(path => _chosen.Contains(path.Deepest.Id))]);
+        ShowTypeChips([.. _types.Where(use => _typed.Contains(use.Id)).Select(use => (use.Id, use.Name))]);
         Offer();
     }
 
@@ -188,6 +247,20 @@ public sealed partial class LabelPickerViewModel(
         }
     }
 
+    private void ShowTypeChips(IReadOnlyList<(Guid Id, string Name)> chosen)
+    {
+        TypeChips.Clear();
+
+        foreach (var (type, name) in chosen)
+        {
+            TypeChips.Add(new LabelChip(type, name, Opening(type), new RelayCommand(() =>
+            {
+                WriteTypes([.. _typed.Where(other => other != type)]);
+                Close();
+            })));
+        }
+    }
+
     private RelayCommand Opening(Guid label) => new(() => navigation.NavigateTo<LabelViewModel>(label));
 
     // A label goes on with its whole path, taking the place of any chosen label above it. A label only
@@ -205,6 +278,21 @@ public sealed partial class LabelPickerViewModel(
         else
         {
             Choose(node.Id);
+        }
+    }
+
+    private void ToggleType(TypeNode node) =>
+        WriteTypes(_typed.Contains(node.Id) ? [.. _typed.Where(type => type != node.Id)] : [.. _typed, node.Id]);
+
+    private void ChooseType(Guid type)
+    {
+        if (!_typed.Contains(type))
+        {
+            WriteTypes([.. _typed, type]);
+        }
+        else
+        {
+            Typed = string.Empty;
         }
     }
 
@@ -235,6 +323,49 @@ public sealed partial class LabelPickerViewModel(
         }
     }
 
+    private void WriteTypes(IReadOnlyCollection<Guid> types)
+    {
+        if (session.Corpus?.Folder is not { } folder)
+        {
+            return;
+        }
+
+        try
+        {
+            labels.SetTypes(folder, _holder.Id, types);
+            _wrote = true;
+            Status = string.Empty;
+            Typed = string.Empty;
+            Read();
+        }
+        catch (Exception refused) when (ScreenFailures.Reportable(refused))
+        {
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+        }
+    }
+
+    private void CreateType(string name)
+    {
+        if (session.Corpus?.Folder is not { } folder)
+        {
+            return;
+        }
+
+        Guid made;
+        try
+        {
+            made = labels.CreateType(folder, name);
+        }
+        catch (Exception refused) when (ScreenFailures.Reportable(refused))
+        {
+            Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
+            return;
+        }
+
+        Read();
+        ChooseType(made);
+    }
+
     private void Create(Guid? parent, string name)
     {
         if (session.Corpus?.Folder is not { } folder)
@@ -257,13 +388,41 @@ public sealed partial class LabelPickerViewModel(
         Choose(made);
     }
 
-    // What is typed finds labels by any part of their path, the most used first. When nothing does, it
-    // is offered as a new label: at the top, inside each label on this one's paths, or, typed as a path
-    // ("TechSed / Isolario"), inside the label it names.
+    // What is typed finds projects by any part of their path and types by their name, the most used
+    // first. When nothing does, it is offered as a new type, and as a new project: at the top, inside each
+    // project on this one's paths, or, typed as a path ("TechSed / Isolario"), inside the one it names.
     private void Offer()
     {
         Options.Clear();
+        TypeOptions.Clear();
+        OfferTypes();
+        OfferProjects();
+        HasProjectOptions = Options.Count > 0;
+        HasTypeOptions = TypeOptions.Count > 0;
+    }
 
+    private void OfferTypes()
+    {
+        if (!IsSearching)
+        {
+            return;
+        }
+
+        foreach (var use in _types
+            .Where(use => use.Matches(Typed))
+            .OrderByDescending(use => use.Meetings)
+            .Take(MostOffered))
+        {
+            TypeOptions.Add(new LabelOption(
+                $"type-pick-{use.Id}",
+                use.Name,
+                use.Meetings == 0 ? null : Meetings(use.Meetings),
+                new RelayCommand(() => ChooseType(use.Id))));
+        }
+    }
+
+    private void OfferProjects()
+    {
         if (!IsSearching)
         {
             return;
@@ -283,7 +442,7 @@ public sealed partial class LabelPickerViewModel(
                 new RelayCommand(() => Choose(label))));
         }
 
-        if (Options.Count > 0)
+        if (Options.Count > 0 || TypeOptions.Count > 0)
         {
             return;
         }
@@ -295,6 +454,11 @@ public sealed partial class LabelPickerViewModel(
         }
 
         var name = parts[^1];
+        if (IsForAMeeting && parts.Length == 1)
+        {
+            TypeOptions.Add(new LabelOption("type-create", "Labels_CreateAsAType".GetLocalized(name), null, new RelayCommand(() => CreateType(name))));
+        }
+
         IEnumerable<LabelPath> inside;
 
         if (parts.Length > 1)

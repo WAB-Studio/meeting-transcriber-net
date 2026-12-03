@@ -99,7 +99,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     private readonly HashSet<string> _unreadable = new(StringComparer.OrdinalIgnoreCase);
     private MeetingList _list = MeetingList.Empty;
     private IReadOnlyList<MeetingFound>? _found;
-    private IReadOnlyList<LabelUse> _foundLabels = [];
+    private IReadOnlyList<(Guid Id, string Says, int Meetings)> _foundLabels = [];
     private MeetingsWatch? _watch;
     private string? _keeping;
     private string? _whyNotRead;
@@ -303,11 +303,20 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
         {
             var found = await Task.Run(() => _meetings.Search(folder, typed));
             var labels = await Task.Run(() => _labels.All(folder));
+            var types = await Task.Run(() => _labels.Types(folder));
 
             if (asked == _search && IsSearching)
             {
                 _found = found;
-                _foundLabels = [.. labels.Where(use => use.Path.Matches(typed)).OrderByDescending(use => use.Meetings)];
+
+                // The projects and the types it names, the most used first.
+                _foundLabels = [.. labels
+                    .Where(use => use.Path.Matches(typed))
+                    .Select(use => (use.Path.Deepest.Id, DisplayFormatter.Inside([.. use.Path.Names]), use.Meetings))
+                    .Concat(types
+                        .Where(use => use.Matches(typed))
+                        .Select(use => (use.Id, use.Name, use.Meetings)))
+                    .OrderByDescending(use => use.Item3)];
                 Render();
             }
         }
@@ -335,12 +344,9 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
                 one.Meeting.Id))], row => row.Id);
 
             FoundLabels.Clear();
-            foreach (var use in _foundLabels)
+            foreach (var (label, says, _) in _foundLabels)
             {
-                var label = use.Path.Deepest.Id;
-                FoundLabels.Add(new LabelChip(
-                    label,
-                    DisplayFormatter.Inside([.. use.Path.Names]), new RelayCommand(() => _navigation.NavigateTo<LabelViewModel>(label))));
+                FoundLabels.Add(new LabelChip(label, says, new RelayCommand(() => _navigation.NavigateTo<LabelViewModel>(label))));
             }
 
             Empty = found.Count == 0 && _foundLabels.Count == 0 ? "Meetings_NothingFound".GetLocalized() : string.Empty;

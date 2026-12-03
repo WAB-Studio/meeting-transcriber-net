@@ -129,7 +129,7 @@ public sealed partial class PeopleViewModel(
     private Task EditLabelsAsync(ListedPerson listed)
     {
         var labels = picker();
-        labels.For(new Labelled(listed.Person.Id, IsAPerson: true), listed.Manual, Learned(listed), Refresh);
+        labels.For(new Labelled(listed.Person.Id, IsAPerson: true), listed.Manual, [], Learned(listed), Refresh);
         return labels.AddCommand.ExecuteAsync(null);
     }
 

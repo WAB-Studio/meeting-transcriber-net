@@ -12,7 +12,7 @@ namespace MeetingTranscriber.App.ViewModels;
 
 // A label in the tree, or, with no Id, one being added. Its name is edited in place; what is done to it
 // is done by the screen it is on.
-public sealed partial class LabelRow(LabelsViewModel screen, Guid? id, Guid? parent, string name, int depth, string meetings) : ObservableObject
+public sealed partial class LabelRow(LabelsViewModel screen, Guid? id, Guid? parent, string name, int depth, string meetings) : ObservableObject, INamedInPlace
 {
     public LabelsViewModel Screen { get; } = screen;
 
@@ -58,6 +58,16 @@ public sealed partial class LabelRow(LabelsViewModel screen, Guid? id, Guid? par
     public string MoveId => $"label-{Id}-move";
 
     public string DeleteId => $"label-{Id}-delete";
+
+    public void Rename() => Screen.RenameCommand.Execute(this);
+
+    public Task SaveAsync()
+    {
+        Screen.Save(this);
+        return Task.CompletedTask;
+    }
+
+    public void Cancel() => Screen.Cancel(this);
 }
 
 // Settings › Labels: the tree as rows, each label right after the one it is inside, with the meetings

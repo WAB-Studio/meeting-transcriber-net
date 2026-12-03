@@ -21,4 +21,16 @@ public interface ILabelService
     void Delete(DirectoryInfo root, Guid label);
 
     LabelPage Page(DirectoryInfo root, Guid label);
+
+    IReadOnlyList<TypeUse> Types(DirectoryInfo root);
+
+    IReadOnlyList<Guid> TypesOf(DirectoryInfo root, Guid meeting);
+
+    void SetTypes(DirectoryInfo root, Guid meeting, IReadOnlyCollection<Guid> types);
+
+    Guid CreateType(DirectoryInfo root, string name);
+
+    void RenameType(DirectoryInfo root, Guid type, string name);
+
+    void DeleteType(DirectoryInfo root, Guid type);
 }

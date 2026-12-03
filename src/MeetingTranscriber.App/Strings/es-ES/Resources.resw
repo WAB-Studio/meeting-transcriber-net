@@ -151,13 +151,13 @@
     <value>Añadir una etiqueta dentro de {0}</value>
   </data>
   <data name="Labels_AddOne.Content" xml:space="preserve">
-    <value>Añadir etiqueta</value>
+    <value>Añadir proyecto</value>
   </data>
   <data name="Labels_AtTheTop" xml:space="preserve">
     <value>En el nivel superior</value>
   </data>
   <data name="Labels_CreateAtTheTop" xml:space="preserve">
-    <value>Crear «{0}»</value>
+    <value>Crear «{0}» como proyecto</value>
   </data>
   <data name="Labels_CreateInside" xml:space="preserve">
     <value>Crear «{0}» dentro de {1}</value>
@@ -169,7 +169,7 @@
     <value>¿Eliminar {0}?</value>
   </data>
   <data name="Labels_FindOrCreate.PlaceholderText" xml:space="preserve">
-    <value>Busca una etiqueta o escribe una nueva</value>
+    <value>Busca un proyecto o un tipo, o escribe uno nuevo</value>
   </data>
   <data name="Labels_Merge" xml:space="preserve">
     <value>Unir</value>
@@ -181,7 +181,7 @@
     <value>Mover {0}</value>
   </data>
   <data name="Labels_NoLabelsYet.Text" xml:space="preserve">
-    <value>Todavía no hay etiquetas. Añade una aquí o al etiquetar una reunión.</value>
+    <value>Todavía no hay proyectos. Añade uno aquí o al etiquetar una reunión.</value>
   </data>
   <data name="Labels_RenameItem.Text" xml:space="preserve">
     <value>Renombrar</value>
@@ -191,9 +191,6 @@
   </data>
   <data name="Labels_ThatNameIsTaken" xml:space="preserve">
     <value>Ya hay una etiqueta llamada {0} ahí.</value>
-  </data>
-  <data name="Labels_TypeToMakeTheFirst.Text" xml:space="preserve">
-    <value>Todavía no hay etiquetas: escribe un nombre arriba para crear la primera.</value>
   </data>
   <data name="Labels_WhatToDoWith" xml:space="preserve">
     <value>Qué hacer con {0}</value>
@@ -955,7 +952,7 @@
     <value>Sugerir etiquetas</value>
   </data>
   <data name="Settings_SuggestLabelsAfterEachSummary.Text" xml:space="preserve">
-    <value>Después de cada resumen, una ejecución rápida de Haiku con tu plan de Claude propone etiquetas de tu árbol. Puedes cambiarlas en la reunión.</value>
+    <value>Después de cada resumen, una ejecución rápida de Haiku con tu plan de Claude propone proyectos y tipos de tus listas. Puedes cambiarlos en la reunión.</value>
   </data>
   <data name="Settings_Test.Content" xml:space="preserve">
     <value>Probar</value>
@@ -1286,5 +1283,44 @@
   </data>
   <data name="Labels_TooDeep" xml:space="preserve">
     <value>Las etiquetas llegan a tres niveles como mucho.</value>
+  </data>
+  <data name="Labels_Projects.Text" xml:space="preserve">
+    <value>Proyectos</value>
+  </data>
+  <data name="Labels_Types.Text" xml:space="preserve">
+    <value>Tipos</value>
+  </data>
+  <data name="Labels_NoProjectsYet.Text" xml:space="preserve">
+    <value>Todavía no hay proyectos: escribe un nombre arriba para crear el primero.</value>
+  </data>
+  <data name="Labels_NoTypesYet.Text" xml:space="preserve">
+    <value>Todavía no hay tipos: escribe un nombre arriba para crear el primero.</value>
+  </data>
+  <data name="Labels_CreateAsAType" xml:space="preserve">
+    <value>Crear «{0}» como tipo</value>
+  </data>
+  <data name="Types_AddOne.Content" xml:space="preserve">
+    <value>Añadir tipo</value>
+  </data>
+  <data name="Types_NameOfAType.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Nombre del tipo</value>
+  </data>
+  <data name="Types_NoTypesYet.Text" xml:space="preserve">
+    <value>Todavía no hay tipos. Añade uno aquí o al etiquetar una reunión.</value>
+  </data>
+  <data name="Types_RemovedFrom" xml:space="preserve">
+    <value>Se quita de {0}.</value>
+  </data>
+  <data name="Types_ThatNameIsTaken" xml:space="preserve">
+    <value>Ya hay un tipo llamado {0}.</value>
+  </data>
+  <data name="Types_AlreadyExists" xml:space="preserve">
+    <value>{0} ya existe. ¿Unirlos?</value>
+  </data>
+  <data name="Types_WillMerge" xml:space="preserve">
+    <value>{0} de {1} pasarán a {2}.</value>
+  </data>
+  <data name="Label_AType.Text" xml:space="preserve">
+    <value>Tipo</value>
   </data>
 </root>

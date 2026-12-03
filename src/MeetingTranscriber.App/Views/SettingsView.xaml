@@ -667,8 +667,10 @@
 
                         <!-- Labels -->
                         <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.ShowsLabels, Mode=OneWay}">
-                            <Grid>
-                                <TextBlock x:Uid="Settings_LabelsHeading" Style="{StaticResource SectionHeading}" />
+                            <TextBlock x:Uid="Settings_LabelsHeading" Style="{StaticResource SectionHeading}" />
+
+                            <Grid Margin="0,6,0,0">
+                                <TextBlock x:Uid="Labels_Projects" Style="{StaticResource SectionText}" VerticalAlignment="Center" />
                                 <Button x:Uid="Labels_AddOne"
                                     HorizontalAlignment="Right"
                                     AutomationProperties.AutomationId="LabelsAdd"
@@ -772,7 +774,7 @@
                                                 </Button>
 
                                                 <Button
-                                                    Grid.Column="2"
+                                                    Grid.Column="3"
                                                     Style="{StaticResource IconButton}"
                                                     BorderThickness="0"
                                                     Visibility="{x:Bind IsSaved}"
@@ -811,6 +813,109 @@
                                 Foreground="{ThemeResource TertiaryTextBrush}"
                                 TextWrapping="Wrap"
                                 Visibility="{x:Bind ViewModel.Labels.IsEmpty, Mode=OneWay}" />
+
+                            <Grid Margin="0,18,0,0">
+                                <TextBlock x:Uid="Labels_Types" Style="{StaticResource SectionText}" VerticalAlignment="Center" />
+                                <Button x:Uid="Types_AddOne"
+                                    HorizontalAlignment="Right"
+                                    AutomationProperties.AutomationId="TypesAdd"
+                                    Style="{StaticResource RowButtonOnCard}"
+                                    Command="{x:Bind ViewModel.Types.AddCommand}" />
+                            </Grid>
+
+                            <TextBlock
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource SecondaryTextBrush}"
+                                TextWrapping="Wrap"
+                                Text="{x:Bind ViewModel.Types.Unreadable, Mode=OneWay}"
+                                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Types.Unreadable), Mode=OneWay}" />
+
+                            <!-- A flat list, the same rows as the projects above without the levels. -->
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}" Visibility="{x:Bind ViewModel.Types.HasRows, Mode=OneWay}">
+                                <ListView
+                                    ItemsSource="{x:Bind ViewModel.Types.Rows}"
+                                    SelectionMode="None"
+                                    KeyDown="OnLabelKeyDown">
+                                    <ListView.ItemContainerStyle>
+                                        <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                            <Setter Property="Padding" Value="8,0,0,0" />
+                                            <Setter Property="MinHeight" Value="40" />
+                                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                                        </Style>
+                                    </ListView.ItemContainerStyle>
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:MeetingTypeRow">
+                                            <Grid ColumnSpacing="8" Background="Transparent" DoubleTapped="OnLabelDoubleTapped">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="120" />
+                                                    <ColumnDefinition Width="32" />
+                                                    <ColumnDefinition Width="32" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <TextBlock
+                                                    Style="{StaticResource BodyText}"
+                                                    VerticalAlignment="Center"
+                                                    Text="{x:Bind Name}"
+                                                    Visibility="{x:Bind IsShown, Mode=OneWay}" />
+
+                                                <TextBox x:Name="TypeNaming" x:Uid="Types_NameOfAType"
+                                                    x:Load="{x:Bind IsEditing, Mode=OneWay}"
+                                                    MaxWidth="320"
+                                                    HorizontalAlignment="Left"
+                                                    MinWidth="200"
+                                                    AutomationProperties.AutomationId="TypeName"
+                                                    Text="{x:Bind Draft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    Loaded="OnNamingLoaded"
+                                                    KeyDown="OnNamingKeyDown"
+                                                    LostFocus="OnNamingLostFocus" />
+
+                                                <Button
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource TheRowItself}"
+                                                    HorizontalAlignment="Right"
+                                                    Visibility="{x:Bind IsSaved}"
+                                                    Command="{x:Bind Screen.OpenCommand}"
+                                                    CommandParameter="{x:Bind}">
+                                                    <TextBlock Style="{StaticResource DataText}" Text="{x:Bind Meetings}" />
+                                                </Button>
+
+                                                <Button
+                                                    Grid.Column="3"
+                                                    Style="{StaticResource IconButton}"
+                                                    BorderThickness="0"
+                                                    Visibility="{x:Bind IsSaved}"
+                                                    AutomationProperties.Name="{x:Bind Actions}"
+                                                    AutomationProperties.AutomationId="{x:Bind ActionsId}"
+                                                    ToolTipService.ToolTip="{x:Bind Actions}">
+                                                    <FontIcon Glyph="&#xE712;" FontSize="{StaticResource BodySize}" />
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                            <MenuFlyoutItem x:Uid="Labels_RenameItem" KeyboardAcceleratorTextOverride="F2" AutomationProperties.AutomationId="{x:Bind RenameId}" Command="{x:Bind Screen.RenameCommand}" CommandParameter="{x:Bind}">
+                                                                <MenuFlyoutItem.Icon>
+                                                                    <FontIcon Glyph="&#xE8AC;" />
+                                                                </MenuFlyoutItem.Icon>
+                                                            </MenuFlyoutItem>
+                                                            <MenuFlyoutItem x:Uid="Labels_DeleteItem" AutomationProperties.AutomationId="{x:Bind DeleteId}" Command="{x:Bind Screen.DeleteCommand}" CommandParameter="{x:Bind}">
+                                                                <MenuFlyoutItem.Icon>
+                                                                    <FontIcon Glyph="&#xE74D;" />
+                                                                </MenuFlyoutItem.Icon>
+                                                            </MenuFlyoutItem>
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </Border>
+
+                            <TextBlock x:Uid="Types_NoTypesYet"
+                                Style="{StaticResource BodyText}"
+                                Foreground="{ThemeResource TertiaryTextBrush}"
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind ViewModel.Types.IsEmpty, Mode=OneWay}" />
                         </StackPanel>
                     </StackPanel>
                 </Grid>

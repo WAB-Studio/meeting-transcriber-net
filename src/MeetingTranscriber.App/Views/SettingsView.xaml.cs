@@ -62,19 +62,19 @@ public sealed partial class SettingsView : Page
 
     private void OnLabelKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key is VirtualKey.F2 && (e.OriginalSource as FrameworkElement)?.DataContext is LabelRow { IsSaved: true, IsEditing: false } row)
+        if (e.Key is VirtualKey.F2 && (e.OriginalSource as FrameworkElement)?.DataContext is INamedInPlace { IsSaved: true, IsEditing: false } row)
         {
             e.Handled = true;
-            ViewModel.Labels.RenameCommand.Execute(row);
+            row.Rename();
         }
     }
 
     // Not while the name is being edited: a double click there selects a word.
     private void OnLabelDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
-        if (((FrameworkElement)sender).DataContext is LabelRow { IsSaved: true, IsEditing: false } row)
+        if (((FrameworkElement)sender).DataContext is INamedInPlace { IsSaved: true, IsEditing: false } row)
         {
-            ViewModel.Labels.RenameCommand.Execute(row);
+            row.Rename();
         }
     }
 
@@ -91,22 +91,22 @@ public sealed partial class SettingsView : Page
         naming.SelectAll();
     }
 
-    private void OnNamingKeyDown(object sender, KeyRoutedEventArgs e)
+    private async void OnNamingKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        var row = (LabelRow)((FrameworkElement)sender).DataContext;
+        var row = (INamedInPlace)((FrameworkElement)sender).DataContext;
         if (e.Key is VirtualKey.Enter)
         {
             e.Handled = true;
-            ViewModel.Labels.Save(row);
+            await row.SaveAsync();
         }
         else if (e.Key is VirtualKey.Escape)
         {
             e.Handled = true;
-            ViewModel.Labels.Cancel(row);
+            row.Cancel();
         }
     }
 
     // Clicking away keeps what was typed, as renaming a file does.
-    private void OnNamingLostFocus(object sender, RoutedEventArgs e) =>
-        ViewModel.Labels.Save((LabelRow)((FrameworkElement)sender).DataContext);
+    private async void OnNamingLostFocus(object sender, RoutedEventArgs e) =>
+        await ((INamedInPlace)((FrameworkElement)sender).DataContext).SaveAsync();
 }

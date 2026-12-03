@@ -95,6 +95,7 @@ public partial class App : Application
         services.AddTransient<Func<LabelPickerViewModel>>(provider => provider.GetRequiredService<LabelPickerViewModel>);
         services.AddTransient<LabelMoveViewModel>();
         services.AddTransient<LabelsViewModel>();
+        services.AddTransient<MeetingTypesViewModel>();
         services.AddTransient<AddPersonDialogViewModel>();
         services.AddTransient<SpeakerNamesViewModel>();
         services.AddTransient<CorrectionsViewModel>();

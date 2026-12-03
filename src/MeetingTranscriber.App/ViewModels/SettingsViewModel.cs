@@ -24,6 +24,7 @@ public sealed partial class SettingsViewModel(
     StorageSettingsViewModel storage,
     PeopleViewModel people,
     LabelsViewModel labels,
+    MeetingTypesViewModel types,
     INavigationService navigation) : ObservableObject, INavigationAware
 {
     public GeneralSettingsViewModel General { get; } = general;
@@ -39,6 +40,8 @@ public sealed partial class SettingsViewModel(
     public PeopleViewModel People { get; } = people;
 
     public LabelsViewModel Labels { get; } = labels;
+
+    public MeetingTypesViewModel Types { get; } = types;
 
     public bool IsWhole => !IsFirstStep;
 
@@ -74,6 +77,7 @@ public sealed partial class SettingsViewModel(
         Storage.Open();
         People.Refresh();
         Labels.Refresh();
+        Types.Refresh();
     }
 
     public bool CanNavigateFrom() => !Storage.IsMoving;

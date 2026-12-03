@@ -19,7 +19,8 @@ public sealed record LabelMeetingRow(string Title, bool IsNamed, string When, st
     public bool IsUnnamed => !IsNamed;
 }
 
-// A label's page: its path, and the meetings under it or under any label inside it, oldest first.
+// A label's page: a project's path and the meetings under it or under any project inside it, or a type's
+// name and the meetings of that type, oldest first.
 public sealed partial class LabelViewModel(AppSession session, ILabelService labels, INavigationService navigation)
     : ObservableObject, INavigationAware
 {
@@ -31,6 +32,9 @@ public sealed partial class LabelViewModel(AppSession session, ILabelService lab
 
     [ObservableProperty]
     public partial string? Count { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsAType { get; private set; }
 
     [ObservableProperty]
     public partial string Unreadable { get; private set; } = string.Empty;
@@ -69,7 +73,8 @@ public sealed partial class LabelViewModel(AppSession session, ILabelService lab
             return;
         }
 
-        var steps = page.Path.Steps;
+        IsAType = page.IsAType;
+        var steps = page.Path;
         for (var index = 0; index < steps.Count; index++)
         {
             var step = steps[index].Id;
@@ -80,14 +85,14 @@ public sealed partial class LabelViewModel(AppSession session, ILabelService lab
             })));
         }
 
-        foreach (var (meeting, under) in page.Meetings)
+        foreach (var (meeting, under, types) in page.Meetings)
         {
             var id = meeting.Id;
             Meetings.Add(new LabelMeetingRow(
                 string.IsNullOrWhiteSpace(meeting.Title) ? "Common_AMeetingNobodyHasNamed".GetLocalized() : meeting.Title,
                 !string.IsNullOrWhiteSpace(meeting.Title),
                 DisplayFormatter.When(meeting),
-                string.Join("   ", under.Select(path => DisplayFormatter.Inside([.. path.Names]))),
+                string.Join("   ", under.Select(path => DisplayFormatter.Inside([.. path.Names])).Concat(types)),
                 new RelayCommand(() => navigation.NavigateTo<MeetingDetailViewModel>(id))));
         }
 

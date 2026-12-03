@@ -213,7 +213,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         }
 
         // Back from naming the voices, a meeting with no labels yet is labelled next.
-        if (_labelsNext && _detail is { Labels.Count: 0 })
+        if (_labelsNext && _detail is { Labels.Count: 0, Types.Count: 0 })
         {
             Labels.AddCommand.Execute(null);
         }
@@ -566,7 +566,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             IsWorkUnderWay = IsWorkRunning = IsWorkWaiting = false;
             MayBeIgnored = CanStop = MayBeSummarisedAgain = false;
             ActLabel = string.Empty;
-            Labels.For(default, [], [], Refresh);
+            Labels.For(default, [], [], [], Refresh);
             Voices = [];
             Corrections = [];
             IsLoaded = false;
@@ -660,7 +660,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         CanStop = owed.CanStop;
         MayBeSummarisedAgain = owed.CanRerun;
 
-        Labels.For(new Labelled(read.Meeting.Id, IsAPerson: false), detail.Labels, [], Refresh);
+        Labels.For(new Labelled(read.Meeting.Id, IsAPerson: false), detail.Labels, detail.Types, [], Refresh);
 
         // Voices put on the same person are one row: Deepgram may split one speaker into several.
         Voices = [.. detail.Voices.Voices
