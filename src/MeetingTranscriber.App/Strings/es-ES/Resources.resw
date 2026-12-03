@@ -534,14 +534,32 @@
   <data name="People_DeletingRewrites" xml:space="preserve">
     <value>Las transcripciones de {0} se vuelven a escribir sin este nombre y esas voces quedan sin nombre. No se puede deshacer.</value>
   </data>
-  <data name="People_LearnedFromTheirMeetings" xml:space="preserve">
-    <value>{0}, de las reuniones en que habló</value>
-  </data>
   <data name="People_Me.Text" xml:space="preserve">
     <value>yo</value>
   </data>
   <data name="People_NobodyYet.Text" xml:space="preserve">
     <value>Aún no se ha nombrado a nadie. Las personas se añaden desde los nombres de los hablantes de una reunión.</value>
+  </data>
+  <data name="Labels_FromMeetings.Text" xml:space="preserve">
+    <value>de las reuniones</value>
+  </data>
+  <data name="People_EditLabels.Text" xml:space="preserve">
+    <value>Editar etiquetas</value>
+  </data>
+  <data name="People_NoLabels" xml:space="preserve">
+    <value>Sin etiquetas</value>
+  </data>
+  <data name="People_OneLabel" xml:space="preserve">
+    <value>1 etiqueta</value>
+  </data>
+  <data name="People_LabelsCounted" xml:space="preserve">
+    <value>{0} etiquetas</value>
+  </data>
+  <data name="People_LabelsShown" xml:space="preserve">
+    <value>{0}, etiquetas desplegadas</value>
+  </data>
+  <data name="People_LabelsHidden" xml:space="preserve">
+    <value>{0}, etiquetas plegadas</value>
   </data>
   <data name="People_Rename.Text" xml:space="preserve">
     <value>Renombrar</value>
@@ -1222,6 +1240,9 @@
     <value>Reuniones</value>
   </data>
   <data name="Labels_AddLabel.Text" xml:space="preserve">
+    <value>Añadir etiqueta</value>
+  </data>
+  <data name="Labels_AddLabelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Añadir etiqueta</value>
   </data>
   <data name="Labels_NameOfALabel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">

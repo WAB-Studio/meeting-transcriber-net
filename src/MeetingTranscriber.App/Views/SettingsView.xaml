@@ -543,19 +543,32 @@
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
-                                    <!-- Name and its marks, then the meetings, then the actions: fixed columns, so nothing
-                                         moves from one row to the next. A person's tags go under the name. -->
+                                    <!-- Name and its mark, the labels, the meetings, the chevron, then the actions: fixed
+                                         columns, so nothing moves from one row to the next. A press anywhere on the card
+                                         opens or closes the tree of the person's labels under that line. -->
                                     <DataTemplate x:DataType="vm:PersonRow">
-                                        <Border Style="{StaticResource Card}" Padding="{StaticResource RowPadding}">
-                                            <Grid ColumnSpacing="16">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="120" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource Card}" Padding="0">
+                                            <Grid>
+                                                <Button
+                                                    Style="{StaticResource TheWholeRow}"
+                                                    Visibility="{x:Bind HasLabels}"
+                                                    Command="{x:Bind ToggleCommand}"
+                                                    AutomationProperties.Name="{x:Bind Says, Mode=OneWay}"
+                                                    AutomationProperties.AutomationId="{x:Bind RowId}" />
+                                                <Grid Margin="{StaticResource RowPadding}" ColumnSpacing="16">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="120" />
+                                                        <ColumnDefinition Width="120" />
+                                                        <ColumnDefinition Width="16" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
 
-                                                <StackPanel Spacing="6" VerticalAlignment="Center">
-                                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsHitTestVisible="False">
                                                         <TextBlock Style="{StaticResource BodyText}" FontWeight="SemiBold" Text="{x:Bind Name}" VerticalAlignment="Center" />
                                                         <TextBlock x:Uid="People_Me"
                                                             Style="{StaticResource BodyText}"
@@ -564,39 +577,81 @@
                                                             Visibility="{x:Bind IsMe}" />
                                                     </StackPanel>
 
-                                                    <controls:LabelChips Picker="{x:Bind Labels}" />
-                                                </StackPanel>
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        Style="{StaticResource DataText}"
+                                                        HorizontalAlignment="Right"
+                                                        VerticalAlignment="Center"
+                                                        IsHitTestVisible="False"
+                                                        Text="{x:Bind LabelCount}" />
 
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    Style="{StaticResource DataText}"
-                                                    HorizontalAlignment="Right"
-                                                    VerticalAlignment="Center"
-                                                    Text="{x:Bind Meetings}" />
+                                                    <TextBlock
+                                                        Grid.Column="2"
+                                                        Style="{StaticResource DataText}"
+                                                        HorizontalAlignment="Right"
+                                                        VerticalAlignment="Center"
+                                                        IsHitTestVisible="False"
+                                                        Text="{x:Bind Meetings}" />
 
-                                                <Button
-                                                    Grid.Column="2"
-                                                    Style="{StaticResource IconButton}"
-                                                    BorderThickness="0"
-                                                    AutomationProperties.Name="{x:Bind Actions}"
-                                                    AutomationProperties.AutomationId="{x:Bind ActionsId}"
-                                                    ToolTipService.ToolTip="{x:Bind Actions}">
-                                                    <FontIcon Glyph="&#xE712;" FontSize="{StaticResource BodySize}" />
-                                                    <Button.Flyout>
-                                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                                            <MenuFlyoutItem x:Uid="People_Rename" Command="{x:Bind Rename}">
-                                                                <MenuFlyoutItem.Icon>
-                                                                    <FontIcon Glyph="&#xE8AC;" />
-                                                                </MenuFlyoutItem.Icon>
-                                                            </MenuFlyoutItem>
-                                                            <MenuFlyoutItem x:Uid="People_Delete" Command="{x:Bind Delete}">
-                                                                <MenuFlyoutItem.Icon>
-                                                                    <FontIcon Glyph="&#xE74D;" />
-                                                                </MenuFlyoutItem.Icon>
-                                                            </MenuFlyoutItem>
-                                                        </MenuFlyout>
-                                                    </Button.Flyout>
-                                                </Button>
+                                                    <FontIcon
+                                                        Grid.Column="3"
+                                                        FontSize="{StaticResource DataSize}"
+                                                        Foreground="{ThemeResource SecondaryTextBrush}"
+                                                        IsHitTestVisible="False"
+                                                        Visibility="{x:Bind HasLabels}"
+                                                        Glyph="{x:Bind Chevron, Mode=OneWay}" />
+
+                                                    <Button
+                                                        Grid.Column="4"
+                                                        Style="{StaticResource IconButton}"
+                                                        BorderThickness="0"
+                                                        AutomationProperties.Name="{x:Bind Actions}"
+                                                        AutomationProperties.AutomationId="{x:Bind ActionsId}"
+                                                        ToolTipService.ToolTip="{x:Bind Actions}">
+                                                        <FontIcon Glyph="&#xE712;" FontSize="{StaticResource BodySize}" />
+                                                        <Button.Flyout>
+                                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                                <MenuFlyoutItem x:Uid="People_EditLabels" AutomationProperties.AutomationId="{x:Bind LabelsId}" Command="{x:Bind EditLabels}">
+                                                                    <MenuFlyoutItem.Icon>
+                                                                        <FontIcon Glyph="&#xE8EC;" />
+                                                                    </MenuFlyoutItem.Icon>
+                                                                </MenuFlyoutItem>
+                                                                <MenuFlyoutItem x:Uid="People_Rename" Command="{x:Bind Rename}">
+                                                                    <MenuFlyoutItem.Icon>
+                                                                        <FontIcon Glyph="&#xE8AC;" />
+                                                                    </MenuFlyoutItem.Icon>
+                                                                </MenuFlyoutItem>
+                                                                <MenuFlyoutItem x:Uid="People_Delete" Command="{x:Bind Delete}">
+                                                                    <MenuFlyoutItem.Icon>
+                                                                        <FontIcon Glyph="&#xE74D;" />
+                                                                    </MenuFlyoutItem.Icon>
+                                                                </MenuFlyoutItem>
+                                                            </MenuFlyout>
+                                                        </Button.Flyout>
+                                                    </Button>
+
+                                                    <ItemsControl
+                                                        Grid.Row="1"
+                                                        Grid.ColumnSpan="5"
+                                                        Margin="0,8,0,0"
+                                                        IsHitTestVisible="False"
+                                                        ItemsSource="{x:Bind Labels}"
+                                                        Visibility="{x:Bind IsExpanded, Mode=OneWay}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:LabelBranch">
+                                                                <Grid MinHeight="28">
+                                                                    <controls:IndentGuides Depth="{x:Bind Depth}" BorderBrush="{ThemeResource GuideBrush}" Margin="4,0,0,0" />
+                                                                    <TextBlock
+                                                                        Margin="{x:Bind helpers:Ui.Indented(Depth)}"
+                                                                        Style="{StaticResource BodyText}"
+                                                                        Foreground="{ThemeResource SecondaryTextBrush}"
+                                                                        VerticalAlignment="Center"
+                                                                        Text="{x:Bind Name}" />
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Grid>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -648,6 +703,7 @@
                                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                             <Setter Property="Padding" Value="8,0,0,0" />
                                             <Setter Property="MinHeight" Value="40" />
+                                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
                                         </Style>
                                     </ListView.ItemContainerStyle>
                                     <ListView.ItemTemplate>
@@ -668,6 +724,8 @@
                                                     <ColumnDefinition Width="32" />
                                                     <ColumnDefinition Width="32" />
                                                 </Grid.ColumnDefinitions>
+
+                                                <controls:IndentGuides Depth="{x:Bind Depth}" BorderBrush="{ThemeResource GuideBrush}" Margin="4,0,0,0" />
 
                                                 <TextBlock
                                                     Margin="{x:Bind helpers:Ui.Indented(Depth)}"
@@ -714,7 +772,7 @@
                                                 </Button>
 
                                                 <Button
-                                                    Grid.Column="3"
+                                                    Grid.Column="2"
                                                     Style="{StaticResource IconButton}"
                                                     BorderThickness="0"
                                                     Visibility="{x:Bind IsSaved}"

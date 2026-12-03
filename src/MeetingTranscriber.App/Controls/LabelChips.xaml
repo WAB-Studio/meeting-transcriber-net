@@ -21,12 +21,8 @@
                             Style="{StaticResource PillButton}"
                             Command="{x:Bind Open}"
                             AutomationProperties.AutomationId="{x:Bind OpenId}"
-                            AutomationProperties.Name="{x:Bind Says}"
-                            ToolTipService.ToolTip="{x:Bind Says}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE8BD;" FontSize="{StaticResource DataSize}" Foreground="{ThemeResource SecondaryTextBrush}" Visibility="{x:Bind IsLearned}" />
-                                <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Path}" />
-                            </StackPanel>
+                            AutomationProperties.Name="{x:Bind Path}">
+                            <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Path}" />
                         </Button>
                         <Button
                             Style="{StaticResource IconButton}"
@@ -42,7 +38,7 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <Button
+        <Button x:Uid="Labels_AddLabelButton"
             Style="{StaticResource PillButton}"
             BorderBrush="{ThemeResource OliveBrush}"
             Command="{x:Bind Picker.AddCommand, Mode=OneWay}"

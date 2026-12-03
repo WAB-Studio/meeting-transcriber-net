@@ -534,14 +534,32 @@
   <data name="People_DeletingRewrites" xml:space="preserve">
     <value>The transcripts of {0} are written again without this name, and those voices go back to unnamed. This cannot be undone.</value>
   </data>
-  <data name="People_LearnedFromTheirMeetings" xml:space="preserve">
-    <value>{0}, from the meetings they spoke in</value>
-  </data>
   <data name="People_Me.Text" xml:space="preserve">
     <value>me</value>
   </data>
   <data name="People_NobodyYet.Text" xml:space="preserve">
     <value>Nobody has been named yet. People are added from a meeting's speaker names.</value>
+  </data>
+  <data name="Labels_FromMeetings.Text" xml:space="preserve">
+    <value>from meetings</value>
+  </data>
+  <data name="People_EditLabels.Text" xml:space="preserve">
+    <value>Edit labels</value>
+  </data>
+  <data name="People_NoLabels" xml:space="preserve">
+    <value>No labels</value>
+  </data>
+  <data name="People_OneLabel" xml:space="preserve">
+    <value>1 label</value>
+  </data>
+  <data name="People_LabelsCounted" xml:space="preserve">
+    <value>{0} labels</value>
+  </data>
+  <data name="People_LabelsShown" xml:space="preserve">
+    <value>{0}, labels shown</value>
+  </data>
+  <data name="People_LabelsHidden" xml:space="preserve">
+    <value>{0}, labels hidden</value>
   </data>
   <data name="People_Rename.Text" xml:space="preserve">
     <value>Rename</value>
@@ -1222,6 +1240,9 @@
     <value>Meetings</value>
   </data>
   <data name="Labels_AddLabel.Text" xml:space="preserve">
+    <value>Add label</value>
+  </data>
+  <data name="Labels_AddLabelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Add label</value>
   </data>
   <data name="Labels_NameOfALabel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">

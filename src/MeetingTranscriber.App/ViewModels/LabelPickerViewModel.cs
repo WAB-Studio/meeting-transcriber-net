@@ -27,6 +27,13 @@ public sealed partial class LabelNode(Guid id, string name, int depth, Action<La
     [ObservableProperty]
     public partial bool? IsChosen { get; set; }
 
+    // A person's label that follows from the meetings they spoke in: ticked, and only those take it off.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFree))]
+    public partial bool IsLearned { get; set; }
+
+    public bool IsFree => !IsLearned;
+
     [RelayCommand]
     private void Toggle() => toggle(this);
 }
@@ -156,11 +163,13 @@ public sealed partial class LabelPickerViewModel(
 
     private void Tick()
     {
-        var implied = _chosen.SelectMany(label => PathOf(label).Steps).Select(step => step.Id).ToHashSet();
+        var learned = _learned.Select(path => path.Deepest.Id).Except(_chosen).ToHashSet();
+        var implied = _chosen.Concat(learned).SelectMany(label => PathOf(label).Steps).Select(step => step.Id).ToHashSet();
 
         foreach (var node in _nodes.Values)
         {
-            node.IsChosen = _chosen.Contains(node.Id) ? true : implied.Contains(node.Id) ? null : false;
+            node.IsLearned = learned.Contains(node.Id);
+            node.IsChosen = _chosen.Contains(node.Id) || node.IsLearned ? true : implied.Contains(node.Id) ? null : false;
         }
     }
 
@@ -176,11 +185,6 @@ public sealed partial class LabelPickerViewModel(
                 Write([.. _chosen.Where(other => other != label)]);
                 Close();
             })));
-        }
-
-        foreach (var path in _learned.Where(path => !_chosen.Contains(path.Deepest.Id)))
-        {
-            Chips.Add(new LabelChip(path.Deepest.Id, DisplayFormatter.Inside([.. path.Names]), Opening(path.Deepest.Id), IsLearned: true));
         }
     }
 
@@ -221,6 +225,7 @@ public sealed partial class LabelPickerViewModel(
         {
             labels.Label(folder, _holder, labelled);
             _wrote = true;
+            Status = string.Empty;
             Typed = string.Empty;
             Read();
         }

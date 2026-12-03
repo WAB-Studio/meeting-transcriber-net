@@ -15,6 +15,7 @@
             <SolidColorBrush x:Key="SecondaryTextBrush" Color="#6E6C66" />
             <SolidColorBrush x:Key="TertiaryTextBrush" Color="#9B9891" />
             <SolidColorBrush x:Key="LineBrush" Color="#E6E4DE" />
+            <SolidColorBrush x:Key="GuideBrush" Color="#D3D0C8" />
             <SolidColorBrush x:Key="MeterTrackBrush" Color="#E1DED7" />
             <SolidColorBrush x:Key="HotZoneBrush" Color="#EDD5C7" />
             <SolidColorBrush x:Key="OliveBrush" Color="#4F7561" />
@@ -40,6 +41,7 @@
             <SolidColorBrush x:Key="SecondaryTextBrush" Color="#8E8B85" />
             <SolidColorBrush x:Key="TertiaryTextBrush" Color="#64615C" />
             <SolidColorBrush x:Key="LineBrush" Color="#2D2C29" />
+            <SolidColorBrush x:Key="GuideBrush" Color="#3E3C38" />
             <SolidColorBrush x:Key="MeterTrackBrush" Color="#302F2C" />
             <SolidColorBrush x:Key="HotZoneBrush" Color="#402D24" />
             <SolidColorBrush x:Key="OliveBrush" Color="#6A947F" />

@@ -3,6 +3,7 @@
     x:Class="MeetingTranscriber.App.Views.LabelPickerDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MeetingTranscriber.App.Controls"
     xmlns:helpers="using:MeetingTranscriber.App.Helpers"
     xmlns:vm="using:MeetingTranscriber.App.ViewModels"
     Style="{StaticResource Notice}"
@@ -25,15 +26,22 @@
                         <Grid ColumnSpacing="12" Padding="0,0,12,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="96" />
                             </Grid.ColumnDefinitions>
+                            <controls:IndentGuides Depth="{x:Bind Depth}" BorderBrush="{ThemeResource GuideBrush}" Margin="10,0,0,0" />
                             <CheckBox
                                 Margin="{x:Bind helpers:Ui.Indented(Depth)}"
                                 Content="{x:Bind Name}"
                                 AutomationProperties.AutomationId="{x:Bind ChooseId}"
                                 IsChecked="{x:Bind IsChosen, Mode=OneWay}"
+                                IsEnabled="{x:Bind IsFree, Mode=OneWay}"
                                 Command="{x:Bind ToggleCommand}" />
-                            <TextBlock Grid.Column="1"
+                            <TextBlock x:Uid="Labels_FromMeetings" Grid.Column="1"
+                                Style="{StaticResource DataText}"
+                                VerticalAlignment="Center"
+                                Visibility="{x:Bind IsLearned, Mode=OneWay}" />
+                            <TextBlock Grid.Column="2"
                                 Style="{StaticResource DataText}"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
