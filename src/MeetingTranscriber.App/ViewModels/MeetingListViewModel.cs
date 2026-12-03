@@ -498,6 +498,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
 
     private static string BandText(SearchBand band) => band switch
     {
+        SearchBand.Title => "Meetings_FoundInTheTitle".GetLocalized(),
         SearchBand.Filing => "Meetings_FoundInTheFiling".GetLocalized(),
         SearchBand.Summary => "Meetings_FoundInTheSummary".GetLocalized(),
         SearchBand.Transcript => "Meeting_TheTranscript".GetLocalized(),

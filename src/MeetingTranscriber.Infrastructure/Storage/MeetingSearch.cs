@@ -5,15 +5,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Storage;
 
+// The order results come back in: the meeting's own title first, the word itself next, a look-alike last.
 public enum SearchBand
 {
-    Filing = 1,
+    Title = 1,
 
-    Summary = 2,
+    Filing = 2,
 
-    Transcript = 3,
+    Summary = 3,
 
-    Similar = 4,
+    Transcript = 4,
+
+    Similar = 5,
 }
 
 public sealed record MeetingFound(Meeting Meeting, SearchBand Band);
@@ -102,7 +105,8 @@ public static class MeetingSearch
 
     public static SearchBand BandOf(SearchSource source) => source switch
     {
-        SearchSource.Node or SearchSource.Person or SearchSource.Meeting => SearchBand.Filing,
+        SearchSource.Meeting => SearchBand.Title,
+        SearchSource.Node or SearchSource.Person => SearchBand.Filing,
         SearchSource.Summary or SearchSource.Decision or SearchSource.Action or SearchSource.Question => SearchBand.Summary,
         SearchSource.Turn or SearchSource.Voice => SearchBand.Transcript,
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, "No band holds this source."),

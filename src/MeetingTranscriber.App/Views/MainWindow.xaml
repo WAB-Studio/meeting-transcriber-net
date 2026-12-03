@@ -65,8 +65,8 @@
 
         <Frame
             x:Name="ContentFrame"
-            Grid.Row="{x:Bind views:MainWindow.FrameRow(ViewModel.IsOnTheList, Recorder.ViewModel.IsStripShown), Mode=OneWay}"
-            Grid.RowSpan="{x:Bind views:MainWindow.FrameRowSpan(ViewModel.IsOnTheList, Recorder.ViewModel.IsStripShown), Mode=OneWay}"
+            Grid.Row="{x:Bind views:MainWindow.FrameRow(ViewModel.RecorderHasTheRoom, Recorder.ViewModel.IsStripShown), Mode=OneWay}"
+            Grid.RowSpan="{x:Bind views:MainWindow.FrameRowSpan(ViewModel.RecorderHasTheRoom, Recorder.ViewModel.IsStripShown), Mode=OneWay}"
             Margin="6,0,6,0" />
 
         <ItemsControl
