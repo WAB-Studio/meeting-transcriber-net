@@ -823,7 +823,7 @@
     <value>{0} se cerró y desde entonces no llega nada de los demás.</value>
   </data>
   <data name="Recorder_TheChannelMovedToAnotherDevice" xml:space="preserve">
-    <value>Ahora graba «{1}» en lugar de «{0}»; lo del medio queda como hueco.</value>
+    <value>Ahora graba «{1}» en lugar de «{0}».</value>
   </data>
   <data name="Recorder_TheDevicesAreOpening" xml:space="preserve">
     <value>Abriendo</value>
@@ -1314,18 +1314,6 @@
   <data name="Settings_NodexRefusedTheKey" xml:space="preserve">
     <value>Nodex rechazó la clave. Las notas esperan hasta que se guarde una nueva en Configuración › Nodex.</value>
   </data>
-  <data name="Settings_NodexLastSynced" xml:space="preserve">
-    <value>Última sincronización {0}</value>
-  </data>
-  <data name="Settings_NodexNeverSynced" xml:space="preserve">
-    <value>Nada sincronizado todavía</value>
-  </data>
-  <data name="Settings_NodexPending" xml:space="preserve">
-    <value>{0} pendientes</value>
-  </data>
-  <data name="Settings_NodexLastError" xml:space="preserve">
-    <value>Último error: {0}</value>
-  </data>
   <data name="Settings_NodexPastTitle" xml:space="preserve">
     <value>¿Sincronizar las reuniones anteriores con Nodex?</value>
   </data>
@@ -1339,7 +1327,7 @@
     <value>Ahora no</value>
   </data>
   <data name="Settings_NodexSyncPastButton.Content" xml:space="preserve">
-    <value>Sincronizar reuniones anteriores con Nodex</value>
+    <value>Sincronizar reuniones anteriores</value>
   </data>
   <data name="Settings_NodexPastQueued" xml:space="preserve">
     <value>Sincronizando {0} reuniones con Nodex.</value>
@@ -1349,5 +1337,29 @@
   </data>
   <data name="Settings_NodexStateUnread" xml:space="preserve">
     <value>No se pudo leer el estado de la sincronización.</value>
+  </data>
+  <data name="Settings_NodexAllSynced" xml:space="preserve">
+    <value>Las {0} reuniones están sincronizadas</value>
+  </data>
+  <data name="Settings_NodexWaiting" xml:space="preserve">
+    <value>{0} pendientes</value>
+  </data>
+  <data name="Settings_NodexFailed" xml:space="preserve">
+    <value>{0} con error</value>
+  </data>
+  <data name="Settings_NodexNothingYet" xml:space="preserve">
+    <value>Ninguna reunión ha ido a Nodex todavía</value>
+  </data>
+  <data name="Settings_NodexRowSynced" xml:space="preserve">
+    <value>Sincronizada {0}</value>
+  </data>
+  <data name="Settings_NodexRowWaiting" xml:space="preserve">
+    <value>Pendiente</value>
+  </data>
+  <data name="Settings_NodexRowRetrying" xml:space="preserve">
+    <value>Error · se reintenta a las {0}</value>
+  </data>
+  <data name="Settings_NodexRowFailed" xml:space="preserve">
+    <value>Error</value>
   </data>
 </root>

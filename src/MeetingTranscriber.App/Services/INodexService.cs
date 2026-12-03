@@ -12,7 +12,7 @@ public interface INodexService
     void Forget();
 
     // Null when the folder holds no corpus yet.
-    NodexStanding? Standing(DirectoryInfo root);
+    NodexEntry[]? Entries(DirectoryInfo root);
 
     // How many meetings were queued.
     int QueueEverySummarised(DirectoryInfo root);

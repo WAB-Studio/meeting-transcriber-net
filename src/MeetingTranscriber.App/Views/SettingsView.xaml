@@ -324,23 +324,71 @@
                                 </StackPanel>
                             </Border>
 
+                            <!-- What the sync has done, one meeting a row: what still owes Nodex a write on top. -->
                             <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}" Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Nodex.SyncState), Mode=OneWay}">
-                                <StackPanel Spacing="8">
-                                    <TextBlock x:Uid="Settings_NodexSync" Style="{StaticResource CardHeading}" />
-                                    <TextBlock
-                                        Text="{x:Bind ViewModel.Nodex.SyncState, Mode=OneWay}"
-                                        Style="{StaticResource BodyText}"
-                                        TextWrapping="Wrap" />
-                                    <TextBlock
-                                        Text="{x:Bind ViewModel.Nodex.LastError, Mode=OneWay}"
-                                        Style="{StaticResource CardHeading}"
-                                        TextWrapping="Wrap"
-                                        IsTextSelectionEnabled="True"
-                                        Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Nodex.LastError), Mode=OneWay}" />
-                                    <Button x:Uid="Settings_NodexSyncPastButton"
-                                        AutomationProperties.AutomationId="SettingsNodexSyncPast"
-                                        Command="{x:Bind ViewModel.Nodex.SyncPastCommand}"
-                                        Visibility="{x:Bind ViewModel.Nodex.AccountMayBeRemoved, Mode=OneWay}" />
+                                <StackPanel Spacing="12">
+                                    <Grid ColumnSpacing="16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock x:Uid="Settings_NodexSync" Style="{StaticResource CardHeading}" />
+                                            <TextBlock
+                                                AutomationProperties.AutomationId="SettingsNodexSyncState"
+                                                Text="{x:Bind ViewModel.Nodex.SyncState, Mode=OneWay}"
+                                                Style="{StaticResource BodyText}"
+                                                TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Button x:Uid="Settings_NodexSyncPastButton"
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.AutomationId="SettingsNodexSyncPast"
+                                            Style="{StaticResource PillButton}"
+                                            Command="{x:Bind ViewModel.Nodex.SyncPastCommand}"
+                                            Visibility="{x:Bind ViewModel.Nodex.AccountMayBeRemoved, Mode=OneWay}" />
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{x:Bind ViewModel.Nodex.Rows, Mode=OneWay}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="10" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:NodexRow">
+                                                <Grid ColumnSpacing="16" RowSpacing="2">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+
+                                                    <TextBlock Text="{x:Bind When}" Style="{StaticResource DataText}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{x:Bind Title}" Style="{StaticResource BodyText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                    <Grid Grid.Column="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{x:Bind State}" Style="{StaticResource BodyText}" Foreground="{ThemeResource TertiaryTextBrush}" Visibility="{x:Bind IsSynced}" />
+                                                        <TextBlock Text="{x:Bind State}" Style="{StaticResource BodyText}" Foreground="{ThemeResource OliveBrush}" Visibility="{x:Bind IsWaiting}" />
+                                                        <TextBlock Text="{x:Bind State}" Style="{StaticResource BodyText}" Foreground="{ThemeResource PeakBrush}" Visibility="{x:Bind IsFailed}" />
+                                                    </Grid>
+
+                                                    <TextBlock
+                                                        Grid.Row="1"
+                                                        Grid.Column="1"
+                                                        Grid.ColumnSpan="2"
+                                                        Text="{x:Bind Error}"
+                                                        Style="{StaticResource CardHeading}"
+                                                        TextWrapping="Wrap"
+                                                        IsTextSelectionEnabled="True"
+                                                        Visibility="{x:Bind helpers:Ui.Shown(Error)}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
