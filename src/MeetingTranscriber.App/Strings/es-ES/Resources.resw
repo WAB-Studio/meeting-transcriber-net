@@ -567,6 +567,9 @@
   <data name="Meetings_FoundAlike" xml:space="preserve">
     <value>Parecida</value>
   </data>
+  <data name="Meetings_FoundInTheTitle" xml:space="preserve">
+    <value>Título</value>
+  </data>
   <data name="Meetings_FoundInTheFiling" xml:space="preserve">
     <value>Clasificación</value>
   </data>

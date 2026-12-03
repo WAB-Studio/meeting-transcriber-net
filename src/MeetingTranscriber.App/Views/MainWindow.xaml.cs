@@ -40,9 +40,9 @@ public sealed partial class MainWindow : Window
 
     public INotificationService Notifications { get; } = App.GetService<INotificationService>();
 
-    public static int FrameRow(bool onTheList, bool stripShown) => onTheList || stripShown ? 2 : 1;
+    public static int FrameRow(bool recorderHasTheRoom, bool stripShown) => recorderHasTheRoom || stripShown ? 2 : 1;
 
-    public static int FrameRowSpan(bool onTheList, bool stripShown) => onTheList || stripShown ? 1 : 2;
+    public static int FrameRowSpan(bool recorderHasTheRoom, bool stripShown) => recorderHasTheRoom || stripShown ? 1 : 2;
 
     public static InfoBarSeverity Severity(NotificationSeverity severity) => (InfoBarSeverity)severity;
 
