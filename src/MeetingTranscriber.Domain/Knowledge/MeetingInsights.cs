@@ -20,6 +20,12 @@ public sealed record MeetingInsights(
             .ThenBy(thing => thing.Says, StringComparer.Ordinal)];
     }
 
+    public MeetingInsights Rewritten(Func<string, string> rewrite) =>
+        new(Abstract is null ? null : rewrite(Abstract), [.. Things.Select(thing => thing with { Says = rewrite(thing.Says) })], Wrote)
+        {
+            Body = Body is null ? null : rewrite(Body),
+        };
+
     public IReadOnlyList<Insight> Of(InsightKind kind) =>
         [.. Things.Where(thing => thing.Kind == kind)];
 

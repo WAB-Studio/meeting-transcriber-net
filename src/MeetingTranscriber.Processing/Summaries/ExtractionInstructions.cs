@@ -3,7 +3,7 @@ namespace MeetingTranscriber.Processing.Summaries;
 public static class ExtractionInstructions
 {
     // The prompt's own version, recorded on every run; the shape it asks for is the schema's version.
-    public const string Version = "2";
+    public const string Version = "3";
 
     public static string ToExtract { get; } = """
         You are given one meeting's transcript as meeting.json and the shape your answer must take as
@@ -13,15 +13,15 @@ public static class ExtractionInstructions
 
         - Write the abstract, the title, the summary and every statement in the language the meeting was held in.
         - title is a short name for the meeting, a few words, the way a person would label it in a list.
-        - The summary is what a person reads instead of the transcript, so it leaves nothing out that matters.
-          Write it in Markdown, with a ### heading per section, in this order: the context and purpose of the
-          meeting; then the discussion, with a #### heading per topic giving its key points and the arguments
-          made for and against; then the risks raised. Leave a section out only when the meeting gave it
-          nothing. Use - for lists and never a # or ## heading.
-        - Name everything as it was said: people, projects, organizations, products, figures, amounts, dates
-          and deadlines. Never write "the project" or "the client" where the meeting said its name.
-        - Refer to a person who spoke by the name the meeting calls them, and otherwise by their speaker_label
-          exactly as meeting.json writes it (for example ch1:speaker_0): a name put on that voice replaces it.
+        - The summary, together with the decisions, actions and open questions, is everything that mattered in
+          the meeting, and a person reads them instead of the transcript. The summary is plain prose in
+          paragraphs, with no Markdown: the context and purpose of the meeting, what was discussed topic by
+          topic with the points and arguments made, and the risks raised. It never repeats a decision, an
+          action or an open question: those are only in their own lists.
+        - Name everything as it was said: projects, organizations, products, figures, amounts, dates and
+          deadlines. Never write "the project" or "the client" where the meeting said its name.
+        - Refer to a person who spoke only by their speaker_label exactly as meeting.json writes it (for
+          example ch1:speaker_0), never by a name: the name a person puts on that voice replaces it.
         - A decision's statement says what was decided and the reason given for it. An action's statement
           says who takes it and what they do; its due_date is the date said for it, or null.
         - Say only what the meeting said: no advice, no guesses, nothing from outside the transcript.
@@ -53,7 +53,7 @@ public static class ExtractionInstructions
           "meeting_id": "00000000-0000-0000-0000-000000000000",
           "abstract": "El equipo revisó el lanzamiento de la campaña y quién sigue cada frente.",
           "title": "Lanzamiento de la campaña",
-          "summary": "### Contexto y propósito\nRevisar el estado de la campaña de otoño de Acme antes del lanzamiento.\n\n### Discusión\n\n#### Fecha de lanzamiento\n- ch1:speaker_0 propuso lanzar el viernes 26 de septiembre para llegar antes que la competencia.\n- ch0:speaker_0 advirtió que el diseño del correo aún no está aprobado.\n\n#### Publicidad paga\n- Se habló de 5.000 euros para anuncios, sin acordar de qué partida salen.\n\n### Riesgos\n- Si el diseño no se aprueba el jueves, el lanzamiento se retrasa.",
+          "summary": "Se revisó el estado de la campaña de otoño de Acme antes del lanzamiento.\n\nSobre la fecha, ch1:speaker_0 quería llegar antes que la competencia, y ch0:speaker_0 advirtió que el diseño del correo aún no está aprobado. Sobre la publicidad paga se habló de 5.000 euros para anuncios.\n\nSi el diseño no se aprueba el jueves, el lanzamiento se retrasa.",
           "participants": ["ch1:speaker_0", "ch0:speaker_0"],
           "decisions": [
             {
@@ -104,7 +104,7 @@ public static class ExtractionInstructions
         - meeting_id: the meeting's id, as a string.
         - abstract: one or two sentences saying what the meeting was for. Never empty.
         - title: optional. A short name for the meeting, a few words. Never empty when present.
-        - summary: the whole account of the meeting, in Markdown, as the instructions describe it.
+        - summary: the account of the meeting in plain prose, as the instructions describe it.
         - participants: an array of speaker labels.
         - decisions: an array of objects with "statement" and "evidence".
         - actions: an array of objects with "statement", "due_date" and "evidence"; due_date is
