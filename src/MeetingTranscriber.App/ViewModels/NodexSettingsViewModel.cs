@@ -8,7 +8,8 @@ using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.ViewModels;
 
-public sealed partial class NodexSettingsViewModel(AppSession session, INodexService nodex, INotificationService notifications) : ObservableObject
+public sealed partial class NodexSettingsViewModel(
+    AppSession session, INodexService nodex, INotificationService notifications, IDialogService dialogs) : ObservableObject
 {
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(KeepCommand))]
@@ -40,8 +41,9 @@ public sealed partial class NodexSettingsViewModel(AppSession session, INodexSer
     public void Close() => Key = string.Empty;
 
     [RelayCommand(CanExecute = nameof(CanKeep))]
-    private void Keep()
+    private async Task KeepAsync()
     {
+        var first = Kept() is null;
         try
         {
             nodex.Keep(new NodexAccount(new Uri(Url.Trim()), Key.Trim()));
@@ -50,13 +52,45 @@ public sealed partial class NodexSettingsViewModel(AppSession session, INodexSer
         catch (Win32Exception)
         {
             notifications.Error("Settings_ThisMachineWouldNotKeepTheKey".GetLocalized());
+            first = false;
         }
         finally
         {
             Key = string.Empty;
         }
 
-        _ = ShowAsync();
+        if (first && await dialogs.ConfirmAsync(
+            "Settings_NodexPastTitle".GetLocalized(),
+            "Settings_NodexPastSays".GetLocalized(),
+            "Settings_NodexSyncPast".GetLocalized(),
+            "Settings_NodexNotNow".GetLocalized()))
+        {
+            await SyncPastAsync();
+            return;
+        }
+
+        await ShowAsync();
+    }
+
+    [RelayCommand]
+    private async Task SyncPastAsync()
+    {
+        if (session.Corpus?.Folder is not { } folder)
+        {
+            return;
+        }
+
+        try
+        {
+            var queued = await Task.Run(() => nodex.QueueEverySummarised(folder));
+            notifications.Success("Settings_NodexPastQueued".GetLocalized(queued));
+        }
+        catch (Exception unwritten) when (ScreenFailures.Reportable(unwritten))
+        {
+            notifications.Error("Settings_NodexPastNotQueued".GetLocalized());
+        }
+
+        await ShowAsync();
     }
 
     private bool CanKeep() =>

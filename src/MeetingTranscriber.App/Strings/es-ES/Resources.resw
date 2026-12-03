@@ -1326,6 +1326,27 @@
   <data name="Settings_NodexLastError" xml:space="preserve">
     <value>Último error: {0}</value>
   </data>
+  <data name="Settings_NodexPastTitle" xml:space="preserve">
+    <value>¿Sincronizar las reuniones anteriores con Nodex?</value>
+  </data>
+  <data name="Settings_NodexPastSays" xml:space="preserve">
+    <value>Las reuniones resumidas antes de configurar Nodex no están ahí. ¿Sincronizar ahora con Nodex todas las reuniones resumidas? También puedes hacerlo después desde Configuración › Nodex.</value>
+  </data>
+  <data name="Settings_NodexSyncPast" xml:space="preserve">
+    <value>Sincronizar</value>
+  </data>
+  <data name="Settings_NodexNotNow" xml:space="preserve">
+    <value>Ahora no</value>
+  </data>
+  <data name="Settings_NodexSyncPastButton.Content" xml:space="preserve">
+    <value>Sincronizar reuniones anteriores con Nodex</value>
+  </data>
+  <data name="Settings_NodexPastQueued" xml:space="preserve">
+    <value>Sincronizando {0} reuniones con Nodex.</value>
+  </data>
+  <data name="Settings_NodexPastNotQueued" xml:space="preserve">
+    <value>No se sincronizaron las reuniones anteriores: no se pudo escribir el corpus.</value>
+  </data>
   <data name="Settings_NodexStateUnread" xml:space="preserve">
     <value>No se pudo leer el estado de la sincronización.</value>
   </data>
