@@ -15,7 +15,9 @@ public sealed partial class WrappingRow : Panel
 
     protected override Size MeasureOverride(Size available)
     {
-        var room = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        // The width is passed on, so a child that wraps itself (a row of chips inside this one) wraps
+        // here too rather than running past the edge on one line.
+        var room = new Size(available.Width, double.PositiveInfinity);
         _brokeAt = available.Width;
         var line = 0d;
         var lineHeight = 0d;

@@ -70,7 +70,10 @@ public sealed class LabelRepository(CorpusDbContext context, TimeProvider clock)
 
         // Merged into a label of the same name, the corrections kept to it reach that label's meetings too.
         var label = context.Labels.Find(labelId)!;
-        var reached = tree.Named(parent, label.Name) is { } same && same.Id != labelId ? MeetingsUnder(tree.Under(same.Id)) : [];
+        var reached = tree.Named(parent, label.Name) is { } same && same.Id != labelId
+            && context.TerminologyCorrections.Any(correction => correction.LabelId != null && moved.Contains(correction.LabelId.Value))
+            ? MeetingsUnder(tree.Under(same.Id))
+            : [];
 
         Place(label, parent);
 
