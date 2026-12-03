@@ -78,7 +78,7 @@ public partial class App : Application
         services.AddSingleton<IJobRunnerService>(provider => provider.GetRequiredService<JobRunnerWorker>());
         services.AddHostedService(provider => provider.GetRequiredService<JobRunnerWorker>());
         services.AddSingleton<IClaudeCodeService, ClaudeCodeService>();
-        services.AddSingleton<NodexAccess>();
+        services.AddSingleton(new NodexAccess(HomeName));
         services.AddSingleton<INodexService, NodexService>();
         services.AddSingleton<ISettingsService, SettingsService>();
         services.AddSingleton<IMeetingListService, MeetingListService>();
