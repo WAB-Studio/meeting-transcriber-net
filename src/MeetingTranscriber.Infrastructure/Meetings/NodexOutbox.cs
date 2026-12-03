@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MeetingTranscriber.Infrastructure.Meetings;
 
-public sealed record NodexStanding(int Pending, UtcTimestamp? LastSynced, string? LastError);
+public sealed record NodexEntry(
+    UtcTimestamp StartedAt, string? Title, UtcTimestamp? SyncedAt, UtcTimestamp? PendingSince, UtcTimestamp? NextTryAt, string? LastError);
 
 // What marks a meeting's Nodex note as owed. Marking is all a trigger does; the sync writes it later.
 public static class NodexOutbox
@@ -53,14 +54,11 @@ public static class NodexOutbox
                 .SetProperty(note => note.NextTryAt, (UtcTimestamp?)null)
                 .SetProperty(note => note.Tries, 0));
 
-    public static NodexStanding Standing(CorpusDbContext context)
-    {
-        var notes = context.NodexNotes.AsNoTracking().ToArray();
-        var pending = notes.Where(note => note.PendingSince is not null).ToArray();
-
-        return new NodexStanding(
-            pending.Length,
-            notes.Max(note => note.SyncedAt),
-            pending.Where(note => note.LastError is not null).MaxBy(note => note.PendingSince)?.LastError);
-    }
+    // A note that never went out and owes nothing (its summary is no longer shown) is left out.
+    public static NodexEntry[] Entries(CorpusDbContext context) =>
+        [.. context.NodexNotes.Where(note => note.PendingSince != null || note.SyncedAt != null).Join(
+            context.Meetings,
+            note => note.MeetingId,
+            meeting => meeting.Id,
+            (note, meeting) => new NodexEntry(meeting.StartedAt, meeting.Title, note.SyncedAt, note.PendingSince, note.NextTryAt, note.LastError))];
 }

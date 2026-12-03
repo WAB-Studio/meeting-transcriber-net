@@ -1314,18 +1314,6 @@
   <data name="Settings_NodexRefusedTheKey" xml:space="preserve">
     <value>Nodex refused the key. Notes wait until a new key is saved in Settings › Nodex.</value>
   </data>
-  <data name="Settings_NodexLastSynced" xml:space="preserve">
-    <value>Last sync {0}</value>
-  </data>
-  <data name="Settings_NodexNeverSynced" xml:space="preserve">
-    <value>Nothing synced yet</value>
-  </data>
-  <data name="Settings_NodexPending" xml:space="preserve">
-    <value>{0} waiting</value>
-  </data>
-  <data name="Settings_NodexLastError" xml:space="preserve">
-    <value>Last error: {0}</value>
-  </data>
   <data name="Settings_NodexPastTitle" xml:space="preserve">
     <value>Sync past meetings with Nodex?</value>
   </data>
@@ -1339,7 +1327,7 @@
     <value>Not now</value>
   </data>
   <data name="Settings_NodexSyncPastButton.Content" xml:space="preserve">
-    <value>Sync past meetings with Nodex</value>
+    <value>Sync past meetings</value>
   </data>
   <data name="Settings_NodexPastQueued" xml:space="preserve">
     <value>Syncing {0} meetings with Nodex.</value>
@@ -1349,5 +1337,29 @@
   </data>
   <data name="Settings_NodexStateUnread" xml:space="preserve">
     <value>The sync state could not be read.</value>
+  </data>
+  <data name="Settings_NodexAllSynced" xml:space="preserve">
+    <value>All {0} meetings synced</value>
+  </data>
+  <data name="Settings_NodexWaiting" xml:space="preserve">
+    <value>{0} waiting</value>
+  </data>
+  <data name="Settings_NodexFailed" xml:space="preserve">
+    <value>{0} failed</value>
+  </data>
+  <data name="Settings_NodexNothingYet" xml:space="preserve">
+    <value>No meeting has gone to Nodex yet</value>
+  </data>
+  <data name="Settings_NodexRowSynced" xml:space="preserve">
+    <value>Synced {0}</value>
+  </data>
+  <data name="Settings_NodexRowWaiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="Settings_NodexRowRetrying" xml:space="preserve">
+    <value>Failed · retrying at {0}</value>
+  </data>
+  <data name="Settings_NodexRowFailed" xml:space="preserve">
+    <value>Failed</value>
   </data>
 </root>
