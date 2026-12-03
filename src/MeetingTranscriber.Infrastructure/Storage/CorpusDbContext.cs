@@ -60,6 +60,10 @@ public sealed class CorpusDbContext(DbContextOptions<CorpusDbContext> options) :
 
     public DbSet<MeetingLabel> MeetingLabels => Set<MeetingLabel>();
 
+    public DbSet<MeetingType> MeetingTypes => Set<MeetingType>();
+
+    public DbSet<MeetingTypeLink> MeetingTypeLinks => Set<MeetingTypeLink>();
+
     public DbSet<Person> People => Set<Person>();
 
     public DbSet<PersonLabel> PersonLabels => Set<PersonLabel>();

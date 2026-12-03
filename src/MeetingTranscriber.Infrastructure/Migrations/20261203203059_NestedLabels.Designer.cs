@@ -965,6 +965,63 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                     b.ToTable("meeting_labels", (string)null);
                 });
 
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.MeetingType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CreatedAt")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name")
+                        .UseCollation("NOCASE");
+
+                    b.Property<string>("UpdatedAt")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_meeting_types");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_meeting_types_name");
+
+                    b.ToTable("meeting_types", (string)null);
+                });
+
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.MeetingTypeLink", b =>
+                {
+                    b.Property<Guid>("MeetingId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("meeting_id");
+
+                    b.Property<Guid>("MeetingTypeId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("meeting_type_id");
+
+                    b.Property<string>("CreatedAt")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("MeetingId", "MeetingTypeId")
+                        .HasName("pk_meeting_type_links");
+
+                    b.HasIndex("MeetingTypeId")
+                        .HasDatabaseName("ix_meeting_type_links_meeting_type_id");
+
+                    b.ToTable("meeting_type_links", (string)null);
+                });
+
             modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.PersonLabel", b =>
                 {
                     b.Property<Guid>("PersonId")
@@ -1690,6 +1747,23 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_meeting_labels_meetings_meeting_id");
+                });
+
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.MeetingTypeLink", b =>
+                {
+                    b.HasOne("MeetingTranscriber.Domain.Meetings.Meeting", null)
+                        .WithMany()
+                        .HasForeignKey("MeetingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_meeting_type_links_meetings_meeting_id");
+
+                    b.HasOne("MeetingTranscriber.Domain.Meetings.Labels.MeetingType", null)
+                        .WithMany()
+                        .HasForeignKey("MeetingTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_meeting_type_links_meeting_types_meeting_type_id");
                 });
 
             modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.PersonLabel", b =>

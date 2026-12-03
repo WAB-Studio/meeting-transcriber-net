@@ -385,6 +385,7 @@ public sealed class MeetingsNobodyRecordedTests : IDisposable
             // Somebody's typing on a meeting, which the row's own fields answer for: nothing labels
             // a meeting it has not first been able to see and write on.
             nameof(MeetingLabel),
+            nameof(MeetingTypeLink),
             nameof(TerminologyCorrection),
             nameof(AuditEvent),
         ], ignoreOrder: true);

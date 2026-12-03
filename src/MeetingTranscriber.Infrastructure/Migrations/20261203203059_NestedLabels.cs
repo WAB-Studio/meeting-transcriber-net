@@ -11,6 +11,9 @@ namespace MeetingTranscriber.Infrastructure.Migrations
     // nothing is rebuilt by EF (whose rebuilds turn foreign keys off outside the transaction), and the
     // old tables go children first, so dropping nodes has nothing left to cascade into.
     // Node ids become label ids, so the corrections scoped to a node point at the same label.
+    // Topics say what kind of meeting it was rather than whose, so they become meeting types, one per
+    // name whatever the case; a topic a correction is scoped to stays a label, so the correction keeps
+    // its scope. A topic was always a leaf (ck_nodes_parent_kind), so no label is left without a parent.
     public partial class NestedLabels : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -86,6 +89,56 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "meeting_types",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    name = table.Column<string>(type: "TEXT", nullable: false, collation: "NOCASE"),
+                    created_at = table.Column<string>(type: "TEXT", nullable: false),
+                    updated_at = table.Column<string>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_meeting_types", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "meeting_type_links",
+                columns: table => new
+                {
+                    meeting_id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    meeting_type_id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    created_at = table.Column<string>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_meeting_type_links", x => new { x.meeting_id, x.meeting_type_id });
+                    table.ForeignKey(
+                        name: "fk_meeting_type_links_meeting_types_meeting_type_id",
+                        column: x => x.meeting_type_id,
+                        principalTable: "meeting_types",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_meeting_type_links_meetings_meeting_id",
+                        column: x => x.meeting_id,
+                        principalTable: "meetings",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_meeting_types_name",
+                table: "meeting_types",
+                column: "name",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_meeting_type_links_meeting_type_id",
+                table: "meeting_type_links",
+                column: "meeting_type_id");
+
             migrationBuilder.CreateIndex(
                 name: "ix_labels_name",
                 table: "labels",
@@ -109,17 +162,64 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                 table: "person_labels",
                 column: "label_id");
 
+            // Each topic that becomes a type, and the type it becomes: the earliest topic of its name.
+            migrationBuilder.Sql("""
+                CREATE TABLE topic_types AS
+                SELECT topic.id AS node_id,
+                       topic.parent_id AS parent_id,
+                       (SELECT first.id FROM nodes AS first
+                         WHERE first.kind = 'topic' AND first.name = topic.name COLLATE NOCASE
+                           AND first.id NOT IN (SELECT node_id FROM terminology_corrections WHERE node_id IS NOT NULL)
+                         ORDER BY first.created_at, first.id
+                         LIMIT 1) AS type_id
+                FROM nodes AS topic
+                WHERE topic.kind = 'topic'
+                  AND topic.id NOT IN (SELECT node_id FROM terminology_corrections WHERE node_id IS NOT NULL);
+                """);
+
             // Parents before children, so every row's parent is already there.
             migrationBuilder.Sql("""
                 INSERT INTO labels (id, parent_id, name, created_at, updated_at)
-                SELECT id, parent_id, name, created_at, updated_at FROM nodes ORDER BY depth;
+                SELECT id, parent_id, name, created_at, updated_at FROM nodes
+                WHERE id NOT IN (SELECT node_id FROM topic_types)
+                ORDER BY depth;
                 """);
 
-            // The three roles (work of, other side, about) become one set of labels per meeting.
+            migrationBuilder.Sql("""
+                INSERT INTO meeting_types (id, name, created_at, updated_at)
+                SELECT id, name, created_at, updated_at FROM nodes
+                WHERE id IN (SELECT type_id FROM topic_types);
+                """);
+
+            // The three roles (work of, other side, about) become one set of labels per meeting. A meeting
+            // filed under a topic that became a type keeps the project the topic was inside.
             migrationBuilder.Sql("""
                 INSERT INTO meeting_labels (meeting_id, label_id, created_at)
-                SELECT meeting_id, node_id, min(created_at) FROM meeting_nodes GROUP BY meeting_id, node_id;
+                SELECT meeting_id, coalesce(topic.parent_id, filed.node_id), min(filed.created_at)
+                FROM meeting_nodes AS filed
+                LEFT JOIN topic_types AS topic ON topic.node_id = filed.node_id
+                GROUP BY meeting_id, coalesce(topic.parent_id, filed.node_id);
                 """);
+
+            migrationBuilder.Sql("""
+                INSERT INTO meeting_type_links (meeting_id, meeting_type_id, created_at)
+                SELECT filed.meeting_id, topic.type_id, min(filed.created_at)
+                FROM meeting_nodes AS filed
+                JOIN topic_types AS topic ON topic.node_id = filed.node_id
+                GROUP BY filed.meeting_id, topic.type_id;
+                """);
+
+            // Only the deepest label of a path is stored: one a meeting also holds a label inside of is implied.
+            migrationBuilder.Sql("""
+                DELETE FROM meeting_labels
+                WHERE EXISTS (SELECT 1 FROM meeting_labels AS deeper
+                                JOIN labels AS inside ON inside.id = deeper.label_id
+                                LEFT JOIN labels AS above ON above.id = inside.parent_id
+                               WHERE deeper.meeting_id = meeting_labels.meeting_id
+                                 AND meeting_labels.label_id IN (inside.parent_id, above.parent_id));
+                """);
+
+            migrationBuilder.Sql("DROP TABLE topic_types;");
 
             // An organization somebody still belongs to becomes a label set on them by hand.
             migrationBuilder.Sql("""
@@ -208,6 +308,35 @@ namespace MeetingTranscriber.Infrastructure.Migrations
             migrationBuilder.Sql("INSERT INTO labels_fts (labels_fts) VALUES ('rebuild');");
 
             migrationBuilder.Sql("""
+                CREATE VIRTUAL TABLE meeting_types_fts USING fts5 (
+                    name,
+                    content = 'meeting_types',
+                    content_rowid = 'rowid'
+                );
+                """);
+
+            migrationBuilder.Sql("""
+                CREATE TRIGGER meeting_types_fts_after_insert AFTER INSERT ON meeting_types BEGIN
+                    INSERT INTO meeting_types_fts (rowid, name) VALUES (new.rowid, new.name);
+                END;
+                """);
+
+            migrationBuilder.Sql("""
+                CREATE TRIGGER meeting_types_fts_after_delete AFTER DELETE ON meeting_types BEGIN
+                    INSERT INTO meeting_types_fts (meeting_types_fts, rowid, name) VALUES ('delete', old.rowid, old.name);
+                END;
+                """);
+
+            migrationBuilder.Sql("""
+                CREATE TRIGGER meeting_types_fts_after_update AFTER UPDATE ON meeting_types BEGIN
+                    INSERT INTO meeting_types_fts (meeting_types_fts, rowid, name) VALUES ('delete', old.rowid, old.name);
+                    INSERT INTO meeting_types_fts (rowid, name) VALUES (new.rowid, new.name);
+                END;
+                """);
+
+            migrationBuilder.Sql("INSERT INTO meeting_types_fts (meeting_types_fts) VALUES ('rebuild');");
+
+            migrationBuilder.Sql("""
                 DROP TRIGGER nodes_fts_after_insert;
                 DROP TRIGGER nodes_fts_after_delete;
                 DROP TRIGGER nodes_fts_after_update;
@@ -225,6 +354,6 @@ namespace MeetingTranscriber.Infrastructure.Migrations
 
         // Kinds and roles are gone and cannot be told back from labels.
         protected override void Down(MigrationBuilder migrationBuilder) =>
-            throw new NotSupportedException("The nested labels cannot be turned back into nodes.");
+            throw new NotSupportedException("The nested labels and meeting types cannot be turned back into nodes.");
     }
 }
