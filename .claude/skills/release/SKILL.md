@@ -82,8 +82,8 @@ Any mismatch: stop and report; do not hand-edit the generated files.
 ## 6. Tell the owner
 
 One line: "Version <version> is published; open Meeting Transcriber and it updates itself."
-(It checks on every launch and applies the update without closing a running app, so the new
-version is the one running from the next start.)
+(It checks on every launch and installs a newer version before opening, so the launch that finds it
+runs it; a running app is never closed.)
 
 ## One time only: the first release
 
