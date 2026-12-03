@@ -1,3 +1,4 @@
+using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Meetings.Nodex;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
@@ -23,6 +24,24 @@ public static class NodexOutbox
         note.PendingSince = now;
         note.NextTryAt = null;
         note.Tries = 0;
+    }
+
+    // Every meeting with a summary, those summarised before Nodex was set up among them.
+    public static int QueueEverySummarised(CorpusDbContext context, UtcTimestamp now)
+    {
+        var summarised = context.Meetings
+            .Where(meeting => meeting.LifecycleState == LifecycleState.Active
+                && context.ExtractionRuns.Any(run => run.MeetingId == meeting.Id && run.AcceptedAt != null))
+            .Select(meeting => meeting.Id)
+            .ToArray();
+
+        foreach (var meeting in summarised)
+        {
+            Queue(context, meeting, now);
+        }
+
+        context.SaveChanges();
+        return summarised.Length;
     }
 
     // Who is who or the filing changed: only meetings already bound for Nodex follow.

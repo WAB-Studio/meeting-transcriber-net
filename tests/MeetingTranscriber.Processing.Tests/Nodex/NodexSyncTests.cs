@@ -122,6 +122,21 @@ public sealed class NodexSyncTests
         note.PendingSince.ShouldBeNull();
     }
 
+    [Fact]
+    public void Every_summarised_meeting_is_queued_and_one_with_no_summary_is_not()
+    {
+        using var corpus = new TemporaryCorpus();
+        var meeting = Summarised(corpus);
+        using var context = corpus.Open();
+        MeetingRows.Recorded(context, When, ["Nadie resumió esto."], title: "Sin resumen");
+
+        NodexOutbox.QueueEverySummarised(context, When).ShouldBe(1);
+
+        var queued = context.NodexNotes.Single();
+        queued.MeetingId.ShouldBe(meeting);
+        queued.PendingSince.ShouldBe(When);
+    }
+
     private static Guid Summarised(TemporaryCorpus corpus)
     {
         using var context = corpus.OpenMigrated();

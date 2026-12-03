@@ -1,3 +1,4 @@
+using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Processing.Nodex;
@@ -25,6 +26,12 @@ public sealed class NodexService(NodexAccess access, INotificationService notifi
 
         using var context = CorpusDatabase.OpenReadOnly(root);
         return NodexOutbox.Standing(context);
+    }
+
+    public int QueueEverySummarised(DirectoryInfo root)
+    {
+        using var context = CorpusDatabase.Open(root);
+        return NodexOutbox.QueueEverySummarised(context, UtcTimestamp.From(clock.GetUtcNow()));
     }
 
     // A refused key is said once, on the window's thread; the marks wait for a new key.
