@@ -933,6 +933,12 @@
   <data name="Settings_SummaryModelSonnet" xml:space="preserve">
     <value>Sonnet</value>
   </data>
+  <data name="Settings_SuggestLabels.Header" xml:space="preserve">
+    <value>Suggest labels</value>
+  </data>
+  <data name="Settings_SuggestLabelsAfterEachSummary.Text" xml:space="preserve">
+    <value>After each summary, a quick Haiku run on your Claude plan proposes labels from your tree. You can change them on the meeting.</value>
+  </data>
   <data name="Settings_Test.Content" xml:space="preserve">
     <value>Test</value>
   </data>

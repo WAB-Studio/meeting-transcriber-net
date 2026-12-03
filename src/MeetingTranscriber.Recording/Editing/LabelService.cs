@@ -1,6 +1,4 @@
-using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Processing.Rendering;
@@ -48,7 +46,7 @@ public sealed class LabelService(TimeProvider clock) : ILabelService
             : [.. context.MeetingLabels.Where(link => link.MeetingId == holder.Id).Select(link => link.LabelId)];
     }
 
-    public void Label(DirectoryInfo root, Labelled holder, IReadOnlyCollection<Guid> labels) => Relabel(root, labelling =>
+    public void Label(DirectoryInfo root, Labelled holder, IReadOnlyCollection<Guid> labels) => Rerenderer.Relabel(root, clock, (_, labelling) =>
     {
         if (!holder.IsAPerson)
         {
@@ -73,7 +71,7 @@ public sealed class LabelService(TimeProvider clock) : ILabelService
         renaming.Commit();
     }
 
-    public void Move(DirectoryInfo root, Guid label, Guid? parent) => Relabel(root, labelling => labelling.Move(label, parent));
+    public void Move(DirectoryInfo root, Guid label, Guid? parent) => Rerenderer.Relabel(root, clock, (_, labelling) => labelling.Move(label, parent));
 
     public LabelReach Reach(DirectoryInfo root, Guid label)
     {
@@ -81,7 +79,7 @@ public sealed class LabelService(TimeProvider clock) : ILabelService
         return new LabelRepository(context, clock).Reach(label);
     }
 
-    public void Delete(DirectoryInfo root, Guid label) => Relabel(root, labelling => labelling.Delete(label));
+    public void Delete(DirectoryInfo root, Guid label) => Rerenderer.Relabel(root, clock, (_, labelling) => labelling.Delete(label));
 
     // Oldest first, with what each meeting is labelled under this one.
     public LabelPage Page(DirectoryInfo root, Guid label)
@@ -98,36 +96,5 @@ public sealed class LabelService(TimeProvider clock) : ILabelService
             .OrderBy(meeting => meeting.StartedAt)
             .AsEnumerable()
             .Select(meeting => new LabelledMeeting(meeting, tree.Paths(links.Where(link => link.MeetingId == meeting.Id).Select(link => link.LabelId))))]);
-    }
-
-    // A correction kept to a label reaches the meetings under it, so a meeting whose label paths change
-    // is rendered again while any such correction exists (checked first: a delete cascades them away).
-    // In the same transaction, so a render that fails leaves the labels as they were. A deleted meeting
-    // keeps its rows but not its files, so only active ones are rendered.
-    private void Relabel(DirectoryInfo root, Func<LabelRepository, IReadOnlyCollection<Guid>> change)
-    {
-        using var context = CorpusDatabase.Open(root);
-        using var relabelling = context.Database.BeginTransaction();
-
-        var scoped = context.TerminologyCorrections.Any(correction => correction.LabelId != null);
-        var meetings = change(new LabelRepository(context, clock));
-
-        if (scoped)
-        {
-            var now = UtcTimestamp.From(clock.GetUtcNow());
-            var transcribed = context.Artifacts
-                .Where(artifact => artifact.Kind == ArtifactKind.Transcript && meetings.Contains(artifact.MeetingId))
-                .Where(artifact => context.Meetings.Any(meeting => meeting.Id == artifact.MeetingId && meeting.LifecycleState == LifecycleState.Active))
-                .Select(artifact => artifact.MeetingId)
-                .Distinct()
-                .ToArray();
-
-            foreach (var meeting in transcribed)
-            {
-                Rerenderer.RenderMeeting(context, meeting, now);
-            }
-        }
-
-        relabelling.Commit();
     }
 }

@@ -245,6 +245,16 @@
                             </Border>
 
                             <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
+                                <StackPanel Spacing="8">
+                                    <ToggleSwitch x:Uid="Settings_SuggestLabels"
+                                        AutomationProperties.AutomationId="SettingsSuggestLabels"
+                                        IsEnabled="{x:Bind ViewModel.Summaries.PreferencesAreLive, Mode=OneWay}"
+                                        IsOn="{x:Bind ViewModel.Summaries.SuggestsLabels, Mode=TwoWay}" />
+                                    <TextBlock x:Uid="Settings_SuggestLabelsAfterEachSummary" Style="{StaticResource BodyText}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource SmallCardPadding}">
                                 <Grid ColumnSpacing="12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
