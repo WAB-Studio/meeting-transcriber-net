@@ -223,9 +223,8 @@ namespace MeetingTranscriber.Infrastructure.Migrations
             migrationBuilder.DropTable(name: "nodes");
         }
 
-        // Kinds and roles are gone and cannot be told back from labels: going back is the backup
-        // CorpusDatabase takes before migrating.
+        // Kinds and roles are gone and cannot be told back from labels.
         protected override void Down(MigrationBuilder migrationBuilder) =>
-            throw new NotSupportedException("The nested labels cannot be turned back into nodes; restore the backup taken before migrating.");
+            throw new NotSupportedException("The nested labels cannot be turned back into nodes.");
     }
 }

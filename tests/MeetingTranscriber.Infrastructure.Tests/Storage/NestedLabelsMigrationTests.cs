@@ -112,31 +112,6 @@ public class NestedLabelsMigrationTests
         }
     }
 
-    [Fact]
-    public void The_corpus_as_it_was_is_kept_before_it_is_migrated()
-    {
-        using var corpus = new TemporaryCorpus();
-        using (var behind = corpus.Open())
-        {
-            behind.GetService<IMigrator>().Migrate(BeforeTheLabels);
-            Classified(behind);
-        }
-
-        CorpusDatabase.ClearPoolsFor(corpus.Root);
-        CorpusDatabase.Migrate(corpus.Root);
-
-        var kept = new DirectoryInfo(Path.Combine(corpus.Root.FullName, "kept"));
-        kept.Create();
-        File.Copy(
-            Path.Combine(corpus.Root.FullName, "corpus-before-20261203203059_NestedLabels.db"),
-            CorpusDatabase.PathIn(kept));
-        using var before = CorpusDatabase.OpenReadOnly(kept);
-
-        before.Database.GetAppliedMigrations().Last().ShouldBe(BeforeTheLabels);
-        Sql.Strings(before, "SELECT name FROM nodes ORDER BY name;").ShouldBe(["Corresur", "Corresur", "Demo", "TechSed"]);
-        CorpusDatabase.ClearPoolsFor(kept);
-    }
-
     private static CorpusDbContext Migrated(TemporaryCorpus corpus)
     {
         var context = corpus.Open();

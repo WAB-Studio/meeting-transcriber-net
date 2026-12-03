@@ -61,11 +61,6 @@ public static class CorpusDatabase
 
         try
         {
-            if (context.Database.GetAppliedMigrations().Any() && context.Database.GetPendingMigrations().FirstOrDefault() is { } next)
-            {
-                BackUp(context, root, next);
-            }
-
             context.Database.Migrate();
         }
         catch
@@ -77,27 +72,6 @@ public static class CorpusDatabase
         }
 
         return context;
-    }
-
-    // A migration can reshape the corpus beyond undoing, so the database as
-    // it was is kept beside it, named after the first migration it had not seen.
-    private static void BackUp(CorpusDbContext context, DirectoryInfo root, string next)
-    {
-        using var copy = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = Path.Combine(root.FullName, $"corpus-before-{next}.db"),
-            Pooling = false,
-        }.ToString());
-
-        context.Database.OpenConnection();
-        try
-        {
-            ((SqliteConnection)context.Database.GetDbConnection()).BackupDatabase(copy);
-        }
-        finally
-        {
-            context.Database.CloseConnection();
-        }
     }
 
     public static void Migrate(DirectoryInfo root)
