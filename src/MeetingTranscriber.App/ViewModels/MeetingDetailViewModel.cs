@@ -129,7 +129,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     public partial string? SummarisedBy { get; private set; }
 
     [ObservableProperty]
-    public partial string? SummaryFailed { get; private set; }
+    public partial string SummaryFailed { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial IReadOnlyList<string> Summaries { get; private set; } = [];
@@ -138,10 +138,10 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     public partial int ShownSummary { get; set; }
 
     [ObservableProperty]
-    public partial string? Abstract { get; private set; }
+    public partial string Abstract { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string? Body { get; private set; }
+    public partial string Body { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool HasAbstract { get; private set; }
@@ -168,7 +168,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     public partial bool MayBeIgnored { get; private set; }
 
     [ObservableProperty]
-    public partial string? ActLabel { get; private set; }
+    public partial string ActLabel { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool CanStop { get; private set; }
@@ -553,15 +553,15 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             IsNamed = true;
             MayBeRenamed = false;
             IsTranscribed = IsSummarised = false;
-            SummaryFailed = null;
+            SummaryFailed = string.Empty;
             Summaries = [];
-            Abstract = Body = null;
+            Abstract = Body = string.Empty;
             HasAbstract = false;
             Sections = [];
             Transcript = [];
             IsWorkUnderWay = IsWorkRunning = IsWorkWaiting = false;
             MayBeIgnored = CanStop = MayBeSummarisedAgain = false;
-            ActLabel = null;
+            ActLabel = string.Empty;
             Filed = [];
             IsFiledUnderNothing = false;
             MayBeFiled = false;
@@ -618,7 +618,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             (false, { } refusal, _) => Refused(refusal, "Meeting_SummaryNotAcceptedOn".GetLocalized(), "Meeting_SummaryNotAccepted".GetLocalized()),
             (_, { } refusal, JobFailure.ExtractionRefused) => Refused(refusal, "Meeting_TheLastSummaryWasNotAcceptedOn".GetLocalized(), "Meeting_TheLastSummaryWasNotAccepted".GetLocalized()),
             (_, _, { } failure) => MeetingStatusFormatter.Failed(failure),
-            _ => null,
+            _ => string.Empty,
         };
 
         // Newest first, so the first is the latest.
@@ -629,9 +629,9 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             : [];
         ShownSummary = read.Summaries.ToList().FindIndex(given => given.IsShown);
 
-        Abstract = left.Abstract;
-        Body = left.Body;
-        HasAbstract = Abstract is not null || Body is not null;
+        Abstract = left.Abstract ?? string.Empty;
+        Body = left.Body ?? string.Empty;
+        HasAbstract = Abstract.Length > 0 || Body.Length > 0;
         Sections = [.. Enum.GetValues<InsightKind>()
             .Select(kind => (Kind: kind, Things: left.Of(kind)))
             .Where(section => section.Things.Count > 0)
@@ -654,7 +654,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         IsWorkWaiting = underWay && !IsWorkRunning;
         WorkStatus = MeetingStatusFormatter.Status(owed.Status);
         MayBeIgnored = !underWay && owed.CanDecline && owed.Next is not null;
-        ActLabel = !underWay && owed.CanStart && owed.Next is { } next ? MeetingStatusFormatter.Action(next) : null;
+        ActLabel = !underWay && owed.CanStart && owed.Next is { } next ? MeetingStatusFormatter.Action(next) : string.Empty;
         CanStop = owed.CanStop;
         MayBeSummarisedAgain = owed.CanRerun;
 

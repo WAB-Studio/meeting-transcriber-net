@@ -35,7 +35,7 @@ public sealed partial class NodeDetailViewModel(AppSession session, INodeDetailS
     public partial string? Count { get; private set; }
 
     [ObservableProperty]
-    public partial string? Unreadable { get; private set; }
+    public partial string Unreadable { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool IsEmpty { get; private set; }
@@ -127,7 +127,7 @@ public sealed partial class NodeDetailViewModel(AppSession session, INodeDetailS
     {
         Path.Clear();
         Meetings.Clear();
-        Unreadable = null;
+        Unreadable = string.Empty;
         Count = null;
         IsEmpty = false;
         HasMore = false;
