@@ -9,6 +9,7 @@ using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Processing.Rendering;
 using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Editing;
 
 using Microsoft.UI.Dispatching;
 
@@ -40,8 +41,6 @@ public sealed partial class LeftItem(string says, string at, IReadOnlyList<Spoke
 public sealed record TranscriptLine(
     string Who, string At, string Text, IReadOnlyList<CorrectionMark> Marks, IRelayCommand GoTo, IRelayCommand<string?> Correct);
 
-public sealed record LabelChip(string Path, IRelayCommand Open);
-
 public sealed record CorrectionRow(string Before, string After, string? Times);
 
 public sealed partial class MeetingDetailViewModel : ObservableObject, INavigationAware
@@ -58,10 +57,12 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     private string _name = string.Empty;
     private string? _unreadable;
     private bool _askingTheWork;
+    private bool _labelsNext;
 
     public MeetingDetailViewModel(
         AppSession session,
         IMeetingDetailService meetings,
+        LabelPickerViewModel labels,
         INavigationService navigation,
         IDialogService dialogs,
         INotificationService notifications,
@@ -70,6 +71,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     {
         _session = session;
         _meetings = meetings;
+        Labels = labels;
         _navigation = navigation;
         _dialogs = dialogs;
         _notifications = notifications;
@@ -81,6 +83,8 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     }
 
     public PlayerViewModel Player { get; }
+
+    public LabelPickerViewModel Labels { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsTheName), nameof(ShowsTheNameNobodyGave), nameof(IsNotRenaming))]
@@ -177,12 +181,6 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     public partial bool MayBeSummarisedAgain { get; private set; }
 
     [ObservableProperty]
-    public partial IReadOnlyList<LabelChip> Labels { get; private set; } = [];
-
-    [ObservableProperty]
-    public partial bool HasNoLabels { get; private set; }
-
-    [ObservableProperty]
     public partial IReadOnlyList<string> Voices { get; private set; } = [];
 
     [ObservableProperty]
@@ -213,6 +211,14 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         {
             Refresh();
         }
+
+        // Back from naming the voices, a meeting with no labels yet is labelled next.
+        if (_labelsNext && _detail is { Labels.Count: 0 })
+        {
+            Labels.AddCommand.Execute(null);
+        }
+
+        _labelsNext = false;
     }
 
     public void OnNavigatedFrom(bool goingBack)
@@ -277,7 +283,11 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     }
 
     [RelayCommand]
-    private void NameTheVoices() => Away<SpeakerNamesViewModel>();
+    private void NameTheVoices()
+    {
+        _labelsNext = true;
+        Away<SpeakerNamesViewModel>();
+    }
 
     [RelayCommand]
     private void Correct(string? asWritten)
@@ -287,6 +297,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             _navigation.NavigateTo<CorrectionsViewModel>(new CorrectionTarget(meeting, asWritten));
         }
     }
+
 
     [RelayCommand]
     private void Ignore() => Write((root, meeting) => _meetings.Decline(root, meeting));
@@ -556,8 +567,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             IsWorkUnderWay = IsWorkRunning = IsWorkWaiting = false;
             MayBeIgnored = CanStop = MayBeSummarisedAgain = false;
             ActLabel = string.Empty;
-            Labels = [];
-            HasNoLabels = false;
+            Labels.For(default, [], [], Refresh);
             Voices = [];
             Corrections = [];
             IsLoaded = false;
@@ -651,10 +661,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         CanStop = owed.CanStop;
         MayBeSummarisedAgain = owed.CanRerun;
 
-        Labels = [.. detail.Labels.Select(path => new LabelChip(
-            DisplayFormatter.Inside([.. path.Names]),
-            new RelayCommand(() => _navigation.NavigateTo<NodeDetailViewModel>(path.Deepest.Id))))];
-        HasNoLabels = Labels.Count == 0;
+        Labels.For(new Labelled(read.Meeting.Id, IsAPerson: false), detail.Labels, [], Refresh);
 
         // Voices put on the same person are one row: Deepgram may split one speaker into several.
         Voices = [.. detail.Voices.Voices
@@ -729,7 +736,7 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     private static string SectionTitle(InsightKind kind) => kind switch
     {
         InsightKind.Decision => "Meeting_WhatWasDecided".GetLocalized(),
-        InsightKind.Action => "Meeting_WhatIsLeftToDo".GetLocalized(),
-        _ => "Meeting_WhatWasLeftUnresolved".GetLocalized(),
+        InsightKind.Action => "Meeting_Pending".GetLocalized(),
+        _ => "Meeting_OpenQuestions".GetLocalized(),
     };
 }

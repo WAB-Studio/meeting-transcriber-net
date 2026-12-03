@@ -144,6 +144,63 @@
   <data name="Corrections_WordsThatComeOutWrong.Text" xml:space="preserve">
     <value>Palabras que salen mal</value>
   </data>
+  <data name="Label_NoMeetingUnderItYet.Text" xml:space="preserve">
+    <value>Todavía no hay reuniones con esta etiqueta.</value>
+  </data>
+  <data name="Labels_AddInside" xml:space="preserve">
+    <value>Añadir una etiqueta dentro de {0}</value>
+  </data>
+  <data name="Labels_AddOne.Content" xml:space="preserve">
+    <value>Añadir etiqueta</value>
+  </data>
+  <data name="Labels_AtTheTop" xml:space="preserve">
+    <value>En el nivel superior</value>
+  </data>
+  <data name="Labels_CreateAtTheTop" xml:space="preserve">
+    <value>Crear «{0}»</value>
+  </data>
+  <data name="Labels_CreateInside" xml:space="preserve">
+    <value>Crear «{0}» dentro de {1}</value>
+  </data>
+  <data name="Labels_DeleteItem.Text" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="Labels_DeleteThis" xml:space="preserve">
+    <value>¿Eliminar {0}?</value>
+  </data>
+  <data name="Labels_FindOrCreate.PlaceholderText" xml:space="preserve">
+    <value>Busca una etiqueta o escribe una nueva</value>
+  </data>
+  <data name="Labels_Merge" xml:space="preserve">
+    <value>Unir</value>
+  </data>
+  <data name="Labels_MoveItem.Text" xml:space="preserve">
+    <value>Mover a…</value>
+  </data>
+  <data name="Labels_MoveThis" xml:space="preserve">
+    <value>Mover {0}</value>
+  </data>
+  <data name="Labels_NoLabelsYet.Text" xml:space="preserve">
+    <value>Todavía no hay etiquetas. Añade una aquí o al etiquetar una reunión.</value>
+  </data>
+  <data name="Labels_RenameItem.Text" xml:space="preserve">
+    <value>Renombrar</value>
+  </data>
+  <data name="Labels_TakeOff" xml:space="preserve">
+    <value>Quitar {0}</value>
+  </data>
+  <data name="Labels_ThatNameIsTaken" xml:space="preserve">
+    <value>Ya hay una etiqueta llamada {0} ahí.</value>
+  </data>
+  <data name="Labels_TypeToMakeTheFirst.Text" xml:space="preserve">
+    <value>Todavía no hay etiquetas: escribe un nombre arriba para crear la primera.</value>
+  </data>
+  <data name="Labels_WhatToDoWith" xml:space="preserve">
+    <value>Qué hacer con {0}</value>
+  </data>
+  <data name="Labels_WhereTo.Header" xml:space="preserve">
+    <value>Dentro de</value>
+  </data>
   <data name="Meeting_Archive" xml:space="preserve">
     <value>Archivar</value>
   </data>
@@ -152,9 +209,6 @@
   </data>
   <data name="Meeting_CorrectThisWord" xml:space="preserve">
     <value>Corregir</value>
-  </data>
-  <data name="Meeting_CorrectWords.Content" xml:space="preserve">
-    <value>Corregir palabras</value>
   </data>
   <data name="Meeting_Delete" xml:space="preserve">
     <value>Borrar</value>
@@ -195,9 +249,6 @@
   <data name="Meeting_ItCouldNotBeDeleted" xml:space="preserve">
     <value>No se pudo borrar.</value>
   </data>
-  <data name="Meeting_ItIsFiledUnderNothing.Text" xml:space="preserve">
-    <value>Sin etiquetas</value>
-  </data>
   <data name="Meeting_Mute" xml:space="preserve">
     <value>Silenciar</value>
   </data>
@@ -236,9 +287,6 @@
   </data>
   <data name="Meeting_RefusedSpeakerNotInTheMeeting" xml:space="preserve">
     <value>Nombra una voz que esta reunión no tiene.</value>
-  </data>
-  <data name="Meeting_SayWhoIsWho.Content" xml:space="preserve">
-    <value>Nombrar voces</value>
   </data>
   <data name="Meeting_Stop.Content" xml:space="preserve">
     <value>Detener</value>
@@ -288,11 +336,11 @@
   <data name="Meeting_LatestSummary" xml:space="preserve">
     <value>(más reciente)</value>
   </data>
-  <data name="Meeting_ThisMeetingsSummaries.Text" xml:space="preserve">
-    <value>resúmenes de esta reunión</value>
+  <data name="Meeting_Summaries.Text" xml:space="preserve">
+    <value>Resúmenes</value>
   </data>
-  <data name="Meeting_ThisMeetingsSummariesComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>resúmenes de esta reunión</value>
+  <data name="Meeting_SummariesComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Resúmenes</value>
   </data>
   <data name="Meeting_Transcribed.Text" xml:space="preserve">
     <value>Transcrita</value>
@@ -306,26 +354,11 @@
   <data name="Meeting_Volume.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Volumen</value>
   </data>
-  <data name="Meeting_WhatIsLeftToDo" xml:space="preserve">
-    <value>Qué queda por hacer</value>
-  </data>
-  <data name="Meeting_WhatItWasFiledUnder.Text" xml:space="preserve">
-    <value>sobre qué fue</value>
-  </data>
   <data name="Meeting_WhatWasDecided" xml:space="preserve">
     <value>Qué se decidió</value>
   </data>
-  <data name="Meeting_WhatWasLeftUnresolved" xml:space="preserve">
-    <value>Qué quedó sin resolver</value>
-  </data>
   <data name="Meeting_WhereThisWasSaid.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
     <value>Dónde se dijo esto</value>
-  </data>
-  <data name="Meeting_WhoSpoke.Text" xml:space="preserve">
-    <value>quién habló</value>
-  </data>
-  <data name="Meeting_WordsThatComeOutWrongHere.Text" xml:space="preserve">
-    <value>palabras que salen mal</value>
   </data>
   <data name="Meetings_BringTheMeetingsBackDown" xml:space="preserve">
     <value>Ver menos</value>
@@ -358,7 +391,7 @@
     <value>Título</value>
   </data>
   <data name="Meetings_FoundInTheFiling" xml:space="preserve">
-    <value>Clasificación</value>
+    <value>Etiquetas</value>
   </data>
   <data name="Meetings_FoundInTheSummary" xml:space="preserve">
     <value>Resumen</value>
@@ -489,15 +522,6 @@
   <data name="Meetings_WhatItSaysAboutItselfCannotBeRead" xml:space="preserve">
     <value>no se puede leer su descripción</value>
   </data>
-  <data name="Node_NothingHasBeenSaidAboutThisYet.Text" xml:space="preserve">
-    <value>Nada todavía</value>
-  </data>
-  <data name="Node_ThereIsMoreThanThisScreenShows.Text" xml:space="preserve">
-    <value>Hay más</value>
-  </data>
-  <data name="Node_WhatWasSaidAboutThis.Text" xml:space="preserve">
-    <value>lo que se dijo de esto</value>
-  </data>
   <data name="People_Delete.Text" xml:space="preserve">
     <value>Borrar</value>
   </data>
@@ -509,6 +533,9 @@
   </data>
   <data name="People_DeletingRewrites" xml:space="preserve">
     <value>Las transcripciones de {0} se vuelven a escribir sin este nombre y esas voces quedan sin nombre. No se puede deshacer.</value>
+  </data>
+  <data name="People_LearnedFromTheirMeetings" xml:space="preserve">
+    <value>{0}, de las reuniones en que habló</value>
   </data>
   <data name="People_Me.Text" xml:space="preserve">
     <value>yo</value>
@@ -809,6 +836,12 @@
   </data>
   <data name="Settings_DeepgramHeading.Text" xml:space="preserve">
     <value>Deepgram</value>
+  </data>
+  <data name="Settings_Labels.Content" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Settings_LabelsHeading.Text" xml:space="preserve">
+    <value>Etiquetas</value>
   </data>
   <data name="Settings_Summaries.Content" xml:space="preserve">
     <value>Resúmenes</value>
@@ -1151,5 +1184,80 @@
   </data>
   <data name="Settings_NodexRowFailed" xml:space="preserve">
     <value>Error</value>
+  </data>
+  <data name="Meeting_Participants.Text" xml:space="preserve">
+    <value>Participantes</value>
+  </data>
+  <data name="Meeting_Labels.Text" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Meeting_Corrections.Text" xml:space="preserve">
+    <value>Correcciones</value>
+  </data>
+  <data name="Meeting_EditParticipants.Content" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Meeting_EditParticipants.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Editar participantes</value>
+  </data>
+  <data name="Meeting_EditCorrections.Content" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Meeting_EditCorrections.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Editar correcciones</value>
+  </data>
+  <data name="Meeting_Pending" xml:space="preserve">
+    <value>Pendientes</value>
+  </data>
+  <data name="Meeting_OpenQuestions" xml:space="preserve">
+    <value>Preguntas abiertas</value>
+  </data>
+  <data name="Label_Meetings.Text" xml:space="preserve">
+    <value>Reuniones</value>
+  </data>
+  <data name="Labels_AddLabel.Text" xml:space="preserve">
+    <value>Añadir etiqueta</value>
+  </data>
+  <data name="Labels_NameOfALabel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Nombre de la etiqueta</value>
+  </data>
+  <data name="Labels_Picker.Title" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Labels_Picker.CloseButtonText" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="Labels_MoveDialog.PrimaryButtonText" xml:space="preserve">
+    <value>Mover</value>
+  </data>
+  <data name="Labels_MoveDialog.CloseButtonText" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Labels_DeleteThisAndOne" xml:space="preserve">
+    <value>¿Eliminar {0} y 1 subetiqueta?</value>
+  </data>
+  <data name="Labels_DeleteThisAndMore" xml:space="preserve">
+    <value>¿Eliminar {0} y {1} subetiquetas?</value>
+  </data>
+  <data name="Labels_RemovedFrom" xml:space="preserve">
+    <value>Se quita de {0} y {1}.</value>
+  </data>
+  <data name="Labels_OneCorrection" xml:space="preserve">
+    <value>1 corrección</value>
+  </data>
+  <data name="Labels_CorrectionsCounted" xml:space="preserve">
+    <value>{0} correcciones</value>
+  </data>
+  <data name="Labels_AlreadyIn" xml:space="preserve">
+    <value>{0} ya existe en {1}. ¿Unirlas?</value>
+  </data>
+  <data name="Labels_AlreadyAtTheTop" xml:space="preserve">
+    <value>{0} ya existe en el nivel superior. ¿Unirlas?</value>
+  </data>
+  <data name="Labels_WillMove" xml:space="preserve">
+    <value>Se moverán {0} y {1}.</value>
+  </data>
+  <data name="Labels_TooDeep" xml:space="preserve">
+    <value>Las etiquetas llegan a tres niveles como mucho.</value>
   </data>
 </root>

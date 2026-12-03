@@ -10,4 +10,8 @@ public interface IDialogService
     Task<bool> ConfirmAsync(string title, string says, string confirm, string cancel);
 
     Task<Guid?> AskWhoAsync(PersonLookupContext openedOver, Person? correcting);
+
+    Task ChooseLabelsAsync(LabelPickerViewModel picker);
+
+    Task<LabelPlace?> ChooseWhereAsync(Guid label);
 }

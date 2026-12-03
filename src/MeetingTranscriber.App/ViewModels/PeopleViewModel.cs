@@ -10,7 +10,14 @@ using MeetingTranscriber.Recording.Editing;
 
 namespace MeetingTranscriber.App.ViewModels;
 
-public sealed record PersonRow(Guid Id, string Name, bool IsMe, string Meetings, IAsyncRelayCommand Rename, IAsyncRelayCommand Delete)
+public sealed record PersonRow(
+    Guid Id,
+    string Name,
+    bool IsMe,
+    string Meetings,
+    LabelPickerViewModel Labels,
+    IAsyncRelayCommand Rename,
+    IAsyncRelayCommand Delete)
 {
     public string Actions => "People_WhatToDoWith".GetLocalized(Name);
 
@@ -18,7 +25,12 @@ public sealed record PersonRow(Guid Id, string Name, bool IsMe, string Meetings,
 }
 
 public sealed partial class PeopleViewModel(
-    AppSession session, IPersonDirectory people, IDialogService dialogs, INotificationService notifications, CommandGuard guard)
+    AppSession session,
+    IPersonDirectory people,
+    Func<LabelPickerViewModel> picker,
+    IDialogService dialogs,
+    INotificationService notifications,
+    CommandGuard guard)
     : ObservableObject
 {
     private static readonly PersonLookupContext Nowhere = new(Guid.Empty, []);
@@ -46,11 +58,16 @@ public sealed partial class PeopleViewModel(
         {
             foreach (var listed in people.All(folder))
             {
+                // Set by hand, these come off and are added here; learned ones follow their meetings.
+                var labels = picker();
+                labels.For(new Labelled(listed.Person.Id, IsAPerson: true), listed.Manual, listed.Learned, Refresh);
+
                 People.Add(new PersonRow(
                     listed.Person.Id,
                     listed.Person.DisplayName,
                     listed.Person.IsMe,
                     Meetings(listed.Meetings),
+                    labels,
                     new AsyncRelayCommand(() => guard.RunAsync(() => RenameAsync(listed.Person))),
                     // The microphone's voice is named after me, so me is renamed but never deleted.
                     new AsyncRelayCommand(() => guard.RunAsync(() => DeleteAsync(folder, listed)), () => !listed.Person.IsMe)));
