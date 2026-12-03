@@ -639,6 +639,7 @@
                                     CanDragItems="True"
                                     AllowDrop="True"
                                     DragItemsStarting="OnLabelDragStarting"
+                                    DragItemsCompleted="OnLabelDragCompleted"
                                     DragOver="OnLabelDragOver"
                                     Drop="OnLabelDroppedOnTheList"
                                     KeyDown="OnLabelKeyDown">

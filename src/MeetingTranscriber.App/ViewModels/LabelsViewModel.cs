@@ -165,8 +165,8 @@ public sealed partial class LabelsViewModel(
             return;
         }
 
-        row.IsEditing = false;
-
+        // A taken name leaves the box open as it is: closing and reopening it would lose the focus, and
+        // the lost focus would save the same name again.
         try
         {
             if (row.Id is { } label)
@@ -181,7 +181,6 @@ public sealed partial class LabelsViewModel(
         catch (LabelException taken) when (taken.Refusal is LabelRefusal.NameTaken)
         {
             notifications.Warning("Labels_ThatNameIsTaken".GetLocalized(name));
-            row.IsEditing = true;
             return;
         }
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
@@ -189,6 +188,7 @@ public sealed partial class LabelsViewModel(
             notifications.Error("Common_ThatDidNotGoThrough".GetLocalized(refused.Message));
         }
 
+        row.IsEditing = false;
         Refresh();
     }
 

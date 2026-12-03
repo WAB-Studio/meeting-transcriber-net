@@ -58,7 +58,11 @@ public static class LabelSuggestion
                 return;
             }
 
-            var spoke = context.SpeakerAssignments.Where(voice => voice.MeetingId == meetingId).Select(voice => voice.PersonId).ToArray();
+            // Not the owner: they speak in every meeting, so their labels are the whole tree in use.
+            var spoke = context.SpeakerAssignments
+                .Where(voice => voice.MeetingId == meetingId && !context.People.Any(person => person.Id == voice.PersonId && person.IsMe))
+                .Select(voice => voice.PersonId)
+                .ToArray();
             var manual = PeopleLabels.Manual(context);
             var learned = PeopleLabels.Learned(context);
 

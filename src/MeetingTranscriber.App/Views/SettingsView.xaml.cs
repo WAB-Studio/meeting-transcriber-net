@@ -31,6 +31,9 @@ public sealed partial class SettingsView : Page
         e.Data.RequestedOperation = DataPackageOperation.Move;
     }
 
+    // A drag dropped outside the list, or called off, must not leave the row to a later drop.
+    private void OnLabelDragCompleted(ListViewBase sender, DragItemsCompletedEventArgs args) => _dragged = null;
+
     private void OnLabelDragOver(object sender, DragEventArgs e)
     {
         e.AcceptedOperation = _dragged is null ? DataPackageOperation.None : DataPackageOperation.Move;
@@ -59,16 +62,17 @@ public sealed partial class SettingsView : Page
 
     private void OnLabelKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key is VirtualKey.F2 && (e.OriginalSource as FrameworkElement)?.DataContext is LabelRow { IsSaved: true } row)
+        if (e.Key is VirtualKey.F2 && (e.OriginalSource as FrameworkElement)?.DataContext is LabelRow { IsSaved: true, IsEditing: false } row)
         {
             e.Handled = true;
             ViewModel.Labels.RenameCommand.Execute(row);
         }
     }
 
+    // Not while the name is being edited: a double click there selects a word.
     private void OnLabelDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
-        if (((FrameworkElement)sender).DataContext is LabelRow { IsSaved: true } row)
+        if (((FrameworkElement)sender).DataContext is LabelRow { IsSaved: true, IsEditing: false } row)
         {
             ViewModel.Labels.RenameCommand.Execute(row);
         }

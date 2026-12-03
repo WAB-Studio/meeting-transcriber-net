@@ -44,7 +44,8 @@ public class LabelRepositoryTests
 
         var moved = new LabelRepository(context, TimeProvider.System).Move(loose.Id, techSed.Id);
 
-        moved.ShouldBe([onLoose, onBoth, onLooseBilling, onTechSedAndLoose], ignoreOrder: true);
+        // onKept is rendered again too: the correction kept to loose now reaches it.
+        moved.ShouldBe([onKept, onLoose, onBoth, onLooseBilling, onTechSedAndLoose], ignoreOrder: true);
         context.ChangeTracker.Clear();
         context.Labels.Select(label => label.Id).ShouldBe([techSed.Id, kept.Id, keptBilling.Id, looseOnly.Id], ignoreOrder: true);
         context.Labels.Single(label => label.Id == looseOnly.Id).ParentId.ShouldBe(kept.Id);

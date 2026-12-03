@@ -1096,7 +1096,7 @@
     <value>Notes</value>
   </data>
   <data name="Settings_WhatGoesToNodex.Text" xml:space="preserve">
-    <value>When a meeting's summary is ready it becomes a note in Nodex, and the note follows later changes to the meeting's classification and to who is who. Only the summary is sent, never the transcript.</value>
+    <value>When a meeting's summary is ready it becomes a note in Nodex, and the note follows later changes to the meeting's labels and to who is who. Only the summary is sent, never the transcript.</value>
   </data>
   <data name="Settings_NodexServer.Text" xml:space="preserve">
     <value>Server and key</value>

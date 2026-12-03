@@ -1096,7 +1096,7 @@
     <value>Notas</value>
   </data>
   <data name="Settings_WhatGoesToNodex.Text" xml:space="preserve">
-    <value>Cuando el resumen de una reunión está listo se convierte en una nota en Nodex, y la nota sigue los cambios posteriores en la clasificación de la reunión y en quién es quién. Solo se envía el resumen, nunca la transcripción.</value>
+    <value>Cuando el resumen de una reunión está listo se convierte en una nota en Nodex, y la nota sigue los cambios posteriores en las etiquetas de la reunión y en quién es quién. Solo se envía el resumen, nunca la transcripción.</value>
   </data>
   <data name="Settings_NodexServer.Text" xml:space="preserve">
     <value>Servidor y clave</value>

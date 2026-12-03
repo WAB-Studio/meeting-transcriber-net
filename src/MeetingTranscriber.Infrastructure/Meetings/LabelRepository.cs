@@ -68,7 +68,11 @@ public sealed class LabelRepository(CorpusDbContext context, TimeProvider clock)
         var meetings = MeetingsUnder(moved);
         var people = context.PersonLabels.Where(link => moved.Contains(link.LabelId)).Select(link => link.PersonId).Distinct().ToArray();
 
-        Place(context.Labels.Find(labelId)!, parent);
+        // Merged into a label of the same name, the corrections kept to it reach that label's meetings too.
+        var label = context.Labels.Find(labelId)!;
+        var reached = tree.Named(parent, label.Name) is { } same && same.Id != labelId ? MeetingsUnder(tree.Under(same.Id)) : [];
+
+        Place(label, parent);
 
         // A meeting or person that also carried the new parent now holds it twice: once implied.
         var after = LabelTree.Read(context);
@@ -77,10 +81,11 @@ public sealed class LabelRepository(CorpusDbContext context, TimeProvider clock)
         context.SaveChanges();
 
         NodexOutbox.Requeue(context, meetings, Now);
-        return meetings;
+        return [.. meetings.Union(reached)];
     }
 
-    // Takes the labels inside it, its meetings and the corrections kept to them along: the database cascades.
+    // The labels inside it, its links to meetings and people, and the corrections kept to them go with
+    // it: the database cascades. The meetings themselves stay.
     public IReadOnlyCollection<Guid> Delete(Guid labelId)
     {
         var meetings = MeetingsUnder(LabelTree.Read(context).Under(labelId));

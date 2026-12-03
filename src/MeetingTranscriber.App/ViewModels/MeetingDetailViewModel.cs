@@ -298,7 +298,6 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         }
     }
 
-
     [RelayCommand]
     private void Ignore() => Write((root, meeting) => _meetings.Decline(root, meeting));
 

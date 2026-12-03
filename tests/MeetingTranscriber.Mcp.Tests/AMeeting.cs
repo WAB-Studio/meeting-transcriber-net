@@ -47,8 +47,7 @@ internal static class AMeeting
         return meeting;
     }
 
-    /// <summary>The tree this suite's meeting is filed under: an organization, the work inside it,
-    /// and the subject inside that, with the meeting linked to the deepest one.</summary>
+    // Three labels, one inside the other, with the meeting labelled with the deepest.
     internal static (Guid Organization, Guid Initiative, Guid Topic) FiledUnder(
         CorpusDbContext context, Guid meeting)
     {
