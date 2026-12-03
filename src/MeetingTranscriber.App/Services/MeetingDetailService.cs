@@ -1,4 +1,3 @@
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
@@ -10,7 +9,7 @@ namespace MeetingTranscriber.App.Services;
 
 public sealed record MeetingDetail(
     MeetingSnapshot Read,
-    IReadOnlyList<(MeetingNodeRole Role, NodePath Path)> Filing,
+    IReadOnlyList<LabelPath> Labels,
     SpeakerMap Voices,
     IReadOnlyList<MarkedTurn> Turns,
     IReadOnlySet<MeetingPart> Removable);
@@ -25,7 +24,7 @@ public sealed class MeetingDetailService(TimeProvider clock) : IMeetingDetailSer
 
         return new MeetingDetail(
             read,
-            new MeetingClassificationRepository(context, clock).Filing(meeting),
+            LabelTree.OfMeeting(context, meeting),
             new MeetingSpeakerRepository(context, clock).Heard(meeting),
             read.Progress.Stage is MeetingStage.Transcribed or MeetingStage.Summarised ? MeetingRenderer.AsReadMarked(context, meeting) : [],
             Enum.GetValues<MeetingPart>().Where(part => removal.WhyNot(meeting, part) is null).ToHashSet());

@@ -2,7 +2,6 @@ using System.Text;
 
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
@@ -90,12 +89,12 @@ internal static class AnswerText
         quoted: {OneLine(statement.Quoted)}
         """;
 
-    internal static string Node(Node node) =>
+    internal static string Label(LabelPath path) =>
         $"""
-        node_id: {node.Id}
-        kind: {WireNames<NodeKind>.Of(node.Kind)}
-        name: {OneLine(node.Name)}
-        inside: {node.ParentId?.ToString() ?? Nothing}
+        node_id: {path.Deepest.Id}
+        name: {OneLine(path.Deepest.Name)}
+        path: {OneLine(string.Join(" › ", path.Names))}
+        inside: {path.Deepest.ParentId?.ToString() ?? Nothing}
         """;
 
     // Header, a count line, then as many rows as were asked for and fit in MostBytes. `rows` holds

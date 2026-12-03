@@ -2,7 +2,7 @@ using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Meetings.ActionItems;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Domain.Meetings.Terminology;
@@ -93,7 +93,7 @@ public class MeetingRemovalTests
         var after = Counts(context, made.Meeting);
         foreach (var table in new[]
         {
-            "meeting_nodes", "meeting_people", "terminology_corrections", "speaker_assignments", "audit_events",
+            "meeting_labels", "terminology_corrections", "speaker_assignments", "audit_events",
         })
         {
             before[table].ShouldBeGreaterThan(0, table);
@@ -499,12 +499,11 @@ public class MeetingRemovalTests
 
         var extraction = context.ExtractionRuns.Single(row => row.MeetingId == meeting).Id;
         var person = new Person { Id = Guid.NewGuid(), DisplayName = "Alice", CreatedAt = Recorded, UpdatedAt = Recorded };
-        var node = Node.Root(Guid.NewGuid(), NodeKind.Organization, "Acme " + meeting, Recorded);
+        var label = new Label { Id = Guid.NewGuid(), Name = "Acme " + meeting, CreatedAt = Recorded, UpdatedAt = Recorded };
 
         MeetingRows.Add(context, person);
-        MeetingRows.Add(context, node);
-        MeetingRows.Add(context, new MeetingNode { MeetingId = meeting, NodeId = node.Id, Role = MeetingNodeRole.WorkOf, CreatedAt = Recorded });
-        MeetingRows.Add(context, new MeetingPerson { MeetingId = meeting, PersonId = person.Id, CreatedAt = Recorded });
+        MeetingRows.Add(context, label);
+        MeetingRows.Add(context, new MeetingLabel { MeetingId = meeting, LabelId = label.Id, CreatedAt = Recorded });
         MeetingRows.Add(context, new SpeakerAssignment
         {
             MeetingId = meeting,

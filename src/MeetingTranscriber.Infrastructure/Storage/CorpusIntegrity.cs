@@ -16,7 +16,7 @@ public static class CorpusIntegrity
         "utterances_fts",
         "summaries_fts",
         "meetings_fts",
-        "nodes_fts",
+        "labels_fts",
         "people_fts",
         "decisions_fts",
         "action_items_fts",

@@ -30,7 +30,7 @@ public class TerminologyTests
         everywhere.Id = new Guid("00000000-0000-0000-0000-000000000001");
         var underANode = Correct("quati", "Kwati");
         underANode.Id = new Guid("00000000-0000-0000-0000-000000000002");
-        underANode.NodeId = Guid.NewGuid();
+        underANode.LabelId = Guid.NewGuid();
 
         Terminology.Apply("hablamos de quati", [everywhere, underANode]).ShouldBe("hablamos de Kwati");
         Terminology.Apply("hablamos de quati", [underANode, everywhere]).ShouldBe("hablamos de Kwati");
@@ -41,11 +41,11 @@ public class TerminologyTests
     {
         var organization = Correct("quati", "Coati");
         organization.Id = new Guid("00000000-0000-0000-0000-000000000001");
-        organization.NodeId = Guid.NewGuid();
+        organization.LabelId = Guid.NewGuid();
         var project = Correct("quati", "Kwati");
         project.Id = new Guid("00000000-0000-0000-0000-000000000002");
-        project.NodeId = Guid.NewGuid();
-        var depths = new Dictionary<Guid, int> { [organization.NodeId.Value] = 0, [project.NodeId.Value] = 1 };
+        project.LabelId = Guid.NewGuid();
+        var depths = new Dictionary<Guid, int> { [organization.LabelId.Value] = 0, [project.LabelId.Value] = 1 };
 
         Terminology.Apply("hablamos de quati", [organization, project], depths).ShouldBe("hablamos de Kwati");
         Terminology.Apply("hablamos de quati", [project, organization], depths).ShouldBe("hablamos de Kwati");

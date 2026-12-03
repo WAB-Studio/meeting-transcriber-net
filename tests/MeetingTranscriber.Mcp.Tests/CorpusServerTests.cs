@@ -547,10 +547,10 @@ public class CorpusServerTests
         history.Said().ShouldContain("kind: question");
     }
 
-    /// <summary>A node id that is not one is answered in words, and not with a <see
+    /// <summary>A label id that is not one is answered in words, and not with a <see
     /// cref="FormatException"/> out of the session.</summary>
     [Fact]
-    public async Task A_node_id_that_is_not_one_is_answered_in_words()
+    public async Task A_label_id_that_is_not_one_is_answered_in_words()
     {
         using var corpus = new CorpusOutsideApplicationData("mcp");
 
@@ -564,14 +564,14 @@ public class CorpusServerTests
         var refused = await talking.Call("leer_nodo", new() { ["nodo_id"] = "el proyecto" });
 
         refused.IsError.ShouldBe(true);
-        refused.Said().ShouldContain("node id");
+        refused.Said().ShouldContain("label id");
     }
 
     /// <summary>
     /// A node this corpus does not hold is answered in words and not with an empty list.
     /// </summary>
     /// <remarks>
-    /// Red with <see cref="ClassificationException"/> off <c>Answer</c>'s catch list, where the tool
+    /// Red with <see cref="LabelException"/> off <c>Answer</c>'s catch list, where the tool
     /// call takes the exception out of the session as a defect.
     /// </remarks>
     [Fact]

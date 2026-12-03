@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using MeetingTranscriber.Domain.Knowledge;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Recording;
 using MeetingTranscriber.Recording.Editing;
@@ -73,7 +73,7 @@ public sealed partial class NodeDetailViewModel(AppSession session, INodeDetailS
         try
         {
             var read = reading.Read(folder, node, MostStatementsRead + 1);
-            var path = read.Path.Nodes;
+            var path = read.Path.Steps;
             var said = read.Said;
             var meetings = said.Take(MostStatementsRead).GroupBy(statement => statement.MeetingId).ToList();
 
@@ -102,7 +102,7 @@ public sealed partial class NodeDetailViewModel(AppSession session, INodeDetailS
             Count = meetings.Count.ToString(CultureInfo.CurrentCulture);
             IsEmpty = meetings.Count == 0 && !HasMore;
         }
-        catch (ClassificationException)
+        catch (LabelException)
         {
             Unreadable = "Common_ThatIsNoLongerHowItWas".GetLocalized();
         }

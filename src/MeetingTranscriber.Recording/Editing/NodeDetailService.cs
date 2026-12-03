@@ -3,13 +3,14 @@ using MeetingTranscriber.Infrastructure.Storage;
 
 namespace MeetingTranscriber.Recording.Editing;
 
-public sealed record NodeDetails(NodePath Path, IReadOnlyList<Statement> Said);
+public sealed record NodeDetails(LabelPath Path, IReadOnlyList<Statement> Said);
 
-public sealed class NodeDetailService(TimeProvider clock) : INodeDetailService
+public sealed class NodeDetailService : INodeDetailService
 {
-    public NodeDetails Read(DirectoryInfo root, Guid node, int limit)
+    public NodeDetails Read(DirectoryInfo root, Guid label, int limit)
     {
         using var context = CorpusDatabase.Open(root);
-        return new NodeDetails(new MeetingClassificationRepository(context, clock).PathTo(node), CorpusStatements.Under(context, node, limit));
+        var said = CorpusStatements.Under(context, label, limit);
+        return new NodeDetails(LabelTree.Read(context).PathTo(label), said);
     }
 }

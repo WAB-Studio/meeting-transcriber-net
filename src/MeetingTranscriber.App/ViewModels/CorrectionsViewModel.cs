@@ -294,7 +294,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
     {
         var places = _held?.Places ?? [];
         var chosen = ScopeIndex;
-        Scopes = ["Corrections_InEveryMeeting".GetLocalized(), .. places.Select(place => "Corrections_OnlyIn".GetLocalized(DisplayFormatter.Inside([.. place.Path])))];
+        Scopes = ["Corrections_InEveryMeeting".GetLocalized(), .. places.Select(place => "Corrections_OnlyIn".GetLocalized(DisplayFormatter.Inside([.. place.Names])))];
         ScopeIndex = chosen > 0 && chosen < Scopes.Count ? chosen : 0;
 
         Forms.Clear();
@@ -323,7 +323,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         SomeUnread = _held?.Unprompted.Unread.Count > 0 ? "Corrections_SomeMeetingsCouldNotBeRead".GetLocalized() : string.Empty;
 
         var made = (_held?.Made ?? [])
-            .GroupBy(correction => (correction.CorrectText, correction.NodeId))
+            .GroupBy(correction => (correction.CorrectText, correction.LabelId))
             .OrderByDescending(group => group.Max(correction => correction.CreatedAt))
             .ThenBy(group => group.Key.CorrectText, StringComparer.Ordinal)
             .ToList();
@@ -333,8 +333,8 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         {
             Fixed.Add(new FixedItem(
                 fix.Key.CorrectText,
-                fix.Key.NodeId is { } node && _held!.Paths.TryGetValue(node, out var path)
-                    ? "Corrections_OnlyIn".GetLocalized(DisplayFormatter.Inside(path))
+                fix.Key.LabelId is { } label
+                    ? "Corrections_OnlyIn".GetLocalized(DisplayFormatter.Inside([.. _held!.Paths[label]]))
                     : "Corrections_InEveryMeeting".GetLocalized(),
                 string.Join(", ", fix.Select(correction => correction.WrongText).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))));
         }
@@ -365,7 +365,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         [.. _forms.Select(form => form.Text).Where(form => _ticked.Contains(form) && !string.Equals(form, right, StringComparison.Ordinal))];
 
     private Guid? ChosenScope() =>
-        ScopeIndex > 0 && _held is { } held && ScopeIndex - 1 < held.Places.Count ? held.Places[ScopeIndex - 1].Node : null;
+        ScopeIndex > 0 && _held is { } held && ScopeIndex - 1 < held.Places.Count ? held.Places[ScopeIndex - 1].Deepest.Id : null;
 
     // Corrections are stored apart and the meetings they touch are rendered again; the paid
     // deepgram.json is never written to.

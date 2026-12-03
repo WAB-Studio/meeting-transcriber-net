@@ -106,7 +106,7 @@ public static class MeetingSearch
     public static SearchBand BandOf(SearchSource source) => source switch
     {
         SearchSource.Meeting => SearchBand.Title,
-        SearchSource.Node or SearchSource.Person => SearchBand.Filing,
+        SearchSource.Label => SearchBand.Filing,
         SearchSource.Summary or SearchSource.Decision or SearchSource.Action or SearchSource.Question => SearchBand.Summary,
         SearchSource.Turn or SearchSource.Voice => SearchBand.Transcript,
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, "No band holds this source."),

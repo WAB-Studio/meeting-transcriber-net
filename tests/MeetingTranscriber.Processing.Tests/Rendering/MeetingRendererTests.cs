@@ -4,7 +4,7 @@ using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Domain.Meetings.Terminology;
@@ -129,8 +129,8 @@ public class MeetingRendererTests
         var underANode = turns.SelectMany(turn => turn.Text.Split(' ')).First(word => word != everywhere);
 
         var human = new TestCorpusEditor(context, TimeProvider.System);
-        var techsed = human.Root(NodeKind.Organization, "TechSed");
-        human.Link(meeting, techsed, MeetingNodeRole.WorkOf);
+        var techsed = human.Label("TechSed");
+        human.LabelMeeting(meeting, techsed);
         human.Correct(everywhere, "EN TODAS PARTES");
         human.Correct(underANode, "BAJO UN NODO", under: techsed);
 
@@ -218,9 +218,9 @@ public class MeetingRendererTests
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
 
         var human = new TestCorpusEditor(context, TimeProvider.System);
-        var techsed = human.Root(NodeKind.Organization, "TechSed");
-        var coati = human.Under(techsed, NodeKind.Initiative, "Coati");
-        human.Link(meeting, coati, MeetingNodeRole.WorkOf);
+        var techsed = human.Label("TechSed");
+        var coati = human.Label("Coati", techsed);
+        human.LabelMeeting(meeting, coati);
         human.Correct(word, "DESDE ARRIBA", under: techsed);
 
         var rendered = MeetingRenderer.Render(context, meeting, When);
@@ -239,9 +239,9 @@ public class MeetingRendererTests
         var word = context.Utterances.First(turn => turn.MeetingId == meeting).Text.Split(' ')[0];
 
         var human = new TestCorpusEditor(context, TimeProvider.System);
-        var techsed = human.Root(NodeKind.Organization, "TechSed");
-        var coati = human.Under(techsed, NodeKind.Initiative, "Coati");
-        human.Link(meeting, coati, MeetingNodeRole.WorkOf);
+        var techsed = human.Label("TechSed");
+        var coati = human.Label("Coati", techsed);
+        human.LabelMeeting(meeting, coati);
         context.TerminologyCorrections.Add(Row(1, word, "DE LA ORGANIZACION", techsed.Id));
         context.TerminologyCorrections.Add(Row(2, word, "DEL PROYECTO", coati.Id));
         context.SaveChanges();
@@ -256,7 +256,7 @@ public class MeetingRendererTests
     private static TerminologyCorrection Row(int id, string wrong, string right, Guid node) => new()
     {
         Id = new Guid(id, 0, 0, [0, 0, 0, 0, 0, 0, 0, 0]),
-        NodeId = node,
+        LabelId = node,
         WrongText = wrong,
         CorrectText = right,
         MatchMode = TerminologyMatchMode.Exact,

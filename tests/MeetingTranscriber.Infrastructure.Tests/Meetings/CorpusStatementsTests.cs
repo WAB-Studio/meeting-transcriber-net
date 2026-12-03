@@ -1,6 +1,6 @@
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
@@ -63,9 +63,9 @@ public class CorpusStatementsTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var human = new TestCorpusEditor(context, August);
-        var node = human.Root(NodeKind.Organization, "acme");
+        var node = human.Label("acme");
         var meeting = Extracted(context, August, "lo que se dijo");
-        human.Link(meeting, node, MeetingNodeRole.WorkOf);
+        human.LabelMeeting(meeting, node);
 
         CorpusStatements.Of(context, InsightKind.Decision, null, null, 20).Single().SpeakerName.ShouldBeNull();
         CorpusStatements.Under(context, node.Id, 20)
@@ -189,9 +189,9 @@ public class CorpusStatementsTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var human = new TestCorpusEditor(context, August);
-        var node = human.Root(NodeKind.Organization, "acme");
+        var node = human.Label("acme");
         var meeting = Extracted(context, August, "lo que se dijo");
-        human.Link(meeting, node, MeetingNodeRole.WorkOf);
+        human.LabelMeeting(meeting, node);
 
         var of = CorpusStatements.Of(context, InsightKind.Decision, null, null, 20).Single();
         var under = CorpusStatements.Under(context, node.Id, 20)
@@ -215,12 +215,12 @@ public class CorpusStatementsTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var human = new TestCorpusEditor(context, August);
-        var root = human.Root(NodeKind.Organization, "acme");
+        var root = human.Label("acme");
 
         var julyMeeting = Extracted(context, July, "july");
         var augustMeeting = Extracted(context, August, "august");
-        human.Link(julyMeeting, root, MeetingNodeRole.WorkOf);
-        human.Link(augustMeeting, root, MeetingNodeRole.WorkOf);
+        human.LabelMeeting(julyMeeting, root);
+        human.LabelMeeting(augustMeeting, root);
 
         CorpusStatements.Under(context, root.Id, 20)
             .Select(statement => statement.Says)
@@ -236,18 +236,18 @@ public class CorpusStatementsTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var human = new TestCorpusEditor(context, August);
-        var organization = human.Root(NodeKind.Organization, "acme");
-        var initiative = human.Under(organization, NodeKind.Initiative, "migración");
-        var topic = human.Under(initiative, NodeKind.Topic, "corte de agosto");
+        var organization = human.Label("acme");
+        var initiative = human.Label("migración", organization);
+        var topic = human.Label("corte de agosto", initiative);
 
         var onOrganization = Extracted(context, August, "sobre la organización");
-        human.Link(onOrganization, organization, MeetingNodeRole.WorkOf);
+        human.LabelMeeting(onOrganization, organization);
 
         var onInitiative = Extracted(context, UtcTimestamp.From(August.Value.AddHours(1)), "sobre la iniciativa");
-        human.Link(onInitiative, initiative, MeetingNodeRole.WorkOf);
+        human.LabelMeeting(onInitiative, initiative);
 
         var onTopic = Extracted(context, UtcTimestamp.From(August.Value.AddHours(2)), "sobre el tema");
-        human.Link(onTopic, topic, MeetingNodeRole.WorkOf);
+        human.LabelMeeting(onTopic, topic);
 
         CorpusStatements.Under(context, organization.Id, 20)
             .Select(statement => statement.Says)
@@ -275,13 +275,13 @@ public class CorpusStatementsTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var human = new TestCorpusEditor(context, August);
-        var initiative = human.Root(NodeKind.Initiative, "migración");
-        var first = human.Under(initiative, NodeKind.Topic, "primer tema");
-        var second = human.Under(initiative, NodeKind.Topic, "segundo tema");
+        var initiative = human.Label("migración");
+        var first = human.Label("primer tema", initiative);
+        var second = human.Label("segundo tema", initiative);
 
         var meeting = Extracted(context, August, "lo que se dijo");
-        human.Link(meeting, first, MeetingNodeRole.WorkOf);
-        human.Link(meeting, second, MeetingNodeRole.WorkOf);
+        human.LabelMeeting(meeting, first);
+        human.LabelMeeting(meeting, second);
 
         CorpusStatements.Under(context, initiative.Id, 20)
             .Select(statement => statement.Says)
@@ -294,11 +294,11 @@ public class CorpusStatementsTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var human = new TestCorpusEditor(context, August);
-        var node = human.Root(NodeKind.Organization, "lo que importa");
+        var node = human.Label("lo que importa");
 
         var meeting = MeetingRows.Recorded(context, August, ["uno", "dos", "tres", "cuatro"]);
         var run = MeetingRows.Extracted(context, meeting, August, accepted: August, "lo primero");
-        human.Link(meeting, node, MeetingNodeRole.WorkOf);
+        human.LabelMeeting(meeting, node);
 
         MeetingRows.Add(context, new ActionItem
         {
@@ -333,9 +333,9 @@ public class CorpusStatementsTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var human = new TestCorpusEditor(context, August);
-        var node = human.Root(NodeKind.Organization, "lo que importa");
+        var node = human.Label("lo que importa");
         var meeting = Recorded(context, August);
-        human.Link(meeting, node, MeetingNodeRole.WorkOf);
+        human.LabelMeeting(meeting, node);
 
         MeetingRows.Extracted(context, meeting, August, accepted: August, "the first go");
         MeetingRows.Extracted(
@@ -356,9 +356,9 @@ public class CorpusStatementsTests
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var human = new TestCorpusEditor(context, August);
-        var node = human.Root(NodeKind.Organization, "lo que importa");
+        var node = human.Label("lo que importa");
         var meeting = Recorded(context, August);
-        human.Link(meeting, node, MeetingNodeRole.WorkOf);
+        human.LabelMeeting(meeting, node);
 
         MeetingRows.Extracted(context, meeting, August, accepted: August, "what was settled");
 
@@ -379,7 +379,7 @@ public class CorpusStatementsTests
         using var context = corpus.OpenMigrated();
         var missing = Guid.NewGuid();
 
-        Should.Throw<ClassificationException>(() => CorpusStatements.Under(context, missing, 20))
+        Should.Throw<LabelException>(() => CorpusStatements.Under(context, missing, 20))
             .Message.ShouldContain(missing.ToString());
     }
 

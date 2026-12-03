@@ -6,8 +6,6 @@ using System.Text.Json;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Meetings.ActionItems;
-using MeetingTranscriber.Domain.Meetings.Classification;
-using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
@@ -81,7 +79,7 @@ public static class CorpusExport
             .ToLookup(artifact => artifact.MeetingId);
 
         var reading = new MeetingRepository(context, TimeProvider.System);
-        var classifying = new MeetingClassificationRepository(context, TimeProvider.System);
+        var labels = LabelTree.Read(context);
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var leftOut = new List<string>();
         var rows = new List<(string Folder, Meeting Meeting)>();
@@ -128,13 +126,13 @@ public static class CorpusExport
 
             if (kinds.Contains(ExportKind.HandCorrections))
             {
-                Write(Path.Combine(folder.FullName, HandCorrectionsName), ByMeeting(context, classifying, meeting));
+                Write(Path.Combine(folder.FullName, HandCorrectionsName), ByMeeting(context, labels, meeting));
             }
         }
 
         if (kinds.Contains(ExportKind.HandCorrections))
         {
-            Write(Path.Combine(partial.FullName, HandCorrectionsName), AtTheRoot(context, classifying));
+            Write(Path.Combine(partial.FullName, HandCorrectionsName), AtTheRoot(context, labels));
         }
 
         var ticked = kinds.Order().ToArray();
@@ -268,7 +266,7 @@ public static class CorpusExport
     private static void Write(string path, object content) =>
         File.WriteAllText(path, JsonSerializer.Serialize(content, Readable), Utf8);
 
-    private static MeetingCorrections ByMeeting(CorpusDbContext context, MeetingClassificationRepository classifying, Meeting meeting)
+    private static MeetingCorrections ByMeeting(CorpusDbContext context, LabelTree labels, Meeting meeting)
     {
         var names = context.People.AsNoTracking().ToDictionary(person => person.Id, person => person.DisplayName);
 
@@ -283,17 +281,9 @@ public static class CorpusExport
                 WireNames<SpeakerAssignmentSource>.Of(assignment.AssignedBy)))
             .ToArray();
 
-        var people = context.MeetingPeople
-            .AsNoTracking()
-            .Where(link => link.MeetingId == meeting.Id)
-            .AsEnumerable()
-            .Select(link => new Named(names[link.PersonId], WireNames<MeetingPersonRole>.Of(link.Role)))
-            .OrderBy(named => named.Person, StringComparer.Ordinal)
-            .ThenBy(named => named.Role, StringComparer.Ordinal)
-            .ToArray();
-
-        var filed = classifying.Filing(meeting.Id)
-            .Select(filing => new Filed(WireNames<MeetingNodeRole>.Of(filing.Role), PathText(filing.Path)))
+        var labelled = labels
+            .Paths(context.MeetingLabels.Where(link => link.MeetingId == meeting.Id).Select(link => link.LabelId).ToArray())
+            .Select(PathText)
             .ToArray();
 
         var runs = context.ExtractionRuns
@@ -329,13 +319,12 @@ public static class CorpusExport
 
         var summaryShown = new MeetingRepository(context, TimeProvider.System).SummaryShown(meeting.Id);
 
-        return new MeetingCorrections(meeting.Id, meeting.Context, voices, people, filed, progress, corrections, summaryShown);
+        return new MeetingCorrections(meeting.Id, meeting.Context, voices, labelled, progress, corrections, summaryShown);
     }
 
-    private static RootCorrections AtTheRoot(CorpusDbContext context, MeetingClassificationRepository classifying)
+    private static RootCorrections AtTheRoot(CorpusDbContext context, LabelTree labels)
     {
-        var organizations = context.Nodes.AsNoTracking().ToDictionary(node => node.Id, node => node.Name);
-        var affiliations = context.Affiliations.AsNoTracking().AsEnumerable().ToLookup(row => row.PersonId);
+        var labelled = context.PersonLabels.AsNoTracking().AsEnumerable().ToLookup(row => row.PersonId, row => row.LabelId);
 
         var people = context.People
             .AsNoTracking()
@@ -346,15 +335,7 @@ public static class CorpusExport
                 person.Id,
                 person.DisplayName,
                 person.IsMe,
-                [
-                    .. affiliations[person.Id]
-                        .OrderBy(row => row.StartedAt)
-                        .ThenBy(row => row.Id)
-                        .Select(row => new Belonging(
-                            organizations[row.OrganizationId],
-                            row.StartedAt?.ToString(),
-                            row.EndedAt?.ToString())),
-                ]))
+                [.. labels.Paths(labelled[person.Id]).Select(PathText)]))
             .ToArray();
 
         var corrections = context.TerminologyCorrections
@@ -367,7 +348,7 @@ public static class CorpusExport
                 correction.WrongText,
                 correction.CorrectText,
                 WireNames<TerminologyMatchMode>.Of(correction.MatchMode),
-                correction.NodeId is { } node ? PathText(classifying.PathTo(node)) : Everywhere))
+                correction.LabelId is { } label ? PathText(labels.PathTo(label)) : Everywhere))
             .ToArray();
 
         return new RootCorrections(people, corrections);
@@ -375,13 +356,9 @@ public static class CorpusExport
 
     private const string Everywhere = "everywhere";
 
-    private static string PathText(NodePath path) => string.Join(" / ", path.Nodes.Select(node => node.Name));
+    private static string PathText(LabelPath path) => string.Join(" / ", path.Names);
 
     private sealed record Voice(string SpeakerLabel, string Person, string AssignedBy);
-
-    private sealed record Named(string Person, string Role);
-
-    private sealed record Filed(string Role, string Path);
 
     private sealed record Progress(Guid ExtractionRunId, int Ordinal, string State, string? Owner);
 
@@ -391,15 +368,12 @@ public static class CorpusExport
         Guid MeetingId,
         string? Context,
         IReadOnlyList<Voice> Voices,
-        IReadOnlyList<Named> People,
-        IReadOnlyList<Filed> FiledUnder,
+        IReadOnlyList<string> Labels,
         IReadOnlyList<Progress> ActionProgress,
         IReadOnlyList<Correction> Corrections,
         Guid? SummaryShown);
 
-    private sealed record Belonging(string Organization, string? From, string? Until);
-
-    private sealed record PersonRow(Guid PersonId, string Name, bool IsMe, IReadOnlyList<Belonging> Affiliations);
+    private sealed record PersonRow(Guid PersonId, string Name, bool IsMe, IReadOnlyList<string> Labels);
 
     private sealed record ScopedCorrection(string Wrong, string Right, string MatchMode, string Scope);
 

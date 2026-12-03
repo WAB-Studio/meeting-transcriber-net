@@ -21,7 +21,7 @@ public sealed partial class PeopleViewModel(
     AppSession session, IPersonDirectory people, IDialogService dialogs, INotificationService notifications, CommandGuard guard)
     : ObservableObject
 {
-    private static readonly PersonLookupContext Nowhere = new(Guid.Empty, [], [], new HashSet<Guid>());
+    private static readonly PersonLookupContext Nowhere = new(Guid.Empty, []);
 
     public ObservableCollection<PersonRow> People { get; } = [];
 
@@ -66,7 +66,7 @@ public sealed partial class PeopleViewModel(
 
     private async Task RenameAsync(Person person)
     {
-        await dialogs.AskWhoAsync(Nowhere, [], person);
+        await dialogs.AskWhoAsync(Nowhere, person);
         Refresh();
     }
 

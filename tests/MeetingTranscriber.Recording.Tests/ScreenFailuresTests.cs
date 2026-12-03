@@ -1,4 +1,4 @@
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Processing.Deepgram;
 using MeetingTranscriber.Processing.Rendering;
 
@@ -11,22 +11,12 @@ namespace MeetingTranscriber.Recording.Tests;
 /// </summary>
 public class ScreenFailuresTests
 {
-    /// <summary>
-    /// The classification tree's own refusal — a node something still points at, a person still
-    /// named on a meeting, a name already taken beside it. Every one of those throws is a sentence
-    /// saying which node or person and why, which is the definition of something to report.
-    /// </summary>
-    /// <remarks>
-    /// It is the one <see cref="InvalidOperationException"/> the list names, and it is named rather
-    /// than reached by its base type: the handlers that ask this are <c>async void</c>, so the day
-    /// it is left out is the day the first screen offering removal takes the window down over a
-    /// refusal that was written to be read.
-    /// </remarks>
+    // A label's own refusal is a sentence written to be read. It is named rather than reached by its
+    // base type: the handlers asking are async void, so leaving it out takes the window down.
     [Fact]
-    public void A_classification_that_cannot_be_taken_back_is_something_to_say()
+    public void A_label_refusal_is_something_to_say()
     {
-        ScreenFailures.Reportable(
-            new ClassificationException("Two meetings are still filed under it.")).ShouldBeTrue();
+        ScreenFailures.Reportable(new LabelException("This corpus holds no such label.")).ShouldBeTrue();
     }
 
     /// <summary>

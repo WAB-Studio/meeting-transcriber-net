@@ -40,7 +40,7 @@ public sealed partial class LeftItem(string says, string at, IReadOnlyList<Spoke
 public sealed record TranscriptLine(
     string Who, string At, string Text, IReadOnlyList<CorrectionMark> Marks, IRelayCommand GoTo, IRelayCommand<string?> Correct);
 
-public sealed record FiledPlace(string Name, IRelayCommand Open);
+public sealed record LabelChip(string Path, IRelayCommand Open);
 
 public sealed record CorrectionRow(string Before, string After, string? Times);
 
@@ -177,13 +177,10 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
     public partial bool MayBeSummarisedAgain { get; private set; }
 
     [ObservableProperty]
-    public partial IReadOnlyList<FiledPlace> Filed { get; private set; } = [];
+    public partial IReadOnlyList<LabelChip> Labels { get; private set; } = [];
 
     [ObservableProperty]
-    public partial bool IsFiledUnderNothing { get; private set; }
-
-    [ObservableProperty]
-    public partial bool MayBeFiled { get; private set; }
+    public partial bool HasNoLabels { get; private set; }
 
     [ObservableProperty]
     public partial IReadOnlyList<string> Voices { get; private set; } = [];
@@ -278,9 +275,6 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             IsRenaming = false;
         }
     }
-
-    [RelayCommand]
-    private void Classify() => Away<MeetingClassificationViewModel>();
 
     [RelayCommand]
     private void NameTheVoices() => Away<SpeakerNamesViewModel>();
@@ -562,9 +556,8 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
             IsWorkUnderWay = IsWorkRunning = IsWorkWaiting = false;
             MayBeIgnored = CanStop = MayBeSummarisedAgain = false;
             ActLabel = string.Empty;
-            Filed = [];
-            IsFiledUnderNothing = false;
-            MayBeFiled = false;
+            Labels = [];
+            HasNoLabels = false;
             Voices = [];
             Corrections = [];
             IsLoaded = false;
@@ -658,14 +651,10 @@ public sealed partial class MeetingDetailViewModel : ObservableObject, INavigati
         CanStop = owed.CanStop;
         MayBeSummarisedAgain = owed.CanRerun;
 
-        MayBeFiled = written;
-        Filed = [.. detail.Filing
-            .GroupBy(found => found.Path.Nodes[^1].Id)
-            .Select(group => group.First().Path)
-            .Select(path => new FiledPlace(
-                DisplayFormatter.Inside([.. path.Nodes.Select(node => node.Name)]),
-                new RelayCommand(() => _navigation.NavigateTo<NodeDetailViewModel>(path.Nodes[^1].Id))))];
-        IsFiledUnderNothing = Filed.Count == 0;
+        Labels = [.. detail.Labels.Select(path => new LabelChip(
+            DisplayFormatter.Inside([.. path.Names]),
+            new RelayCommand(() => _navigation.NavigateTo<NodeDetailViewModel>(path.Deepest.Id))))];
+        HasNoLabels = Labels.Count == 0;
 
         // Voices put on the same person are one row: Deepgram may split one speaker into several.
         Voices = [.. detail.Voices.Voices

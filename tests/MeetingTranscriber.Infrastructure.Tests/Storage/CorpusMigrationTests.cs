@@ -15,7 +15,6 @@ public class CorpusMigrationTests
     private const string MeetingId = "11111111-1111-1111-1111-111111111111";
     private const string OtherMeetingId = "99999999-9999-9999-9999-999999999999";
     private const string NodeId = "22222222-2222-2222-2222-222222222222";
-    private const string PersonId = "33333333-3333-3333-3333-333333333333";
     private const string JobId = "44444444-4444-4444-4444-444444444444";
     private const string RunId = "55555555-5555-5555-5555-555555555555";
     private const string DecisionId = "66666666-6666-6666-6666-666666666666";
@@ -42,14 +41,10 @@ public class CorpusMigrationTests
         "decisions",
         "action_items",
         "action_item_progress",
-        "nodes",
-        "meeting_nodes",
-        "templates",
-        "template_nodes",
-        "template_people",
+        "labels",
+        "meeting_labels",
         "people",
-        "affiliations",
-        "meeting_people",
+        "person_labels",
         "speaker_assignments",
         "terminology_corrections",
         "settings",
@@ -134,7 +129,7 @@ public class CorpusMigrationTests
 
         foreach (var index in new[]
             {
-                "utterances_fts", "summaries_fts", "meetings_fts", "nodes_fts",
+                "utterances_fts", "summaries_fts", "meetings_fts", "labels_fts",
                 "people_fts", "decisions_fts", "action_items_fts", "open_questions_fts",
             })
         {
@@ -143,7 +138,7 @@ public class CorpusMigrationTests
 
         foreach (var table in new[]
             {
-                "utterances", "summaries", "meetings", "nodes",
+                "utterances", "summaries", "meetings", "labels",
                 "people", "decisions", "action_items", "open_questions",
             })
         {
@@ -168,8 +163,7 @@ public class CorpusMigrationTests
         foreach (var (word, source) in new[]
             {
                 ("ventanal", SearchSource.Meeting),
-                ("higuera", SearchSource.Node),
-                ("Ximena", SearchSource.Person),
+                ("higuera", SearchSource.Label),
                 ("veredas", SearchSource.Decision),
                 ("farolas", SearchSource.Action),
                 ("cañerias", SearchSource.Question),
@@ -240,9 +234,6 @@ public class CorpusMigrationTests
             INSERT INTO nodes (id, kind, name, depth, parent_id, parent_kind, parent_depth, created_at, updated_at)
             VALUES ('{NodeId}', 'organization', 'higuera', 0, NULL, NULL, NULL, '{When}', '{When}');
 
-            INSERT INTO people (id, display_name, is_me, created_at, updated_at)
-            VALUES ('{PersonId}', 'Ximena', 0, '{When}', '{When}');
-
             INSERT INTO utterances (id, meeting_id, ordinal, start_ms, end_ms, channel, speaker_label, text)
             VALUES ('{MeetingId}-0', '{MeetingId}', 0, 0, 1000, 0, 'ch0:speaker_0', 'algo dicho en voz alta');
 
@@ -275,9 +266,6 @@ public class CorpusMigrationTests
         Sql.Execute(context, $"""
             INSERT INTO meeting_nodes (meeting_id, node_id, role, created_at)
             VALUES ('{MeetingId}', '{NodeId}', 'work_of', '{When}');
-
-            INSERT INTO meeting_people (meeting_id, person_id, role, created_at)
-            VALUES ('{MeetingId}', '{PersonId}', 'attended', '{When}');
             """);
     }
 }

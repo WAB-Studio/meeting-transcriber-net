@@ -11,7 +11,6 @@ public sealed class NavigationService : INavigationService
         [typeof(MeetingListViewModel)] = typeof(MeetingListView),
         [typeof(MeetingDetailViewModel)] = typeof(MeetingDetailView),
         [typeof(NodeDetailViewModel)] = typeof(NodeDetailView),
-        [typeof(MeetingClassificationViewModel)] = typeof(MeetingClassificationView),
         [typeof(SpeakerNamesViewModel)] = typeof(SpeakerNamesView),
         [typeof(CorrectionsViewModel)] = typeof(CorrectionsView),
         [typeof(SettingsViewModel)] = typeof(SettingsView),

@@ -1019,35 +1019,4 @@
         </Setter>
     </Style>
 
-    <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource NormalButtonOnPaper}">
-        <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-        <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
-        <Setter Property="Padding" Value="15,0,15,0" />
-    </Style>
-
-    <Style x:Key="ChipChosen" TargetType="Button" BasedOn="{StaticResource Chip}">
-        <Setter Property="Background" Value="{ThemeResource OliveBrush}" />
-        <Setter Property="Foreground" Value="{ThemeResource PaperBrush}" />
-    </Style>
-
-    <Style x:Key="ChipFilledByHand" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}">
-        <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-        <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
-        <Setter Property="Padding" Value="15,0,15,0" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{ThemeResource EmptyControlRingBrush}" />
-    </Style>
-
-    <Style x:Key="Badge" TargetType="Button" BasedOn="{StaticResource RowButtonAtTheMargin}">
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{ThemeResource EmptyControlRingBrush}" />
-        <Setter Property="Padding" Value="11,0,11,0" />
-    </Style>
-
-    <Style x:Key="BadgeOn" TargetType="Button" BasedOn="{StaticResource Badge}">
-        <Setter Property="Background" Value="{ThemeResource OliveBrush}" />
-        <Setter Property="Foreground" Value="{ThemeResource PaperBrush}" />
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
-
 </ResourceDictionary>

@@ -1,5 +1,5 @@
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 
 using Microsoft.EntityFrameworkCore;
@@ -13,9 +13,9 @@ internal sealed class TerminologyCorrectionConfiguration : IEntityTypeConfigurat
     {
         builder.ToTable("terminology_corrections", table => table.HasCheckConstraint(
             "ck_terminology_corrections_scope",
-            "node_id IS NULL OR meeting_id IS NULL"));
+            "label_id IS NULL OR meeting_id IS NULL"));
         builder.HasKey(entity => entity.Id);
-        builder.HasOne<Node>().WithMany().HasForeignKey(entity => entity.NodeId)
+        builder.HasOne<Label>().WithMany().HasForeignKey(entity => entity.LabelId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Meeting>().WithMany().HasForeignKey(entity => entity.MeetingId)
             .OnDelete(DeleteBehavior.Cascade);

@@ -8,7 +8,7 @@ namespace MeetingTranscriber.Recording.Editing;
 
 public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
 {
-    public PeopleAround Around(DirectoryInfo root, PersonLookupContext openedOver)
+    public IReadOnlyList<PersonCandidate> Around(DirectoryInfo root, PersonLookupContext openedOver)
     {
         using var context = CorpusDatabase.OpenReadOnly(root);
         return KnownPeople.Around(context, openedOver);
@@ -67,7 +67,7 @@ public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
 
     // A name lives on in every transcript.md it was rendered into, and the launch catch-up only notices
     // a name newer than the file, never a name that is gone: so the meetings are rendered again here.
-    // Deleting the database row cascades to the person's voices, attendances, affiliations and templates.
+    // Deleting the database row cascades to the person's voices and labels.
     public bool Delete(DirectoryInfo root, Person person)
     {
         Guid[] ordered;

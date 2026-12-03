@@ -2,8 +2,7 @@ using System.Text;
 
 namespace MeetingTranscriber.Processing.Nodex;
 
-// The one place a meeting's names become Nodex's: titles, folders, tags and links. The filing is
-// organization > initiative > topic today; nested tags of the same shape replace it later.
+// The one place a meeting's names become Nodex's: titles, folders, tags and links.
 public static class NodexNames
 {
     public const int Longest = 120;
@@ -29,16 +28,17 @@ public static class NodexNames
         return Reserved.Contains(kept.ToUpperInvariant()) ? $"{kept}_" : kept;
     }
 
-    // The deepest place the meeting is filed under; Nodex folders go three deep, as the filing does.
-    public static string? Folder(IReadOnlyList<IReadOnlyList<string>> filed) =>
-        filed.MaxBy(path => path.Count) is { } deepest
+    // The path of the meeting's deepest label; Nodex folders go three deep, as labels do.
+    public static string? Folder(IReadOnlyList<IReadOnlyList<string>> labels) =>
+        labels.MaxBy(path => path.Count) is { } deepest
             && string.Join('/', deepest.Select(name => Clean(name)).Where(name => name.Length > 0)) is { Length: > 0 } folder
             ? folder
             : null;
 
-    public static IReadOnlyList<string> Tags(IReadOnlyList<IReadOnlyList<string>> filed) =>
+    // Each label path as a nested tag: #techsed/corresur.
+    public static IReadOnlyList<string> Tags(IReadOnlyList<IReadOnlyList<string>> labels) =>
     [
-        .. filed
+        .. labels
             .Select(path => string.Join('/', path.Select(Tag).Where(tag => tag.Length > 0)))
             .Where(tag => tag.Length > 0)
             .Distinct()

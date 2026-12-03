@@ -83,7 +83,6 @@ public partial class App : Application
         services.AddSingleton<ISettingsService, SettingsService>();
         services.AddSingleton<IMeetingListService, MeetingListService>();
         services.AddSingleton<IMeetingDetailService, MeetingDetailService>();
-        services.AddSingleton<IMeetingClassificationService, MeetingClassificationService>();
         services.AddTransient<IRecordingService, RecordingService>();
 
         services.AddTransient<ShellViewModel>();
@@ -92,7 +91,6 @@ public partial class App : Application
         services.AddTransient<MeetingDetailViewModel>();
         services.AddTransient<PlayerViewModel>();
         services.AddTransient<NodeDetailViewModel>();
-        services.AddTransient<MeetingClassificationViewModel>();
         services.AddTransient<AddPersonDialogViewModel>();
         services.AddTransient<SpeakerNamesViewModel>();
         services.AddTransient<CorrectionsViewModel>();

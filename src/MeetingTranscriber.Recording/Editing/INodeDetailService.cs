@@ -2,5 +2,5 @@ namespace MeetingTranscriber.Recording.Editing;
 
 public interface INodeDetailService
 {
-    NodeDetails Read(DirectoryInfo root, Guid node, int limit);
+    NodeDetails Read(DirectoryInfo root, Guid label, int limit);
 }

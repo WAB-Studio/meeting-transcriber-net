@@ -1,9 +1,6 @@
 using System.Data.Common;
 
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
-using MeetingTranscriber.Domain.Meetings.People;
-using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
 
 using Microsoft.Data.Sqlite;
@@ -19,9 +16,7 @@ public enum SearchSource
 
     Meeting = 3,
 
-    Node = 4,
-
-    Person = 5,
+    Label = 4,
 
     Decision = 6,
 
@@ -129,11 +124,11 @@ public static class CorpusSearch
           LIMIT 1)
         """;
 
-    // The tree is at most three deep, so a node, its children and its grandchildren are everything under it.
-    internal static string Underneath(string node) => $"""
-        under.id = {node}
-           OR under.parent_id = {node}
-           OR under.parent_id IN (SELECT id FROM nodes WHERE parent_id = {node})
+    // The tree is at most three deep, so a label, its children and its grandchildren are everything under it.
+    internal static string Underneath(string label) => $"""
+        under.id = {label}
+           OR under.parent_id = {label}
+           OR under.parent_id IN (SELECT id FROM labels WHERE parent_id = {label})
         """;
 
     internal static string Branches(bool snippets) => $"""
@@ -190,36 +185,18 @@ public static class CorpusSearch
                    meeting.id,
                    meeting.started_at,
                    meeting.title,
-                   '{Wire(SearchSource.Node)}',
-                   {Snippet(snippets, "nodes_fts", 0)},
+                   '{Wire(SearchSource.Label)}',
+                   {Snippet(snippets, "labels_fts", 0)},
                    NULL,
                    NULL,
                    NULL,
-                   bm25(nodes_fts)
-            FROM nodes_fts
-            JOIN nodes AS found ON found.rowid = nodes_fts.rowid
-            JOIN nodes AS under ON {Underneath("found.id")}
-            JOIN meeting_nodes AS filed ON filed.node_id = under.id
-            JOIN meetings AS meeting ON meeting.id = filed.meeting_id
-            WHERE nodes_fts MATCH @query AND meeting.lifecycle_state = @active
-
-            UNION ALL
-
-            SELECT DISTINCT
-                   meeting.id,
-                   meeting.started_at,
-                   meeting.title,
-                   '{Wire(SearchSource.Person)}',
-                   {Snippet(snippets, "people_fts", 0)},
-                   NULL,
-                   NULL,
-                   NULL,
-                   bm25(people_fts)
-            FROM people_fts
-            JOIN people AS somebody ON somebody.rowid = people_fts.rowid
-            JOIN meeting_people AS named ON named.person_id = somebody.id
-            JOIN meetings AS meeting ON meeting.id = named.meeting_id
-            WHERE people_fts MATCH @query AND meeting.lifecycle_state = @active
+                   bm25(labels_fts)
+            FROM labels_fts
+            JOIN labels AS found ON found.rowid = labels_fts.rowid
+            JOIN labels AS under ON {Underneath("found.id")}
+            JOIN meeting_labels AS labelled ON labelled.label_id = under.id
+            JOIN meetings AS meeting ON meeting.id = labelled.meeting_id
+            WHERE labels_fts MATCH @query AND meeting.lifecycle_state = @active
 
             UNION ALL
 

@@ -1,5 +1,4 @@
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Infrastructure.Storage;
@@ -13,8 +12,7 @@ public sealed record MeetingSpeakers(
     SpeakerMap Voices,
     AudioAvailability TheRecording,
     FileInfo? Audio,
-    IReadOnlyList<Person> Everybody,
-    IReadOnlyList<Node> Organizations);
+    IReadOnlyList<Person> Everybody);
 
 public sealed record SpeakerChoice(string Label, Guid? PersonId);
 
@@ -27,29 +25,21 @@ public sealed class MeetingSpeakerRepository(CorpusDbContext context, TimeProvid
         var voices = Heard(meetingId);
         var audio = reading.Audio(meetingId, out var recorded);
 
-        var named = context.MeetingPeople
+        var timesHeard = context.SpeakerAssignments
             .AsNoTracking()
-            .Where(row => row.MeetingId == meetingId)
-            .Select(row => row.PersonId)
-            .ToHashSet();
-
-        var timesNamed = new MeetingClassificationRepository(context, clock).PeopleUsed();
+            .GroupBy(row => row.PersonId)
+            .Select(person => new { person.Key, Meetings = person.Select(row => row.MeetingId).Distinct().Count() })
+            .ToDictionary(person => person.Key, person => person.Meetings);
 
         var everybody = context.People
             .AsNoTracking()
             .ToArray()
-            .OrderByDescending(person => named.Contains(person.Id))
-            .ThenByDescending(person => timesNamed.GetValueOrDefault(person.Id))
+            .OrderByDescending(person => timesHeard.GetValueOrDefault(person.Id))
             .ThenBy(person => person.DisplayName, StringComparer.Ordinal)
             .ThenBy(person => person.Id)
             .ToArray();
 
-        var organizations = CorpusNodes.All(context)
-            .Where(node => node.Kind is NodeKind.Organization)
-            .OrderBy(node => node.Name)
-            .ToArray();
-
-        return new MeetingSpeakers(meeting, voices, recorded, audio, everybody, organizations);
+        return new MeetingSpeakers(meeting, voices, recorded, audio, everybody);
     }
 
     public SpeakerMap Heard(Guid meetingId)

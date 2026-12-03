@@ -6,7 +6,7 @@ public class TerminologyCorrection
 {
     public Guid Id { get; set; }
 
-    public Guid? NodeId { get; set; }
+    public Guid? LabelId { get; set; }
 
     public Guid? MeetingId { get; set; }
 

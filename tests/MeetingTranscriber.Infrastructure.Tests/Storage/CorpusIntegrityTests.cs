@@ -7,7 +7,7 @@ namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 public class CorpusIntegrityTests
 {
     private const string MeetingId = "11111111-1111-1111-1111-111111111111";
-    private const string NodeId = "22222222-2222-2222-2222-222222222222";
+    private const string LabelId = "22222222-2222-2222-2222-222222222222";
     private const string PersonId = "33333333-3333-3333-3333-333333333333";
     private const string JobId = "44444444-4444-4444-4444-444444444444";
     private const string RunId = "55555555-5555-5555-5555-555555555555";
@@ -202,17 +202,14 @@ public class CorpusIntegrityTests
         Project(context, turns: 1, title: "la del ventanal");
 
         Sql.Execute(context, $"""
-            INSERT INTO nodes (id, kind, name, depth, parent_id, parent_kind, parent_depth, created_at, updated_at)
-            VALUES ('{NodeId}', 'organization', 'higuera', 0, NULL, NULL, NULL, '{When}', '{When}');
+            INSERT INTO labels (id, parent_id, name, created_at, updated_at)
+            VALUES ('{LabelId}', NULL, 'higuera', '{When}', '{When}');
 
             INSERT INTO people (id, display_name, is_me, created_at, updated_at)
             VALUES ('{PersonId}', 'Ximena', 0, '{When}', '{When}');
 
-            INSERT INTO meeting_nodes (meeting_id, node_id, role, created_at)
-            VALUES ('{MeetingId}', '{NodeId}', 'work_of', '{When}');
-
-            INSERT INTO meeting_people (meeting_id, person_id, role, created_at)
-            VALUES ('{MeetingId}', '{PersonId}', 'attended', '{When}');
+            INSERT INTO meeting_labels (meeting_id, label_id, created_at)
+            VALUES ('{MeetingId}', '{LabelId}', '{When}');
 
             INSERT INTO processing_jobs (id, meeting_id, kind, state, idempotency_key, created_at, attempt)
             VALUES ('{JobId}', '{MeetingId}', 'extract', 'succeeded', 'extract/{MeetingId}', '{When}', 1);

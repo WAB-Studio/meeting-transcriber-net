@@ -3,7 +3,7 @@ using System.Text;
 
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
 
@@ -58,19 +58,19 @@ public static class CorpusStatements
         });
     }
 
-    public static IReadOnlyList<Statement> Under(CorpusDbContext context, Guid node, int limit)
+    public static IReadOnlyList<Statement> Under(CorpusDbContext context, Guid label, int limit)
     {
-        // The node id comes from an agent over MCP, so one this corpus lacks is a refusal, not empty.
-        if (!context.Nodes.Any(row => row.Id == node))
+        // The label id comes from an agent over MCP, so one this corpus lacks is a refusal, not empty.
+        if (!context.Labels.Any(row => row.Id == label))
         {
-            throw new ClassificationException($"This corpus holds no node {node}.");
+            throw new LabelException($"This corpus holds no label {label}.");
         }
 
         return RawSql.Rows(context, UnderSql(), ReadUnder, command =>
         {
             RawSql.Bind(command, "@active", Active);
             RawSql.Bind(command, "@limit", limit);
-            RawSql.Bind(command, "@node", node);
+            RawSql.Bind(command, "@label", label);
         });
     }
 
@@ -133,10 +133,10 @@ public static class CorpusStatements
         var exists = $"""
 
               AND EXISTS (SELECT 1
-                            FROM nodes AS under
-                            JOIN meeting_nodes AS filed ON filed.node_id = under.id
-                           WHERE filed.meeting_id = meeting.id
-                             AND ({CorpusSearch.Underneath("@node")}))
+                            FROM labels AS under
+                            JOIN meeting_labels AS labelled ON labelled.label_id = under.id
+                           WHERE labelled.meeting_id = meeting.id
+                             AND ({CorpusSearch.Underneath("@label")}))
             """;
 
         var arms = Enum.GetValues<InsightKind>().Select(kind =>

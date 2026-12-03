@@ -342,28 +342,22 @@
 
                             <TextBlock x:Uid="Meeting_ItIsFiledUnderNothing"
                                 Style="{StaticResource FiledUnderNothing}"
-                                Visibility="{x:Bind ViewModel.IsFiledUnderNothing, Mode=OneWay}" />
+                                Visibility="{x:Bind ViewModel.HasNoLabels, Mode=OneWay}" />
 
-                            <ItemsControl ItemsSource="{x:Bind ViewModel.Filed, Mode=OneWay}">
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.Labels, Mode=OneWay}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <controls:WrappingRow HorizontalGap="6" VerticalGap="6" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:FiledPlace">
+                                    <DataTemplate x:DataType="vm:LabelChip">
                                         <Button Style="{StaticResource FiledUnder}" Command="{x:Bind Open}">
-                                            <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Name}" />
+                                            <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Path}" />
                                         </Button>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-
-                            <Button x:Uid="Meeting_Classify"
-                                HorizontalAlignment="Right"
-                                Style="{StaticResource RowButtonOnCard}"
-                                Command="{x:Bind ViewModel.ClassifyCommand}"
-                                IsEnabled="{x:Bind ViewModel.MayBeFiled, Mode=OneWay}" />
                         </StackPanel>
                     </Border>
 

@@ -68,11 +68,7 @@ public sealed record NodexNoteContent(string BaseTitle, DateTime LocalStart, str
         var corrected = MeetingRenderer.Correcting(context, meetingId);
         string Named(string text) => SpeakerLabels.Replace(corrected(text), label => links.GetValueOrDefault(label, label));
 
-        IReadOnlyList<IReadOnlyList<string>> filed =
-        [
-            .. new MeetingClassificationRepository(context, clock).Filing(meetingId)
-                .Select(place => (IReadOnlyList<string>)[.. place.Path.Nodes.Select(node => node.Name)]),
-        ];
+        IReadOnlyList<IReadOnlyList<string>> labels = [.. LabelTree.OfMeeting(context, meetingId).Select(path => path.Names)];
 
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture, $"- {words.Date}: {start:yyyy-MM-dd HH:mm}\n");
@@ -88,7 +84,7 @@ public sealed record NodexNoteContent(string BaseTitle, DateTime LocalStart, str
             text.Append(CultureInfo.InvariantCulture, $"- {words.People}: {string.Join(", ", links.Values.Distinct())}\n");
         }
 
-        if (NodexNames.Tags(filed) is { Count: > 0 } tags)
+        if (NodexNames.Tags(labels) is { Count: > 0 } tags)
         {
             text.Append(CultureInfo.InvariantCulture, $"- {words.Tags}: {string.Join(' ', tags)}\n");
         }
@@ -106,7 +102,7 @@ public sealed record NodexNoteContent(string BaseTitle, DateTime LocalStart, str
         return new NodexNoteContent(
             string.Create(CultureInfo.InvariantCulture, $"{start:yyyy-MM-dd} {(string.IsNullOrWhiteSpace(meeting.Title) ? words.Untitled : meeting.Title)}"),
             start,
-            NodexNames.Folder(filed),
+            NodexNames.Folder(labels),
             text.ToString().TrimEnd());
     }
 

@@ -1,4 +1,4 @@
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Infrastructure.Storage;
 
 using Microsoft.Data.Sqlite;
@@ -19,14 +19,10 @@ public class CorpusRebuildTests
 
     private static readonly string[] HumanLayerTables =
     [
-        "nodes",
-        "meeting_nodes",
-        "templates",
-        "template_nodes",
-        "template_people",
+        "labels",
+        "meeting_labels",
         "people",
-        "affiliations",
-        "meeting_people",
+        "person_labels",
         "speaker_assignments",
         "terminology_corrections",
         "action_item_progress",
@@ -248,24 +244,12 @@ public class CorpusRebuildTests
         var human = new TestCorpusEditor(context, clock);
         var meeting = Guid.Parse(MeetingId);
 
-        var techsed = human.Root(NodeKind.Organization, "TechSed");
-        var coati = human.Under(techsed, NodeKind.Initiative, "Coati");
+        var techsed = human.Label("TechSed");
+        var coati = human.Label("Coati", techsed);
         var ada = human.SetMe("Ada");
-        var jo = human.Add("Jo");
-        human.Keep(
-            "trabajo",
-            new MeetingFiling(
-                null,
-                [new ChosenPath([techsed.Id, coati.Id])],
-                [],
-                [],
-                [new ChosenPerson(jo.Id, Attended: true, Subject: false)]));
 
-        human.Join(ada, techsed);
-        human.Link(meeting, coati, MeetingNodeRole.WorkOf);
-        human.Link(meeting, techsed, MeetingNodeRole.Counterpart);
-        human.Name(meeting, jo, MeetingPersonRole.Attended);
-        human.Name(meeting, jo, MeetingPersonRole.Subject);
+        human.LabelPerson(ada, techsed);
+        human.LabelMeeting(meeting, coati);
         human.Assign(meeting, "ch1:speaker_0", ada);
         human.Correct("quati", "Coati", under: coati);
 
