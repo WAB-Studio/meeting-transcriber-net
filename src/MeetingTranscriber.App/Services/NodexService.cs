@@ -17,7 +17,7 @@ public sealed class NodexService(NodexAccess access, INotificationService notifi
 
     public void Forget() => access.Forget();
 
-    public NodexStanding? Standing(DirectoryInfo root)
+    public NodexEntry[]? Entries(DirectoryInfo root)
     {
         if (!CorpusDatabase.HoldsACorpus(root))
         {
@@ -25,7 +25,7 @@ public sealed class NodexService(NodexAccess access, INotificationService notifi
         }
 
         using var context = CorpusDatabase.OpenReadOnly(root);
-        return NodexOutbox.Standing(context);
+        return NodexOutbox.Entries(context);
     }
 
     public int QueueEverySummarised(DirectoryInfo root)
