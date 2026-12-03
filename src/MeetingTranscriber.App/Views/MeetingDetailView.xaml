@@ -458,19 +458,29 @@
             <Button
                 Style="{StaticResource IconButton}"
                 Command="{x:Bind ViewModel.Player.PlayOrPauseCommand}"
+                IsEnabled="{x:Bind ViewModel.Player.HasAudio, Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind ViewModel.Player.PlayLabel, Mode=OneWay}"
                 AutomationProperties.Name="{x:Bind ViewModel.Player.PlayLabel, Mode=OneWay}">
                 <FontIcon Glyph="{x:Bind ViewModel.Player.PlayGlyph, Mode=OneWay}" />
             </Button>
 
+            <TextBlock x:Uid="Meeting_NoAudio"
+                Grid.Column="1"
+                Grid.ColumnSpan="4"
+                VerticalAlignment="Center"
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource SecondaryTextBrush}"
+                Visibility="{x:Bind ViewModel.Player.HasNoAudio, Mode=OneWay}" />
+
             <TextBlock
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 MinWidth="64"
+                Visibility="{x:Bind ViewModel.Player.HasAudio, Mode=OneWay}"
                 Style="{StaticResource DataText}"
                 Text="{x:Bind ViewModel.Player.At, Mode=OneWay}" />
 
-            <Grid Grid.Column="2" VerticalAlignment="Center">
+            <Grid Grid.Column="2" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.Player.HasAudio, Mode=OneWay}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -490,12 +500,14 @@
 
             <TextBlock
                 Grid.Column="3"
+                Visibility="{x:Bind ViewModel.Player.HasAudio, Mode=OneWay}"
                 VerticalAlignment="Center"
                 Style="{StaticResource DataText}"
                 Text="{x:Bind ViewModel.Player.LengthText, Mode=OneWay}" />
 
             <StackPanel
                 Grid.Column="4"
+                Visibility="{x:Bind ViewModel.Player.HasAudio, Mode=OneWay}"
                 Orientation="Horizontal"
                 Spacing="8"
                 Background="{ThemeResource PaperBrush}"
@@ -528,12 +540,5 @@
             </StackPanel>
         </Grid>
 
-        <TextBlock
-            Grid.Row="2"
-            Style="{StaticResource BodyText}"
-            Foreground="{ThemeResource PeakBrush}"
-            TextWrapping="Wrap"
-            Text="{x:Bind ViewModel.Player.WhyNot, Mode=OneWay}"
-            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Player.WhyNot), Mode=OneWay}" />
     </Grid>
 </Page>

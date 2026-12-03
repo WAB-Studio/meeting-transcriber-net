@@ -462,9 +462,6 @@
   <data name="Meeting_SummaryNotAcceptedOn" xml:space="preserve">
     <value>Resumen rechazado. {0} Sobre «{1}».</value>
   </data>
-  <data name="Meeting_TheAudioWasDeleted" xml:space="preserve">
-    <value>Audio borrado.</value>
-  </data>
   <data name="Meeting_TheLastSummaryWasNotAccepted" xml:space="preserve">
     <value>El último se rechazó. {0}</value>
   </data>
@@ -476,9 +473,6 @@
   </data>
   <data name="Meeting_TheMeetingsName.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Título</value>
-  </data>
-  <data name="Meeting_TheRecordingFileIsMissing" xml:space="preserve">
-    <value>Falta el archivo de audio.</value>
   </data>
   <data name="Meeting_TheTranscript" xml:space="preserve">
     <value>Transcripción</value>
@@ -492,8 +486,8 @@
   <data name="Meeting_TheWordBefore" xml:space="preserve">
     <value>Antes</value>
   </data>
-  <data name="Meeting_ThereIsNoRecordingUnderThisMeetingYet" xml:space="preserve">
-    <value>Todavía no hay grabación.</value>
+  <data name="Meeting_NoAudio.Text" xml:space="preserve">
+    <value>Sin audio</value>
   </data>
   <data name="Meeting_ThisMeetingWillNotPlay" xml:space="preserve">
     <value>No se pudo reproducir: {0}</value>
