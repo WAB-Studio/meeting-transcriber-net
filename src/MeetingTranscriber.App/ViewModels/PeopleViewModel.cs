@@ -26,7 +26,7 @@ public sealed partial class PeopleViewModel(
     public ObservableCollection<PersonRow> People { get; } = [];
 
     [ObservableProperty]
-    public partial string? Unreadable { get; private set; }
+    public partial string Unreadable { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool IsEmpty { get; private set; }
@@ -34,7 +34,7 @@ public sealed partial class PeopleViewModel(
     public void Refresh()
     {
         People.Clear();
-        Unreadable = null;
+        Unreadable = string.Empty;
 
         if (session.Corpus?.Folder is not { } folder)
         {

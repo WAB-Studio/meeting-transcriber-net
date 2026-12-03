@@ -159,7 +159,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     public partial string SearchText { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string? Empty { get; private set; }
+    public partial string Empty { get; private set; } = string.Empty;
 
     public void OnNavigatedTo(object? parameter)
     {
@@ -325,7 +325,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
                 OpenCommand(one.Meeting.Id),
                 one.Meeting.Id))], row => row.Id);
 
-            Empty = found.Count == 0 ? "Meetings_NothingFound".GetLocalized() : null;
+            Empty = found.Count == 0 ? "Meetings_NothingFound".GetLocalized() : string.Empty;
             return;
         }
 
@@ -341,7 +341,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
 
         Meetings.Sync([.. _list.Meetings.Where(entry => !drawn.Contains(entry.Meeting.Id)).Select(MeetingRowFor)], row => row.Id);
 
-        Empty = _whyNotRead ?? (_list.Meetings.Count == 0 && _list.Waiting.Count == 0 ? "Meetings_NoMeetingsHereYet".GetLocalized() : null);
+        Empty = _whyNotRead ?? (_list.Meetings.Count == 0 && _list.Waiting.Count == 0 ? "Meetings_NoMeetingsHereYet".GetLocalized() : string.Empty);
     }
 
     private MeetingRow MeetingRowFor(MeetingWithProgress entry)
