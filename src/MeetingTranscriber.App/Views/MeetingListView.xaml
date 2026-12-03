@@ -33,38 +33,40 @@
         </Style>
 
         <DataTemplate x:Key="MeetingTemplate" x:DataType="vm:MeetingRow">
-            <Border Style="{StaticResource Card}" Padding="{StaticResource RowPadding}">
-                <Grid ColumnSpacing="16" RowSpacing="4">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+            <!-- The whole card opens the meeting: the press lies under the words, and the row's own buttons sit above it. -->
+            <Border Style="{StaticResource Card}" Padding="0">
+                <Grid>
+                    <Button Style="{StaticResource TheWholeRow}" Command="{x:Bind Open}" AutomationProperties.Name="{x:Bind Title}" AutomationProperties.AutomationId="{x:Bind OpenId}" />
+                    <Grid Margin="{StaticResource RowPadding}" ColumnSpacing="16" RowSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                    <Button Style="{StaticResource TheRowItself}" Command="{x:Bind Open}" AutomationProperties.Name="{x:Bind Title}" AutomationProperties.AutomationId="{x:Bind OpenId}">
-                        <Grid>
+                        <Grid IsHitTestVisible="False">
                             <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingName}" Visibility="{x:Bind IsNamed}" />
                             <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingUnnamed}" Visibility="{x:Bind IsUnnamed}" />
                         </Grid>
-                    </Button>
 
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16">
-                        <TextBlock Text="{x:Bind When}" Style="{StaticResource DataText}" VerticalAlignment="Center" />
-                        <TextBlock Text="{x:Bind Status}" Style="{StaticResource MeetingLine}" Visibility="{x:Bind IsPlain}" VerticalAlignment="Center" />
-                        <TextBlock Text="{x:Bind Status}" Style="{StaticResource MeetingRunning}" Visibility="{x:Bind IsRunning}" VerticalAlignment="Center" />
-                        <TextBlock Text="{x:Bind Status}" Style="{StaticResource MeetingEmphasised}" Visibility="{x:Bind IsStopped}" VerticalAlignment="Center" />
-                    </StackPanel>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16" IsHitTestVisible="False">
+                            <TextBlock Text="{x:Bind When}" Style="{StaticResource DataText}" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Bind Status}" Style="{StaticResource MeetingLine}" Visibility="{x:Bind IsPlain}" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Bind Status}" Style="{StaticResource MeetingRunning}" Visibility="{x:Bind IsRunning}" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Bind Status}" Style="{StaticResource MeetingEmphasised}" Visibility="{x:Bind IsStopped}" VerticalAlignment="Center" />
+                        </StackPanel>
 
-                    <StackPanel Grid.Column="1" Grid.RowSpan="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button x:Uid="Meetings_Ignore" Style="{StaticResource RowButtonAtTheMargin}" Command="{x:Bind Leave}" Visibility="{x:Bind CanLeave}" />
-                        <Button Style="{StaticResource RowButtonOnCard}" Content="{x:Bind AdvanceLabel}" Command="{x:Bind Advance}" Visibility="{x:Bind helpers:Ui.Shown(AdvanceLabel)}" />
-                    </StackPanel>
+                        <StackPanel Grid.Column="1" Grid.RowSpan="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button x:Uid="Meetings_Ignore" Style="{StaticResource RowButtonAtTheMargin}" Command="{x:Bind Leave}" Visibility="{x:Bind CanLeave}" />
+                            <Button Style="{StaticResource RowButtonOnCard}" Content="{x:Bind AdvanceLabel}" Command="{x:Bind Advance}" Visibility="{x:Bind helpers:Ui.Shown(AdvanceLabel)}" />
+                        </StackPanel>
 
-                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{x:Bind Failure}" Style="{StaticResource MeetingEmphasised}" Visibility="{x:Bind helpers:Ui.Shown(Failure)}" />
+                        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{x:Bind Failure}" Style="{StaticResource MeetingEmphasised}" Visibility="{x:Bind helpers:Ui.Shown(Failure)}" IsHitTestVisible="False" />
+                    </Grid>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -106,19 +108,20 @@
         </DataTemplate>
 
         <DataTemplate x:Key="FoundTemplate" x:DataType="vm:FoundRow">
-            <Border Style="{StaticResource Card}" Padding="{StaticResource RowPadding}">
-                <StackPanel Spacing="4">
-                    <Button Style="{StaticResource TheRowItself}" Command="{x:Bind Open}" AutomationProperties.Name="{x:Bind Title}" AutomationProperties.AutomationId="{x:Bind OpenId}">
+            <Border Style="{StaticResource Card}" Padding="0">
+                <Grid>
+                    <Button Style="{StaticResource TheWholeRow}" Command="{x:Bind Open}" AutomationProperties.Name="{x:Bind Title}" AutomationProperties.AutomationId="{x:Bind OpenId}" />
+                    <StackPanel Margin="{StaticResource RowPadding}" Spacing="4" IsHitTestVisible="False">
                         <Grid>
                             <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingName}" Visibility="{x:Bind IsNamed}" />
                             <TextBlock Text="{x:Bind Title}" Style="{StaticResource MeetingUnnamed}" Visibility="{x:Bind IsUnnamed}" />
                         </Grid>
-                    </Button>
-                    <StackPanel Orientation="Horizontal" Spacing="16">
-                        <TextBlock Text="{x:Bind When}" Style="{StaticResource DataText}" />
-                        <TextBlock Text="{x:Bind Band}" Style="{StaticResource MeetingLine}" />
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <TextBlock Text="{x:Bind When}" Style="{StaticResource DataText}" />
+                            <TextBlock Text="{x:Bind Band}" Style="{StaticResource MeetingLine}" />
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
+                </Grid>
             </Border>
         </DataTemplate>
 
