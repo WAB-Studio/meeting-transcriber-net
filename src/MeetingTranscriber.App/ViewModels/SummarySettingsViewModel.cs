@@ -36,6 +36,9 @@ public sealed partial class SummarySettingsViewModel(
     public partial int EffortIndex { get; set; } = -1;
 
     [ObservableProperty]
+    public partial bool SuggestsLabels { get; set; }
+
+    [ObservableProperty]
     public partial string? ClaudeCodePath { get; private set; }
 
     [ObservableProperty]
@@ -58,6 +61,7 @@ public sealed partial class SummarySettingsViewModel(
         ModelIndex = Saved is null ? -1 : Array.IndexOf(Models, Saved.Model);
         EffortOptions = [.. Efforts.Select(Named)];
         EffortIndex = Saved is null ? -1 : Array.IndexOf(Efforts, Saved.Effort);
+        SuggestsLabels = Saved?.SuggestsLabels ?? false;
         RenderClaudeCode();
     }
 
@@ -76,6 +80,14 @@ public sealed partial class SummarySettingsViewModel(
         {
             var chosen = Efforts[value];
             _ = SaveAsync(saved with { Effort = chosen }, (corpus, at) => corpus.SummaryEffort(chosen, at));
+        }
+    }
+
+    partial void OnSuggestsLabelsChanged(bool value)
+    {
+        if (Saved is { } saved && value != saved.SuggestsLabels)
+        {
+            _ = SaveAsync(saved with { SuggestsLabels = value }, (corpus, at) => corpus.SuggestsLabels(value, at));
         }
     }
 

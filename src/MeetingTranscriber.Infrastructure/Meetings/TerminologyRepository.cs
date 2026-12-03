@@ -1,4 +1,3 @@
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
@@ -13,13 +12,13 @@ public sealed class TerminologyRepository(CorpusDbContext context, TimeProvider 
         string wrongText,
         string correctText,
         TerminologyMatchMode matchMode = TerminologyMatchMode.Exact,
-        Node? under = null,
+        Guid? labelId = null,
         Guid? meetingId = null)
     {
         var correction = new TerminologyCorrection
         {
             Id = Guid.NewGuid(),
-            NodeId = under?.Id,
+            LabelId = labelId,
             MeetingId = meetingId,
             WrongText = wrongText,
             CorrectText = correctText,

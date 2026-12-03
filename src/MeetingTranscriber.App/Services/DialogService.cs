@@ -1,5 +1,4 @@
 
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.People;
 
 using Microsoft.UI.Xaml;
@@ -34,8 +33,12 @@ public sealed class DialogService : IDialogService
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
     });
 
-    public Task<Guid?> AskWhoAsync(PersonLookupContext openedOver, IReadOnlyList<Node> organizations, Person? correcting) =>
-        ShowAsync(root => new AddPersonDialog().AskAsync(root, openedOver, organizations, correcting));
+    public Task<Guid?> AskWhoAsync(PersonLookupContext openedOver, Person? correcting) =>
+        ShowAsync(root => new AddPersonDialog().AskAsync(root, openedOver, correcting));
+
+    public Task ChooseLabelsAsync(LabelPickerViewModel picker) => ShowAsync(root => new LabelPickerDialog(picker).ShowOverAsync(root));
+
+    public Task<LabelPlace?> ChooseWhereAsync(Guid label) => ShowAsync(root => new LabelMoveDialog().ChooseAsync(root, label));
 
     private async Task<T> ShowAsync<T>(Func<FrameworkElement, Task<T>> show)
     {

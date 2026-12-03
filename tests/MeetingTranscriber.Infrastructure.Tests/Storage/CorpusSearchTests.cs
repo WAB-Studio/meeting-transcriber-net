@@ -2,7 +2,7 @@ using System.Data;
 
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
@@ -170,13 +170,8 @@ public class CorpusSearchTests
         Corpus.Write(context);
         Alone(context, "cuokka al fondo");
 
-        Sql.Execute(context, $"""
-            INSERT INTO nodes (id, kind, name, depth, parent_id, parent_kind, parent_depth, created_at, updated_at)
-            VALUES ('55555555-5555-5555-5555-555555555555', 'organization', 'Otra', 0, NULL, NULL, NULL,
-                    '{Corpus.When}', '{Corpus.When}');
-            """);
-        var somewhereElse = context.Nodes.Single(node => node.Name == "Otra");
-        new TestCorpusEditor(context, TimeProvider.System).Correct("cuokka", "Quokka", under: somewhereElse);
+        var human = new TestCorpusEditor(context, TimeProvider.System);
+        human.Correct("cuokka", "Quokka", under: human.Label("Otra"));
 
         var found = CorpusSearch.Find(context, "Quokka", CorpusSearch.DefaultLimit);
 
@@ -248,7 +243,7 @@ public class CorpusSearchTests
 
         foreach (var word in new[]
             {
-                "coati", "cierre", "pizarron", "formulario", "cronograma", "Tobias", "Ines", "Bruno",
+                "coati", "cierre", "pizarron", "formulario", "cronograma", "Ines", "Bruno",
             })
         {
             CorpusSearch.Find(context, word, CorpusSearch.DefaultLimit).ShouldBeEmpty(word);
@@ -284,19 +279,32 @@ public class CorpusSearchTests
 
         var hit = CorpusSearch.Find(context, "ticket", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
 
-        hit.Source.ShouldBe(SearchSource.Node);
+        hit.Source.ShouldBe(SearchSource.Label);
         hit.MeetingId.ShouldBe(written.Budget);
         hit.Ordinal.ShouldBeNull();
     }
 
     [Fact]
-    public void The_node_branch_reaches_the_whole_tree_and_says_so_when_the_tree_grows()
+    public void A_meeting_is_found_by_its_type()
     {
-        Node.MaxDepth.ShouldBe(
+        using var corpus = new TemporaryCorpus();
+        using var context = corpus.OpenMigrated();
+        var written = Corpus.Write(context);
+
+        var hit = CorpusSearch.Find(context, "demo", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
+
+        hit.Source.ShouldBe(SearchSource.Type);
+        hit.MeetingId.ShouldBe(written.Daily);
+    }
+
+    [Fact]
+    public void The_label_branch_reaches_the_whole_tree_and_says_so_when_the_tree_grows()
+    {
+        Label.MaxDepth.ShouldBe(
             2,
-            "The node branch of CorpusSearch.Sql walks a node, its children and its grandchildren. "
+            "The label branch of CorpusSearch.Sql walks a label, its children and its grandchildren. "
             + "The tree just got deeper, so that walk needs another OR or search stops finding "
-            + "meetings filed at the bottom of it.");
+            + "meetings labelled at the bottom of it.");
     }
 
     [Fact]
@@ -308,26 +316,10 @@ public class CorpusSearchTests
 
         var found = CorpusSearch.Find(context, "Orchard", CorpusSearch.DefaultLimit);
 
-        found.Select(hit => hit.Source).Distinct().ShouldHaveSingleItem().ShouldBe(SearchSource.Node);
+        found.Select(hit => hit.Source).Distinct().ShouldHaveSingleItem().ShouldBe(SearchSource.Label);
 
         found.Select(hit => hit.MeetingId).Order().ShouldBe(
             new[] { written.Budget, written.Daily }.Order());
-    }
-
-    [Fact]
-    public void A_meeting_is_found_by_somebody_it_names()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var written = Corpus.Write(context);
-
-        var attended = CorpusSearch.Find(context, "Renata", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
-        attended.Source.ShouldBe(SearchSource.Person);
-        attended.MeetingId.ShouldBe(written.Budget);
-
-        var subject = CorpusSearch.Find(context, "Tobias", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
-        subject.Source.ShouldBe(SearchSource.Person);
-        subject.MeetingId.ShouldBe(written.Daily);
     }
 
     [Fact]
@@ -377,28 +369,10 @@ public class CorpusSearchTests
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
-        var written = Corpus.Write(context);
+        Corpus.Write(context);
         Corpus.HeardOnALabelThatNamesNoTurn(context);
 
-        var hit = CorpusSearch.Find(context, "Renata", CorpusSearch.DefaultLimit).ShouldHaveSingleItem();
-
-        hit.Source.ShouldBe(SearchSource.Person);
-        hit.MeetingId.ShouldBe(written.Budget);
-    }
-
-    [Fact]
-    public void Somebody_a_meeting_names_and_also_heard_in_it_answers_as_both()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var written = Corpus.Write(context);
-        Corpus.AlsoHeardOnAVoiceOfTheDaily(context);
-
-        var found = CorpusSearch.Find(context, "Tobias", CorpusSearch.DefaultLimit);
-
-        found.Select(hit => hit.MeetingId).Distinct().ShouldHaveSingleItem().ShouldBe(written.Daily);
-        found.Select(hit => hit.Source).Order()
-            .ShouldBe([SearchSource.Person, SearchSource.Voice]);
+        CorpusSearch.Find(context, "Renata", CorpusSearch.DefaultLimit).ShouldBeEmpty();
     }
 
     [Fact]
@@ -533,7 +507,7 @@ public class CorpusSearchTests
         var found = CorpusSearch.Find(context, "soporte", CorpusSearch.DefaultLimit);
 
         found.Count.ShouldBe(CorpusSearch.DefaultLimit);
-        found.Count(hit => hit.Source == SearchSource.Node).ShouldBeGreaterThan(1);
+        found.Count(hit => hit.Source == SearchSource.Label).ShouldBeGreaterThan(1);
         found.Count(hit => hit.Source == SearchSource.Turn).ShouldBeGreaterThan(1);
     }
 
@@ -587,15 +561,13 @@ internal sealed class Corpus
 
     private const int SplitLoopbackOrdinal = MicrophoneOrdinal + 1;
 
-    private const int TobiasOrdinal = SplitLoopbackOrdinal + 1;
-
     public static readonly UtcTimestamp March = UtcTimestamp.Parse(When);
 
     public static readonly string[] Terms =
     [
         "presupuesto", "coati", "aguja", "ranking", "cierre", "comun", "turno7",
-        "trimestral", "margen", "orchard", "soporte", "ticket", "renata", "tobias",
-        "pizarron", "formulario", "cronograma", "ines", "bruno",
+        "trimestral", "margen", "orchard", "soporte", "ticket",
+        "pizarron", "formulario", "cronograma", "ines", "bruno", "demo",
     ];
 
     private const string BudgetId = "11111111-1111-1111-1111-111111111111";
@@ -609,8 +581,8 @@ internal sealed class Corpus
     private const string OrchardId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     private const string SoporteId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private const string TicketId = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+    private const string DemoId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
     private const string RenataId = "dddddddd-dddd-dddd-dddd-dddddddddddd";
-    private const string TobiasId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
     private const string InesId = "ffffffff-ffff-ffff-ffff-ffffffffffff";
     private const string BrunoId = "ffffffff-ffff-ffff-ffff-fffffffffffe";
     private const string Sha256 = "0000000000000000000000000000000000000000000000000000000000000000";
@@ -643,16 +615,17 @@ internal sealed class Corpus
         Turn(context, DailyId, LoopbackOrdinal, "turno del otro lado del loopback", "ch0:speaker_1");
         Turn(context, DailyId, MicrophoneOrdinal, "turno dicho por el microfono", "ch1:speaker_0", channel: 1);
 
-        Node(context, OrchardId, "organization", "Orchard", depth: 0);
-        Node(context, SoporteId, "initiative", "Soporte", depth: 1, parent: OrchardId, parentKind: "organization");
-        Node(context, TicketId, "topic", "ticket 4312", depth: 2, parent: SoporteId, parentKind: "initiative");
-        Filed(context, BudgetId, TicketId, "work_of");
-        Filed(context, DailyId, SoporteId, "work_of");
+        Label(context, OrchardId, "Orchard");
+        Label(context, SoporteId, "Soporte", parent: OrchardId);
+        Label(context, TicketId, "ticket 4312", parent: SoporteId);
+        Labelled(context, BudgetId, TicketId);
+        Labelled(context, DailyId, SoporteId);
+        Sql.Execute(context, $"""
+            INSERT INTO meeting_types (id, name, created_at, updated_at) VALUES ('{DemoId}', 'Demo', '{When}', '{When}');
+            INSERT INTO meeting_type_links (meeting_id, meeting_type_id, created_at) VALUES ('{DailyId}', '{DemoId}', '{When}');
+            """);
 
         Person(context, RenataId, "Renata");
-        Person(context, TobiasId, "Tobias");
-        Named(context, BudgetId, RenataId, "attended");
-        Named(context, DailyId, TobiasId, "subject");
 
         Person(context, InesId, "Ines");
         Person(context, BrunoId, "Bruno", isMe: true);
@@ -681,18 +654,12 @@ internal sealed class Corpus
     }
 
     public static void AlsoUnderTheInitiative(CorpusDbContext context) =>
-        Filed(context, BudgetId, SoporteId, "about");
+        Labelled(context, BudgetId, SoporteId);
 
     public static void AlsoHeardOnASecondVoiceOfTheDaily(CorpusDbContext context)
     {
         Turn(context, DailyId, SplitLoopbackOrdinal, "otro turno del loopback partido", "ch0:speaker_3");
         Voice(context, DailyId, "ch0:speaker_3", InesId, "person");
-    }
-
-    public static void AlsoHeardOnAVoiceOfTheDaily(CorpusDbContext context)
-    {
-        Turn(context, DailyId, TobiasOrdinal, "y otro turno mas del loopback", "ch0:speaker_2");
-        Voice(context, DailyId, "ch0:speaker_2", TobiasId, "person");
     }
 
     public static void HeardOnALabelThatNamesNoTurn(CorpusDbContext context) =>
@@ -704,7 +671,7 @@ internal sealed class Corpus
         {
             var id = $"7{n:0000000}-0000-0000-0000-000000000000";
             Meeting(context, id, $"reunion {n}", note: null);
-            Filed(context, id, SoporteId, "work_of");
+            Labelled(context, id, SoporteId);
             Turn(context, id, 0, $"hablamos de soporte en la reunion {n}");
         }
     }
@@ -736,39 +703,22 @@ internal sealed class Corpus
                     '{label}', '{text}');
             """);
 
-    private static void Node(
-        CorpusDbContext context,
-        string id,
-        string kind,
-        string name,
-        int depth,
-        string? parent = null,
-        string? parentKind = null) =>
+    private static void Label(CorpusDbContext context, string id, string name, string? parent = null) =>
         Sql.Execute(context, $"""
-            INSERT INTO nodes (id, kind, name, depth, parent_id, parent_kind, parent_depth, created_at, updated_at)
-            VALUES ('{id}', '{kind}', '{name}', {depth},
-                    {(parent is null ? "NULL" : $"'{parent}'")},
-                    {(parentKind is null ? "NULL" : $"'{parentKind}'")},
-                    {(parent is null ? "NULL" : $"{depth - 1}")},
-                    '{When}', '{When}');
+            INSERT INTO labels (id, parent_id, name, created_at, updated_at)
+            VALUES ('{id}', {(parent is null ? "NULL" : $"'{parent}'")}, '{name}', '{When}', '{When}');
             """);
 
-    private static void Filed(CorpusDbContext context, string meeting, string node, string role) =>
+    private static void Labelled(CorpusDbContext context, string meeting, string label) =>
         Sql.Execute(context, $"""
-            INSERT INTO meeting_nodes (meeting_id, node_id, role, created_at)
-            VALUES ('{meeting}', '{node}', '{role}', '{When}');
+            INSERT INTO meeting_labels (meeting_id, label_id, created_at)
+            VALUES ('{meeting}', '{label}', '{When}');
             """);
 
     private static void Person(CorpusDbContext context, string id, string name, bool isMe = false) =>
         Sql.Execute(context, $"""
             INSERT INTO people (id, display_name, is_me, created_at, updated_at)
             VALUES ('{id}', '{name}', {(isMe ? 1 : 0)}, '{When}', '{When}');
-            """);
-
-    private static void Named(CorpusDbContext context, string meeting, string person, string role) =>
-        Sql.Execute(context, $"""
-            INSERT INTO meeting_people (meeting_id, person_id, role, created_at)
-            VALUES ('{meeting}', '{person}', '{role}', '{When}');
             """);
 
     private static void Voice(

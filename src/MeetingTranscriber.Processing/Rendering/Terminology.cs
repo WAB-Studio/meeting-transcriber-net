@@ -1,27 +1,27 @@
 using System.Text;
 
 using MeetingTranscriber.Domain.Knowledge;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 
 namespace MeetingTranscriber.Processing.Rendering;
 
 // Corrections are applied when rendering and never written into deepgram.json. Longest wrong text
-// first, then the narrowest scope: the meeting, then the deepest node, then everywhere.
+// first, then the narrowest scope: the meeting, then the deepest label, then everywhere.
 public static class Terminology
 {
     public static string Apply(
         string text,
         IEnumerable<TerminologyCorrection> corrections,
-        IReadOnlyDictionary<Guid, int>? nodeDepths = null) =>
-        ApplyMarked(text, corrections, nodeDepths).Text;
+        IReadOnlyDictionary<Guid, int>? labelDepths = null) =>
+        ApplyMarked(text, corrections, labelDepths).Text;
 
     public static MarkedText ApplyMarked(
         string text,
         IEnumerable<TerminologyCorrection> corrections,
-        IReadOnlyDictionary<Guid, int>? nodeDepths = null)
+        IReadOnlyDictionary<Guid, int>? labelDepths = null)
     {
-        int Place(TerminologyCorrection correction) => PlaceOf(correction, nodeDepths);
+        int Place(TerminologyCorrection correction) => PlaceOf(correction, labelDepths);
 
         var ordered = corrections
             .Where(correction => !string.IsNullOrEmpty(correction.WrongText))
@@ -39,20 +39,20 @@ public static class Terminology
         return new MarkedText(text, marks);
     }
 
-    private static int PlaceOf(TerminologyCorrection correction, IReadOnlyDictionary<Guid, int>? nodeDepths)
+    private static int PlaceOf(TerminologyCorrection correction, IReadOnlyDictionary<Guid, int>? labelDepths)
     {
         if (correction.MeetingId is not null)
         {
             return 0;
         }
 
-        if (correction.NodeId is not { } node)
+        if (correction.LabelId is not { } label)
         {
             return int.MaxValue;
         }
 
-        var depth = nodeDepths is not null && nodeDepths.TryGetValue(node, out var known) ? known : 0;
-        return 1 + Math.Max(0, Node.MaxDepth - depth);
+        var depth = labelDepths is not null && labelDepths.TryGetValue(label, out var known) ? known : 0;
+        return 1 + Math.Max(0, Label.MaxDepth - depth);
     }
 
     public static bool Reaches(string text, TerminologyCorrection correction)

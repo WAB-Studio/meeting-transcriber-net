@@ -5,11 +5,7 @@ namespace MeetingTranscriber.Domain.Tests.Meetings;
 
 public class PersonMatcherTests
 {
-    private static readonly Guid Nubeko = Guid.NewGuid();
-
-    private static readonly IReadOnlySet<Guid> Nobody = new HashSet<Guid>();
-
-    private static PersonCandidate Somebody(string name, bool organization = false, bool met = false) =>
+    private static PersonCandidate Somebody(string name, bool met = false) =>
         new(
             new Person
             {
@@ -18,11 +14,10 @@ public class PersonMatcherTests
                 CreatedAt = UtcTimestamp.From(new DateTimeOffset(2026, 8, 19, 12, 0, 0, TimeSpan.Zero)),
                 UpdatedAt = UtcTimestamp.From(new DateTimeOffset(2026, 8, 19, 12, 0, 0, TimeSpan.Zero)),
             },
-            organization ? [Nubeko] : [],
             met);
 
     private static IReadOnlyList<PersonMatch> Offered(string typed, params PersonCandidate[] known) =>
-        PersonMatcher.Match(typed, known, [Nubeko], Nobody);
+        PersonMatcher.Match(typed, known);
 
     [Fact]
     public void A_name_spelled_a_little_differently_offers_the_person_already_there()
@@ -41,15 +36,6 @@ public class PersonMatcherTests
         Offered("   ", Somebody("Marina Robles")).ShouldBeEmpty();
 
     [Fact]
-    public void Of_two_alike_the_one_who_shares_an_organization_comes_first()
-    {
-        var plain = Somebody("Elena Pratwy");
-        var sharing = Somebody("Elena Pratzz", organization: true);
-
-        Offered("Elena Prat", plain, sharing)[0].Person.Id.ShouldBe(sharing.Person.Id);
-    }
-
-    [Fact]
     public void Of_two_alike_the_one_who_met_somebody_here_comes_first()
     {
         var plain = Somebody("Elena Pratwy");
@@ -62,21 +48,12 @@ public class PersonMatcherTests
     public void A_closer_spelling_comes_before_a_further_one_with_every_signal()
     {
         var closer = Somebody("Marina Roblesx");
-        var further = Somebody("Marina Robbbles", organization: true, met: true);
+        var further = Somebody("Marina Robbbles", met: true);
 
         var offered = Offered("Marina Robles", further, closer);
 
         offered[0].Person.Id.ShouldBe(closer.Person.Id);
         offered[0].Resemblance.ShouldBeGreaterThan(offered[1].Resemblance);
-    }
-
-    [Fact]
-    public void Somebody_the_screen_cannot_take_is_never_offered()
-    {
-        var taken = Somebody("Marina Robles");
-
-        PersonMatcher.Match("Marina Robles", [taken], [Nubeko], new HashSet<Guid> { taken.Person.Id })
-            .ShouldBeEmpty();
     }
 
     [Fact]
@@ -108,7 +85,7 @@ public class PersonMatcherTests
     [Fact]
     public void A_part_comes_after_every_closer_spelling()
     {
-        var contains = Somebody("Marina Robles", organization: true, met: true);
+        var contains = Somebody("Marina Robles", met: true);
         var resembles = Somebody("Marinna");
 
         Offered("Marina", contains, resembles)

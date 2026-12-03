@@ -24,221 +24,17 @@
   <data name="AddPerson_Dialog.PrimaryButtonText" xml:space="preserve">
     <value>Guardar</value>
   </data>
-  <data name="Classify_ANameToUseItAgainBy.PlaceholderText" xml:space="preserve">
-    <value>Recordar como…</value>
-  </data>
-  <data name="Classify_ANewOrganization" xml:space="preserve">
-    <value>Organización nueva…</value>
-  </data>
-  <data name="Classify_AboutThisPerson" xml:space="preserve">
+  <data name="AddPerson_AboutThisPerson" xml:space="preserve">
     <value>Persona</value>
   </data>
-  <data name="Classify_Add.Content" xml:space="preserve">
-    <value>Agregar</value>
-  </data>
-  <data name="Classify_AddSomebody" xml:space="preserve">
+  <data name="AddPerson_AddSomebody" xml:space="preserve">
     <value>Agregar a alguien</value>
-  </data>
-  <data name="Classify_AddSomebodyButton.Content" xml:space="preserve">
-    <value>Agregar a alguien</value>
-  </data>
-  <data name="Classify_Cancel.Content" xml:space="preserve">
-    <value>Cancelar</value>
-  </data>
-  <data name="Classify_Classify.Text" xml:space="preserve">
-    <value>Clasificar</value>
-  </data>
-  <data name="Classify_CorrectThisName.Content" xml:space="preserve">
-    <value>Renombrar</value>
-  </data>
-  <data name="Classify_DescribesAfterSalesSupport" xml:space="preserve">
-    <value>Un caso de un cliente</value>
-  </data>
-  <data name="Classify_DescribesBetweenTwoCompanies" xml:space="preserve">
-    <value>Dos empresas, ninguna la tuya</value>
-  </data>
-  <data name="Classify_DescribesCasualCatchUp" xml:space="preserve">
-    <value>Una charla sin tema fijo</value>
-  </data>
-  <data name="Classify_DescribesClass" xml:space="preserve">
-    <value>Una clase o curso</value>
-  </data>
-  <data name="Classify_DescribesConference" xml:space="preserve">
-    <value>Una charla o evento externo</value>
-  </data>
-  <data name="Classify_DescribesDaily" xml:space="preserve">
-    <value>La reunión diaria del equipo</value>
-  </data>
-  <data name="Classify_DescribesFilledByHand" xml:space="preserve">
-    <value>Lo llenas tú</value>
-  </data>
-  <data name="Classify_DescribesHumanResources" xml:space="preserve">
-    <value>Sobre alguien que no está</value>
-  </data>
-  <data name="Classify_DescribesInterviewAsCandidate" xml:space="preserve">
-    <value>Te entrevista una empresa</value>
-  </data>
-  <data name="Classify_DescribesInterviewAsInterviewer" xml:space="preserve">
-    <value>Entrevistas a alguien</value>
-  </data>
-  <data name="Classify_DescribesRecurringOneToOne" xml:space="preserve">
-    <value>Uno a uno con la misma persona</value>
-  </data>
-  <data name="Classify_DescribesSellingToAClient" xml:space="preserve">
-    <value>Le vendes a un cliente</value>
-  </data>
-  <data name="Classify_DescribesTeamMeeting" xml:space="preserve">
-    <value>Tu propio equipo</value>
-  </data>
-  <data name="Classify_DescribesTwoProjects" xml:space="preserve">
-    <value>Trata dos proyectos a la vez</value>
-  </data>
-  <data name="Classify_Discard.Content" xml:space="preserve">
-    <value>Descartar</value>
-  </data>
-  <data name="Classify_ItIsAbout" xml:space="preserve">
-    <value>Trata sobre</value>
-  </data>
-  <data name="Classify_LeaveItUnclassified.Content" xml:space="preserve">
-    <value>No clasificar</value>
-  </data>
-  <data name="Classify_NothingElse.Text" xml:space="preserve">
-    <value>Nada más</value>
-  </data>
-  <data name="Classify_OpenItIsAbout" xml:space="preserve">
-    <value>Trata sobre…</value>
-  </data>
-  <data name="Classify_OpenOtherOrganization" xml:space="preserve">
-    <value>Otra organización…</value>
-  </data>
-  <data name="Classify_Organization" xml:space="preserve">
-    <value>Organización</value>
-  </data>
-  <data name="Classify_PlaceCandidate" xml:space="preserve">
-    <value>Candidato</value>
-  </data>
-  <data name="Classify_PlaceCase" xml:space="preserve">
-    <value>Caso</value>
-  </data>
-  <data name="Classify_PlaceClient" xml:space="preserve">
-    <value>Cliente</value>
-  </data>
-  <data name="Classify_PlaceCompany" xml:space="preserve">
-    <value>Empresa</value>
-  </data>
-  <data name="Classify_PlaceContact" xml:space="preserve">
-    <value>Contacto</value>
-  </data>
-  <data name="Classify_PlaceCourse" xml:space="preserve">
-    <value>Materia</value>
-  </data>
-  <data name="Classify_PlaceInterviewer" xml:space="preserve">
-    <value>Entrevistador</value>
-  </data>
-  <data name="Classify_PlaceOrganizer" xml:space="preserve">
-    <value>Organizador</value>
-  </data>
-  <data name="Classify_PlaceOtherOrganization" xml:space="preserve">
-    <value>Otra organización</value>
-  </data>
-  <data name="Classify_PlaceProject" xml:space="preserve">
-    <value>Proyecto</value>
-  </data>
-  <data name="Classify_PlaceTeacher" xml:space="preserve">
-    <value>Profesor</value>
-  </data>
-  <data name="Classify_PlaceTeam" xml:space="preserve">
-    <value>Equipo</value>
-  </data>
-  <data name="Classify_PlaceTopic" xml:space="preserve">
-    <value>Asunto</value>
-  </data>
-  <data name="Classify_PlaceUniversity" xml:space="preserve">
-    <value>Universidad</value>
-  </data>
-  <data name="Classify_Remember.Content" xml:space="preserve">
-    <value>Recordar</value>
-  </data>
-  <data name="Classify_Save.Content" xml:space="preserve">
-    <value>Guardar</value>
-  </data>
-  <data name="Classify_SinceTheYear" xml:space="preserve">
-    <value>desde {0}</value>
-  </data>
-  <data name="Classify_SomebodyAndWhereTheyBelong" xml:space="preserve">
-    <value>{0} · {1}</value>
-  </data>
-  <data name="Classify_TheMeetingIsAboutThisPerson" xml:space="preserve">
-    <value>tema</value>
-  </data>
-  <data name="Classify_TheShapeAfterSalesSupport" xml:space="preserve">
-    <value>Soporte post-venta</value>
-  </data>
-  <data name="Classify_TheShapeBetweenTwoCompanies" xml:space="preserve">
-    <value>Entre dos empresas</value>
-  </data>
-  <data name="Classify_TheShapeCasualCatchUp" xml:space="preserve">
-    <value>Junta casual</value>
-  </data>
-  <data name="Classify_TheShapeClass" xml:space="preserve">
-    <value>Clase</value>
-  </data>
-  <data name="Classify_TheShapeConference" xml:space="preserve">
-    <value>Conferencia</value>
-  </data>
-  <data name="Classify_TheShapeDaily" xml:space="preserve">
-    <value>Daily</value>
-  </data>
-  <data name="Classify_TheShapeFilledByHand" xml:space="preserve">
-    <value>Ninguna — la lleno yo</value>
-  </data>
-  <data name="Classify_TheShapeHumanResources" xml:space="preserve">
-    <value>Recursos humanos</value>
-  </data>
-  <data name="Classify_TheShapeInterviewAsCandidate" xml:space="preserve">
-    <value>Entrevista — soy el candidato</value>
-  </data>
-  <data name="Classify_TheShapeInterviewAsInterviewer" xml:space="preserve">
-    <value>Entrevista — yo entrevisto</value>
-  </data>
-  <data name="Classify_TheShapeRecurringOneToOne" xml:space="preserve">
-    <value>1:1 recurrente</value>
-  </data>
-  <data name="Classify_TheShapeSellingToAClient" xml:space="preserve">
-    <value>Vendedor con cliente</value>
-  </data>
-  <data name="Classify_TheShapeTeamMeeting" xml:space="preserve">
-    <value>Reunión de equipo</value>
-  </data>
-  <data name="Classify_TheShapeTwoProjects" xml:space="preserve">
-    <value>Dos proyectos</value>
-  </data>
-  <data name="Classify_TheyWereThere" xml:space="preserve">
-    <value>estuvo</value>
-  </data>
-  <data name="Classify_WhichOneWasItLike.Text" xml:space="preserve">
-    <value>¿A cuál se pareció?</value>
-  </data>
-  <data name="Classify_Who" xml:space="preserve">
-    <value>Quiénes</value>
-  </data>
-  <data name="Classify_WhoTextBlock.Text" xml:space="preserve">
-    <value>Quiénes</value>
-  </data>
-  <data name="Classify_WorkThatIsNobodysInParticular" xml:space="preserve">
-    <value>Proyecto nuevo…</value>
   </data>
   <data name="Common_AMeetingNobodyHasNamed" xml:space="preserve">
     <value>Sin nombre</value>
   </data>
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancelar</value>
-  </data>
-  <data name="Common_ChooseSomebody" xml:space="preserve">
-    <value>Elegir a alguien</value>
-  </data>
-  <data name="Common_CorrectThisName" xml:space="preserve">
-    <value>Renombrar</value>
   </data>
   <data name="Common_EnglishName" xml:space="preserve">
     <value>English</value>
@@ -348,20 +144,68 @@
   <data name="Corrections_WordsThatComeOutWrong.Text" xml:space="preserve">
     <value>Palabras que salen mal</value>
   </data>
+  <data name="Label_NoMeetingUnderItYet.Text" xml:space="preserve">
+    <value>Todavía no hay reuniones con esta etiqueta.</value>
+  </data>
+  <data name="Labels_AddInside" xml:space="preserve">
+    <value>Añadir una etiqueta dentro de {0}</value>
+  </data>
+  <data name="Labels_AddOne.Content" xml:space="preserve">
+    <value>Añadir proyecto</value>
+  </data>
+  <data name="Labels_AtTheTop" xml:space="preserve">
+    <value>En el nivel superior</value>
+  </data>
+  <data name="Labels_CreateAtTheTop" xml:space="preserve">
+    <value>Crear «{0}» como proyecto</value>
+  </data>
+  <data name="Labels_CreateInside" xml:space="preserve">
+    <value>Crear «{0}» dentro de {1}</value>
+  </data>
+  <data name="Labels_DeleteItem.Text" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="Labels_DeleteThis" xml:space="preserve">
+    <value>¿Eliminar {0}?</value>
+  </data>
+  <data name="Labels_FindOrCreate.PlaceholderText" xml:space="preserve">
+    <value>Busca un proyecto o un tipo, o escribe uno nuevo</value>
+  </data>
+  <data name="Labels_Merge" xml:space="preserve">
+    <value>Unir</value>
+  </data>
+  <data name="Labels_MoveItem.Text" xml:space="preserve">
+    <value>Mover a…</value>
+  </data>
+  <data name="Labels_MoveThis" xml:space="preserve">
+    <value>Mover {0}</value>
+  </data>
+  <data name="Labels_NoLabelsYet.Text" xml:space="preserve">
+    <value>Todavía no hay proyectos. Añade uno aquí o al etiquetar una reunión.</value>
+  </data>
+  <data name="Labels_RenameItem.Text" xml:space="preserve">
+    <value>Renombrar</value>
+  </data>
+  <data name="Labels_TakeOff" xml:space="preserve">
+    <value>Quitar {0}</value>
+  </data>
+  <data name="Labels_ThatNameIsTaken" xml:space="preserve">
+    <value>Ya hay una etiqueta llamada {0} ahí.</value>
+  </data>
+  <data name="Labels_WhatToDoWith" xml:space="preserve">
+    <value>Qué hacer con {0}</value>
+  </data>
+  <data name="Labels_WhereTo.Header" xml:space="preserve">
+    <value>Dentro de</value>
+  </data>
   <data name="Meeting_Archive" xml:space="preserve">
     <value>Archivar</value>
-  </data>
-  <data name="Meeting_Classify.Content" xml:space="preserve">
-    <value>Clasificar</value>
   </data>
   <data name="Meeting_CorrectThisName.Content" xml:space="preserve">
     <value>Renombrar</value>
   </data>
   <data name="Meeting_CorrectThisWord" xml:space="preserve">
     <value>Corregir</value>
-  </data>
-  <data name="Meeting_CorrectWords.Content" xml:space="preserve">
-    <value>Corregir palabras</value>
   </data>
   <data name="Meeting_Delete" xml:space="preserve">
     <value>Borrar</value>
@@ -402,9 +246,6 @@
   <data name="Meeting_ItCouldNotBeDeleted" xml:space="preserve">
     <value>No se pudo borrar.</value>
   </data>
-  <data name="Meeting_ItIsFiledUnderNothing.Text" xml:space="preserve">
-    <value>Sin clasificar</value>
-  </data>
   <data name="Meeting_Mute" xml:space="preserve">
     <value>Silenciar</value>
   </data>
@@ -443,9 +284,6 @@
   </data>
   <data name="Meeting_RefusedSpeakerNotInTheMeeting" xml:space="preserve">
     <value>Nombra una voz que esta reunión no tiene.</value>
-  </data>
-  <data name="Meeting_SayWhoIsWho.Content" xml:space="preserve">
-    <value>Nombrar voces</value>
   </data>
   <data name="Meeting_Stop.Content" xml:space="preserve">
     <value>Detener</value>
@@ -495,11 +333,11 @@
   <data name="Meeting_LatestSummary" xml:space="preserve">
     <value>(más reciente)</value>
   </data>
-  <data name="Meeting_ThisMeetingsSummaries.Text" xml:space="preserve">
-    <value>resúmenes de esta reunión</value>
+  <data name="Meeting_Summaries.Text" xml:space="preserve">
+    <value>Resúmenes</value>
   </data>
-  <data name="Meeting_ThisMeetingsSummariesComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>resúmenes de esta reunión</value>
+  <data name="Meeting_SummariesComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Resúmenes</value>
   </data>
   <data name="Meeting_Transcribed.Text" xml:space="preserve">
     <value>Transcrita</value>
@@ -513,26 +351,11 @@
   <data name="Meeting_Volume.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Volumen</value>
   </data>
-  <data name="Meeting_WhatIsLeftToDo" xml:space="preserve">
-    <value>Qué queda por hacer</value>
-  </data>
-  <data name="Meeting_WhatItWasFiledUnder.Text" xml:space="preserve">
-    <value>sobre qué fue</value>
-  </data>
   <data name="Meeting_WhatWasDecided" xml:space="preserve">
     <value>Qué se decidió</value>
   </data>
-  <data name="Meeting_WhatWasLeftUnresolved" xml:space="preserve">
-    <value>Qué quedó sin resolver</value>
-  </data>
   <data name="Meeting_WhereThisWasSaid.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
     <value>Dónde se dijo esto</value>
-  </data>
-  <data name="Meeting_WhoSpoke.Text" xml:space="preserve">
-    <value>quién habló</value>
-  </data>
-  <data name="Meeting_WordsThatComeOutWrongHere.Text" xml:space="preserve">
-    <value>palabras que salen mal</value>
   </data>
   <data name="Meetings_BringTheMeetingsBackDown" xml:space="preserve">
     <value>Ver menos</value>
@@ -565,7 +388,7 @@
     <value>Título</value>
   </data>
   <data name="Meetings_FoundInTheFiling" xml:space="preserve">
-    <value>Clasificación</value>
+    <value>Etiquetas</value>
   </data>
   <data name="Meetings_FoundInTheSummary" xml:space="preserve">
     <value>Resumen</value>
@@ -696,15 +519,6 @@
   <data name="Meetings_WhatItSaysAboutItselfCannotBeRead" xml:space="preserve">
     <value>no se puede leer su descripción</value>
   </data>
-  <data name="Node_NothingHasBeenSaidAboutThisYet.Text" xml:space="preserve">
-    <value>Nada todavía</value>
-  </data>
-  <data name="Node_ThereIsMoreThanThisScreenShows.Text" xml:space="preserve">
-    <value>Hay más</value>
-  </data>
-  <data name="Node_WhatWasSaidAboutThis.Text" xml:space="preserve">
-    <value>lo que se dijo de esto</value>
-  </data>
   <data name="People_Delete.Text" xml:space="preserve">
     <value>Borrar</value>
   </data>
@@ -722,6 +536,27 @@
   </data>
   <data name="People_NobodyYet.Text" xml:space="preserve">
     <value>Aún no se ha nombrado a nadie. Las personas se añaden desde los nombres de los hablantes de una reunión.</value>
+  </data>
+  <data name="Labels_FromMeetings.Text" xml:space="preserve">
+    <value>de las reuniones</value>
+  </data>
+  <data name="People_EditLabels.Text" xml:space="preserve">
+    <value>Editar etiquetas</value>
+  </data>
+  <data name="People_NoLabels" xml:space="preserve">
+    <value>Sin etiquetas</value>
+  </data>
+  <data name="People_OneLabel" xml:space="preserve">
+    <value>1 etiqueta</value>
+  </data>
+  <data name="People_LabelsCounted" xml:space="preserve">
+    <value>{0} etiquetas</value>
+  </data>
+  <data name="People_LabelsShown" xml:space="preserve">
+    <value>{0}, etiquetas desplegadas</value>
+  </data>
+  <data name="People_LabelsHidden" xml:space="preserve">
+    <value>{0}, etiquetas plegadas</value>
   </data>
   <data name="People_Rename.Text" xml:space="preserve">
     <value>Renombrar</value>
@@ -1017,6 +852,12 @@
   <data name="Settings_DeepgramHeading.Text" xml:space="preserve">
     <value>Deepgram</value>
   </data>
+  <data name="Settings_Labels.Content" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Settings_LabelsHeading.Text" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
   <data name="Settings_Summaries.Content" xml:space="preserve">
     <value>Resúmenes</value>
   </data>
@@ -1106,6 +947,12 @@
   </data>
   <data name="Settings_SummaryModelSonnet" xml:space="preserve">
     <value>Sonnet</value>
+  </data>
+  <data name="Settings_SuggestLabels.Header" xml:space="preserve">
+    <value>Sugerir etiquetas</value>
+  </data>
+  <data name="Settings_SuggestLabelsAfterEachSummary.Text" xml:space="preserve">
+    <value>Después de cada resumen, una ejecución rápida de Haiku con tu plan de Claude propone proyectos y tipos de tus listas. Puedes cambiarlos en la reunión.</value>
   </data>
   <data name="Settings_Test.Content" xml:space="preserve">
     <value>Probar</value>
@@ -1264,7 +1111,7 @@
     <value>Notas</value>
   </data>
   <data name="Settings_WhatGoesToNodex.Text" xml:space="preserve">
-    <value>Cuando el resumen de una reunión está listo se convierte en una nota en Nodex, y la nota sigue los cambios posteriores en la clasificación de la reunión y en quién es quién. Solo se envía el resumen, nunca la transcripción.</value>
+    <value>Cuando el resumen de una reunión está listo se convierte en una nota en Nodex, y la nota sigue los cambios posteriores en las etiquetas de la reunión y en quién es quién. Solo se envía el resumen, nunca la transcripción.</value>
   </data>
   <data name="Settings_NodexServer.Text" xml:space="preserve">
     <value>Servidor y clave</value>
@@ -1358,5 +1205,119 @@
   </data>
   <data name="Settings_NodexRowFailed" xml:space="preserve">
     <value>Error</value>
+  </data>
+  <data name="Meeting_Participants.Text" xml:space="preserve">
+    <value>Participantes</value>
+  </data>
+  <data name="Meeting_Labels.Text" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Meeting_Corrections.Text" xml:space="preserve">
+    <value>Correcciones</value>
+  </data>
+  <data name="Meeting_EditParticipants.Content" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Meeting_EditParticipants.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Editar participantes</value>
+  </data>
+  <data name="Meeting_EditCorrections.Content" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Meeting_EditCorrections.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Editar correcciones</value>
+  </data>
+  <data name="Meeting_Pending" xml:space="preserve">
+    <value>Pendientes</value>
+  </data>
+  <data name="Meeting_OpenQuestions" xml:space="preserve">
+    <value>Preguntas abiertas</value>
+  </data>
+  <data name="Label_Meetings.Text" xml:space="preserve">
+    <value>Reuniones</value>
+  </data>
+  <data name="Labels_AddLabelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Añadir etiqueta</value>
+  </data>
+  <data name="Labels_AddLabelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Añadir etiqueta</value>
+  </data>
+  <data name="Labels_NameOfALabel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Nombre de la etiqueta</value>
+  </data>
+  <data name="Labels_Picker.Title" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Labels_Picker.CloseButtonText" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="Labels_MoveDialog.PrimaryButtonText" xml:space="preserve">
+    <value>Mover</value>
+  </data>
+  <data name="Labels_MoveDialog.CloseButtonText" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Labels_DeleteThisAndOne" xml:space="preserve">
+    <value>¿Eliminar {0} y 1 subetiqueta?</value>
+  </data>
+  <data name="Labels_DeleteThisAndMore" xml:space="preserve">
+    <value>¿Eliminar {0} y {1} subetiquetas?</value>
+  </data>
+  <data name="Labels_RemovedFrom" xml:space="preserve">
+    <value>Se quita de {0} y {1}.</value>
+  </data>
+  <data name="Labels_OneCorrection" xml:space="preserve">
+    <value>1 corrección</value>
+  </data>
+  <data name="Labels_CorrectionsCounted" xml:space="preserve">
+    <value>{0} correcciones</value>
+  </data>
+  <data name="Labels_AlreadyIn" xml:space="preserve">
+    <value>{0} ya existe en {1}. ¿Unirlas?</value>
+  </data>
+  <data name="Labels_AlreadyAtTheTop" xml:space="preserve">
+    <value>{0} ya existe en el nivel superior. ¿Unirlas?</value>
+  </data>
+  <data name="Labels_WillMove" xml:space="preserve">
+    <value>Se moverán {0} y {1}.</value>
+  </data>
+  <data name="Labels_TooDeep" xml:space="preserve">
+    <value>Las etiquetas llegan a tres niveles como mucho.</value>
+  </data>
+  <data name="Labels_Projects.Text" xml:space="preserve">
+    <value>Proyectos</value>
+  </data>
+  <data name="Labels_Types.Text" xml:space="preserve">
+    <value>Tipos</value>
+  </data>
+  <data name="Labels_NoProjectsYet.Text" xml:space="preserve">
+    <value>Todavía no hay proyectos: escribe un nombre arriba para crear el primero.</value>
+  </data>
+  <data name="Labels_NoTypesYet.Text" xml:space="preserve">
+    <value>Todavía no hay tipos: escribe un nombre arriba para crear el primero.</value>
+  </data>
+  <data name="Labels_CreateAsAType" xml:space="preserve">
+    <value>Crear «{0}» como tipo</value>
+  </data>
+  <data name="Types_AddOne.Content" xml:space="preserve">
+    <value>Añadir tipo</value>
+  </data>
+  <data name="Types_NameOfAType.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Nombre del tipo</value>
+  </data>
+  <data name="Types_NoTypesYet.Text" xml:space="preserve">
+    <value>Todavía no hay tipos. Añade uno aquí o al etiquetar una reunión.</value>
+  </data>
+  <data name="Types_RemovedFrom" xml:space="preserve">
+    <value>Se quita de {0}.</value>
+  </data>
+  <data name="Types_ThatNameIsTaken" xml:space="preserve">
+    <value>Ya hay un tipo llamado {0}.</value>
+  </data>
+  <data name="Types_AlreadyExists" xml:space="preserve">
+    <value>{0} ya existe. ¿Unirlos?</value>
+  </data>
+  <data name="Types_WillMerge" xml:space="preserve">
+    <value>{0} de {1} pasarán a {2}.</value>
   </data>
 </root>

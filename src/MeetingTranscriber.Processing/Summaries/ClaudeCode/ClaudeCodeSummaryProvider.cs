@@ -58,7 +58,27 @@ public sealed class ClaudeCodeSummaryProvider(
     public async Task<SummaryAvailability> IsAvailableAsync(CancellationToken stopping) =>
         (await CheckAsync(stopping).ConfigureAwait(false)).Availability;
 
-    public async Task<SummaryProviderAnswer> ExtractAsync(ExtractionRequest request, CancellationToken stopping)
+    public Task<SummaryProviderAnswer> ExtractAsync(ExtractionRequest request, CancellationToken stopping) => AnswerAsync(
+        request.Model ?? Model,
+        request.Effort,
+        [
+            ("instructions.md", request.Instructions),
+            ("schema.md", request.Schema.Document),
+            ("meeting.json", NoBom.GetString(request.Input.Bytes())),
+            .. request.Correction is { } correction
+                ? [("previous-output.json", NoBom.GetString(correction.PreviousOutput)), ("what-was-wrong.md", correction.Feedback)]
+                : Array.Empty<(string, string)>(),
+        ],
+        stopping);
+
+    public Task<SummaryProviderAnswer> AskAsync(Question question, CancellationToken stopping) => AnswerAsync(
+        question.Model,
+        question.Effort,
+        [("instructions.md", question.Instructions), ("meeting.json", question.Input)],
+        stopping);
+
+    private async Task<SummaryProviderAnswer> AnswerAsync(
+        string model, string? effort, IEnumerable<(string Name, string Content)> files, CancellationToken stopping)
     {
         var checkedOnce = await CheckAsync(stopping).ConfigureAwait(false);
         if (checkedOnce.Availability.Is != Availability.Answers)
@@ -78,8 +98,7 @@ public sealed class ClaudeCodeSummaryProvider(
                 memory.FullName);
         }
 
-        var model = request.Model ?? Model;
-        var workspace = ClaudeCodeWorkspace.Build(workspaces, request);
+        var workspace = ClaudeCodeWorkspace.Build(workspaces, files);
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stopping);
@@ -89,7 +108,7 @@ public sealed class ClaudeCodeSummaryProvider(
             try
             {
                 result = await RunAsync(
-                    executable, ArgumentsForARun(model, request.Effort), workspace.Folder, workspace.Prompt, timeout.Token)
+                    executable, ArgumentsForARun(model, effort), workspace.Folder, workspace.Prompt, timeout.Token)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!stopping.IsCancellationRequested)

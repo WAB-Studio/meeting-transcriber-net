@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    NavigationCacheMode="Required"
+    x:Class="MeetingTranscriber.App.Views.LabelView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MeetingTranscriber.App.Controls"
+    xmlns:helpers="using:MeetingTranscriber.App.Helpers"
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels">
+
+    <Grid RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="10">
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Path}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <controls:WrappingRow HorizontalGap="6" VerticalGap="6" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LabelStep">
+                        <Grid>
+                            <Border Style="{StaticResource Pill}" Visibility="{x:Bind IsLast}">
+                                <TextBlock Style="{StaticResource BodyText}" VerticalAlignment="Center" Text="{x:Bind Name}" />
+                            </Border>
+                            <Button Style="{StaticResource PillButton}" Visibility="{x:Bind IsLink}" Command="{x:Bind Open}">
+                                <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Name}" />
+                            </Button>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock x:Uid="Label_Meetings" Style="{StaticResource DataText}" />
+                <TextBlock Style="{StaticResource DataText}" Text="{x:Bind ViewModel.Count, Mode=OneWay}" />
+            </StackPanel>
+
+            <TextBlock
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource SecondaryTextBrush}"
+                TextWrapping="Wrap"
+                Text="{x:Bind ViewModel.Unreadable, Mode=OneWay}"
+                Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Unreadable), Mode=OneWay}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Spacing="6">
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Meetings}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="6" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LabelMeetingRow">
+                            <Border Style="{StaticResource Card}" Padding="0">
+                                <Grid>
+                                    <Button Style="{StaticResource TheWholeRow}" Command="{x:Bind Open}" AutomationProperties.Name="{x:Bind Title}" />
+                                    <StackPanel Margin="{StaticResource RowPadding}" Spacing="4" IsHitTestVisible="False">
+                                        <TextBlock Style="{StaticResource SectionText}" Text="{x:Bind Title}" Visibility="{x:Bind IsNamed}" />
+                                        <TextBlock Style="{StaticResource SectionText}" Foreground="{ThemeResource SecondaryTextBrush}" Text="{x:Bind Title}" Visibility="{x:Bind IsUnnamed}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="16">
+                                            <TextBlock Style="{StaticResource DataText}" Text="{x:Bind When}" />
+                                            <TextBlock Style="{StaticResource DataText}" Text="{x:Bind Labels}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock x:Uid="Label_NoMeetingUnderItYet"
+                    Style="{StaticResource BodyText}"
+                    Foreground="{ThemeResource TertiaryTextBrush}"
+                    Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

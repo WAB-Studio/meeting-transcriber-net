@@ -299,8 +299,8 @@ public sealed partial class SpeakerNamesViewModel(
         }
 
         var meeting = heard.Meeting.Id;
-        var openedOver = new PersonLookupContext(meeting, [.. _draft.Values.OfType<Guid>()], [], new HashSet<Guid>());
-        var made = await dialogs.AskWhoAsync(openedOver, heard.Organizations, correcting);
+        var openedOver = new PersonLookupContext(meeting, [.. _draft.Values.OfType<Guid>()]);
+        var made = await dialogs.AskWhoAsync(openedOver, correcting);
 
         if (_meeting != meeting)
         {

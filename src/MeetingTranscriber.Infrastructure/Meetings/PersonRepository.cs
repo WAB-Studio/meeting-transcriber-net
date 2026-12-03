@@ -1,4 +1,3 @@
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
@@ -69,13 +68,5 @@ public sealed class PersonRepository(CorpusDbContext context, TimeProvider clock
         stored.UpdatedAt = Now;
         context.SaveChanges();
         return stored;
-    }
-
-    public Affiliation Join(Person person, Node organization, UtcTimestamp? from = null)
-    {
-        var affiliation = Affiliation.At(Guid.NewGuid(), person, organization, Now, from);
-        context.Affiliations.Add(affiliation);
-        context.SaveChanges();
-        return affiliation;
     }
 }

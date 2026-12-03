@@ -25,217 +25,32 @@ public class CorpusSchemaTests
     }
 
     [Fact]
-    public void Deleting_a_node_takes_what_hangs_under_it_and_leaves_the_people()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        InsertRoot(context, "o", "organization", "An Organization");
-        InsertChild(context, "i", parent: "o", parentKind: "organization", parentDepth: 0, "initiative", "the work");
-        InsertPerson(context, "h");
-        InsertAffiliation(context, "a", person: "h", organization: "o", organizationKind: "organization");
-        Sql.Execute(context, "DELETE FROM nodes WHERE id = 'o';");
-
-        Sql.Scalar(context, "SELECT count(*) FROM nodes;").ShouldBe(0L);
-        Sql.Scalar(context, "SELECT count(*) FROM people;").ShouldBe(1L);
-        Sql.Scalar(context, "SELECT count(*) FROM affiliations;").ShouldBe(0L);
-    }
-
-    [Fact]
-    public void A_node_cannot_sit_deeper_than_the_tree_goes()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        InsertRoot(context, "o", "organization", "root");
-        InsertChild(context, "i", parent: "o", parentKind: "organization", parentDepth: 0, "initiative", "the work");
-
-        Should.Throw<SqliteException>(() => InsertChild(
-            context, "d", parent: "i", parentKind: "initiative", parentDepth: 1, "topic", "too deep", depth: 3));
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(2)]
-    public void A_child_sits_exactly_one_level_below_its_parent(int depth)
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        InsertRoot(context, "o", "organization", "root");
-
-        Should.Throw<SqliteException>(() => InsertChild(
-            context, "x", parent: "o", parentKind: "organization", parentDepth: 0, "initiative", "wrong depth", depth));
-    }
-
-    [Fact]
-    public void A_child_cannot_invent_the_parent_it_says_it_has()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        InsertRoot(context, "o", "organization", "root");
-        InsertChild(context, "i", parent: "o", parentKind: "organization", parentDepth: 0, "initiative", "the work");
-
-        Should.Throw<SqliteException>(() => InsertChild(
-            context, "x", parent: "i", parentKind: "organization", parentDepth: 0, "initiative", "invented"));
-    }
-
-    [Fact]
-    public void A_topic_is_never_a_root()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        Should.Throw<SqliteException>(() => InsertRoot(context, "t", "topic", "an incident"));
-    }
-
-    [Fact]
-    public void An_organization_never_hangs_off_a_topic()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        InsertRoot(context, "o", "organization", "root");
-        InsertChild(context, "i", parent: "o", parentKind: "organization", parentDepth: 0, "initiative", "the work");
-        InsertChild(context, "t", parent: "i", parentKind: "initiative", parentDepth: 1, "topic", "an incident");
-
-        Should.Throw<SqliteException>(() => InsertChild(
-            context, "x", parent: "t", parentKind: "topic", parentDepth: 2, "organization", "upside down"));
-    }
-
-    [Fact]
-    public void A_person_is_at_an_organization_and_not_at_a_project()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        InsertRoot(context, "o", "organization", "An Organization");
-        InsertChild(context, "i", parent: "o", parentKind: "organization", parentDepth: 0, "initiative", "the work");
-        InsertPerson(context, "h");
-
-        Should.NotThrow(() => InsertAffiliation(context, "a", "h", organization: "o", organizationKind: "organization"));
-        Should.Throw<SqliteException>(() => InsertAffiliation(context, "b", "h", "i", "initiative"));
-        Should.Throw<SqliteException>(() => InsertAffiliation(context, "c", "h", "i", "organization"));
-    }
-
-    [Fact]
-    public void Somebody_is_at_two_organizations_at_once_but_never_at_one_twice()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        InsertRoot(context, "o", "organization", "An Organization");
-        InsertRoot(context, "p", "organization", "A Client");
-        InsertPerson(context, "h");
-
-        Should.NotThrow(() => InsertAffiliation(context, "a", "h", "o", "organization"));
-        Should.NotThrow(() => InsertAffiliation(context, "b", "h", "p", "organization"));
-        Should.Throw<SqliteException>(() => InsertAffiliation(context, "c", "h", "o", "organization"));
-
-        Sql.Execute(context, $"UPDATE affiliations SET ended_at = '{When}' WHERE id = 'a';");
-        Should.NotThrow(() => InsertAffiliation(context, "d", "h", "o", "organization"));
-    }
-
-    [Fact]
-    public void An_affiliation_cannot_end_before_it_started()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        InsertRoot(context, "o", "organization", "An Organization");
-        InsertPerson(context, "h");
-
-        Should.Throw<SqliteException>(() => InsertAffiliation(
-            context, "a", "h", "o", "organization", startedAt: When, endedAt: "2026-08-04T14:00:00.000Z"));
-    }
-
-    [Fact]
-    public void A_meeting_can_be_attended_by_the_person_it_is_about()
+    public void Deleting_a_label_takes_the_labels_under_it_and_what_points_at_them_and_leaves_meetings_and_people()
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
 
         InsertMeeting(context);
         InsertPerson(context, "h");
-
-        Should.NotThrow(() => InsertMeetingPerson(context, "h", "attended"));
-        Should.NotThrow(() => InsertMeetingPerson(context, "h", "subject"));
-        Sql.Scalar(context, "SELECT count(*) FROM meeting_people;").ShouldBe(2L);
-    }
-
-    [Fact]
-    public void A_meeting_cannot_name_a_person_in_a_way_the_domain_does_not_have()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        InsertMeeting(context);
-        InsertPerson(context, "h");
-
-        Should.Throw<SqliteException>(() => InsertMeetingPerson(context, "h", "sort_of_there"));
-    }
-
-    [Fact]
-    public void A_node_is_a_root_or_it_is_not()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        Should.Throw<SqliteException>(() => Sql.Execute(context, $"""
-            INSERT INTO nodes (id, parent_id, parent_kind, parent_depth, kind, name, depth, created_at, updated_at)
-            VALUES ('x', NULL, NULL, NULL, 'initiative', 'confused', 1, '{When}', '{When}');
-            """));
-
-        InsertRoot(context, "o", "organization", "root");
-        Should.Throw<SqliteException>(() => InsertChild(
-            context, "y", parent: "o", parentKind: "organization", parentDepth: 0, "initiative", "confused", depth: 0));
-    }
-
-    [Fact]
-    public void Two_roots_cannot_share_a_name()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        InsertRoot(context, "a", "organization", "TwoOfThese");
-
-        Should.Throw<SqliteException>(() => InsertRoot(context, "b", "organization", "TwoOfThese"));
-    }
-
-    [Fact]
-    public void A_meeting_can_be_work_of_two_things_at_once()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-
-        InsertMeeting(context);
-        InsertRoot(context, "o", "organization", "An Organization");
-        InsertChild(context, "a", parent: "o", parentKind: "organization", parentDepth: 0, "initiative", "coati");
-        InsertChild(context, "b", parent: "o", parentKind: "organization", parentDepth: 0, "initiative", "huemul");
         Sql.Execute(context, $"""
-            INSERT INTO meeting_nodes (meeting_id, node_id, role, created_at)
-            VALUES ('{MeetingId}', 'a', 'work_of', '{When}');
-            INSERT INTO meeting_nodes (meeting_id, node_id, role, created_at)
-            VALUES ('{MeetingId}', 'b', 'work_of', '{When}');
+            INSERT INTO labels (id, parent_id, name, created_at, updated_at)
+            VALUES ('o', NULL, 'An Organization', '{When}', '{When}'),
+                   ('i', 'o', 'the work', '{When}', '{When}');
+            INSERT INTO meeting_labels (meeting_id, label_id, created_at) VALUES ('{MeetingId}', 'i', '{When}');
+            INSERT INTO person_labels (person_id, label_id, created_at) VALUES ('h', 'o', '{When}');
+            INSERT INTO terminology_corrections (id, label_id, wrong_text, correct_text, match_mode, created_at)
+            VALUES ('c', 'i', 'quati', 'Coati', 'exact', '{When}');
             """);
 
-        Sql.Scalar(context, "SELECT count(*) FROM meeting_nodes;").ShouldBe(2L);
-    }
+        Sql.Execute(context, "DELETE FROM labels WHERE id = 'o';");
 
-    [Fact]
-    public void A_meeting_cannot_relate_to_a_node_in_a_way_the_domain_does_not_have()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
+        foreach (var table in new[] { "labels", "meeting_labels", "person_labels", "terminology_corrections" })
+        {
+            Sql.Scalar(context, $"SELECT count(*) FROM {table};").ShouldBe(0L, table);
+        }
 
-        InsertMeeting(context);
-        InsertRoot(context, "o", "organization", "An Organization");
-
-        Should.Throw<SqliteException>(() => Sql.Execute(context, $"""
-            INSERT INTO meeting_nodes (meeting_id, node_id, role, created_at)
-            VALUES ('{MeetingId}', 'o', 'sort_of_about', '{When}');
-            """));
+        Sql.Scalar(context, "SELECT count(*) FROM meetings;").ShouldBe(1L);
+        Sql.Scalar(context, "SELECT count(*) FROM people;").ShouldBe(1L);
     }
 
     [Fact]
@@ -600,54 +415,11 @@ public class CorpusSchemaTests
                     'nova-3/multichannel', '{When}');
             """);
 
-    private static void InsertRoot(CorpusDbContext context, string id, string kind, string name) =>
-        Sql.Execute(context, $"""
-            INSERT INTO nodes (id, parent_id, parent_kind, parent_depth, kind, name, depth, created_at, updated_at)
-            VALUES ('{id}', NULL, NULL, NULL, '{kind}', '{name}', 0, '{When}', '{When}');
-            """);
-
-    private static void InsertChild(
-        CorpusDbContext context,
-        string id,
-        string parent,
-        string parentKind,
-        int parentDepth,
-        string kind,
-        string name,
-        int? depth = null) =>
-        Sql.Execute(context, $"""
-            INSERT INTO nodes (id, parent_id, parent_kind, parent_depth, kind, name, depth, created_at, updated_at)
-            VALUES ('{id}', '{parent}', '{parentKind}', {parentDepth}, '{kind}', '{name}',
-                    {depth ?? (parentDepth + 1)}, '{When}', '{When}');
-            """);
-
     private static void InsertPerson(CorpusDbContext context, string id) =>
         Sql.Execute(context, $"""
             INSERT INTO people (id, display_name, is_me, created_at, updated_at)
             VALUES ('{id}', 'Somebody', 0, '{When}', '{When}');
             """);
-
-    private static void InsertAffiliation(
-        CorpusDbContext context,
-        string id,
-        string person,
-        string organization,
-        string organizationKind,
-        string? startedAt = null,
-        string? endedAt = null) =>
-        Sql.Execute(context, $"""
-            INSERT INTO affiliations (id, person_id, organization_id, organization_kind, started_at, ended_at, created_at)
-            VALUES ('{id}', '{person}', '{organization}', '{organizationKind}',
-                    {Quoted(startedAt)}, {Quoted(endedAt)}, '{When}');
-            """);
-
-    private static void InsertMeetingPerson(CorpusDbContext context, string person, string role) =>
-        Sql.Execute(context, $"""
-            INSERT INTO meeting_people (meeting_id, person_id, role, created_at)
-            VALUES ('{MeetingId}', '{person}', '{role}', '{When}');
-            """);
-
-    private static string Quoted(string? value) => value is null ? "NULL" : $"'{value}'";
 
     private static void InsertMeeting(
         CorpusDbContext context,

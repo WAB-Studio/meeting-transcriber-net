@@ -7,6 +7,8 @@ public interface ISummaryProvider
     Task<SummaryAvailability> IsAvailableAsync(CancellationToken stopping);
 
     Task<SummaryProviderAnswer> ExtractAsync(ExtractionRequest request, CancellationToken stopping);
+
+    Task<SummaryProviderAnswer> AskAsync(Question question, CancellationToken stopping);
 }
 
 public enum Availability
@@ -31,6 +33,9 @@ public sealed record ExtractionRequest(
 
     public string? Effort { get; init; }
 }
+
+// A short run beside the summary: the instructions and one input, answered as Extracted output.
+public sealed record Question(string Instructions, string Input, string Model, string Effort);
 
 public abstract record SummaryProviderAnswer
 {

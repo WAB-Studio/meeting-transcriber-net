@@ -15,6 +15,7 @@
             <SolidColorBrush x:Key="SecondaryTextBrush" Color="#6E6C66" />
             <SolidColorBrush x:Key="TertiaryTextBrush" Color="#9B9891" />
             <SolidColorBrush x:Key="LineBrush" Color="#E6E4DE" />
+            <SolidColorBrush x:Key="GuideBrush" Color="#D3D0C8" />
             <SolidColorBrush x:Key="MeterTrackBrush" Color="#E1DED7" />
             <SolidColorBrush x:Key="HotZoneBrush" Color="#EDD5C7" />
             <SolidColorBrush x:Key="OliveBrush" Color="#4F7561" />
@@ -40,6 +41,7 @@
             <SolidColorBrush x:Key="SecondaryTextBrush" Color="#8E8B85" />
             <SolidColorBrush x:Key="TertiaryTextBrush" Color="#64615C" />
             <SolidColorBrush x:Key="LineBrush" Color="#2D2C29" />
+            <SolidColorBrush x:Key="GuideBrush" Color="#3E3C38" />
             <SolidColorBrush x:Key="MeterTrackBrush" Color="#302F2C" />
             <SolidColorBrush x:Key="HotZoneBrush" Color="#402D24" />
             <SolidColorBrush x:Key="OliveBrush" Color="#6A947F" />
@@ -1017,37 +1019,6 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-    </Style>
-
-    <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource NormalButtonOnPaper}">
-        <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-        <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
-        <Setter Property="Padding" Value="15,0,15,0" />
-    </Style>
-
-    <Style x:Key="ChipChosen" TargetType="Button" BasedOn="{StaticResource Chip}">
-        <Setter Property="Background" Value="{ThemeResource OliveBrush}" />
-        <Setter Property="Foreground" Value="{ThemeResource PaperBrush}" />
-    </Style>
-
-    <Style x:Key="ChipFilledByHand" TargetType="Button" BasedOn="{StaticResource ButtonAtTheMargin}">
-        <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-        <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
-        <Setter Property="Padding" Value="15,0,15,0" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{ThemeResource EmptyControlRingBrush}" />
-    </Style>
-
-    <Style x:Key="Badge" TargetType="Button" BasedOn="{StaticResource RowButtonAtTheMargin}">
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{ThemeResource EmptyControlRingBrush}" />
-        <Setter Property="Padding" Value="11,0,11,0" />
-    </Style>
-
-    <Style x:Key="BadgeOn" TargetType="Button" BasedOn="{StaticResource Badge}">
-        <Setter Property="Background" Value="{ThemeResource OliveBrush}" />
-        <Setter Property="Foreground" Value="{ThemeResource PaperBrush}" />
-        <Setter Property="BorderThickness" Value="0" />
     </Style>
 
 </ResourceDictionary>

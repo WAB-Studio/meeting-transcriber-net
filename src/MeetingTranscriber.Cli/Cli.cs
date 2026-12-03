@@ -8,7 +8,6 @@ using MeetingTranscriber.Cli.Meetings;
 using MeetingTranscriber.Cli.Summaries;
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Storage;
@@ -107,7 +106,6 @@ public static class Cli
     // by EF on an untransacted SaveChanges, so it is a refusal exactly like SqliteException.
     private static bool IsRefusal(Exception exception) => exception
         is CommandException
-        or ClassificationException
         or AudioCaptureException
         or MeetingStageException
         or CorpusSearchException

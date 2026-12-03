@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="MeetingTranscriber.App.Controls.LabelChips"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MeetingTranscriber.App.Controls"
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels">
+
+    <UserControl.Resources>
+        <controls:ChipTemplates x:Key="Chips">
+            <controls:ChipTemplates.Label>
+                <!-- The × sits inside the chip, over the padding kept free for it at the right. -->
+                <DataTemplate x:DataType="vm:LabelChip">
+                    <Grid>
+                        <Button
+                            Style="{StaticResource PillButton}"
+                            Padding="12,0,34,0"
+                            Command="{x:Bind Open}"
+                            AutomationProperties.AutomationId="{x:Bind OpenId}"
+                            AutomationProperties.Name="{x:Bind Path}">
+                            <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Path}" />
+                        </Button>
+                        <Button
+                            Style="{StaticResource IconButton}"
+                            Width="28"
+                            MinWidth="28"
+                            Margin="0,0,4,0"
+                            HorizontalAlignment="Right"
+                            BorderThickness="0"
+                            Command="{x:Bind Remove}"
+                            AutomationProperties.Name="{x:Bind RemoveName}"
+                            ToolTipService.ToolTip="{x:Bind RemoveName}">
+                            <FontIcon Glyph="&#xE711;" FontSize="{StaticResource DataSize}" />
+                        </Button>
+                    </Grid>
+                </DataTemplate>
+            </controls:ChipTemplates.Label>
+            <controls:ChipTemplates.Add>
+                <DataTemplate x:DataType="vm:AddChip">
+                    <Button x:Uid="Labels_AddLabelButton"
+                        Style="{StaticResource PillButton}"
+                        Padding="11,0,11,0"
+                        Command="{x:Bind Add}"
+                        AutomationProperties.AutomationId="{x:Bind Id}">
+                        <FontIcon Glyph="&#xE710;" FontSize="{StaticResource DataSize}" />
+                    </Button>
+                </DataTemplate>
+            </controls:ChipTemplates.Add>
+        </controls:ChipTemplates>
+    </UserControl.Resources>
+
+    <!-- Labelling is done where the labels show: the chip after them opens the picker. -->
+    <ItemsControl ItemsSource="{x:Bind Picker.Chips, Mode=OneWay}" ItemTemplateSelector="{StaticResource Chips}">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <controls:WrappingRow HorizontalGap="6" VerticalGap="6" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+    </ItemsControl>
+</UserControl>

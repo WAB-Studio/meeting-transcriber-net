@@ -18,6 +18,8 @@ public sealed class CorpusSettings(CorpusDbContext context)
 
     public const string SummaryEffortKey = "summary-effort";
 
+    public const string SuggestLabelsKey = "suggest-labels";
+
     public const string LastExportKey = "last-export";
 
     public const string WordsSaidRightKey = "words-said-right";
@@ -36,6 +38,11 @@ public sealed class CorpusSettings(CorpusDbContext context)
 
     public void SummaryEffort(SummaryEffort chosen, UtcTimestamp at) =>
         Put(SummaryEffortKey, WireNames<SummaryEffort>.Of(chosen), at);
+
+    // On unless turned off: each suggestion is a Claude Code run on the owner's plan.
+    public bool SuggestsLabels() => Stored(SuggestLabelsKey)?.Value != "off";
+
+    public void SuggestsLabels(bool chosen, UtcTimestamp at) => Put(SuggestLabelsKey, chosen ? "on" : "off", at);
 
     public LastExport? GetLastExport()
     {

@@ -4,11 +4,10 @@ using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Meetings.ActionItems;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Meetings.Nodex;
 using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Meetings.Settings;
-using MeetingTranscriber.Domain.Meetings.Templates;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
@@ -57,21 +56,17 @@ public sealed class CorpusDbContext(DbContextOptions<CorpusDbContext> options) :
 
     public DbSet<ActionItemProgress> ActionItemProgress => Set<ActionItemProgress>();
 
-    public DbSet<Node> Nodes => Set<Node>();
+    public DbSet<Label> Labels => Set<Label>();
 
-    public DbSet<MeetingNode> MeetingNodes => Set<MeetingNode>();
+    public DbSet<MeetingLabel> MeetingLabels => Set<MeetingLabel>();
 
-    public DbSet<MeetingTemplate> Templates => Set<MeetingTemplate>();
+    public DbSet<MeetingType> MeetingTypes => Set<MeetingType>();
 
-    public DbSet<TemplateNode> TemplateNodes => Set<TemplateNode>();
-
-    public DbSet<TemplatePerson> TemplatePeople => Set<TemplatePerson>();
+    public DbSet<MeetingTypeLink> MeetingTypeLinks => Set<MeetingTypeLink>();
 
     public DbSet<Person> People => Set<Person>();
 
-    public DbSet<Affiliation> Affiliations => Set<Affiliation>();
-
-    public DbSet<MeetingPerson> MeetingPeople => Set<MeetingPerson>();
+    public DbSet<PersonLabel> PersonLabels => Set<PersonLabel>();
 
     public DbSet<SpeakerAssignment> SpeakerAssignments => Set<SpeakerAssignment>();
 

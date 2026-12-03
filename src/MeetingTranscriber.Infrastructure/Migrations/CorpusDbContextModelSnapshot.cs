@@ -897,69 +897,7 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Classification.MeetingNode", b =>
-                {
-                    b.Property<Guid>("MeetingId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("meeting_id");
-
-                    b.Property<Guid>("NodeId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("node_id");
-
-                    b.Property<string>("Role")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("role");
-
-                    b.Property<string>("CreatedAt")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("created_at");
-
-                    b.HasKey("MeetingId", "NodeId", "Role")
-                        .HasName("pk_meeting_nodes");
-
-                    b.HasIndex("NodeId")
-                        .HasDatabaseName("ix_meeting_nodes_node_id");
-
-                    b.ToTable("meeting_nodes", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_meeting_nodes_role", "role IN ('about', 'counterpart', 'work_of')");
-                        });
-                });
-
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Classification.MeetingPerson", b =>
-                {
-                    b.Property<Guid>("MeetingId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("meeting_id");
-
-                    b.Property<Guid>("PersonId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("person_id");
-
-                    b.Property<string>("Role")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("role");
-
-                    b.Property<string>("CreatedAt")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("created_at");
-
-                    b.HasKey("MeetingId", "PersonId", "Role")
-                        .HasName("pk_meeting_people");
-
-                    b.HasIndex("PersonId")
-                        .HasDatabaseName("ix_meeting_people_person_id");
-
-                    b.ToTable("meeting_people", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_meeting_people_role", "role IN ('attended', 'subject')");
-                        });
-                });
-
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Classification.Node", b =>
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.Label", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -971,31 +909,14 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("created_at");
 
-                    b.Property<int>("Depth")
-                        .HasColumnType("INTEGER")
-                        .HasColumnName("depth");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("kind");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT")
                         .HasColumnName("name");
 
-                    b.Property<int?>("ParentDepth")
-                        .HasColumnType("INTEGER")
-                        .HasColumnName("parent_depth");
-
                     b.Property<Guid?>("ParentId")
                         .HasColumnType("TEXT")
                         .HasColumnName("parent_id");
-
-                    b.Property<string>("ParentKind")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("parent_kind");
 
                     b.Property<string>("UpdatedAt")
                         .IsRequired()
@@ -1003,40 +924,123 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
-                        .HasName("pk_nodes");
-
-                    b.HasAlternateKey("Id", "Kind")
-                        .HasName("ak_nodes_id_kind");
-
-                    b.HasAlternateKey("Id", "Kind", "Depth")
-                        .HasName("ak_nodes_id_kind_depth");
+                        .HasName("pk_labels");
 
                     b.HasIndex("Name")
                         .IsUnique()
-                        .HasDatabaseName("ix_nodes_name")
+                        .HasDatabaseName("ix_labels_name")
                         .HasFilter("parent_id IS NULL");
 
                     b.HasIndex("ParentId", "Name")
                         .IsUnique()
-                        .HasDatabaseName("ix_nodes_parent_id_name");
+                        .HasDatabaseName("ix_labels_parent_id_name");
 
-                    b.HasIndex("ParentId", "ParentKind", "ParentDepth")
-                        .HasDatabaseName("ix_nodes_parent_id_parent_kind_parent_depth");
+                    b.ToTable("labels", (string)null);
+                });
 
-                    b.ToTable("nodes", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_nodes_child_depth", "parent_depth IS NULL OR depth = parent_depth + 1");
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.MeetingLabel", b =>
+                {
+                    b.Property<Guid>("MeetingId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("meeting_id");
 
-                            t.HasCheckConstraint("ck_nodes_depth", "depth BETWEEN 0 AND 2");
+                    b.Property<Guid>("LabelId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("label_id");
 
-                            t.HasCheckConstraint("ck_nodes_kind", "kind IN ('initiative', 'organization', 'topic')");
+                    b.Property<string>("CreatedAt")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at");
 
-                            t.HasCheckConstraint("ck_nodes_parent", "(parent_id IS NULL) = (parent_kind IS NULL) AND (parent_id IS NULL) = (parent_depth IS NULL)");
+                    b.HasKey("MeetingId", "LabelId")
+                        .HasName("pk_meeting_labels");
 
-                            t.HasCheckConstraint("ck_nodes_parent_kind", "(parent_kind IS NULL AND kind IN ('organization', 'initiative')) OR (parent_kind IS 'organization' AND kind = 'initiative') OR (parent_kind IS 'initiative' AND kind = 'topic')");
+                    b.HasIndex("LabelId")
+                        .HasDatabaseName("ix_meeting_labels_label_id");
 
-                            t.HasCheckConstraint("ck_nodes_root", "(parent_id IS NULL) = (depth = 0)");
-                        });
+                    b.ToTable("meeting_labels", (string)null);
+                });
+
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.MeetingType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CreatedAt")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name")
+                        .UseCollation("NOCASE");
+
+                    b.Property<string>("UpdatedAt")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_meeting_types");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_meeting_types_name");
+
+                    b.ToTable("meeting_types", (string)null);
+                });
+
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.MeetingTypeLink", b =>
+                {
+                    b.Property<Guid>("MeetingId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("meeting_id");
+
+                    b.Property<Guid>("MeetingTypeId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("meeting_type_id");
+
+                    b.Property<string>("CreatedAt")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("MeetingId", "MeetingTypeId")
+                        .HasName("pk_meeting_type_links");
+
+                    b.HasIndex("MeetingTypeId")
+                        .HasDatabaseName("ix_meeting_type_links_meeting_type_id");
+
+                    b.ToTable("meeting_type_links", (string)null);
+                });
+
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.PersonLabel", b =>
+                {
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("person_id");
+
+                    b.Property<Guid>("LabelId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("label_id");
+
+                    b.Property<string>("CreatedAt")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("PersonId", "LabelId")
+                        .HasName("pk_person_labels");
+
+                    b.HasIndex("LabelId")
+                        .HasDatabaseName("ix_person_labels_label_id");
+
+                    b.ToTable("person_labels", (string)null);
                 });
 
             modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Meeting", b =>
@@ -1168,58 +1172,6 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.People.Affiliation", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("id");
-
-                    b.Property<string>("CreatedAt")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("EndedAt")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("ended_at");
-
-                    b.Property<Guid>("OrganizationId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("organization_id");
-
-                    b.Property<string>("OrganizationKind")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("organization_kind");
-
-                    b.Property<Guid>("PersonId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("person_id");
-
-                    b.Property<string>("StartedAt")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("started_at");
-
-                    b.HasKey("Id")
-                        .HasName("pk_affiliations");
-
-                    b.HasIndex("OrganizationId", "OrganizationKind")
-                        .HasDatabaseName("ix_affiliations_organization_id_organization_kind");
-
-                    b.HasIndex("PersonId", "OrganizationId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_affiliations_person_id_organization_id")
-                        .HasFilter("ended_at IS NULL");
-
-                    b.ToTable("affiliations", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_affiliations_organization", "organization_kind = 'organization'");
-
-                            t.HasCheckConstraint("ck_affiliations_period", "started_at IS NULL OR ended_at IS NULL OR ended_at >= started_at");
-                        });
-                });
-
             modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.People.Person", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1274,85 +1226,6 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                     b.ToTable("settings", (string)null);
                 });
 
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Templates.MeetingTemplate", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("id");
-
-                    b.Property<string>("CreatedAt")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("name");
-
-                    b.HasKey("Id")
-                        .HasName("pk_templates");
-
-                    b.HasIndex("Name")
-                        .IsUnique()
-                        .HasDatabaseName("ix_templates_name");
-
-                    b.ToTable("templates", (string)null);
-                });
-
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Templates.TemplateNode", b =>
-                {
-                    b.Property<Guid>("TemplateId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("template_id");
-
-                    b.Property<Guid>("NodeId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("node_id");
-
-                    b.Property<string>("Role")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("role");
-
-                    b.HasKey("TemplateId", "NodeId", "Role")
-                        .HasName("pk_template_nodes");
-
-                    b.HasIndex("NodeId")
-                        .HasDatabaseName("ix_template_nodes_node_id");
-
-                    b.ToTable("template_nodes", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_template_nodes_role", "role IN ('about', 'counterpart', 'work_of')");
-                        });
-                });
-
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Templates.TemplatePerson", b =>
-                {
-                    b.Property<Guid>("TemplateId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("template_id");
-
-                    b.Property<Guid>("PersonId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("person_id");
-
-                    b.Property<string>("Role")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("role");
-
-                    b.HasKey("TemplateId", "PersonId", "Role")
-                        .HasName("pk_template_people");
-
-                    b.HasIndex("PersonId")
-                        .HasDatabaseName("ix_template_people_person_id");
-
-                    b.ToTable("template_people", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_template_people_role", "role IN ('attended', 'subject')");
-                        });
-                });
-
             modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Terminology.TerminologyCorrection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1370,6 +1243,10 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("LabelId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("label_id");
+
                     b.Property<string>("MatchMode")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -1379,10 +1256,6 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("meeting_id");
 
-                    b.Property<Guid?>("NodeId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("node_id");
-
                     b.Property<string>("WrongText")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -1391,15 +1264,15 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_terminology_corrections");
 
+                    b.HasIndex("LabelId")
+                        .HasDatabaseName("ix_terminology_corrections_label_id");
+
                     b.HasIndex("MeetingId")
                         .HasDatabaseName("ix_terminology_corrections_meeting_id");
 
-                    b.HasIndex("NodeId")
-                        .HasDatabaseName("ix_terminology_corrections_node_id");
-
                     b.ToTable("terminology_corrections", null, t =>
                         {
-                            t.HasCheckConstraint("ck_terminology_corrections_scope", "node_id IS NULL OR meeting_id IS NULL");
+                            t.HasCheckConstraint("ck_terminology_corrections_scope", "label_id IS NULL OR meeting_id IS NULL");
                         });
                 });
 
@@ -1847,48 +1720,64 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                         .HasConstraintName("fk_audit_events_meetings_meeting_id");
                 });
 
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Classification.MeetingNode", b =>
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.Label", b =>
                 {
-                    b.HasOne("MeetingTranscriber.Domain.Meetings.Meeting", null)
+                    b.HasOne("MeetingTranscriber.Domain.Meetings.Labels.Label", null)
                         .WithMany()
-                        .HasForeignKey("MeetingId")
+                        .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_meeting_nodes_meetings_meeting_id");
-
-                    b.HasOne("MeetingTranscriber.Domain.Meetings.Classification.Node", null)
-                        .WithMany()
-                        .HasForeignKey("NodeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_meeting_nodes_nodes_node_id");
+                        .HasConstraintName("fk_labels_labels_parent_id");
                 });
 
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Classification.MeetingPerson", b =>
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.MeetingLabel", b =>
+                {
+                    b.HasOne("MeetingTranscriber.Domain.Meetings.Labels.Label", null)
+                        .WithMany()
+                        .HasForeignKey("LabelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_meeting_labels_labels_label_id");
+
+                    b.HasOne("MeetingTranscriber.Domain.Meetings.Meeting", null)
+                        .WithMany()
+                        .HasForeignKey("MeetingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_meeting_labels_meetings_meeting_id");
+                });
+
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.MeetingTypeLink", b =>
                 {
                     b.HasOne("MeetingTranscriber.Domain.Meetings.Meeting", null)
                         .WithMany()
                         .HasForeignKey("MeetingId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_meeting_people_meetings_meeting_id");
+                        .HasConstraintName("fk_meeting_type_links_meetings_meeting_id");
+
+                    b.HasOne("MeetingTranscriber.Domain.Meetings.Labels.MeetingType", null)
+                        .WithMany()
+                        .HasForeignKey("MeetingTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_meeting_type_links_meeting_types_meeting_type_id");
+                });
+
+            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Labels.PersonLabel", b =>
+                {
+                    b.HasOne("MeetingTranscriber.Domain.Meetings.Labels.Label", null)
+                        .WithMany()
+                        .HasForeignKey("LabelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_person_labels_labels_label_id");
 
                     b.HasOne("MeetingTranscriber.Domain.Meetings.People.Person", null)
                         .WithMany()
                         .HasForeignKey("PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_meeting_people_people_person_id");
-                });
-
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Classification.Node", b =>
-                {
-                    b.HasOne("MeetingTranscriber.Domain.Meetings.Classification.Node", null)
-                        .WithMany()
-                        .HasForeignKey("ParentId", "ParentKind", "ParentDepth")
-                        .HasPrincipalKey("Id", "Kind", "Depth")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .HasConstraintName("fk_nodes_nodes_parent_id_parent_kind_parent_depth");
+                        .HasConstraintName("fk_person_labels_people_person_id");
                 });
 
             modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Nodex.NodexNote", b =>
@@ -1901,71 +1790,19 @@ namespace MeetingTranscriber.Infrastructure.Migrations
                         .HasConstraintName("fk_nodex_notes_meetings_meeting_id");
                 });
 
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.People.Affiliation", b =>
-                {
-                    b.HasOne("MeetingTranscriber.Domain.Meetings.People.Person", null)
-                        .WithMany()
-                        .HasForeignKey("PersonId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_affiliations_people_person_id");
-
-                    b.HasOne("MeetingTranscriber.Domain.Meetings.Classification.Node", null)
-                        .WithMany()
-                        .HasForeignKey("OrganizationId", "OrganizationKind")
-                        .HasPrincipalKey("Id", "Kind")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_affiliations_nodes_organization_id_organization_kind");
-                });
-
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Templates.TemplateNode", b =>
-                {
-                    b.HasOne("MeetingTranscriber.Domain.Meetings.Classification.Node", null)
-                        .WithMany()
-                        .HasForeignKey("NodeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_template_nodes_nodes_node_id");
-
-                    b.HasOne("MeetingTranscriber.Domain.Meetings.Templates.MeetingTemplate", null)
-                        .WithMany()
-                        .HasForeignKey("TemplateId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_template_nodes_templates_template_id");
-                });
-
-            modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Templates.TemplatePerson", b =>
-                {
-                    b.HasOne("MeetingTranscriber.Domain.Meetings.People.Person", null)
-                        .WithMany()
-                        .HasForeignKey("PersonId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_template_people_people_person_id");
-
-                    b.HasOne("MeetingTranscriber.Domain.Meetings.Templates.MeetingTemplate", null)
-                        .WithMany()
-                        .HasForeignKey("TemplateId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_template_people_templates_template_id");
-                });
-
             modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Terminology.TerminologyCorrection", b =>
                 {
+                    b.HasOne("MeetingTranscriber.Domain.Meetings.Labels.Label", null)
+                        .WithMany()
+                        .HasForeignKey("LabelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_terminology_corrections_labels_label_id");
+
                     b.HasOne("MeetingTranscriber.Domain.Meetings.Meeting", null)
                         .WithMany()
                         .HasForeignKey("MeetingId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_terminology_corrections_meetings_meeting_id");
-
-                    b.HasOne("MeetingTranscriber.Domain.Meetings.Classification.Node", null)
-                        .WithMany()
-                        .HasForeignKey("NodeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .HasConstraintName("fk_terminology_corrections_nodes_node_id");
                 });
 
             modelBuilder.Entity("MeetingTranscriber.Domain.Meetings.Voices.SpeakerAssignment", b =>

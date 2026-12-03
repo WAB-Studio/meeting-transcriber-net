@@ -10,6 +10,7 @@ using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Recording;
+using MeetingTranscriber.Recording.Editing;
 using MeetingTranscriber.Recording.Recovery;
 
 using Microsoft.UI.Dispatching;
@@ -87,6 +88,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
 
     private readonly AppSession _session;
     private readonly IMeetingListService _meetings;
+    private readonly ILabelService _labels;
     private readonly IClaudeCodeService _claude;
     private readonly INavigationService _navigation;
     private readonly IMessenger _messenger;
@@ -97,6 +99,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     private readonly HashSet<string> _unreadable = new(StringComparer.OrdinalIgnoreCase);
     private MeetingList _list = MeetingList.Empty;
     private IReadOnlyList<MeetingFound>? _found;
+    private IReadOnlyList<(Guid Id, string Says, int Meetings)> _foundLabels = [];
     private MeetingsWatch? _watch;
     private string? _keeping;
     private string? _whyNotRead;
@@ -109,6 +112,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     public MeetingListViewModel(
         AppSession session,
         IMeetingListService meetings,
+        ILabelService labels,
         IClaudeCodeService claude,
         INavigationService navigation,
         IMessenger messenger,
@@ -117,6 +121,7 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     {
         _session = session;
         _meetings = meetings;
+        _labels = labels;
         _claude = claude;
         _navigation = navigation;
         _messenger = messenger;
@@ -136,6 +141,8 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
     public ObservableCollection<MeetingRow> Meetings { get; } = [];
 
     public ObservableCollection<FoundRow> Found { get; } = [];
+
+    public ObservableCollection<LabelChip> FoundLabels { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ExpandLabel), nameof(ExpandGlyph))]
@@ -295,10 +302,21 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
         try
         {
             var found = await Task.Run(() => _meetings.Search(folder, typed));
+            var labels = await Task.Run(() => _labels.All(folder));
+            var types = await Task.Run(() => _labels.Types(folder));
 
             if (asked == _search && IsSearching)
             {
                 _found = found;
+
+                // The projects and the types it names, the most used first.
+                _foundLabels = [.. labels
+                    .Where(use => use.Path.Matches(typed))
+                    .Select(use => (use.Path.Deepest.Id, DisplayFormatter.Inside([.. use.Path.Names]), use.Meetings))
+                    .Concat(types
+                        .Where(use => use.Matches(typed))
+                        .Select(use => (use.Id, DisplayFormatter.Tagged(use.Name), use.Meetings)))
+                    .OrderByDescending(use => use.Item3)];
                 Render();
             }
         }
@@ -325,11 +343,18 @@ public sealed partial class MeetingListViewModel : ObservableObject, INavigation
                 OpenCommand(one.Meeting.Id),
                 one.Meeting.Id))], row => row.Id);
 
-            Empty = found.Count == 0 ? "Meetings_NothingFound".GetLocalized() : string.Empty;
+            FoundLabels.Clear();
+            foreach (var (label, says, _) in _foundLabels)
+            {
+                FoundLabels.Add(new LabelChip(label, says, new RelayCommand(() => _navigation.NavigateTo<LabelViewModel>(label))));
+            }
+
+            Empty = found.Count == 0 && _foundLabels.Count == 0 ? "Meetings_NothingFound".GetLocalized() : string.Empty;
             return;
         }
 
         Found.Clear();
+        FoundLabels.Clear();
 
         Waiting.Sync([.. _list.Waiting
             .Select(recording => (Recording: recording, Standing: StandingOf(recording)))

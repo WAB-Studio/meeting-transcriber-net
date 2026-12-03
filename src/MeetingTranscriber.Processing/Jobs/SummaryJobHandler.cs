@@ -40,7 +40,7 @@ public static class SummaryJobHandler
             }
 
             return ended.Outcome == SummaryOutcome.Filed
-                ? NameMeeting(root, started.Id, clock)
+                ? await FollowUpAsync(root, started.Id, provider, clock, stopping).ConfigureAwait(false)
                 : Complete(root, started, ended, UtcTimestamp.From(clock.GetUtcNow()));
         }
         finally
@@ -112,8 +112,14 @@ public static class SummaryJobHandler
         return left;
     }
 
-    private static List<string> NameMeeting(DirectoryInfo root, Guid jobId, TimeProvider clock)
+    // The summary is filed and its job Succeeded before this runs, so nothing here can fail it, and a
+    // restart in the middle finds no job Running: the label suggestion it cut off is not made again.
+    private static async Task<IReadOnlyList<string>> FollowUpAsync(
+        DirectoryInfo root, Guid jobId, ISummaryProvider provider, TimeProvider clock, CancellationToken stopping)
     {
+        Guid meetingId;
+        ExtractionDocument summary;
+
         try
         {
             using var context = CorpusDatabase.Open(root);
@@ -130,17 +136,26 @@ public static class SummaryJobHandler
                 .Select(artifact => artifact.RelativePath)
                 .First();
 
-            var title = ExtractionReader.Read(File.ReadAllBytes(CorpusFiles.Locate(root, kept).FullName)).Document?.Title;
-            if (title is not null)
+            meetingId = accepted.MeetingId;
+            summary = ExtractionReader.Read(File.ReadAllBytes(CorpusFiles.Locate(root, kept).FullName)).Document!;
+            if (summary.Title is { } title)
             {
-                _ = new MeetingRepository(context, clock).NameIfUntitled(accepted.MeetingId, title);
+                _ = new MeetingRepository(context, clock).NameIfUntitled(meetingId, title);
             }
-
-            return [];
         }
         catch (Exception refused) when (refused is not OutOfMemoryException)
         {
             return [$"{jobId}: the meeting could not be named from its summary: {refused.Message}"];
+        }
+
+        try
+        {
+            await LabelSuggestion.SuggestAsync(root, meetingId, summary, provider, clock, stopping).ConfigureAwait(false);
+            return [];
+        }
+        catch (Exception refused) when (refused is not OutOfMemoryException && !stopping.IsCancellationRequested)
+        {
+            return [$"{jobId}: no labels were suggested: {refused.Message}"];
         }
     }
 }

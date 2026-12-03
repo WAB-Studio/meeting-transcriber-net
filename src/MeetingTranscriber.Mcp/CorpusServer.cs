@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Text;
 
 using MeetingTranscriber.Domain.Knowledge;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
@@ -46,8 +46,8 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
         through it, and nothing here edits a meeting, a transcript or an extraction — an edit by an
         agent is a thing a person has to confirm, and this server is not where that happens.
 
-        Start with `buscar_reuniones`: it searches turns, summaries, titles, the tree a meeting is
-        filed under, and the people on it, all at once, and answers with enough to decide which
+        Start with `buscar_reuniones`: it searches turns, summaries, titles, the labels a meeting
+        carries, and the people heard in it, all at once, and answers with enough to decide which
         meeting to open. Then `leer_resumen` for what one meeting was about, `obtener_cita` for the
         transcript around one cited turn, and `leer_turnos` for a stretch of one. Opening only what
         you need is the point: a transcript is long and the answer to a good query is at the top.
@@ -55,12 +55,14 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
         `listar_decisiones` and `listar_acciones` go the other way — across the corpus rather than
         into one meeting — for what was settled or left to do over a stretch of time.
 
-        `listar_nodos` and `leer_nodo` go the third way: into a project, a client or a subject rather
-        than into a meeting. `listar_nodos` is the whole tree — the organizations, the bodies of work
-        inside them and the subjects inside those — and it is how a node gets an id. `leer_nodo` reads
-        one node's history: everything the meetings filed under it settled, left to do and left open,
-        in the order it was said, oldest first, and it includes everything hanging off that node's
-        children — so asking an organization reads the whole of it.
+        `listar_nodos` and `leer_nodo` go the third way: into a label rather than into a meeting. A
+        label is either a project — who or what the meeting belongs to, nested three levels at most,
+        as `TechSed › Isolario` — or a type — what kind of meeting it was, as `Demo` or `Daily`, the
+        same in every project. A meeting carries any number of each, and `leer_resumen` names them.
+        `listar_nodos` is every project, then every type, and it is how a label gets an id.
+        `leer_nodo` reads one label's history: everything the meetings carrying it settled, left to
+        do and left open, in the order it was said, oldest first. A project includes every project
+        under it, so asking a top one reads the whole of it.
 
         It orders and it shows where each thing came from. It does not say what still stands: every
         statement comes back with its meeting and its date, and judging them against each other is
@@ -107,8 +109,8 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
 
     [McpServerTool(Name = Buscar)]
     [Description(
-        "Searches every index at once — turns, summaries, titles and notes, the tree a meeting "
-        + "is filed under, the people named on it and the voices recognised in it — and "
+        "Searches every index at once — turns, summaries, titles and notes, the labels a meeting "
+        + "carries and the voices recognised in it — and "
         + "answers with the best of each, ranked. The query is FTS5 syntax, so "
         + "`presupuesto AND cliente`, `\"exactamente esto\"` and `presu*` all mean what they "
         + "look like. Start here.")]
@@ -164,6 +166,7 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
                     string.Join(
                         Environment.NewLine,
                         AnswerText.Meeting(read.Meeting, reading.TranscribedFrom(meeting)),
+                        AnswerText.Filing(LabelTree.OfMeeting(corpus, meeting), MeetingTypeRepository.OfMeeting(corpus, meeting)),
                         $"transcribed_by: {left.Wrote.Transcriber ?? AnswerText.Nothing}",
                         $"summarised_by: {left.Wrote.Summariser ?? AnswerText.Nothing}",
                         $"abstract: {left.Abstract ?? AnswerText.Nothing}"),
@@ -280,10 +283,9 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
 
     [McpServerTool(Name = ListarNodos)]
     [Description(
-        "Every node of the tree a meeting can be filed under: the organizations, the bodies of "
-        + "work inside them and the subjects inside those, root first. This is how a node gets "
-        + "an id — nothing else answers with one. Small: the tree stops at three levels and "
-        + "belongs to one person.")]
+        "Every label a meeting can carry: the projects, each with its path and right after the one "
+        + "it is inside, then the types. This is how a label gets an id — nothing else answers with "
+        + "one. Small: the projects stop at three levels and it all belongs to one person.")]
     public CallToolResult ListarNodosDe(
         [Description(LimitDescription)] int limite = CorpusSearch.DefaultLimit,
         [Description(Saltar)] int saltar = 0) =>
@@ -294,21 +296,23 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
             {
                 var wanted = AnswerText.ClampLimit(limite);
                 var skipped = AnswerText.CheckSkip(saltar);
-                var tree = CorpusNodes.All(corpus);
+                var rows = LabelTree.Read(corpus).All.Select(AnswerText.Label)
+                    .Concat(corpus.MeetingTypes.AsEnumerable().OrderBy(type => type.Name, StringComparer.OrdinalIgnoreCase).Select(AnswerText.Type));
 
                 return AnswerText.Paginate(
-                    null, "nodes", [.. tree.Skip(skipped).Take(wanted + 1).Select(AnswerText.Node)], skipped, wanted);
+                    null, "labels", [.. rows.Skip(skipped).Take(wanted + 1)], skipped, wanted);
             });
 
     [McpServerTool(Name = LeerNodo)]
     [Description(
-        "One node's history: everything the meetings filed under it settled, left to do and "
-        + "left open, oldest first, each carrying the meeting it was said in and when that "
-        + "meeting was. It includes everything hanging off the node's children, so an "
-        + "organization reads the whole of it. It orders and shows where each thing came from, "
-        + "and says nothing about what still stands.")]
+        "One label's history, a project or a type: everything the meetings carrying it settled, "
+        + "left to do and left open, oldest first, each carrying the meeting it was said in and when "
+        + "that meeting was. A project includes every project under it, so a top one reads the "
+        + "whole of it. "
+        + "It orders and shows where each thing came from, and says nothing about what still "
+        + "stands.")]
     public CallToolResult LeerNodoDe(
-        [Description("The node's id, as listar_nodos gave it.")] string nodo_id,
+        [Description("The label's id, as listar_nodos gave it.")] string nodo_id,
         [Description(LimitDescription)] int limite = CorpusSearch.DefaultLimit,
         [Description(Saltar)] int saltar = 0) =>
         Answer(
@@ -318,12 +322,12 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
             {
                 var wanted = AnswerText.ClampLimit(limite);
                 var skipped = AnswerText.CheckSkip(saltar);
-                var node = Guid.TryParse(nodo_id, out var parsed)
+                var label = Guid.TryParse(nodo_id, out var parsed)
                     ? parsed
                     : throw new ToolRefusalException(
-                        $"'{nodo_id}' is not a node id. They look like "
+                        $"'{nodo_id}' is not a label id. They look like "
                         + "8d0c1d6a-6f0e-4a3d-9d1a-2c9f4b5e6a70 and come back from listar_nodos.");
-                var statements = CorpusStatements.Under(corpus, node, skipped + wanted + 1);
+                var statements = CorpusStatements.Under(corpus, label, skipped + wanted + 1);
 
                 return AnswerText.Paginate(
                     null, "statements", [.. statements.Skip(skipped).Select(AnswerText.Statement)], skipped, wanted);
@@ -408,7 +412,7 @@ public sealed class CorpusServer(CorpusLocation where, FileInfo log)
             refused is ToolRefusalException
                 or MeetingStageException
                 or CorpusSearchException
-                or ClassificationException
+                or LabelException
                 or SqliteException
                 or IOException
                 or UnauthorizedAccessException)
