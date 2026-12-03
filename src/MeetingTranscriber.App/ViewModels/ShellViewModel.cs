@@ -30,8 +30,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         });
     }
 
+    // The recorder's card sits above the list, unless the list is opened whole: then the list takes its row.
     [ObservableProperty]
-    public partial bool IsOnTheList { get; private set; }
+    public partial bool RecorderHasTheRoom { get; private set; }
 
     [ObservableProperty]
     public partial bool CanGoBack { get; private set; }
@@ -73,11 +74,13 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     private void OnNavigated(object? sender, Type current)
     {
         _on = current;
-        IsOnTheList = current == typeof(MeetingListViewModel);
         CanGoBack = _navigation.CanGoBack;
         PlaceTheRecorder(travel: false);
     }
 
-    private void PlaceTheRecorder(bool travel) =>
-        _messenger.Send(new RecorderRoomChanged(IsOnTheList && !_listExpanded, travel));
+    private void PlaceTheRecorder(bool travel)
+    {
+        RecorderHasTheRoom = _on == typeof(MeetingListViewModel) && !_listExpanded;
+        _messenger.Send(new RecorderRoomChanged(RecorderHasTheRoom, travel));
+    }
 }

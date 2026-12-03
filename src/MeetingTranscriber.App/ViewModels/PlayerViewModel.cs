@@ -30,7 +30,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     public partial bool IsShown { get; private set; }
 
     [ObservableProperty]
-    public partial string? WhyNot { get; private set; }
+    public partial string WhyNot { get; private set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayLabel), nameof(PlayGlyph))]
@@ -126,7 +126,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         _playing = null;
         IsShown = false;
         IsPlaying = false;
-        WhyNot = null;
+        WhyNot = string.Empty;
         Marks = [];
     }
 

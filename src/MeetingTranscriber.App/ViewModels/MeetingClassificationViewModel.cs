@@ -125,7 +125,7 @@ public sealed partial class MeetingClassificationViewModel(
     public partial string? ShapeDescription { get; private set; }
 
     [ObservableProperty]
-    public partial string? Unreadable { get; private set; }
+    public partial string Unreadable { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool IsLoaded { get; private set; }
@@ -147,7 +147,7 @@ public sealed partial class MeetingClassificationViewModel(
     public partial IReadOnlyList<ClassificationColumn> Columns { get; private set; } = [];
 
     [ObservableProperty]
-    public partial string? MeName { get; private set; }
+    public partial string MeName { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial string? MeBelonged { get; private set; }
@@ -174,7 +174,7 @@ public sealed partial class MeetingClassificationViewModel(
     {
         _meeting = null;
         _read = null;
-        Unreadable = null;
+        Unreadable = string.Empty;
         ResetTheDraft();
         Refresh();
     }
@@ -191,7 +191,7 @@ public sealed partial class MeetingClassificationViewModel(
             _correctingKept = false;
             Chips = [];
             Columns = [];
-            MeName = null;
+            MeName = string.Empty;
             MeBelonged = null;
             People = [];
             RememberCommand.NotifyCanExecuteChanged();
@@ -221,7 +221,7 @@ public sealed partial class MeetingClassificationViewModel(
         RememberCommand.NotifyCanExecuteChanged();
 
         Columns = TheColumns(read);
-        MeName = read.Me?.DisplayName;
+        MeName = read.Me?.DisplayName ?? string.Empty;
         MeBelonged = read.Me is { } me ? WhereTheyBelonged(read, me.Id) : null;
         People = [.. _chosen.Somebody.Select((person, slot) => APlaceForSomebody(read, slot, person))];
     }
@@ -434,8 +434,8 @@ public sealed partial class MeetingClassificationViewModel(
             {
                 _read = classification.Read(root, meeting);
                 return true;
-            })?.Text
-            : null;
+            })?.Text ?? string.Empty
+            : string.Empty;
     }
 
     private bool Try(Func<DirectoryInfo, bool> write)

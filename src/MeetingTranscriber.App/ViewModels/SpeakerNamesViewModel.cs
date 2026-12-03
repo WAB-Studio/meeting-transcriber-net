@@ -158,10 +158,10 @@ public sealed partial class SpeakerNamesViewModel(
     public partial string? WhichMeeting { get; private set; }
 
     [ObservableProperty]
-    public partial string? Unreadable { get; private set; }
+    public partial string Unreadable { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string? NoAudio { get; private set; }
+    public partial string NoAudio { get; private set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
@@ -191,7 +191,7 @@ public sealed partial class SpeakerNamesViewModel(
         _draft.Clear();
         StopClip();
         Voices.Clear();
-        NoAudio = null;
+        NoAudio = string.Empty;
         WhichMeeting = null;
         HasVoices = false;
     }
@@ -200,8 +200,8 @@ public sealed partial class SpeakerNamesViewModel(
     {
         StopClip();
         Voices.Clear();
-        Unreadable = null;
-        NoAudio = null;
+        Unreadable = string.Empty;
+        NoAudio = string.Empty;
         HasVoices = false;
 
         if (_meeting is not { } meeting)

@@ -30,7 +30,7 @@ public sealed partial class StorageSettingsViewModel(
     public partial string? CorpusPath { get; private set; }
 
     [ObservableProperty]
-    public partial string? MoveText { get; private set; }
+    public partial string MoveText { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool RemoveTheOldCopy { get; set; }
@@ -52,7 +52,7 @@ public sealed partial class StorageSettingsViewModel(
     public partial bool ExportHandCorrections { get; set; } = true;
 
     [ObservableProperty]
-    public partial string? LastExport { get; private set; }
+    public partial string LastExport { get; private set; } = string.Empty;
 
     public override void Open()
     {
@@ -65,7 +65,7 @@ public sealed partial class StorageSettingsViewModel(
     {
         var corpus = Session.Corpus;
         CorpusPath = corpus?.Refusal is { } refusal ? Refused(refusal).GetLocalized(corpus.Path) : corpus?.Path;
-        MoveText = _moveTo is null ? null : "Settings_TheMeetingsMoveTo".GetLocalized(_moveTo.FullName);
+        MoveText = _moveTo is null ? string.Empty : "Settings_TheMeetingsMoveTo".GetLocalized(_moveTo.FullName);
 
         LastExport = Saved?.LastExport is { } last
             ? "Settings_LastExport".GetLocalized(
@@ -74,7 +74,7 @@ public sealed partial class StorageSettingsViewModel(
                     last.Meetings == 1 ? "Common_OneMeeting".GetLocalized() : "Common_MeetingsCounted".GetLocalized(last.Meetings),
                     .. last.Kinds.Select(Named)]),
                 last.Folder)
-            : null;
+            : string.Empty;
     }
 
     // A folder that holds a corpus is switched to; an empty one, over a corpus that opened, is offered a move.
@@ -139,7 +139,7 @@ public sealed partial class StorageSettingsViewModel(
     public void CancelMove()
     {
         _moveTo = null;
-        MoveText = null;
+        MoveText = string.Empty;
     }
 
     // Moving the corpus: not under a recording, and with the job runner stopped so nothing writes the

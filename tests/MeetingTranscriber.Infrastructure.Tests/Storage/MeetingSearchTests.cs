@@ -6,17 +6,17 @@ namespace MeetingTranscriber.Infrastructure.Tests.Storage;
 
 public class MeetingSearchTests
 {
-    private const string FilingId = "51000000-0000-0000-0000-000000000000";
+    private const string TitleId = "51000000-0000-0000-0000-000000000000";
     private const string ChangedId = "52000000-0000-0000-0000-000000000000";
     private const string SimilarId = "53000000-0000-0000-0000-000000000000";
 
     [Fact]
-    public void Meetings_come_back_in_the_four_bands_in_order()
+    public void Meetings_come_back_by_band_title_first()
     {
         using var corpus = new TemporaryCorpus();
         using var context = corpus.OpenMigrated();
         var written = Corpus.Write(context);
-        AMeeting(context, FilingId, "cierre del mes");
+        AMeeting(context, TitleId, "cierre del mes");
         ATurn(context, written.Budget.ToString(), 9, "ya viene el cierre");
         AMeeting(context, SimilarId, "otra cosa");
         ATurn(context, SimilarId, 0, "cierra la puerta");
@@ -25,7 +25,7 @@ public class MeetingSearchTests
 
         found.Select(one => (one.Meeting.Id, one.Band)).ShouldBe(
         [
-            (Guid.Parse(FilingId), SearchBand.Filing),
+            (Guid.Parse(TitleId), SearchBand.Title),
             (written.Daily, SearchBand.Summary),
             (written.Budget, SearchBand.Transcript),
             (Guid.Parse(SimilarId), SearchBand.Similar),

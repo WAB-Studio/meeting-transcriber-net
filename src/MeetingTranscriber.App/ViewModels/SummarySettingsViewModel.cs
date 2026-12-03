@@ -39,7 +39,7 @@ public sealed partial class SummarySettingsViewModel(
     public partial string? ClaudeCodePath { get; private set; }
 
     [ObservableProperty]
-    public partial string? ClaudeCodeStatus { get; private set; }
+    public partial string ClaudeCodeStatus { get; private set; } = string.Empty;
 
     public override void Open()
     {
@@ -89,7 +89,7 @@ public sealed partial class SummarySettingsViewModel(
             Availability.DoesNotAnswer => "Settings_ClaudeCodeDidNotAnswer",
             _ => null,
         };
-        ClaudeCodeStatus = said?.GetLocalized(_claudeCode?.Said);
+        ClaudeCodeStatus = said?.GetLocalized(_claudeCode?.Said) ?? string.Empty;
     }
 
     [RelayCommand]

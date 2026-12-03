@@ -71,22 +71,22 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
     public partial string? WhichMeeting { get; private set; }
 
     [ObservableProperty]
-    public partial string? Unreadable { get; private set; }
+    public partial string Unreadable { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string? NothingLikeIt { get; private set; }
+    public partial string NothingLikeIt { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string? NothingSeemsWrong { get; private set; }
+    public partial string NothingSeemsWrong { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string? SomeUnread { get; private set; }
+    public partial string SomeUnread { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string? MoreSuspects { get; private set; }
+    public partial string MoreSuspects { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string? MoreFixed { get; private set; }
+    public partial string MoreFixed { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool HasSuspects { get; private set; }
@@ -151,7 +151,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         _ticked.Clear();
         _pinned = null;
         _tickThePinned = false;
-        Unreadable = null;
+        Unreadable = string.Empty;
         IsSaving = false;
         SetTyped(string.Empty);
     }
@@ -303,7 +303,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
             Forms.Add(new WrittenFormItem(form.Text, Counted(form), _ticked.Contains(form.Text), OnTicked));
         }
 
-        NothingLikeIt = _searched.Length > 0 && _forms.Count == 0 ? "Corrections_NothingWrittenLikeIt".GetLocalized() : null;
+        NothingLikeIt = _searched.Length > 0 && _forms.Count == 0 ? "Corrections_NothingWrittenLikeIt".GetLocalized() : string.Empty;
 
         Suspects.Clear();
         foreach (var suspect in _suspects.Take(SuspectsShown))
@@ -318,9 +318,9 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
         }
 
         HasSuspects = Suspects.Count > 0;
-        MoreSuspects = _suspects.Count > SuspectsShown ? "Corrections_MoreLeft".GetLocalized(_suspects.Count - SuspectsShown) : null;
-        NothingSeemsWrong = _held is not null && _suspects.Count == 0 ? "Corrections_NothingHereSeemsWrong".GetLocalized() : null;
-        SomeUnread = _held?.Unprompted.Unread.Count > 0 ? "Corrections_SomeMeetingsCouldNotBeRead".GetLocalized() : null;
+        MoreSuspects = _suspects.Count > SuspectsShown ? "Corrections_MoreLeft".GetLocalized(_suspects.Count - SuspectsShown) : string.Empty;
+        NothingSeemsWrong = _held is not null && _suspects.Count == 0 ? "Corrections_NothingHereSeemsWrong".GetLocalized() : string.Empty;
+        SomeUnread = _held?.Unprompted.Unread.Count > 0 ? "Corrections_SomeMeetingsCouldNotBeRead".GetLocalized() : string.Empty;
 
         var made = (_held?.Made ?? [])
             .GroupBy(correction => (correction.CorrectText, correction.NodeId))
@@ -339,7 +339,7 @@ public sealed partial class CorrectionsViewModel(AppSession session, ICorrection
                 string.Join(", ", fix.Select(correction => correction.WrongText).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))));
         }
 
-        MoreFixed = made.Count > CorrectedShown ? "Corrections_AndMore".GetLocalized(made.Count - CorrectedShown) : null;
+        MoreFixed = made.Count > CorrectedShown ? "Corrections_AndMore".GetLocalized(made.Count - CorrectedShown) : string.Empty;
         UpdateSave();
     }
 

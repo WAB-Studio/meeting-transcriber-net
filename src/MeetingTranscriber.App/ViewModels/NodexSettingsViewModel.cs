@@ -37,7 +37,7 @@ public sealed partial class NodexSettingsViewModel(
     private CancellationTokenSource? _watching;
 
     [ObservableProperty]
-    public partial string? SyncState { get; private set; }
+    public partial string SyncState { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial IReadOnlyList<NodexRow> Rows { get; private set; } = [];
