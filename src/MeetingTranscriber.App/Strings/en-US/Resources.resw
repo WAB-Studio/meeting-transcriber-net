@@ -1326,6 +1326,27 @@
   <data name="Settings_NodexLastError" xml:space="preserve">
     <value>Last error: {0}</value>
   </data>
+  <data name="Settings_NodexPastTitle" xml:space="preserve">
+    <value>Sync past meetings with Nodex?</value>
+  </data>
+  <data name="Settings_NodexPastSays" xml:space="preserve">
+    <value>Meetings summarised before Nodex was set up are not in it. Sync every summarised meeting with Nodex now? You can also do it later from Settings › Nodex.</value>
+  </data>
+  <data name="Settings_NodexSyncPast" xml:space="preserve">
+    <value>Sync them</value>
+  </data>
+  <data name="Settings_NodexNotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="Settings_NodexSyncPastButton.Content" xml:space="preserve">
+    <value>Sync past meetings with Nodex</value>
+  </data>
+  <data name="Settings_NodexPastQueued" xml:space="preserve">
+    <value>Syncing {0} meetings with Nodex.</value>
+  </data>
+  <data name="Settings_NodexPastNotQueued" xml:space="preserve">
+    <value>Past meetings were not synced: the corpus could not be written.</value>
+  </data>
   <data name="Settings_NodexStateUnread" xml:space="preserve">
     <value>The sync state could not be read.</value>
   </data>

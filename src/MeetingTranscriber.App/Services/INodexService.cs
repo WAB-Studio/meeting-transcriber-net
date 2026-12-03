@@ -14,6 +14,9 @@ public interface INodexService
     // Null when the folder holds no corpus yet.
     NodexStanding? Standing(DirectoryInfo root);
 
+    // How many meetings were queued.
+    int QueueEverySummarised(DirectoryInfo root);
+
     // Until stopped, over one corpus.
     Task SyncAsync(DirectoryInfo root, CancellationToken stopping);
 }

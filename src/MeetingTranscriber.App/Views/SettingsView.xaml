@@ -337,6 +337,10 @@
                                         TextWrapping="Wrap"
                                         IsTextSelectionEnabled="True"
                                         Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Nodex.LastError), Mode=OneWay}" />
+                                    <Button x:Uid="Settings_NodexSyncPastButton"
+                                        AutomationProperties.AutomationId="SettingsNodexSyncPast"
+                                        Command="{x:Bind ViewModel.Nodex.SyncPastCommand}"
+                                        Visibility="{x:Bind ViewModel.Nodex.AccountMayBeRemoved, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
