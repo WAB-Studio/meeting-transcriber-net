@@ -2,7 +2,7 @@ using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Meetings.People;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Time;
@@ -294,7 +294,7 @@ public class PendingRendersTests
         using (var context = corpus.Open())
         {
             var human = new TestCorpusEditor(context, UtcTimestamp.From(start.AddMinutes(30)));
-            var elsewhere = human.Root(NodeKind.Organization, "Otra");
+            var elsewhere = human.Label("Otra");
             human.Correct(word, "Corregida", TerminologyMatchMode.IgnoreCase, elsewhere);
         }
 

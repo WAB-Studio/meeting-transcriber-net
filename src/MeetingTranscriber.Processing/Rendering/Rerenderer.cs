@@ -1,4 +1,7 @@
+using MeetingTranscriber.Domain.Artifacts;
+using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Time;
+using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 
 using Microsoft.EntityFrameworkCore;
@@ -41,5 +44,37 @@ public static class Rerenderer
         }
 
         return new RerenderResult(rendered, refused);
+    }
+
+    // A correction kept to a label reaches the meetings under it, so a meeting whose label paths change
+    // is rendered again while any such correction exists (checked first: a delete cascades them away).
+    // In the same transaction, so a render that fails leaves the labels as they were. A deleted meeting
+    // keeps its rows but not its files, so only active ones are rendered.
+    public static void Relabel(
+        DirectoryInfo root, TimeProvider clock, Func<CorpusDbContext, LabelRepository, IReadOnlyCollection<Guid>> change)
+    {
+        using var context = CorpusDatabase.Open(root);
+        using var relabelling = context.Database.BeginTransaction();
+
+        var scoped = context.TerminologyCorrections.Any(correction => correction.LabelId != null);
+        var meetings = change(context, new LabelRepository(context, clock));
+
+        if (scoped)
+        {
+            var now = UtcTimestamp.From(clock.GetUtcNow());
+            var transcribed = context.Artifacts
+                .Where(artifact => artifact.Kind == ArtifactKind.Transcript && meetings.Contains(artifact.MeetingId))
+                .Where(artifact => context.Meetings.Any(meeting => meeting.Id == artifact.MeetingId && meeting.LifecycleState == LifecycleState.Active))
+                .Select(artifact => artifact.MeetingId)
+                .Distinct()
+                .ToArray();
+
+            foreach (var meeting in transcribed)
+            {
+                RenderMeeting(context, meeting, now);
+            }
+        }
+
+        relabelling.Commit();
     }
 }

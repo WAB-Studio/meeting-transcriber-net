@@ -7,9 +7,9 @@ using MeetingTranscriber.Recording;
 
 namespace MeetingTranscriber.App.Services;
 
-public sealed record CorpusPreferences(PostRecordingAction PostRecordingAction, SummaryModel Model, SummaryEffort Effort, string Me, LastExport? LastExport)
+public sealed record CorpusPreferences(PostRecordingAction PostRecordingAction, SummaryModel Model, SummaryEffort Effort, bool SuggestsLabels, string Me, LastExport? LastExport)
 {
-    public static readonly CorpusPreferences Default = new(PostRecordingAction.DoNothing, SummaryModel.Sonnet, SummaryEffort.High, string.Empty, null);
+    public static readonly CorpusPreferences Default = new(PostRecordingAction.DoNothing, SummaryModel.Sonnet, SummaryEffort.High, true, string.Empty, null);
 }
 
 public sealed class SettingsService(ApplicationHome home, TimeProvider clock) : ISettingsService
@@ -31,6 +31,7 @@ public sealed class SettingsService(ApplicationHome home, TimeProvider clock) : 
             settings.WhenARecordingEnds(),
             settings.SummaryModel(),
             settings.SummaryEffort(),
+            settings.SuggestsLabels(),
             new PersonRepository(context, clock).Me()?.DisplayName ?? string.Empty,
             settings.GetLastExport());
     }

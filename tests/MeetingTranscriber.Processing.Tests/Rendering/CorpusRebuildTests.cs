@@ -6,7 +6,7 @@ using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Meetings.ActionItems;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
@@ -153,11 +153,10 @@ public class CorpusRebuildTests
         CorpusRebuild.Run(context, When);
 
         var human = new TestCorpusEditor(context, TimeProvider.System);
-        var techsed = human.Root(NodeKind.Organization, "TechSed");
+        var techsed = human.Label("TechSed");
         var somebody = human.SetMe("Renata");
-        human.Join(somebody, techsed);
-        human.Link(meeting, techsed, MeetingNodeRole.WorkOf);
-        human.Name(meeting, somebody, MeetingPersonRole.Attended);
+        human.LabelPerson(somebody, techsed);
+        human.LabelMeeting(meeting, techsed);
         human.Assign(meeting, context.Utterances.First().SpeakerLabel, somebody);
         human.Correct("quati", "Coati");
 
@@ -497,11 +496,10 @@ public class CorpusRebuildTests
 
     private static List<string> HumanEdits(CorpusDbContext context) =>
     [
-        .. context.Nodes.AsEnumerable().Select(node => $"node|{node.Id}|{node.Name}|{node.Kind}"),
+        .. context.Labels.AsEnumerable().Select(label => $"label|{label.Id}|{label.ParentId}|{label.Name}"),
         .. context.People.AsEnumerable().Select(person => $"person|{person.Id}|{person.DisplayName}|{person.IsMe}"),
-        .. context.Affiliations.AsEnumerable().Select(spell => $"at|{spell.PersonId}|{spell.OrganizationId}"),
-        .. context.MeetingNodes.AsEnumerable().Select(link => $"link|{link.MeetingId}|{link.NodeId}|{link.Role}"),
-        .. context.MeetingPeople.AsEnumerable().Select(named => $"named|{named.MeetingId}|{named.PersonId}|{named.Role}"),
+        .. context.PersonLabels.AsEnumerable().Select(labelled => $"labelled|{labelled.PersonId}|{labelled.LabelId}"),
+        .. context.MeetingLabels.AsEnumerable().Select(link => $"link|{link.MeetingId}|{link.LabelId}"),
         .. context.SpeakerAssignments.AsEnumerable()
             .Select(assignment => $"speaker|{assignment.MeetingId}|{assignment.SpeakerLabel}|{assignment.PersonId}"),
         .. context.TerminologyCorrections.AsEnumerable()

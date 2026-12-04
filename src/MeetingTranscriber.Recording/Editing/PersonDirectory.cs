@@ -8,7 +8,7 @@ namespace MeetingTranscriber.Recording.Editing;
 
 public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
 {
-    public PeopleAround Around(DirectoryInfo root, PersonLookupContext openedOver)
+    public IReadOnlyList<PersonCandidate> Around(DirectoryInfo root, PersonLookupContext openedOver)
     {
         using var context = CorpusDatabase.OpenReadOnly(root);
         return KnownPeople.Around(context, openedOver);
@@ -17,12 +17,22 @@ public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
     public IReadOnlyList<ListedPerson> All(DirectoryInfo root)
     {
         using var context = CorpusDatabase.OpenReadOnly(root);
+        var tree = LabelTree.Read(context);
+        var manual = PeopleLabels.Manual(context);
+        var learned = PeopleLabels.Learned(context);
 
         return context.People
-            .Select(person => new ListedPerson(
-                person,
-                context.SpeakerAssignments.Where(row => row.PersonId == person.Id).Select(row => row.MeetingId).Distinct().Count()))
+            .Select(person => new
+            {
+                Person = person,
+                Meetings = context.SpeakerAssignments.Where(row => row.PersonId == person.Id).Select(row => row.MeetingId).Distinct().Count(),
+            })
             .AsEnumerable()
+            .Select(listed => new ListedPerson(
+                listed.Person,
+                listed.Meetings,
+                tree.Paths(tree.Deepest(learned[listed.Person.Id]).Except(manual[listed.Person.Id])),
+                tree.Paths(manual[listed.Person.Id])))
             .OrderByDescending(listed => listed.Person.IsMe)
             .ThenBy(listed => listed.Person.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
@@ -67,7 +77,7 @@ public sealed class PersonDirectory(TimeProvider clock) : IPersonDirectory
 
     // A name lives on in every transcript.md it was rendered into, and the launch catch-up only notices
     // a name newer than the file, never a name that is gone: so the meetings are rendered again here.
-    // Deleting the database row cascades to the person's voices, attendances, affiliations and templates.
+    // Deleting the database row cascades to the person's voices and labels.
     public bool Delete(DirectoryInfo root, Person person)
     {
         Guid[] ordered;

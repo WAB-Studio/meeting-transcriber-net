@@ -1,6 +1,5 @@
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Meetings;
@@ -16,8 +15,8 @@ public sealed record CorrectionResult(IReadOnlyList<TerminologyCorrection> Saved
 
 public sealed record MeetingWords(
     Meeting Meeting,
-    IReadOnlyList<(Guid Node, IReadOnlyList<string> Path)> Places,
-    IReadOnlyDictionary<Guid, string[]> Paths,
+    IReadOnlyList<LabelPath> Places,
+    IReadOnlyDictionary<Guid, IReadOnlyList<string>> Paths,
     SuspectWords Unprompted,
     IReadOnlyList<TerminologyCorrection> Made,
     IReadOnlySet<string> AlreadyWrittenByACorrection);
@@ -29,23 +28,16 @@ public sealed class CorrectionService(TimeProvider clock) : ICorrectionService
         using var context = CorpusDatabase.Open(root);
 
         var meeting = new MeetingRepository(context, clock).Row(meetingId);
-        var classifying = new MeetingClassificationRepository(context, clock);
-        var places = classifying.Places(meetingId);
-        var paths = places.ToDictionary(place => place.Node, place => place.Path.ToArray());
+        var tree = LabelTree.Read(context);
+
+        // A correction can be kept to any label the meeting is under, its own or one above them.
+        var places = tree.Paths(LabelTree.OfMeeting(context, meetingId).SelectMany(path => path.Steps).Select(label => label.Id));
+        var paths = tree.All.ToDictionary(path => path.Deepest.Id, path => path.Names);
 
         var made = context.TerminologyCorrections
             .AsNoTracking()
             .Where(correction => correction.MeetingId == null)
             .ToList();
-
-        var existing = context.Nodes.AsNoTracking().Select(node => node.Id).ToHashSet();
-        foreach (var node in made.Select(correction => correction.NodeId).OfType<Guid>().Distinct())
-        {
-            if (!paths.ContainsKey(node) && existing.Contains(node))
-            {
-                paths[node] = [.. classifying.PathTo(node).Nodes.Select(step => step.Name)];
-            }
-        }
 
         var written = MeetingRenderer.CorrectionsFor(context, meetingId)
             .Select(correction => correction.CorrectText)
@@ -92,16 +84,9 @@ public sealed class CorrectionService(TimeProvider clock) : ICorrectionService
         using (var context = CorpusDatabase.Open(root))
         using (var writing = context.Database.BeginTransaction())
         {
-            Node? node = null;
-            if (under is { } id)
-            {
-                node = context.Nodes.Find(id)
-                    ?? throw new ArgumentException($"This corpus holds no node {id}.", nameof(under));
-            }
-
             var layer = new TerminologyRepository(context, clock);
             var inThatPlace = context.TerminologyCorrections
-                .Where(correction => correction.NodeId == under && correction.MeetingId == null)
+                .Where(correction => correction.LabelId == under && correction.MeetingId == null)
                 .ToArray();
 
             foreach (var form in wrong
@@ -115,7 +100,7 @@ public sealed class CorrectionService(TimeProvider clock) : ICorrectionService
                     layer.Drop(replaced);
                 }
 
-                saved.Add(layer.Correct(form, right.Trim(), TerminologyMatchMode.IgnoreCase, node));
+                saved.Add(layer.Correct(form, right.Trim(), TerminologyMatchMode.IgnoreCase, under));
             }
 
             writing.Commit();

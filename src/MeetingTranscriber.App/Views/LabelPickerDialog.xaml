@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog x:Uid="Labels_Picker"
+    x:Class="MeetingTranscriber.App.Views.LabelPickerDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MeetingTranscriber.App.Controls"
+    xmlns:helpers="using:MeetingTranscriber.App.Helpers"
+    xmlns:vm="using:MeetingTranscriber.App.ViewModels"
+    Style="{StaticResource Notice}"
+    Opened="OnOpened">
+
+    <ContentDialog.Resources>
+        <ItemsPanelTemplate x:Key="OptionRows">
+            <StackPanel Spacing="2" />
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="OptionRow" x:DataType="vm:LabelOption">
+                    <Button Style="{StaticResource TheRowItself}" Padding="8,6,8,6" HorizontalContentAlignment="Stretch" Command="{x:Bind Choose}" AutomationProperties.AutomationId="{x:Bind Id}" AutomationProperties.Name="{x:Bind Says}">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource BodyText}" TextTrimming="CharacterEllipsis" Text="{x:Bind Says}" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource DataText}" VerticalAlignment="Center" Text="{x:Bind Uses}" />
+                        </Grid>
+                    </Button>
+                </DataTemplate>
+    </ContentDialog.Resources>
+
+    <!-- Sized by what it holds; the list scrolls only once the window cannot fit it. -->
+    <Grid Width="440">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBox x:Name="Search" x:Uid="Labels_FindOrCreate"
+            AutomationProperties.AutomationId="LabelSearch"
+            Style="{StaticResource TypedField}"
+            Text="{x:Bind ViewModel.Typed, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            KeyDown="OnTypedKeyDown" />
+
+        <!-- One search over both sections: browsing shows everything, searching what matches in each. -->
+        <ScrollViewer Grid.Row="1" Margin="0,12,0,0">
+            <StackPanel Spacing="18" Padding="0,0,12,0">
+                <StackPanel Spacing="6">
+                    <TextBlock x:Uid="Labels_Projects" Style="{StaticResource DataText}" />
+
+                    <!-- Each project on its own row, one step in for each level, ticked where it applies. Not a
+                         TreeView: one in data mode opens only its first level of children, and its Multiple
+                         selection ticks everything inside a parent, which is not what labelling with a parent means. -->
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Rows}" Visibility="{x:Bind ViewModel.IsBrowsing, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LabelNode">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="96" />
+                                    </Grid.ColumnDefinitions>
+                                    <controls:IndentGuides Depth="{x:Bind Depth}" BorderBrush="{ThemeResource GuideBrush}" Margin="10,0,0,0" />
+                                    <CheckBox
+                                        Margin="{x:Bind helpers:Ui.Indented(Depth)}"
+                                        Content="{x:Bind Name}"
+                                        AutomationProperties.AutomationId="{x:Bind ChooseId}"
+                                        IsChecked="{x:Bind IsChosen, Mode=OneWay}"
+                                        IsEnabled="{x:Bind IsFree, Mode=OneWay}"
+                                        Command="{x:Bind ToggleCommand}" />
+                                    <TextBlock x:Uid="Labels_FromMeetings" Grid.Column="1"
+                                        Style="{StaticResource DataText}"
+                                        VerticalAlignment="Center"
+                                        Visibility="{x:Bind IsLearned, Mode=OneWay}" />
+                                    <TextBlock Grid.Column="2"
+                                        Style="{StaticResource DataText}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Text="{x:Bind Meetings, Mode=OneWay}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock x:Uid="Labels_NoProjectsYet"
+                        Style="{StaticResource BodyText}"
+                        Foreground="{ThemeResource TertiaryTextBrush}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind ViewModel.HasNoTree, Mode=OneWay}" />
+
+                    <ItemsControl
+                        ItemsSource="{x:Bind ViewModel.Options}"
+                        ItemsPanel="{StaticResource OptionRows}"
+                        ItemTemplate="{StaticResource OptionRow}"
+                        Visibility="{x:Bind ViewModel.HasProjectOptions, Mode=OneWay}" />
+                </StackPanel>
+
+                <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.IsForAMeeting, Mode=OneWay}">
+                    <TextBlock x:Uid="Labels_Types" Style="{StaticResource DataText}" />
+
+                    <!-- The same rows as the projects, with the counts in the same column. -->
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Types}" Visibility="{x:Bind ViewModel.IsBrowsingTypes, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TypeNode">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="96" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox
+                                        Content="{x:Bind Name}"
+                                        AutomationProperties.AutomationId="{x:Bind ChooseId}"
+                                        IsChecked="{x:Bind IsChosen, Mode=OneWay}"
+                                        Command="{x:Bind ToggleCommand}" />
+                                    <TextBlock Grid.Column="1"
+                                        Style="{StaticResource DataText}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Text="{x:Bind Meetings, Mode=OneWay}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock x:Uid="Labels_NoTypesYet"
+                        Style="{StaticResource BodyText}"
+                        Foreground="{ThemeResource TertiaryTextBrush}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind ViewModel.HasNoTypes, Mode=OneWay}" />
+
+                    <ItemsControl
+                        ItemsSource="{x:Bind ViewModel.TypeOptions}"
+                        ItemsPanel="{StaticResource OptionRows}"
+                        ItemTemplate="{StaticResource OptionRow}"
+                        Visibility="{x:Bind ViewModel.HasTypeOptions, Mode=OneWay}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock Grid.Row="2"
+            Margin="0,12,0,0"
+            Style="{StaticResource BodyText}"
+            Foreground="{ThemeResource PeakBrush}"
+            TextWrapping="Wrap"
+            Text="{x:Bind ViewModel.Status, Mode=OneWay}"
+            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Status), Mode=OneWay}" />
+    </Grid>
+</ContentDialog>

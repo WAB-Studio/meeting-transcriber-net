@@ -64,7 +64,7 @@ public partial class App : Application
         services.AddSingleton<IDeepgramKey>(_ => DeepgramKey.OfThisInstall());
         services.AddSingleton<DeepgramTranscriptionService>();
         services.AddSingleton<IPersonDirectory, PersonDirectory>();
-        services.AddSingleton<INodeDetailService, NodeDetailService>();
+        services.AddSingleton<ILabelService, LabelService>();
         services.AddSingleton<ICorrectionService, CorrectionService>();
         services.AddSingleton<ISpeakerNamingService, SpeakerNamingService>();
 
@@ -78,12 +78,11 @@ public partial class App : Application
         services.AddSingleton<IJobRunnerService>(provider => provider.GetRequiredService<JobRunnerWorker>());
         services.AddHostedService(provider => provider.GetRequiredService<JobRunnerWorker>());
         services.AddSingleton<IClaudeCodeService, ClaudeCodeService>();
-        services.AddSingleton<NodexAccess>();
+        services.AddSingleton(new NodexAccess(HomeName));
         services.AddSingleton<INodexService, NodexService>();
         services.AddSingleton<ISettingsService, SettingsService>();
         services.AddSingleton<IMeetingListService, MeetingListService>();
         services.AddSingleton<IMeetingDetailService, MeetingDetailService>();
-        services.AddSingleton<IMeetingClassificationService, MeetingClassificationService>();
         services.AddTransient<IRecordingService, RecordingService>();
 
         services.AddTransient<ShellViewModel>();
@@ -91,8 +90,12 @@ public partial class App : Application
         services.AddTransient<MeetingListViewModel>();
         services.AddTransient<MeetingDetailViewModel>();
         services.AddTransient<PlayerViewModel>();
-        services.AddTransient<NodeDetailViewModel>();
-        services.AddTransient<MeetingClassificationViewModel>();
+        services.AddTransient<LabelViewModel>();
+        services.AddTransient<LabelPickerViewModel>();
+        services.AddTransient<Func<LabelPickerViewModel>>(provider => provider.GetRequiredService<LabelPickerViewModel>);
+        services.AddTransient<LabelMoveViewModel>();
+        services.AddTransient<LabelsViewModel>();
+        services.AddTransient<MeetingTypesViewModel>();
         services.AddTransient<AddPersonDialogViewModel>();
         services.AddTransient<SpeakerNamesViewModel>();
         services.AddTransient<CorrectionsViewModel>();

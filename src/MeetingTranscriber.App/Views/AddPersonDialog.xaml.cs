@@ -1,5 +1,4 @@
 
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.People;
 
 using Microsoft.UI.Xaml;
@@ -20,9 +19,9 @@ public sealed partial class AddPersonDialog : ContentDialog
 
     public AddPersonDialogViewModel ViewModel { get; }
 
-    public async Task<Guid?> AskAsync(FrameworkElement over, PersonLookupContext openedOver, IReadOnlyList<Node> organizations, Person? correcting)
+    public async Task<Guid?> AskAsync(FrameworkElement over, PersonLookupContext openedOver, Person? correcting)
     {
-        ViewModel.Prepare(openedOver, organizations, correcting);
+        ViewModel.Prepare(openedOver, correcting);
         Bindings.Update();
         XamlRoot = over.XamlRoot;
         RequestedTheme = over.ActualTheme;

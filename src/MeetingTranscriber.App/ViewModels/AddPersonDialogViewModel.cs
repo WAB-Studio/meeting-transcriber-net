@@ -2,9 +2,7 @@ using System.Collections.ObjectModel;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.People;
-using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Processing.Rendering;
 using MeetingTranscriber.Recording;
 using MeetingTranscriber.Recording.Editing;
@@ -15,10 +13,8 @@ public sealed record PersonSuggestion(Guid Id, string Label);
 
 public sealed partial class AddPersonDialogViewModel(AppSession session, IPersonDirectory people) : ObservableObject
 {
-    private IReadOnlyList<Node> _organizations = [];
     private Person? _correcting;
-    private PeopleAround _around = new([], []);
-    private IReadOnlySet<Guid> _notOffered = new HashSet<Guid>();
+    private IReadOnlyList<PersonCandidate> _around = [];
 
     public Guid? Made { get; private set; }
 
@@ -42,16 +38,14 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
 
     public bool HasStatus => Status is not null;
 
-    public void Prepare(PersonLookupContext openedOver, IReadOnlyList<Node> organizations, Person? correcting)
+    public void Prepare(PersonLookupContext openedOver, Person? correcting)
     {
         Made = null;
         Status = null;
-        _organizations = organizations;
         _correcting = correcting;
-        _notOffered = openedOver.NotOffered;
-        _around = correcting is null ? ReadWhoIsAround(openedOver) : new([], []);
+        _around = correcting is null ? ReadWhoIsAround(openedOver) : [];
 
-        Title = correcting is null ? "Classify_AddSomebody".GetLocalized() : "Classify_AboutThisPerson".GetLocalized();
+        Title = correcting is null ? "AddPerson_AddSomebody".GetLocalized() : "AddPerson_AboutThisPerson".GetLocalized();
         Name = correcting?.DisplayName;
         Offer();
     }
@@ -81,11 +75,11 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
 
     partial void OnNameChanged(string? value) => Offer();
 
-    private PeopleAround ReadWhoIsAround(PersonLookupContext openedOver)
+    private IReadOnlyList<PersonCandidate> ReadWhoIsAround(PersonLookupContext openedOver)
     {
         if (session.Corpus?.Folder is not { } folder)
         {
-            return new([], []);
+            return [];
         }
 
         try
@@ -95,7 +89,7 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
         catch (Exception refused) when (ScreenFailures.Reportable(refused))
         {
             Status = "Common_ThatDidNotGoThrough".GetLocalized(refused.Message);
-            return new([], []);
+            return [];
         }
     }
 
@@ -105,20 +99,9 @@ public sealed partial class AddPersonDialogViewModel(AppSession session, IPerson
 
         if (_correcting is null)
         {
-            var organizations = _around.Organizations;
-
-            foreach (var possible in PersonMatcher.Match(Name ?? string.Empty, _around.Known, organizations, _notOffered))
+            foreach (var possible in PersonMatcher.Match(Name ?? string.Empty, _around))
             {
-                var theirs = _around.Known.Single(known => known.Person.Id == possible.Person.Id).Organizations;
-                var organization =
-                    _organizations.FirstOrDefault(node => theirs.Contains(node.Id) && organizations.Contains(node.Id))
-                    ?? _organizations.FirstOrDefault(node => theirs.Contains(node.Id));
-
-                Suggestions.Add(new PersonSuggestion(
-                    possible.Person.Id,
-                    organization is null
-                        ? DisplayFormatter.Offered(possible.Person)
-                        : "Classify_SomebodyAndWhereTheyBelong".GetLocalized(DisplayFormatter.Offered(possible.Person), organization.Name)));
+                Suggestions.Add(new PersonSuggestion(possible.Person.Id, DisplayFormatter.Offered(possible.Person)));
             }
         }
 

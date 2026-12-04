@@ -14,13 +14,15 @@ namespace MeetingTranscriber.App.ViewModels;
 
 public sealed partial class PlayerViewModel : ObservableObject
 {
+    private readonly INotificationService _notifications;
     private readonly DispatcherQueueTimer _timer;
     private AudioPlayer? _playing;
     private bool _moving;
     private double _volumeBeforeMute = 100;
 
-    public PlayerViewModel()
+    public PlayerViewModel(INotificationService notifications)
     {
+        _notifications = notifications;
         _timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
         _timer.Interval = TimeSpan.FromMilliseconds(250);
         _timer.Tick += (_, _) => OnTick();
@@ -29,8 +31,10 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsShown { get; private set; }
 
+    // The player keeps its row with or without audio; without, it only says there is none.
     [ObservableProperty]
-    public partial string WhyNot { get; private set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(HasNoAudio))]
+    public partial bool HasAudio { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayLabel), nameof(PlayGlyph))]
@@ -55,6 +59,8 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty]
     public partial IReadOnlyList<double> Marks { get; private set; } = [];
 
+    public bool HasNoAudio => !HasAudio;
+
     public string PlayLabel => IsPlaying ? "Common_Pause".GetLocalized() : "Common_Play".GetLocalized();
 
     public string PlayGlyph => IsPlaying ? "" : "";
@@ -72,15 +78,10 @@ public sealed partial class PlayerViewModel : ObservableObject
     public void Open(FileInfo? file, AudioAvailability recorded, IReadOnlyList<Duration> marked)
     {
         Stop();
+        IsShown = true;
 
         if (recorded is not AudioAvailability.Playable || file is null)
         {
-            WillNotPlay(recorded switch
-            {
-                AudioAvailability.NoneYet => "Meeting_ThereIsNoRecordingUnderThisMeetingYet".GetLocalized(),
-                AudioAvailability.Removed => "Meeting_TheAudioWasDeleted".GetLocalized(),
-                _ => "Meeting_TheRecordingFileIsMissing".GetLocalized(),
-            });
             return;
         }
 
@@ -90,12 +91,12 @@ public sealed partial class PlayerViewModel : ObservableObject
         }
         catch (Exception wont) when (ScreenFailures.Reportable(wont))
         {
-            WillNotPlay(wont.Message);
+            _notifications.Error("Meeting_ThisMeetingWillNotPlay".GetLocalized(wont.Message));
             return;
         }
 
         _playing.Volume = (float)(Volume / 100);
-        IsShown = true;
+        HasAudio = true;
         Length = Math.Max(1, _playing.Length.Milliseconds);
         LengthText = DisplayFormatter.Long(_playing.Length);
         ShowWhereItIs();
@@ -121,13 +122,8 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     public void Stop()
     {
-        _timer.Stop();
-        _playing?.Dispose();
-        _playing = null;
+        LetGo();
         IsShown = false;
-        IsPlaying = false;
-        WhyNot = string.Empty;
-        Marks = [];
     }
 
     public void GoTo(Duration at)
@@ -195,8 +191,8 @@ public sealed partial class PlayerViewModel : ObservableObject
 
         if (playing.WhatStoppedIt is { } broke)
         {
-            Stop();
-            WillNotPlay(broke.Message);
+            LetGo();
+            _notifications.Error("Meeting_ThisMeetingWillNotPlay".GetLocalized(broke.Message));
             return;
         }
 
@@ -208,10 +204,14 @@ public sealed partial class PlayerViewModel : ObservableObject
         ShowWhereItIs();
     }
 
-    private void WillNotPlay(string why)
+    private void LetGo()
     {
-        IsShown = false;
-        WhyNot = "Meeting_ThisMeetingWillNotPlay".GetLocalized(why);
+        _timer.Stop();
+        _playing?.Dispose();
+        _playing = null;
+        HasAudio = false;
+        IsPlaying = false;
+        Marks = [];
     }
 
     private void ShowWhereItIs()

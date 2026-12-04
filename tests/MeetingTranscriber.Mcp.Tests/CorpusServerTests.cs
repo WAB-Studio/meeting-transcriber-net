@@ -513,11 +513,8 @@ public class CorpusServerTests
         after.Said().ShouldContain("found_in: turn");
     }
 
-    /// <summary>
-    /// An agent finds a node with <c>listar_nodos</c> and reads the history of everything under it
-    /// with <c>leer_nodo</c>, one session.
-    /// </summary>
-    /// <remarks>Red the day the node tools' answers stop being filed through <c>Answers</c>.</remarks>
+    // An agent finds a label with listar_nodos and reads the history of everything under it with
+    // leer_nodo, in one session.
     [Fact]
     public async Task An_agent_finds_a_node_and_reads_the_history_of_everything_under_it()
     {
@@ -547,10 +544,9 @@ public class CorpusServerTests
         history.Said().ShouldContain("kind: question");
     }
 
-    /// <summary>A node id that is not one is answered in words, and not with a <see
-    /// cref="FormatException"/> out of the session.</summary>
+    // Answered in words, and not with a FormatException out of the session.
     [Fact]
-    public async Task A_node_id_that_is_not_one_is_answered_in_words()
+    public async Task A_label_id_that_is_not_one_is_answered_in_words()
     {
         using var corpus = new CorpusOutsideApplicationData("mcp");
 
@@ -564,16 +560,11 @@ public class CorpusServerTests
         var refused = await talking.Call("leer_nodo", new() { ["nodo_id"] = "el proyecto" });
 
         refused.IsError.ShouldBe(true);
-        refused.Said().ShouldContain("node id");
+        refused.Said().ShouldContain("label id");
     }
 
-    /// <summary>
-    /// A node this corpus does not hold is answered in words and not with an empty list.
-    /// </summary>
-    /// <remarks>
-    /// Red with <see cref="ClassificationException"/> off <c>Answer</c>'s catch list, where the tool
-    /// call takes the exception out of the session as a defect.
-    /// </remarks>
+    // A label this corpus does not hold is answered in words and not with an empty list. Red with
+    // LabelException off Answer's catch list, where the tool call takes it out of the session.
     [Fact]
     public async Task A_node_this_corpus_does_not_hold_is_answered_in_words_and_not_with_an_empty_list()
     {

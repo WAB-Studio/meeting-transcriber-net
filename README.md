@@ -78,7 +78,7 @@ they read recorded Deepgram responses from [`tests/fixtures/deepgram/`](tests/fi
   capture, record, recovery, import, render, search, key management. `--help` lists the commands.
 - `meeting-transcriber-mcp` ([`Mcp/Program.cs`](src/MeetingTranscriber.Mcp/Program.cs),
   [`Mcp/CorpusServer.cs`](src/MeetingTranscriber.Mcp/CorpusServer.cs)): search, summaries, turns,
-  citations, decisions, action items and nodes, opened read-only per call.
+  citations, decisions, action items and labels, opened read-only per call.
 
 Both ship inside the MSIX as app execution aliases (`Package.appxmanifest`).
 

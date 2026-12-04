@@ -69,14 +69,6 @@
                 <Setter Property="Foreground" Value="{ThemeResource OliveBrush}" />
             </Style>
 
-            <Style x:Key="FiledUnder" TargetType="Button" BasedOn="{StaticResource PillButton}">
-                <Setter Property="Padding" Value="11,0,11,0" />
-            </Style>
-
-            <Style x:Key="FiledUnderNothing" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-                <Setter Property="Foreground" Value="{ThemeResource TertiaryTextBrush}" />
-            </Style>
-
             <Style x:Key="WhenItWasSaid" TargetType="Button" BasedOn="{StaticResource RowButtonOnCard}">
                 <Setter Property="Padding" Value="10,0,10,0" />
                 <Setter Property="MinWidth" Value="0" />
@@ -145,7 +137,9 @@
                 <ColumnDefinition Width="320" />
             </Grid.ColumnDefinitions>
 
-            <ScrollView Grid.Column="0" VerticalAnchorRatio="0" ViewChanged="OnTranscriptScrolled">
+            <!-- Not a ScrollView: while it scrolls, an ItemsRepeater nested below other content realizes
+                 rows for the wrong window and the transcript shows blank; its wheel step is also 48px against 120px. -->
+            <ScrollViewer Grid.Column="0" ViewChanged="OnTranscriptScrolled">
                 <StackPanel Spacing="12">
                     <Border Style="{StaticResource TheAbstract}" Visibility="{x:Bind ViewModel.HasAbstract, Mode=OneWay}">
                         <StackPanel Spacing="10">
@@ -247,7 +241,7 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-            </ScrollView>
+            </ScrollViewer>
 
             <ScrollViewer Grid.Column="1">
                 <StackPanel Spacing="12">
@@ -286,9 +280,9 @@
                                 Visibility="{x:Bind helpers:Ui.Shown(ViewModel.SummaryFailed), Mode=OneWay}" />
 
                             <StackPanel Spacing="6" Visibility="{x:Bind helpers:Ui.Any(ViewModel.Summaries), Mode=OneWay}">
-                                <TextBlock x:Uid="Meeting_ThisMeetingsSummaries" Style="{StaticResource DataText}" />
+                                <TextBlock x:Uid="Meeting_Summaries" Style="{StaticResource DataText}" />
 
-                                <ComboBox x:Uid="Meeting_ThisMeetingsSummariesComboBox"
+                                <ComboBox x:Uid="Meeting_SummariesComboBox"
                                     HorizontalAlignment="Stretch"
                                     ItemsSource="{x:Bind ViewModel.Summaries, Mode=OneWay}"
                                     SelectedIndex="{x:Bind ViewModel.ShownSummary, Mode=TwoWay}" />
@@ -336,38 +330,15 @@
 
                     <Border Style="{StaticResource Card}">
                         <StackPanel Spacing="10">
-                            <TextBlock x:Uid="Meeting_WhatItWasFiledUnder" Style="{StaticResource DataText}" />
+                            <TextBlock x:Uid="Meeting_Labels" Style="{StaticResource DataText}" />
 
-                            <TextBlock x:Uid="Meeting_ItIsFiledUnderNothing"
-                                Style="{StaticResource FiledUnderNothing}"
-                                Visibility="{x:Bind ViewModel.IsFiledUnderNothing, Mode=OneWay}" />
-
-                            <ItemsControl ItemsSource="{x:Bind ViewModel.Filed, Mode=OneWay}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <controls:WrappingRow HorizontalGap="6" VerticalGap="6" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:FiledPlace">
-                                        <Button Style="{StaticResource FiledUnder}" Command="{x:Bind Open}">
-                                            <TextBlock Style="{StaticResource BodyText}" Text="{x:Bind Name}" />
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-
-                            <Button x:Uid="Meeting_Classify"
-                                HorizontalAlignment="Right"
-                                Style="{StaticResource RowButtonOnCard}"
-                                Command="{x:Bind ViewModel.ClassifyCommand}"
-                                IsEnabled="{x:Bind ViewModel.MayBeFiled, Mode=OneWay}" />
+                            <controls:LabelChips Picker="{x:Bind ViewModel.Labels}" />
                         </StackPanel>
                     </Border>
 
                     <Border Style="{StaticResource Card}" Visibility="{x:Bind helpers:Ui.Any(ViewModel.Voices), Mode=OneWay}">
                         <StackPanel Spacing="10">
-                            <TextBlock x:Uid="Meeting_WhoSpoke" Style="{StaticResource DataText}" />
+                            <TextBlock x:Uid="Meeting_Participants" Style="{StaticResource DataText}" />
 
                             <ItemsControl ItemsSource="{x:Bind ViewModel.Voices, Mode=OneWay}">
                                 <ItemsControl.ItemsPanel>
@@ -382,7 +353,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <Button x:Uid="Meeting_SayWhoIsWho"
+                            <Button x:Uid="Meeting_EditParticipants"
                                 HorizontalAlignment="Right"
                                 Style="{StaticResource RowButtonOnCard}"
                                 Command="{x:Bind ViewModel.NameTheVoicesCommand}" />
@@ -391,7 +362,7 @@
 
                     <Border Style="{StaticResource Card}" Visibility="{x:Bind ViewModel.IsTranscribed, Mode=OneWay}">
                         <StackPanel Spacing="10">
-                            <TextBlock x:Uid="Meeting_WordsThatComeOutWrongHere" Style="{StaticResource DataText}" />
+                            <TextBlock x:Uid="Meeting_Corrections" Style="{StaticResource DataText}" />
 
                             <ItemsControl ItemsSource="{x:Bind ViewModel.Corrections, Mode=OneWay}">
                                 <ItemsControl.ItemsPanel>
@@ -411,7 +382,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <Button x:Uid="Meeting_CorrectWords"
+                            <Button x:Uid="Meeting_EditCorrections"
                                 HorizontalAlignment="Right"
                                 Style="{StaticResource RowButtonOnCard}"
                                 Command="{x:Bind ViewModel.CorrectCommand}" />
@@ -458,19 +429,29 @@
             <Button
                 Style="{StaticResource IconButton}"
                 Command="{x:Bind ViewModel.Player.PlayOrPauseCommand}"
+                IsEnabled="{x:Bind ViewModel.Player.HasAudio, Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind ViewModel.Player.PlayLabel, Mode=OneWay}"
                 AutomationProperties.Name="{x:Bind ViewModel.Player.PlayLabel, Mode=OneWay}">
                 <FontIcon Glyph="{x:Bind ViewModel.Player.PlayGlyph, Mode=OneWay}" />
             </Button>
 
+            <TextBlock x:Uid="Meeting_NoAudio"
+                Grid.Column="1"
+                Grid.ColumnSpan="4"
+                VerticalAlignment="Center"
+                Style="{StaticResource BodyText}"
+                Foreground="{ThemeResource SecondaryTextBrush}"
+                Visibility="{x:Bind ViewModel.Player.HasNoAudio, Mode=OneWay}" />
+
             <TextBlock
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 MinWidth="64"
+                Visibility="{x:Bind ViewModel.Player.HasAudio, Mode=OneWay}"
                 Style="{StaticResource DataText}"
                 Text="{x:Bind ViewModel.Player.At, Mode=OneWay}" />
 
-            <Grid Grid.Column="2" VerticalAlignment="Center">
+            <Grid Grid.Column="2" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.Player.HasAudio, Mode=OneWay}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -490,12 +471,14 @@
 
             <TextBlock
                 Grid.Column="3"
+                Visibility="{x:Bind ViewModel.Player.HasAudio, Mode=OneWay}"
                 VerticalAlignment="Center"
                 Style="{StaticResource DataText}"
                 Text="{x:Bind ViewModel.Player.LengthText, Mode=OneWay}" />
 
             <StackPanel
                 Grid.Column="4"
+                Visibility="{x:Bind ViewModel.Player.HasAudio, Mode=OneWay}"
                 Orientation="Horizontal"
                 Spacing="8"
                 Background="{ThemeResource PaperBrush}"
@@ -528,12 +511,5 @@
             </StackPanel>
         </Grid>
 
-        <TextBlock
-            Grid.Row="2"
-            Style="{StaticResource BodyText}"
-            Foreground="{ThemeResource PeakBrush}"
-            TextWrapping="Wrap"
-            Text="{x:Bind ViewModel.Player.WhyNot, Mode=OneWay}"
-            Visibility="{x:Bind helpers:Ui.Shown(ViewModel.Player.WhyNot), Mode=OneWay}" />
     </Grid>
 </Page>

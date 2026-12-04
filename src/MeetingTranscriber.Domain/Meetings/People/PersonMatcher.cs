@@ -12,9 +12,7 @@ public static class PersonMatcher
 
     public static IReadOnlyList<PersonMatch> Match(
         string typed,
-        IEnumerable<PersonCandidate> known,
-        IReadOnlyCollection<Guid> organizations,
-        IReadOnlySet<Guid> notOffered)
+        IEnumerable<PersonCandidate> known)
     {
         if (string.IsNullOrWhiteSpace(typed))
         {
@@ -26,16 +24,14 @@ public static class PersonMatcher
         return
         [
             .. known
-                .Where(candidate => !notOffered.Contains(candidate.Person.Id))
                 .Select(candidate => new PersonMatch(
                     candidate.Person,
                     Spellings.Resemblance(typed, candidate.Person.DisplayName),
-                    candidate.Organizations.Any(organizations.Contains),
                     candidate.MetSomebodyHere))
                 .Where(possible => possible.Resemblance >= Alike || IsAPartOf(typedFolded, possible.Person))
                 .OrderByDescending(possible => possible.Resemblance >= Alike)
                 .ThenByDescending(Tenths)
-                .ThenByDescending(possible => (possible.SharesAnOrganization ? 1 : 0) + (possible.MetSomebodyHere ? 1 : 0))
+                .ThenByDescending(possible => possible.MetSomebodyHere)
                 .ThenByDescending(possible => possible.Resemblance)
                 .ThenBy(possible => possible.Person.DisplayName, StringComparer.Ordinal)
                 .ThenBy(possible => possible.Person.Id)

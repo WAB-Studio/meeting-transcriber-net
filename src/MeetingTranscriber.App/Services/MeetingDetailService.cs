@@ -1,4 +1,4 @@
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
@@ -6,11 +6,14 @@ using MeetingTranscriber.Infrastructure.Meetings;
 using MeetingTranscriber.Infrastructure.Storage;
 using MeetingTranscriber.Processing.Rendering;
 
+using Microsoft.EntityFrameworkCore;
+
 namespace MeetingTranscriber.App.Services;
 
 public sealed record MeetingDetail(
     MeetingSnapshot Read,
-    IReadOnlyList<(MeetingNodeRole Role, NodePath Path)> Filing,
+    IReadOnlyList<LabelPath> Labels,
+    IReadOnlyList<MeetingType> Types,
     SpeakerMap Voices,
     IReadOnlyList<MarkedTurn> Turns,
     IReadOnlySet<MeetingPart> Removable);
@@ -25,7 +28,10 @@ public sealed class MeetingDetailService(TimeProvider clock) : IMeetingDetailSer
 
         return new MeetingDetail(
             read,
-            new MeetingClassificationRepository(context, clock).Filing(meeting),
+            LabelTree.OfMeeting(context, meeting),
+            [.. context.MeetingTypes.AsNoTracking()
+                .Where(type => context.MeetingTypeLinks.Any(link => link.MeetingId == meeting && link.MeetingTypeId == type.Id))
+                .OrderBy(type => type.Name)],
             new MeetingSpeakerRepository(context, clock).Heard(meeting),
             read.Progress.Stage is MeetingStage.Transcribed or MeetingStage.Summarised ? MeetingRenderer.AsReadMarked(context, meeting) : [],
             Enum.GetValues<MeetingPart>().Where(part => removal.WhyNot(meeting, part) is null).ToHashSet());

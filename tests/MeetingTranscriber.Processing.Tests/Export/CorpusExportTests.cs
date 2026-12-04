@@ -2,7 +2,7 @@ using System.Text.Json;
 
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
 using MeetingTranscriber.Infrastructure.Meetings;
@@ -201,8 +201,8 @@ public class CorpusExportTests
         var meeting = Recorded(context, corpus.Root, "uno", title: "Con manos");
 
         var human = new TestCorpusEditor(context, Then);
-        var node = human.Root(NodeKind.Organization, "Acme");
-        human.Link(meeting, node, MeetingNodeRole.Counterpart);
+        var node = human.Label("Acme");
+        human.LabelMeeting(meeting, node);
         human.Rename(context.Meetings.First(row => row.Id == meeting), "Con manos");
         Note(context, meeting, "la nota");
         human.Assign(meeting, MeetingRows.SpeakerLabel, human.Add("Zenobia"));

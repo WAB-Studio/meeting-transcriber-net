@@ -1,4 +1,4 @@
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Storage;
 
@@ -47,17 +47,16 @@ internal static class AMeeting
         return meeting;
     }
 
-    /// <summary>The tree this suite's meeting is filed under: an organization, the work inside it,
-    /// and the subject inside that, with the meeting linked to the deepest one.</summary>
+    // Three labels, one inside the other, with the meeting labelled with the deepest.
     internal static (Guid Organization, Guid Initiative, Guid Topic) FiledUnder(
         CorpusDbContext context, Guid meeting)
     {
         var human = new TestCorpusEditor(context, StartedAt);
-        var organization = human.Root(NodeKind.Organization, "acme");
-        var initiative = human.Under(organization, NodeKind.Initiative, "migración");
-        var topic = human.Under(initiative, NodeKind.Topic, "presupuesto");
+        var organization = human.Label("acme");
+        var initiative = human.Label("migración", organization);
+        var topic = human.Label("presupuesto", initiative);
 
-        human.Link(meeting, topic, MeetingNodeRole.WorkOf);
+        human.LabelMeeting(meeting, topic);
 
         return (organization.Id, initiative.Id, topic.Id);
     }

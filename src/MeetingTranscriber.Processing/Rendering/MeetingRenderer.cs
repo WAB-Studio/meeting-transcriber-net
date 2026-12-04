@@ -1,7 +1,6 @@
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.Progress;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Time;
@@ -61,7 +60,7 @@ public static class MeetingRenderer
                 .ToList()
                 .Select(turn =>
                 {
-                    var read = Terminology.ApplyMarked(turn.Text, header.Corrections, header.NodeDepths);
+                    var read = Terminology.ApplyMarked(turn.Text, header.Corrections, header.LabelDepths);
                     return new MarkedTurn(
                         new Turn(
                             turn.Ordinal,
@@ -80,7 +79,7 @@ public static class MeetingRenderer
     public static Func<string, string> Correcting(CorpusDbContext context, Guid meetingId)
     {
         var header = Header(context, context.Meetings.AsNoTracking().First(row => row.Id == meetingId));
-        return text => Terminology.Apply(text, header.Corrections, header.NodeDepths);
+        return text => Terminology.Apply(text, header.Corrections, header.LabelDepths);
     }
 
     private static Artifact Of(IReadOnlyList<Artifact> written, ArtifactKind kind) =>
@@ -274,13 +273,12 @@ public static class MeetingRenderer
             .ToDictionary(pair => pair.SpeakerLabel, pair => pair.DisplayName, StringComparer.Ordinal);
 
         var corrections = CorrectionsFor(context, meeting.Id);
-        var named = corrections.Where(correction => correction.NodeId is not null)
-            .Select(correction => correction.NodeId!.Value)
+        var tree = LabelTree.Read(context);
+        var depths = corrections
+            .Select(correction => correction.LabelId)
+            .OfType<Guid>()
             .Distinct()
-            .ToArray();
-        var depths = context.Nodes
-            .Where(node => named.Contains(node.Id))
-            .ToDictionary(node => node.Id, node => node.Depth);
+            .ToDictionary(label => label, label => tree.PathTo(label).Steps.Count - 1);
 
         return new TranscriptHeader(
             meeting.Id,
@@ -291,35 +289,22 @@ public static class MeetingRenderer
             names,
             corrections)
         {
-            NodeDepths = depths,
+            LabelDepths = depths,
         };
     }
 
     public static IReadOnlyList<TerminologyCorrection> CorrectionsFor(CorpusDbContext context, Guid meetingId)
     {
-        var frontier = context.MeetingNodes
-            .Where(link => link.MeetingId == meetingId)
-            .Select(link => link.NodeId)
-            .ToArray();
-
-        var scope = new List<Guid>(frontier);
-        for (var level = 0; level < Node.MaxDepth && frontier.Length > 0; level++)
-        {
-            var below = frontier;
-            frontier = context.Nodes
-                .Where(node => below.Contains(node.Id) && node.ParentId != null)
-                .Select(node => node.ParentId!.Value)
-                .Distinct()
-                .ToArray();
-            scope.AddRange(frontier);
-        }
+        // A correction scoped to a label reaches the meetings under it, so a meeting takes those of
+        // its labels and of every label above them.
+        var scope = LabelTree.OfMeeting(context, meetingId).SelectMany(path => path.Steps).Select(label => label.Id).ToArray();
 
         return
         [
             .. context.TerminologyCorrections.Where(correction =>
-                (correction.NodeId == null && correction.MeetingId == null)
+                (correction.LabelId == null && correction.MeetingId == null)
                 || correction.MeetingId == meetingId
-                || (correction.NodeId != null && scope.Contains(correction.NodeId.Value))),
+                || (correction.LabelId != null && scope.Contains(correction.LabelId.Value))),
         ];
     }
 }

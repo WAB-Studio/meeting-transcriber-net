@@ -1,5 +1,6 @@
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
+using MeetingTranscriber.Infrastructure.Meetings;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -67,6 +68,14 @@ public static class MeetingSearch
             }
         }
 
+        foreach (var meeting in Filed(context, typed))
+        {
+            if (!best.TryGetValue(meeting, out var held) || SearchBand.Filing < held)
+            {
+                best[meeting] = SearchBand.Filing;
+            }
+        }
+
         foreach (var meeting in SimilarOnly(context, typed))
         {
             best.TryAdd(meeting, SearchBand.Similar);
@@ -106,11 +115,41 @@ public static class MeetingSearch
     public static SearchBand BandOf(SearchSource source) => source switch
     {
         SearchSource.Meeting => SearchBand.Title,
-        SearchSource.Node or SearchSource.Person => SearchBand.Filing,
+        SearchSource.Label or SearchSource.Type => SearchBand.Filing,
         SearchSource.Summary or SearchSource.Decision or SearchSource.Action or SearchSource.Question => SearchBand.Summary,
         SearchSource.Turn or SearchSource.Voice => SearchBand.Transcript,
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, "No band holds this source."),
     };
+
+    // The index finds one project or one type at a time; this finds what is typed across all of a
+    // meeting's projects, their ancestors and its types together, so "demo isolario" finds the demos
+    // filed under TechSed › Isolario. Each word typed starts a word of one of those names, as the index
+    // matches a prefix, and a short one is the whole word.
+    private static IEnumerable<Guid> Filed(CorpusDbContext context, string typed)
+    {
+        var words = Spellings.WordsOf(typed).Select(Spellings.Folded).ToArray();
+        var tree = LabelTree.Read(context);
+        var active = context.Meetings.Where(meeting => meeting.LifecycleState == LifecycleState.Active);
+        var names = context.MeetingLabels
+            .Where(link => active.Any(meeting => meeting.Id == link.MeetingId))
+            .Select(link => new { link.MeetingId, link.LabelId })
+            .AsEnumerable()
+            .SelectMany(link => tree.PathTo(link.LabelId).Names.Select(name => (link.MeetingId, Name: name)))
+            .Concat(context.MeetingTypeLinks
+                .Where(link => active.Any(meeting => meeting.Id == link.MeetingId))
+                .Join(context.MeetingTypes, link => link.MeetingTypeId, type => type.Id, (link, type) => new { link.MeetingId, type.Name })
+                .AsEnumerable()
+                .Select(link => (link.MeetingId, link.Name)));
+
+        return names
+            .GroupBy(one => one.MeetingId, one => one.Name)
+            .Where(meeting =>
+            {
+                var said = meeting.SelectMany(Spellings.WordsOf).Select(Spellings.Folded).ToArray();
+                return words.All(word => said.Any(name => word.Length >= ShortestPrefix ? name.StartsWith(word, StringComparison.Ordinal) : name == word));
+            })
+            .Select(meeting => meeting.Key);
+    }
 
     private static IReadOnlyList<Guid> SimilarOnly(CorpusDbContext context, string typed)
     {

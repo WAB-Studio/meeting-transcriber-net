@@ -2,7 +2,6 @@ using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Audio;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
@@ -31,31 +30,6 @@ public class MeetingSpeakerRepositoryTests
 
         read.Voices.Voices.Select(voice => voice.Label).ShouldBe(["ch1:speaker_0", "ch0:speaker_0"]);
         read.Everybody.Select(person => person.Id).ShouldContain(somebody.Id);
-    }
-
-    [Fact]
-    public void The_people_this_meeting_names_come_first()
-    {
-        using var corpus = new TemporaryCorpus();
-        using var context = corpus.OpenMigrated();
-        var human = new TestCorpusEditor(context, When);
-        var aaron = human.Add("Aaron");
-        var zoe = human.Add("Zoe");
-        var mia = human.Add("Mia");
-        var nora = human.Add("Nora");
-
-        var here = Meeting(context, (AudioChannel.Loopback, 0, "buenas"));
-        var before = Meeting(context, (AudioChannel.Loopback, 0, "hola"));
-        var earlier = Meeting(context, (AudioChannel.Loopback, 0, "chau"));
-
-        human.Name(here, nora, MeetingPersonRole.Attended);
-        human.Name(before, zoe, MeetingPersonRole.Attended);
-        human.Name(earlier, zoe, MeetingPersonRole.Attended);
-        human.Name(earlier, mia, MeetingPersonRole.Attended);
-
-        var read = new MeetingSpeakerRepository(context, TimeProvider.System).Of(here);
-
-        read.Everybody.Select(person => person.Id).ShouldBe([nora.Id, zoe.Id, mia.Id, aaron.Id]);
     }
 
     [Fact]

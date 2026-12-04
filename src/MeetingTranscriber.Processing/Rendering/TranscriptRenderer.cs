@@ -18,7 +18,7 @@ public sealed record TranscriptHeader(
     IReadOnlyDictionary<string, string> Names,
     IReadOnlyList<TerminologyCorrection> Corrections)
 {
-    public IReadOnlyDictionary<Guid, int> NodeDepths { get; init; } = new Dictionary<Guid, int>();
+    public IReadOnlyDictionary<Guid, int> LabelDepths { get; init; } = new Dictionary<Guid, int>();
 }
 
 public sealed record RenderedTranscript(string Markdown, string Jsonl);
@@ -49,7 +49,7 @@ public static class TranscriptRenderer
         foreach (var turn in turns)
         {
             markdown.Append(CultureInfo.InvariantCulture, $"\n## {Speaker(header, turn)} — {Clock(turn.Start)}\n\n");
-            markdown.Append(Terminology.Apply(turn.Text, header.Corrections, header.NodeDepths));
+            markdown.Append(Terminology.Apply(turn.Text, header.Corrections, header.LabelDepths));
             markdown.Append('\n');
         }
 
@@ -71,7 +71,7 @@ public static class TranscriptRenderer
                     channel = turn.Channel is { } channel ? (int)channel : (int?)null,
                     speaker_label = turn.SpeakerLabel,
                     confidence = turn.Confidence,
-                    text = Terminology.Apply(turn.Text, header.Corrections, header.NodeDepths),
+                    text = Terminology.Apply(turn.Text, header.Corrections, header.LabelDepths),
                 },
                 Compact));
             jsonl.Append('\n');
@@ -98,7 +98,7 @@ public static class TranscriptRenderer
             return;
         }
 
-        var corrected = Terminology.Apply(value, header.Corrections, header.NodeDepths);
+        var corrected = Terminology.Apply(value, header.Corrections, header.LabelDepths);
         markdown.Append(CultureInfo.InvariantCulture, $"{key}: {JsonSerializer.Serialize(corrected, Compact)}\n");
     }
 }

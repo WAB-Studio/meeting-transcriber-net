@@ -1314,6 +1314,9 @@ public sealed class JobRunnerTests
 
         public Task<SummaryProviderAnswer> ExtractAsync(ExtractionRequest request, CancellationToken stopping) =>
             extract(request, stopping);
+
+        public Task<SummaryProviderAnswer> AskAsync(Question question, CancellationToken stopping) =>
+            throw new InvalidOperationException("No label suggestion is expected here.");
     }
 
     private static Guid QueueDirectly(CorpusDbContext context, Guid meeting)

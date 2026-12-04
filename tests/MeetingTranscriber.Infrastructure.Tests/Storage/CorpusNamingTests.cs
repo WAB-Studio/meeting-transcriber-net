@@ -6,7 +6,6 @@ using MeetingTranscriber.Domain.Jobs;
 using MeetingTranscriber.Domain.Knowledge;
 using MeetingTranscriber.Domain.Meetings;
 using MeetingTranscriber.Domain.Meetings.ActionItems;
-using MeetingTranscriber.Domain.Meetings.Classification;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Meetings.Voices;
 using MeetingTranscriber.Domain.Time;
@@ -82,15 +81,6 @@ public partial class CorpusNamingTests
         (ExtractionCondition.NotTheTurnCited, "not_the_turn_cited"),
         (ExtractionCondition.QuoteNotInTheTurn, "quote_not_in_the_turn"),
         (ExtractionCondition.CitedAgainElsewhere, "cited_again_elsewhere"),
-
-        (NodeKind.Organization, "organization"),
-        (NodeKind.Initiative, "initiative"),
-        (NodeKind.Topic, "topic"),
-        (MeetingNodeRole.WorkOf, "work_of"),
-        (MeetingNodeRole.Counterpart, "counterpart"),
-        (MeetingNodeRole.About, "about"),
-        (MeetingPersonRole.Attended, "attended"),
-        (MeetingPersonRole.Subject, "subject"),
     ];
 
     public static TheoryData<object, string> StoredNames
@@ -423,9 +413,6 @@ public partial class CorpusNamingTests
 
     private static string StoredName(object value) => value switch
     {
-        NodeKind kind => WireNames<NodeKind>.Of(kind),
-        MeetingNodeRole role => WireNames<MeetingNodeRole>.Of(role),
-        MeetingPersonRole role => WireNames<MeetingPersonRole>.Of(role),
         SourceProfile profile => WireNames<SourceProfile>.Of(profile),
         LifecycleState state => WireNames<LifecycleState>.Of(state),
         JobKind kind => WireNames<JobKind>.Of(kind),

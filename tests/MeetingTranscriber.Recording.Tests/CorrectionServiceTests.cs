@@ -1,6 +1,6 @@
 using MeetingTranscriber.Domain.Artifacts;
 using MeetingTranscriber.Domain.Knowledge;
-using MeetingTranscriber.Domain.Meetings.Classification;
+using MeetingTranscriber.Domain.Meetings.Labels;
 using MeetingTranscriber.Domain.Meetings.Terminology;
 using MeetingTranscriber.Domain.Time;
 using MeetingTranscriber.Infrastructure.Artifacts;
@@ -56,12 +56,12 @@ public class CorrectionServiceTests
         using (var context = corpus.OpenMigrated())
         {
             var human = new TestCorpusEditor(context, When);
-            var organizationA = human.Root(NodeKind.Organization, "A");
-            var project = human.Under(organizationA, NodeKind.Initiative, "Proyecto");
-            var organizationB = human.Root(NodeKind.Organization, "B");
-            human.Link(onA, organizationA, MeetingNodeRole.WorkOf);
-            human.Link(underA, project, MeetingNodeRole.WorkOf);
-            human.Link(onB, organizationB, MeetingNodeRole.WorkOf);
+            var organizationA = human.Label("A");
+            var project = human.Label("Proyecto", organizationA);
+            var organizationB = human.Label("B");
+            human.LabelMeeting(onA, organizationA);
+            human.LabelMeeting(underA, project);
+            human.LabelMeeting(onB, organizationB);
             a = organizationA.Id;
             word = FirstWord(context, onA);
         }
@@ -202,8 +202,6 @@ public class CorrectionServiceTests
             () => new CorrectionService(TimeProvider.System).Correct(corpus.Root, "Hola", [], under: null));
         Should.Throw<ArgumentException>(
             () => new CorrectionService(TimeProvider.System).Correct(corpus.Root, "Hola", ["hola", " "], under: null));
-        Should.Throw<ArgumentException>(
-            () => new CorrectionService(TimeProvider.System).Correct(corpus.Root, "Hola", ["hola"], Guid.NewGuid()));
 
         using var reading = corpus.OpenMigrated();
         reading.TerminologyCorrections.ShouldBeEmpty();

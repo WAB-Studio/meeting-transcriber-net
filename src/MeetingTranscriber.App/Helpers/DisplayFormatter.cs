@@ -15,6 +15,9 @@ internal static class DisplayFormatter
 
     public static string Inside(params string[] path) => string.Join(" › ", path);
 
+    // A meeting type is written as a Nodex tag, which is what tells it from a project at the top.
+    public static string Tagged(string type) => $"#{type}";
+
     public static string At(UtcTimestamp moment) => moment.Value.ToLocalTime()
         .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 
